@@ -1,0 +1,229 @@
+@limits(heap = 1024 MiB)  // big files: up to 1 GiB of working memory (the default is 64 MiB)
+// CleverHub "Passwords & privacy" cores: fair random picks, PIN checks, Base32 and the HOTP/TOTP code.
+// Compiled with `clever js` to app/cores/safety.mjs (see cores/build.sh). Pure: no randomness in here.
+// The browser supplies random numbers from crypto.getRandomValues; this file decides what to do with them.
+
+// ── Fair picks (no modulo bias) ──────────────────────────────────────────────────────────
+// A random 16-bit value r (0..65535) picks one of s things (1..255): accept r only below `lim`,
+// the largest multiple of s that fits, and the pick is r % s. Otherwise draw again.
+const REJECT: U32 = 0xFFFFFFFFu32
+
+fun acceptLimit(s: U8): U32 = 65536u32 - (65536u32 % s.toU32())
+fun pick(r: U16, s: U8): U32 =
+  if (s == 0u8 || r.toU32() >= acceptLimit(s)) REJECT else r.toU32() % s.toU32()
+
+/// r: a random number 0..65535 (only the low 16 bits are used). s: how many things to choose from (1..255).
+/// Returns the index 0..s-1, or 4294967295 meaning "draw again".
+export fun pickIndex(r: U32, s: U32): U32 = pick(r.truncU16(), s.truncU8())
+
+// Proven for every alphabet size: the accepted range is a whole number of copies of the alphabet,
+// so every character has exactly lim/s accepted values: every character is equally likely.
+law no_modulo_bias(s: U8): s == 0u8 || acceptLimit(s) % s.toU32() == 0u32
+  proof by bv
+// Proven: we throw away fewer than s of the 65,536 values (so a draw almost never repeats).
+law few_rejects(s: U8): s == 0u8 || (acceptLimit(s) <= 65536u32 && 65536u32 - acceptLimit(s) < s.toU32())
+  proof by bv
+// Proven: an accepted pick is always a real index, and a value is accepted exactly when it is below lim.
+law pick_in_range(r: U16, s: U8): s == 0u8 || pick(r, s) == REJECT || pick(r, s) < s.toU32()
+  proof by bv
+law pick_accepts_below_limit(r: U16, s: U8): s == 0u8 || ((pick(r, s) != REJECT) == (r.toU32() < acceptLimit(s)))
+  proof by bv
+
+// ── PIN checks ──────────────────────────────────────────────────────────────────────────
+// 0 fine · 1 not only digits, or shorter than 4 · 2 all the same digit · 3 counts up or down (1234, 9876)
+// 4 a very common PIN · 5 one short block repeated (1212, 123123) · 6 a year (19xx, 20xx)
+// 7 three of the same digit in a row · 8 three digits counting up or down in a row
+fun isDigit(c: U8): Bool = c >= 48u8 && c <= 57u8
+fun up(a: U8, b: U8): Bool = isDigit(a) && isDigit(b) && b == a + 1u8
+fun down(a: U8, b: U8): Bool = isDigit(a) && isDigit(b) && a == b + 1u8
+
+fun allSame(p: &Bytes): Bool {
+  for (i in 1u64 until p.len) {
+    if (p[i] != p[0u64]) { return false }
+  }
+  true
+}
+fun allStep(p: &Bytes): Bool {
+  var ups = true
+  var downs = true
+  for (i in 1u64 until p.len) {
+    if (!up(p[i - 1u64], p[i])) { ups = false }
+    if (!down(p[i - 1u64], p[i])) { downs = false }
+  }
+  ups || downs
+}
+fun repeatsBlock(p: &Bytes): Bool {
+  for (k in 1u64 until p.len) {
+    if (p.len % k == 0u64 && k < p.len) {
+      var same = true
+      for (i in k until p.len) {
+        if (p[i] != p[i - k]) { same = false }
+      }
+      if (same) { return true }
+    }
+  }
+  false
+}
+fun run3Same(p: &Bytes): Bool {
+  for (i in 2u64 until p.len) {
+    if (p[i] == p[i - 1u64] && p[i - 1u64] == p[i - 2u64]) { return true }
+  }
+  false
+}
+fun run3Step(p: &Bytes): Bool {
+  for (i in 2u64 until p.len) {
+    if (up(p[i - 2u64], p[i - 1u64]) && up(p[i - 1u64], p[i])) { return true }
+    if (down(p[i - 2u64], p[i - 1u64]) && down(p[i - 1u64], p[i])) { return true }
+  }
+  false
+}
+fun eqLit(p: &Bytes, lit: &Bytes): Bool {
+  if (p.len != lit.len) { return false }
+  for (i in 0u64 until p.len) {
+    if (p[i] != lit[i]) { return false }
+  }
+  true
+}
+// Most-used PINs (published studies of leaked PINs), and phone-keypad lines such as 2580.
+fun common(p: &Bytes): Bool =
+  eqLit(p, b"1004") || eqLit(p, b"2580") || eqLit(p, b"0852") || eqLit(p, b"1470") || eqLit(p, b"0741") ||
+  eqLit(p, b"3690") || eqLit(p, b"0963") || eqLit(p, b"1379") || eqLit(p, b"1397") || eqLit(p, b"6969") ||
+  eqLit(p, b"1122") || eqLit(p, b"1313") || eqLit(p, b"1010") || eqLit(p, b"2468") || eqLit(p, b"1357") ||
+  eqLit(p, b"7410") || eqLit(p, b"0258") || eqLit(p, b"5683") || eqLit(p, b"0007") || eqLit(p, b"1984") ||
+  eqLit(p, b"112233") || eqLit(p, b"159753") || eqLit(p, b"147258") || eqLit(p, b"789456") || eqLit(p, b"696969") ||
+  eqLit(p, b"258258") || eqLit(p, b"142536") || eqLit(p, b"753951") || eqLit(p, b"102030") || eqLit(p, b"131313")
+
+/// Why this PIN is easy to guess (see the codes above), or 0 if it is fine.
+export fun pinCheck(p: &Bytes): U32 {
+  if (p.len < 4u64) { return 1u32 }
+  for (i in 0u64 until p.len) {
+    if (!isDigit(p[i])) { return 1u32 }
+  }
+  if (allSame(p)) { return 2u32 }
+  if (allStep(p)) { return 3u32 }
+  if (common(p)) { return 4u32 }
+  if (repeatsBlock(p)) { return 5u32 }
+  if (p.len == 4u64 && ((p[0u64] == 49u8 && p[1u64] == 57u8) || (p[0u64] == 50u8 && p[1u64] == 48u8))) { return 6u32 }
+  if (run3Same(p)) { return 7u32 }
+  if (run3Step(p)) { return 8u32 }
+  0u32
+}
+
+// Laws, tested on random digit strings: a PIN we call fine never has the same digit three times
+// in a row, never counts up or down three in a row, and is never one digit repeated.
+fun toDigits(b: &Bytes): Bytes {
+  var r = Bytes()
+  for (i in 0u64 until b.len) { r.push(48u8 + b[i] % 10u8) }
+  r
+}
+law pin_fine_has_no_runs(b: Bytes): pinCheck(toDigits(b)) != 0u32 || (!run3Same(toDigits(b)) && !run3Step(toDigits(b)) && !allSame(toDigits(b)))
+law pin_rejects_1234(): pinCheck(b"1234") == 3u32 && pinCheck(b"0000") == 2u32 && pinCheck(b"1212") == 5u32 && pinCheck(b"2580") == 4u32 && pinCheck(b"4821") == 0u32
+  proof by decide
+// Proven for all byte pairs: counting up and counting down are mirror images, and only digits count.
+law step_mirror(a: U8, b: U8): up(a, b) == down(b, a)
+  proof by bv
+law step_digits_only(a: U8, b: U8): !(up(a, b) || down(a, b)) || (isDigit(a) && isDigit(b))
+  proof by bv
+
+// ── Base32 (RFC 4648), the form 2FA secrets are written in ──────────────────────────────
+fun b32char(v: U8): U8 = if (v < 26u8) 65u8 + v else 24u8 + v           // A–Z, then 2–7
+fun b32val(c: U8): U8 =                                                 // 255 = not Base32
+  if (c >= 65u8 && c <= 90u8) c - 65u8
+  else if (c >= 97u8 && c <= 122u8) c - 97u8
+  else if (c >= 50u8 && c <= 55u8) c - 24u8
+  else 255u8
+fun b32skip(c: U8): Bool = c == 32u8 || c == 45u8 || c == 61u8 || c == 9u8 || c == 10u8 || c == 13u8   // spaces, dashes, padding
+
+// Proven: every 5-bit value has a letter, and reading that letter back gives the value.
+law b32_char_round_trip(v: U8): v >= 32u8 || b32val(b32char(v)) == v
+  proof by bv
+// Proven: lower-case letters read the same as capitals.
+law b32_case_blind(c: U8): c < 65u8 || c > 90u8 || b32val(c) == b32val(c + 32u8)
+  proof by bv
+
+export fun b32encode(b: &Bytes): Bytes {
+  var r = Bytes()
+  var acc = 0u32
+  var bits = 0u32
+  for (i in 0u64 until b.len) {
+    acc = ((acc << 8u32) | b[i].toU32()) & 0xFFFFu32
+    bits = bits + 8u32
+    while (bits >= 5u32) decreases (bits) {
+      bits = bits - 5u32
+      r.push(b32char(((acc >> bits) & 31u32).truncU8()))
+    }
+  }
+  if (bits > 0u32) { r.push(b32char(((acc << (5u32 - bits)) & 31u32).truncU8())) }
+  r
+}
+/// 1 if every character is Base32, a space, a dash or "=" (and there is at least one letter).
+export fun b32valid(t: &Bytes): Bool {
+  var n = 0u64
+  for (i in 0u64 until t.len) {
+    if (!b32skip(t[i])) {
+      if (b32val(t[i]) == 255u8) { return false }
+      n = n + 1u64
+    }
+  }
+  n > 0u64
+}
+export fun b32decode(t: &Bytes): Bytes {
+  var r = Bytes()
+  var acc = 0u32
+  var bits = 0u32
+  for (i in 0u64 until t.len) {
+    val v = b32val(t[i])
+    if (v != 255u8) {
+      acc = ((acc << 5u32) | v.toU32()) & 0xFFFFu32
+      bits = bits + 5u32
+      if (bits >= 8u32) {
+        bits = bits - 8u32
+        r.push(((acc >> bits) & 255u32).truncU8())
+      }
+    }
+  }
+  r
+}
+// Tested on random secrets: decoding what we encode gives back the same bytes, and it is valid Base32.
+law b32_round_trip(b: Bytes): b32decode(b32encode(b)) == b
+law b32_encoded_is_valid(b: Bytes): b.len == 0u64 || b32valid(b32encode(b))
+law b32_rfc_vector(): eqLit(b32encode(b"foobar"), b"MZXW6YTBOI") && eqLit(b32decode(b"mzxw 6ytb oi======"), b"foobar")
+  proof by decide
+
+// ── HOTP / TOTP code (RFC 4226 §5.3 "dynamic truncation") ───────────────────────────────
+// Four bytes, read as a number with the top bit cleared.
+fun dt31(b0: U8, b1: U8, b2: U8, b3: U8): U32 =
+  ((b0.toU32() << 24u32) | (b1.toU32() << 16u32) | (b2.toU32() << 8u32) | b3.toU32()) & 0x7FFFFFFFu32
+// Proven for all inputs: the result always fits in 31 bits (so it is never negative in any language) …
+law dt_fits_31_bits(b0: U8, b1: U8, b2: U8, b3: U8): dt31(b0, b1, b2, b3) < 0x80000000u32
+  proof by bv
+// … and it is exactly the formula printed in RFC 4226.
+law dt_is_rfc_formula(b0: U8, b1: U8, b2: U8, b3: U8):
+  dt31(b0, b1, b2, b3) == (((b0 & 0x7Fu8).toU32() << 24u32) | ((b1 & 0xFFu8).toU32() << 16u32) | ((b2 & 0xFFu8).toU32() << 8u32) | (b3 & 0xFFu8).toU32())
+  proof by bv
+// Proven: the offset (low 4 bits of the last byte) always leaves room for 4 bytes in a 20-byte SHA-1 result.
+law offset_in_range(last: U8): (last & 0x0Fu8).toU32() + 4u32 <= 20u32
+  proof by bv
+
+fun pow10(d: U32): U32 {
+  var p = 1u32
+  for (i in 0u32 until d) { p = p * 10u32 }
+  p
+}
+/// The code from an HMAC result: mac is the 20 (SHA-1), 32 or 64 byte HMAC; digits 6..8.
+export fun hotpCode(mac: &Bytes, digits: U32): U32 {
+  if (mac.len < 20u64) { return 0u32 }
+  val o = (mac[mac.len - 1u64] & 0x0Fu8).toU64()
+  val d = if (digits < 6u32) 6u32 else if (digits > 8u32) 8u32 else digits
+  dt31(mac[o], mac[o + 1u64], mac[o + 2u64], mac[o + 3u64]) % pow10(d)
+}
+/// The moving counter as 8 big-endian bytes (TOTP: seconds since 1970 / period).
+export fun counterBytes(c: U64): Bytes {
+  var r = Bytes()
+  for (i in 0u64 until 8u64) { r.push((c >> (56u64 - 8u64 * i)).truncU8()) }
+  r
+}
+// RFC 4226 Appendix D: the HMAC-SHA-1 values for counts 0 and 1 and their codes.
+law hotp_rfc4226(): hotpCode(x"cc93cf18508d94934c64b65d8ba7667fb7cde4b0", 6u32) == 755224u32 &&
+  hotpCode(x"75a48a19d4cbe100644e8ac1397eea747a2d33ab", 6u32) == 287082u32
+  proof by decide

@@ -1,0 +1,480 @@
+@limits(heap = 1024 MiB)  // big files: up to 1 GiB of working memory (the default is 64 MiB)
+// CleverHub social media core: counting like X does, splitting threads, and the crop maths for photos.
+// Compiled with `clever js` to app/cores/social.mjs (see cores/build.sh). Pure: bytes and numbers in and out.
+
+// ── UTF-8: one code point at a time ─────────────────────────
+// Bytes that are not valid UTF-8 count as one code point each (shown as � by browsers).
+
+fun isCont(b: &Bytes, i: U64): Bool = i < b.len && (b[i] & 0xC0u8) == 0x80u8
+
+/// Length in bytes of the code point that starts at i (1 to 4).
+fun cpLen(b: &Bytes, i: U64): U64 {
+  val c = b[i]
+  val want = if (c < 0x80u8) 1u64 else if (c >= 0xC2u8 && c <= 0xDFu8) 2u64
+    else if (c >= 0xE0u8 && c <= 0xEFu8) 3u64 else if (c >= 0xF0u8 && c <= 0xF4u8) 4u64 else 1u64
+  if (want == 1u64) { return 1u64 }
+  for (k in 1u64 until want) {
+    if (!isCont(b, i + k)) { return 1u64 }
+  }
+  want
+}
+
+/// The code point at i with length n. Invalid bytes give 0xFFFD.
+fun cpAt(b: &Bytes, i: U64, n: U64): U32 {
+  val c = b[i].toU32()
+  if (n == 1u64) { return if (c < 0x80u32) c else 0xFFFDu32 }
+  if (n == 2u64) { return ((c & 0x1Fu32) << 6) | (b[i + 1u64].toU32() & 0x3Fu32) }
+  if (n == 3u64) { return ((c & 0x0Fu32) << 12) | ((b[i + 1u64].toU32() & 0x3Fu32) << 6) | (b[i + 2u64].toU32() & 0x3Fu32) }
+  ((c & 0x07u32) << 18) | ((b[i + 1u64].toU32() & 0x3Fu32) << 12) | ((b[i + 2u64].toU32() & 0x3Fu32) << 6) | (b[i + 3u64].toU32() & 0x3Fu32)
+}
+
+/// Code points in b.
+export fun cpCount(b: &Bytes): U64 {
+  var n = 0u64
+  var i = 0u64
+  while (i < b.len) decreases (b.len - i) {
+    i = i + cpLen(b, i)
+    n = n + 1u64
+  }
+  n
+}
+
+// ── X's weights ─────────────────────────────────────────────
+// X counts most letters (Latin, Greek, Cyrillic, Hebrew, Arabic, Indian scripts…) as 1, and
+// everything else (Chinese, Japanese, Korean, emoji) as 2. An emoji with its skin tone or a
+// family joined with zero-width joiners counts as one emoji. A link always counts as 23.
+
+/// Weight of one code point on its own (1 or 2).
+fun cpWeight(cp: U32): U64 =
+  if (cp <= 0x10FFu32 || (cp >= 0x2000u32 && cp <= 0x200Du32) || (cp >= 0x2010u32 && cp <= 0x201Fu32)
+      || (cp >= 0x2032u32 && cp <= 0x2037u32)) 1u64 else 2u64
+
+fun isEmoji(cp: U32): Bool = cp >= 0x1F000u32 || (cp >= 0x2300u32 && cp <= 0x23FFu32)
+  || (cp >= 0x2600u32 && cp <= 0x27BFu32) || (cp >= 0x2B00u32 && cp <= 0x2BFFu32)
+fun isRegional(cp: U32): Bool = cp >= 0x1F1E6u32 && cp <= 0x1F1FFu32
+// Parts that only change the emoji in front: skin tones, the emoji style selector, tags.
+fun isEmojiPart(cp: U32): Bool = (cp >= 0x1F3FBu32 && cp <= 0x1F3FFu32) || (cp >= 0xE0020u32 && cp <= 0xE007Fu32)
+
+fun isWs(c: U8): Bool = c <= 32u8
+fun lowerA(c: U8): U8 = if (c >= 65u8 && c <= 90u8) c + 32u8 else c
+
+/// Do the bytes at off spell lit (ASCII, any case)?
+fun hasCI(b: &Bytes, off: U64, end: U64, lit: &Bytes): Bool {
+  if (off + lit.len > end) { return false }
+  for (i in 0u64 until lit.len) {
+    if (lowerA(b[off + i]) != lit[i]) { return false }
+  }
+  true
+}
+
+fun isHostByte(c: U8): Bool = (c >= 48u8 && c <= 57u8) || (c >= 97u8 && c <= 122u8) || (c >= 65u8 && c <= 90u8) || c == 45u8 || c == 46u8
+fun isOpenPunct(c: U8): Bool = c == 40u8 || c == 34u8 || c == 39u8 || c == 60u8 || c == 91u8
+fun isClosePunct(c: U8): Bool = c == 46u8 || c == 44u8 || c == 59u8 || c == 58u8 || c == 33u8 || c == 63u8
+  || c == 41u8 || c == 34u8 || c == 39u8 || c == 62u8 || c == 93u8
+
+fun tldIs(b: &Bytes, s: U64, e: U64, lit: &Bytes): Bool = e - s == lit.len && hasCI(b, s, e, lit)
+
+/// Is b[s..e) a link? "https://…", "http://…", "www.…", or a plain web address like "example.com/page".
+fun isUrl(b: &Bytes, s: U64, e: U64): Bool {
+  if (hasCI(b, s, e, b"https://")) { return e - s > 8u64 }
+  if (hasCI(b, s, e, b"http://")) { return e - s > 7u64 }
+  // the host: letters, digits, dots and dashes up to the first slash
+  var h = s
+  while (h < e && isHostByte(b[h])) decreases (e - h) { h = h + 1u64 }
+  if (h < e && b[h] != 47u8) { return false }
+  if (h - s < 4u64) { return false }
+  if (hasCI(b, s, h, b"www.") && h - s > 6u64) { return true }
+  // the last label of the host must be a common ending
+  var dot = h
+  for (k in s until h) { if (b[k] == 46u8) { dot = k } }
+  if (dot == h || dot == s || b[dot - 1u64] == 46u8) { return false }
+  val t = dot + 1u64
+  tldIs(b, t, h, b"com") || tldIs(b, t, h, b"org") || tldIs(b, t, h, b"net") || tldIs(b, t, h, b"io")
+    || tldIs(b, t, h, b"co") || tldIs(b, t, h, b"uk") || tldIs(b, t, h, b"us") || tldIs(b, t, h, b"de")
+    || tldIs(b, t, h, b"fr") || tldIs(b, t, h, b"in") || tldIs(b, t, h, b"ly") || tldIs(b, t, h, b"me")
+    || tldIs(b, t, h, b"app") || tldIs(b, t, h, b"dev") || tldIs(b, t, h, b"gov") || tldIs(b, t, h, b"edu")
+    || tldIs(b, t, h, b"info") || tldIs(b, t, h, b"ca") || tldIs(b, t, h, b"au") || tldIs(b, t, h, b"tv")
+}
+
+/// Weight of the code points in b[s..e), with emoji sequences counted once.
+fun runWeight(b: &Bytes, s: U64, e: U64): U64 {
+  var w = 0u64
+  var i = s
+  var prevEmoji = false   // the code point before was part of an emoji
+  var joined = false      // the code point before was a zero-width joiner inside an emoji
+  var openFlag = false    // one regional indicator is waiting for its pair
+  while (i < e) decreases (e - i) {
+    val n0 = cpLen(b, i)
+    val n = if (i + n0 > e) 1u64 else n0
+    val cp = if (i + n0 > e) 0xFFFDu32 else cpAt(b, i, n)
+    i = i + n
+    if (cp == 0xFE0Eu32 || cp == 0xFE0Fu32) {
+      // style selectors never count
+    } else if (cp == 0x20E3u32) {
+      w = w + 1u64        // keycap: 1 plus the digit in front makes 2
+    } else if (prevEmoji && cp == 0x200Du32) {
+      joined = true
+    } else if (prevEmoji && (joined || isEmojiPart(cp))) {
+      joined = false
+    } else if (isRegional(cp) && openFlag) {
+      openFlag = false
+    } else {
+      w = w + cpWeight(cp)
+      prevEmoji = isEmoji(cp)
+      joined = false
+      openFlag = isRegional(cp)
+    }
+  }
+  w
+}
+
+/// Weight of one word b[s..e) (no spaces in it): 23 for a link (plus punctuation around it).
+fun tokenWeight(b: &Bytes, s: U64, e: U64): U64 {
+  var a = s
+  while (a < e && isOpenPunct(b[a])) decreases (e - a) { a = a + 1u64 }
+  var z = e
+  while (z > a && isClosePunct(b[z - 1u64])) decreases (z) { z = z - 1u64 }
+  if (z > a && isUrl(b, a, z)) { return (a - s) + 23u64 + (e - z) }
+  runWeight(b, s, e)
+}
+
+fun tokenIsUrl(b: &Bytes, s: U64, e: U64): Bool {
+  var a = s
+  while (a < e && isOpenPunct(b[a])) decreases (e - a) { a = a + 1u64 }
+  var z = e
+  while (z > a && isClosePunct(b[z - 1u64])) decreases (z) { z = z - 1u64 }
+  z > a && isUrl(b, a, z)
+}
+
+fun wordEnd(b: &Bytes, s: U64, e: U64): U64 {
+  var j = s
+  while (j < e && !isWs(b[j])) decreases (e - j) { j = j + 1u64 }
+  j
+}
+
+/// X's count of the text b[s..e), as if it were posted on its own.
+fun spanWeight(b: &Bytes, s: U64, e: U64): U64 {
+  var w = 0u64
+  var i = s
+  while (i < e) decreases (e - i) {
+    if (isWs(b[i])) { w = w + 1u64; i = i + 1u64 }
+    else {
+      val j = wordEnd(b, i, e)
+      w = w + tokenWeight(b, i, j)
+      i = j
+    }
+  }
+  w
+}
+
+/// How X counts a post: most letters 1, Chinese/Japanese/Korean and emoji 2, every link 23.
+export fun xCount(b: &Bytes): U64 = spanWeight(b, 0u64, b.len)
+
+/// How many links X would find.
+export fun urlCount(b: &Bytes): U64 {
+  var n = 0u64
+  var i = 0u64
+  while (i < b.len) decreases (b.len - i) {
+    if (isWs(b[i])) { i = i + 1u64 }
+    else {
+      val j = wordEnd(b, i, b.len)
+      if (tokenIsUrl(b, i, j)) { n = n + 1u64 }
+      i = j
+    }
+  }
+  n
+}
+
+// ── Laws for the counter: checked on random texts by `clever test` ──
+// Each letter counts at most 2, and each link at most 23.
+law count_at_most_double(t: Bytes): xCount(t) <= 2u64 * cpCount(t) + 23u64 * urlCount(t)
+// Plain English text with no links counts exactly its length.
+law ascii_counts_length(t: Bytes): asciiCountsLength(t)
+fun asciiOf(t: &Bytes): Bytes {
+  var o = Bytes()
+  for (i in 0u64 until t.len) { o.push(t[i] & 0x7Fu8) }
+  o
+}
+fun asciiCountsLength(t: Bytes): Bool {
+  val a = asciiOf(t)
+  urlCount(a) > 0u64 || xCount(a) == a.len
+}
+// A link counts 23 however long it is.
+law link_is_23(t: Bytes): linkIs23(t)
+fun linkIs23(t: Bytes): Bool {
+  var u = Bytes()
+  u.append(b"https://example.com/")
+  for (i in 0u64 until t.len) { val c = t[i] & 0x7Fu8; u.push(if (c <= 32u8 || isClosePunct(c)) 97u8 else c) }
+  xCount(u) == 23u64 || !(tokenIsUrl(u, 0u64, u.len))
+}
+
+// ── Thread splitter ─────────────────────────────────────────
+// Splits a long text into posts under a limit (counted like X), at the end of a sentence
+// where it can, else between words. A word too long for one post is cut. Posts are
+// separated by the byte 0x1E. Each post ends with " 1/5"-style numbering when there are several.
+
+const SEP: U8 = 0x1Eu8
+
+fun skipWs(b: &Bytes, i0: U64): U64 {
+  var i = i0
+  while (i < b.len && isWs(b[i])) decreases (b.len - i) { i = i + 1u64 }
+  i
+}
+
+fun endsSentence(b: &Bytes, s: U64, e: U64): Bool {
+  var z = e
+  // look through closing quotes and brackets
+  while (z > s && (b[z - 1u64] == 34u8 || b[z - 1u64] == 39u8 || b[z - 1u64] == 41u8)) decreases (z) { z = z - 1u64 }
+  z > s && (b[z - 1u64] == 46u8 || b[z - 1u64] == 33u8 || b[z - 1u64] == 63u8)
+}
+
+/// The furthest code point boundary k in (s, e] with spanWeight(s, k) ≤ room; at least one code point.
+fun hardCut(b: &Bytes, s: U64, e: U64, room: U64): U64 {
+  var best = s + cpLen(b, s)
+  if (best > e) { best = e }
+  var k = best
+  var cps = 1u64
+  while (k < e && cps <= room) decreases (e - k) {
+    k = k + cpLen(b, k)
+    if (k > e) { k = e }
+    cps = cps + 1u64
+    if (spanWeight(b, s, k) <= room) { best = k }
+  }
+  best
+}
+
+/// Copy b[s..e) into o, with tabs and other control bytes made into spaces (line breaks are kept).
+fun putSpan(o: &mut Buf<U8>, b: &Bytes, s: U64, e: U64) {
+  for (i in s until e) {
+    val c = b[i]
+    o.push(if (c < 32u8 && c != 10u8) 32u8 else c)
+  }
+}
+
+/// Plain posts (no numbering), each weighing at most room. Returns them joined by SEP.
+fun splitPlain(b: &Bytes, room: U64): Bytes {
+  var o = Bytes()
+  var first = true
+  var i = skipWs(b, 0u64)
+  while (i < b.len) decreases (b.len - i) {
+    var end = i
+    var sentEnd = i
+    var sentW = 0u64
+    var full = false
+    var j = i
+    while (j < b.len && !full) decreases (b.len - j) {
+      val ws = skipWs(b, j)
+      if (ws >= b.len) { j = b.len }
+      else {
+        val we = wordEnd(b, ws, b.len)
+        val w = spanWeight(b, i, we)
+        if (w <= room) {
+          end = we
+          j = we
+          if (endsSentence(b, ws, we) || (we < b.len && b[we] == 10u8)) { sentEnd = we; sentW = w }
+        } else { full = true }
+      }
+    }
+    if (end == i) {
+      end = hardCut(b, i, wordEnd(b, i, b.len), room)
+    } else if (full && sentEnd > i && sentEnd < end && sentW * 2u64 >= room) {
+      end = sentEnd
+    }
+    if (!first) { o.push(SEP) }
+    first = false
+    putSpan(o, b, i, end)
+    i = skipWs(b, end)
+  }
+  o
+}
+
+fun digits(n: U64): U64 = if (n < 10u64) 1u64 else if (n < 100u64) 2u64 else if (n < 1000u64) 3u64 else if (n < 10000u64) 4u64 else 5u64
+
+fun putNum(o: &mut Buf<U8>, n: U64) {
+  val d = digits(n)
+  var p = 1u64
+  for (k in 1u64 until d) { p = p * 10u64 }
+  var x = n
+  for (k in 0u64 until d) {
+    o.push((48u64 + x / p).truncU8())
+    x = x % p
+    if (p >= 10u64) { p = p / 10u64 }
+  }
+}
+
+fun countSep(b: &Bytes): U64 {
+  if (b.len == 0u64) { return 0u64 }
+  var n = 1u64
+  for (i in 0u64 until b.len) { if (b[i] == SEP) { n = n + 1u64 } }
+  n
+}
+
+/// Split text into posts of at most `limit` (counted like X, at least 30). Posts are joined by 0x1E.
+export fun thread(b: &Bytes, limit: U32): Bytes {
+  val lim = if (limit < 30u32) 30u64 else limit.toU64()
+  val s = skipWs(b, 0u64)
+  var e = b.len
+  while (e > s && isWs(b[e - 1u64])) decreases (e) { e = e - 1u64 }
+  if (s >= e) { return Bytes() }
+  if (spanWeight(b, s, e) <= lim) {
+    var one = Bytes()
+    putSpan(one, b, s, e)
+    return one
+  }
+  for (d in 1u64 until 6u64) {
+    val plain = splitPlain(b, lim - 2u64 - 2u64 * d)
+    val n = countSep(plain)
+    if (digits(n) <= d) {
+      var o = Bytes()
+      var k = 1u64
+      for (i in 0u64 until plain.len) {
+        if (plain[i] == SEP) {
+          o.push(32u8); putNum(o, k); o.push(47u8); putNum(o, n); o.push(SEP)
+          k = k + 1u64
+        } else { o.push(plain[i]) }
+      }
+      o.push(32u8); putNum(o, k); o.push(47u8); putNum(o, n)
+      return o
+    }
+  }
+  splitPlain(b, lim - 12u64)
+}
+
+// ── Laws for the thread splitter: checked on random texts by `clever test` ──
+fun allUnder(o: &Bytes, lim: U64): Bool {
+  var s = 0u64
+  for (i in 0u64 until o.len + 1u64) {
+    if (i == o.len || o[i] == SEP) {
+      if (spanWeight(o, s, i) > lim) { return false }
+      s = i + 1u64
+    }
+  }
+  true
+}
+// Remove the " 2/5" numbering from the end of each post.
+fun stripNums(o: &Bytes): Bytes {
+  var r = Bytes()
+  val many = countSep(o) > 1u64
+  var s = 0u64
+  for (i in 0u64 until o.len + 1u64) {
+    if (i == o.len || o[i] == SEP) {
+      var e = i
+      if (many) {
+        var sp = i
+        for (k in s until i) { if (o[k] == 32u8) { sp = k } }
+        e = sp
+      }
+      for (k in s until e) { r.push(o[k]) }
+      r.push(32u8)
+      s = i + 1u64
+    }
+  }
+  r
+}
+fun nonSpace(t: &Bytes): Bytes {
+  var r = Bytes()
+  for (i in 0u64 until t.len) { if (!isWs(t[i])) { r.push(t[i]) } }
+  r
+}
+// Words, each followed by one space.
+fun wordsOf(t: &Bytes): Bytes {
+  var r = Bytes()
+  var i = skipWs(t, 0u64)
+  while (i < t.len) decreases (t.len - i) {
+    val j = wordEnd(t, i, t.len)
+    for (k in i until j) { r.push(t[k]) }
+    r.push(32u8)
+    i = skipWs(t, j)
+  }
+  r
+}
+fun shortWords(t: &Bytes, most: U64): Bool {
+  var i = skipWs(t, 0u64)
+  while (i < t.len) decreases (t.len - i) {
+    val j = wordEnd(t, i, t.len)
+    if (j - i > most) { return false }
+    i = skipWs(t, j)
+  }
+  true
+}
+// No post in the thread is over the limit.
+law thread_under_limit(t: Bytes): allUnder(thread(t, 30u32), 30u64) && allUnder(thread(t, 45u32), 45u64) && allUnder(thread(t, 280u32), 280u64)
+// Nothing is lost or reordered: the letters of all the posts, numbering removed, are the original letters.
+law thread_keeps_text(t: Bytes): nonSpace(stripNums(thread(t, 30u32))) == nonSpace(t) && nonSpace(stripNums(thread(t, 280u32))) == nonSpace(t)
+// When no word is too long for a post, joining the posts gives back exactly the original words in order.
+law thread_keeps_words(t: Bytes): !shortWords(t, 10u64) || (wordsOf(stripNums(thread(t, 30u32))) == wordsOf(t) && wordsOf(stripNums(thread(t, 45u32))) == wordsOf(t))
+// Spread-out text: many short words, so the splitter really splits.
+law thread_words_long(t: Bytes): threadWordsLong(t)
+fun threadWordsLong(t: Bytes): Bool {
+  var u = Bytes()
+  for (i in 0u64 until t.len) {
+    val c = t[i] & 0x7Fu8
+    u.push(if (i % 5u64 == 4u64 || c <= 32u8) 32u8 else if (c % 9u8 == 0u8) 46u8 else c)
+  }
+  val o = thread(u, 30u32)
+  allUnder(o, 30u64) && wordsOf(stripNums(o)) == wordsOf(u)
+}
+
+// ── Crop and fit maths for photos ──────────────────────────
+// cropBox(sw, sh, tw, th): the largest centred rectangle of a sw×sh photo with the shape tw:th.
+// Crop: cut that rectangle out and scale it to tw×th. Fit: cropBox(tw, th, sw, sh) is where the
+// whole photo goes inside the tw×th picture. Sizes are clamped to 1..65535.
+
+fun side(x: U32): U32 = if (x == 0u32) 1u32 else if (x > 65535u32) 65535u32 else x
+
+fun wide(sw: U32, sh: U32, tw: U32, th: U32): Bool = sw * th > sh * tw
+// n/d rounded to the nearest whole number, and a check of that rounding with multiplication only.
+fun rnd(n: U32, d: U32): U32 = (n + d / 2u32) / d
+fun near(q: U32, n: U32, d: U32): Bool = q <= 65535u32 && q *% d <= n + d / 2u32 && n + d / 2u32 < q *% d + d
+// The exact cut width of a wide photo is sh·tw/th; the exact cut height of a tall one is sw·th/tw.
+fun qW(sw: U32, sh: U32, tw: U32, th: U32): U32 = rnd(sh * tw, th)
+fun qH(sw: U32, sh: U32, tw: U32, th: U32): U32 = rnd(sw * th, tw)
+// The rounded size is at least 1, fits in the photo, and passed the check. Otherwise the whole photo is used.
+fun good(sw: U32, sh: U32, tw: U32, th: U32): Bool =
+  if (wide(sw, sh, tw, th)) qW(sw, sh, tw, th) >= 1u32 && qW(sw, sh, tw, th) <= sw && near(qW(sw, sh, tw, th), sh * tw, th)
+  else qH(sw, sh, tw, th) >= 1u32 && qH(sw, sh, tw, th) <= sh && near(qH(sw, sh, tw, th), sw * th, tw)
+fun clampTo(v: U32, most: U32): U32 = if (v == 0u32) 1u32 else if (v > most) most else v
+// The final width and height are always clamped to 1..side, whatever the rounding gave (see crop_inside).
+fun boxW(sw: U32, sh: U32, tw: U32, th: U32): U32 =
+  clampTo(if (good(sw, sh, tw, th) && wide(sw, sh, tw, th)) qW(sw, sh, tw, th) else sw, sw)
+fun boxH(sw: U32, sh: U32, tw: U32, th: U32): U32 =
+  clampTo(if (good(sw, sh, tw, th) && !wide(sw, sh, tw, th)) qH(sw, sh, tw, th) else sh, sh)
+
+/// x, y, w, h packed in 16 bits each (x lowest).
+export fun cropBox(sw0: U32, sh0: U32, tw0: U32, th0: U32): U64 {
+  val sw = side(sw0)
+  val sh = side(sh0)
+  val tw = side(tw0)
+  val th = side(th0)
+  val w = boxW(sw, sh, tw, th)
+  val h = boxH(sw, sh, tw, th)
+  val x = (sw - w) / 2u32
+  val y = (sh - h) / 2u32
+  x.toU64() | (y.toU64() << 16) | (w.toU64() << 32) | (h.toU64() << 48)
+}
+
+fun absD(a: U32, b: U32): U32 = if (a > b) a - b else b - a
+
+// ── Laws for the crop maths ──
+// Proven for every size by Clever's kernel: whatever width and height the rounding gives, once clamped
+// (as boxW and boxH do) and centred, the rectangle lies inside the photo and is never empty.
+law crop_inside(a: U32, b: U32, p: U32, q: U32): insideFor(side(a), side(b), clampTo(p, side(a)), clampTo(q, side(b)))
+  proof by bv
+fun insideFor(sw: U32, sh: U32, w: U32, h: U32): Bool =
+  w >= 1u32 && h >= 1u32 && w <= sw && h <= sh && (sw - w) / 2u32 + w <= sw && (sh - h) / 2u32 + h <= sh
+// Tested as well, on the real boxes.
+law crop_inside_real(a: U32, b: U32, c: U32, d: U32): insideFor(side(a), side(b), boxW(side(a), side(b), side(c), side(d)), boxH(side(a), side(b), side(c), side(d)))
+// Proven: for a wide photo (cut width qW, full height) the width is within half a pixel of exact.
+law crop_aspect_wide(a: U32, b: U32, c: U32, d: U32): aspectWide(side(a), side(b), side(c), side(d))
+  proof by bv
+fun aspectWide(sw: U32, sh: U32, tw: U32, th: U32): Bool =
+  !(good(sw, sh, tw, th) && wide(sw, sh, tw, th)) || absD(qW(sw, sh, tw, th) *% th, sh * tw) <= th / 2u32
+// Proven: for a tall photo (full width, cut height qH) the height is within half a pixel of exact.
+law crop_aspect_tall(a: U32, b: U32, c: U32, d: U32): aspectTall(side(a), side(b), side(c), side(d))
+  proof by bv
+fun aspectTall(sw: U32, sh: U32, tw: U32, th: U32): Bool =
+  !(good(sw, sh, tw, th) && !wide(sw, sh, tw, th)) || absD(qH(sw, sh, tw, th) *% tw, sw * th) <= tw / 2u32
+// Tested: the rounding check always passes, unless the cut would be thinner than one pixel.
+law crop_good(a: U32, b: U32, c: U32, d: U32): goodOrTiny(side(a % 9000u32), side(b % 9000u32), side(c % 9000u32), side(d % 9000u32))
+fun goodOrTiny(sw: U32, sh: U32, tw: U32, th: U32): Bool =
+  good(sw, sh, tw, th) || (if (wide(sw, sh, tw, th)) qW(sw, sh, tw, th) == 0u32 else qH(sw, sh, tw, th) == 0u32)

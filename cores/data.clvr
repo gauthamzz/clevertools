@@ -1,0 +1,478 @@
+@limits(heap = 1024 MiB)  // big files: up to 1 GiB of working memory (the default is 64 MiB)
+// CleverHub data core: CSV (RFC 4180) and JSON, as pure byte work.
+// Compiled with `clever js` to app/cores/data.mjs (see cores/build.sh).
+//
+// The "normal form" of a table, used between this core and JS:
+//   fields are separated by 0x1F (unit separator), records by 0x1E (record separator).
+//   No records at all is the empty byte string. JS splits it with two String.split calls.
+
+const US: U8 = 0x1Fu8   // between fields
+const RS: U8 = 0x1Eu8   // between records
+const QUOTE: U8 = 34u8
+const CR: U8 = 13u8
+const LF: U8 = 10u8
+
+fun at(b: &Bytes, i: U64): U8 = if (i < b.len) b[i] else 0u8
+
+fun hasBom(b: &Bytes): Bool = b.len >= 3u64 && b[0u64] == 0xEFu8 && b[1u64] == 0xBBu8 && b[2u64] == 0xBFu8
+
+// ── CSV: which bytes mean something to the parser ─────────────────
+// Outside quotes, the parser treats exactly these bytes as structure.
+fun breaksField(c: U8, d: U8): Bool = c == d || c == QUOTE || c == CR || c == LF
+
+// The writer quotes a field when one of its bytes is in this set.
+fun needsQuote(c: U8, d: U8): Bool = c == d || c == QUOTE || c == CR || c == LF
+
+// A delimiter the format can carry: ASCII, and not a quote, a line break or a separator of the normal form.
+fun okDelim(d: U8): Bool = d < 128u8 && d != QUOTE && d != CR && d != LF && d != US && d != RS
+
+// ── Laws: proven for every pair of bytes by Clever's kernel ──
+// Every byte the parser would read as structure makes the writer quote the field, so no value is ever split or merged.
+law quote_covers_structure(c: U8, d: U8): !breaksField(c, d) || needsQuote(c, d)
+  proof by bv
+// With an ASCII delimiter, bytes of accented letters and other UTF-8 text never force quotes.
+law utf8_never_quoted(c: U8, d: U8): !okDelim(d) || c < 128u8 || !needsQuote(c, d)
+  proof by bv
+// Letters, digits and spaces never need quotes when the delimiter is a comma, semicolon or tab.
+law plain_never_quoted(c: U8): !((c >= 48u8 && c <= 57u8) || (c >= 65u8 && c <= 90u8) || (c >= 97u8 && c <= 122u8) || c == 32u8)
+    || (!needsQuote(c, 44u8) && !needsQuote(c, 59u8) && !needsQuote(c, 9u8))
+  proof by bv
+
+// ── CSV parser (RFC 4180, forgiving) ─────────────────────────────
+// Quotes, doubled quotes inside quotes, CRLF / LF / CR line ends, a UTF-8 byte-order mark.
+// A line break at the very end does not start a new row. A blank line in the middle is a row with one empty cell.
+// Forgiving: a quote inside an unquoted cell is kept; text after a closing quote is kept.
+
+const P_START: U8 = 0u8     // at the start of a field
+const P_PLAIN: U8 = 1u8     // inside an unquoted field
+const P_QUOTED: U8 = 2u8    // inside a quoted field
+const P_QQ: U8 = 3u8        // just saw a quote inside a quoted field
+const P_AFTER: U8 = 4u8     // after the closing quote
+
+/// The table in normal form (fields split by 0x1F, rows by 0x1E). `d` is the delimiter (44 comma, 59 semicolon, 9 tab).
+export fun csvNorm(b: &Bytes, d: U8): Bytes {
+  // Same state machine as csvNormRef, writing into a buffer made once (the output is never longer than
+  // the input: every byte written uses up at least one byte read). Inside a row, 16 bytes with none of
+  // the delimiter, quote, CR, LF, US or RS are copied as one vector, since each would only be copied.
+  var out = Bytes.zeros(b.len)
+  var j = 0u64
+  var st = P_START
+  var inRow = false
+  var rows = 0u64
+  var skipLF = false
+  val from = if (hasBom(b)) 3u64 else 0u64
+  val vd = Vec<U8, 16>.splat(d)
+  val vq = Vec<U8, 16>.splat(QUOTE)
+  val vcr = Vec<U8, 16>.splat(CR)
+  val vlf = Vec<U8, 16>.splat(LF)
+  val vus = Vec<U8, 16>.splat(US)
+  val vrs = Vec<U8, 16>.splat(RS)
+  var i = from
+  while (i < b.len) decreases (b.len - i) {
+    var block = false
+    if (inRow && !skipLF && st != P_QUOTED && st != P_QQ && b.len - i >= 16u64) {
+      val v = Vec<U8, 16>.loadLe(b, i)
+      val hit = v.eq(vd) | v.eq(vq) | v.eq(vcr) | v.eq(vlf) | v.eq(vus) | v.eq(vrs)
+      if (!anyNonZero(hit)) {
+        v.storeLe(out, j)
+        j = j + 16u64
+        i = i + 16u64
+        st = if (st == P_AFTER) P_AFTER else P_PLAIN
+        block = true
+      }
+    }
+    if (!block) {
+    val c = b[i]
+    i = i + 1u64
+    if (skipLF && c == LF) { skipLF = false }
+    else {
+      skipLF = false
+      if (!inRow) {
+        if (rows > 0u64) { out[j] = RS; j = j + 1u64 }
+        rows = rows + 1u64
+        inRow = true
+        st = P_START
+      }
+      if (st == P_QUOTED) {
+        if (c == QUOTE) { st = P_QQ } else { out[j] = c; j = j + 1u64 }
+      } else if (st == P_QQ && c == QUOTE) {
+        out[j] = QUOTE; j = j + 1u64
+        st = P_QUOTED
+      } else if (c == d) {
+        out[j] = US; j = j + 1u64
+        st = P_START
+      } else if (c == CR || c == LF) {
+        inRow = false
+        skipLF = c == CR
+      } else if (st == P_START && c == QUOTE) {
+        st = P_QUOTED
+      } else {
+        out[j] = if (c == US || c == RS) 32u8 else c; j = j + 1u64
+        st = if (st == P_START || st == P_PLAIN) P_PLAIN else P_AFTER
+      }
+    }
+    }
+  }
+  out.resize(j, 0u8)
+  out
+}
+law csv_norm_fast_is_ref(b: Bytes, d: U8): csvNorm(b, d) == csvNormRef(b, d) && csvNorm(csvish(b), 44u8) == csvNormRef(csvish(b), 44u8)
+// Random bytes made CSV-like (mostly letters, some commas, quotes and line ends), so the vector path is exercised.
+fun csvish(b: &Bytes): Bytes {
+  var o = Bytes()
+  for (i in 0u64 until b.len) {
+    val c = b[i]
+    o.push(if (c < 8u8) 44u8 else if (c < 11u8) 34u8 else if (c < 13u8) 10u8 else if (c < 14u8) 13u8 else 97u8 + c % 26u8)
+  }
+  o
+}
+
+// The byte-at-a-time parser: the specification csvNorm is checked against.
+fun csvNormRef(b: &Bytes, d: U8): Bytes {
+  var out = Bytes()
+  var st = P_START
+  var inRow = false
+  var rows = 0u64
+  var skipLF = false
+  val from = if (hasBom(b)) 3u64 else 0u64
+  for (i in from until b.len) {
+    val c = b[i]
+    if (skipLF && c == LF) { skipLF = false }
+    else {
+      skipLF = false
+      if (!inRow) {
+        if (rows > 0u64) { out.push(RS) }
+        rows = rows + 1u64
+        inRow = true
+        st = P_START
+      }
+      if (st == P_QUOTED) {
+        if (c == QUOTE) { st = P_QQ } else { out.push(c) }
+      } else if (st == P_QQ && c == QUOTE) {
+        out.push(QUOTE)
+        st = P_QUOTED
+      } else if (c == d) {
+        out.push(US)
+        st = P_START
+      } else if (c == CR || c == LF) {
+        inRow = false
+        skipLF = c == CR
+      } else if (st == P_START && c == QUOTE) {
+        st = P_QUOTED
+      } else {
+        // plain byte: in an unquoted field, or forgiven text after a closing quote
+        out.push(if (c == US || c == RS) 32u8 else c)
+        st = if (st == P_START || st == P_PLAIN) P_PLAIN else P_AFTER
+      }
+    }
+  }
+  out
+}
+
+/// Number of rows.
+export fun csvCount(b: &Bytes, d: U8): U64 {
+  val n = csvNorm(b, d)
+  if (n.len == 0u64 && !csvHasRow(b)) { return 0u64 }
+  var rows = 1u64
+  for (i in 0u64 until n.len) { if (n[i] == RS) { rows = rows + 1u64 } }
+  rows
+}
+
+// The table has at least one row when there is any byte after the byte-order mark.
+fun csvHasRow(b: &Bytes): Bool = b.len > (if (hasBom(b)) 3u64 else 0u64)
+
+/// Number of cells in all rows.
+export fun csvFieldCount(b: &Bytes, d: U8): U64 {
+  val n = csvNorm(b, d)
+  if (n.len == 0u64) { return if (csvHasRow(b)) 1u64 else 0u64 }
+  var f = 1u64
+  for (i in 0u64 until n.len) { if (n[i] == RS || n[i] == US) { f = f + 1u64 } }
+  f
+}
+
+// ── CSV writer ───────────────────────────────────────────────────
+// Quotes a cell only when needed: it holds the delimiter, a quote or a line break, it would be read as a
+// byte-order mark (first cell only), or it is the only cell of its row and empty (else the row would vanish).
+
+fun fieldEnd(n: &Bytes, from: U64): U64 {
+  for (i in from until n.len) { if (n[i] == US || n[i] == RS) { return i } }
+  n.len
+}
+
+/// Normal form → CSV text. `crlf` true ends rows with CR LF (RFC 4180), false with LF.
+export fun csvWrite(n: &Bytes, d: U8, crlf: Bool): Bytes {
+  var out = Bytes()
+  if (n.len == 0u64) { return out }
+  var i = 0u64
+  var rowStart = true
+  while (i <= n.len) decreases (n.len + 1u64 - i) {
+    val e = fieldEnd(n, i)
+    var q = false
+    for (k in i until e) { if (needsQuote(n[k], d)) { q = true } }
+    if (i == 0u64 && e >= 1u64 && n[0u64] == 0xEFu8) { q = true }
+    val endsRow = e == n.len || n[e] == RS
+    if (rowStart && endsRow && e == i) { q = true }
+    if (q) { out.push(QUOTE) }
+    for (k in i until e) {
+      out.push(n[k])
+      if (n[k] == QUOTE) { out.push(QUOTE) }
+    }
+    if (q) { out.push(QUOTE) }
+    if (e < n.len) {
+      if (n[e] == US) { out.push(d); rowStart = false }
+      else {
+        if (crlf) { out.push(CR) }
+        out.push(LF)
+        rowStart = true
+      }
+    }
+    i = e + 1u64
+  }
+  out
+}
+
+// ── Laws over whole tables: checked on random inputs by `clever test` ──
+// Any table, written as CSV and read back, is the same table (comma, semicolon, tab, CRLF or LF).
+law csv_round_trip_comma(t: Bytes): csvNorm(csvWrite(t, 44u8, true), 44u8) == t
+law csv_round_trip_semicolon_lf(t: Bytes): csvNorm(csvWrite(t, 59u8, false), 59u8) == t
+law csv_round_trip_tab(t: Bytes): csvNorm(csvWrite(t, 9u8, true), 9u8) == t
+law csv_round_trip_any(t: Bytes, d: U8): !okDelim(d) || csvNorm(csvWrite(t, d, false), d) == t
+// Parsing never traps on any bytes, and never finds more cells than bytes + 1 or more rows than cells.
+law csv_fields_bounded(b: Bytes): csvFieldCount(b, 44u8) <= b.len + 1u64 && csvCount(b, 44u8) <= csvFieldCount(b, 44u8)
+law csv_fields_bounded_tab(b: Bytes): csvFieldCount(b, 9u8) <= b.len + 1u64
+// Reading any bytes and writing them back gives CSV that reads as the same table (the writer normalises, nothing is lost).
+law csv_rewrite_stable(b: Bytes): csvNorm(csvWrite(csvNorm(b, 44u8), 44u8, true), 44u8) == csvNorm(b, 44u8)
+
+// ── JSON ─────────────────────────────────────────────────────────
+
+fun isWs(c: U8): Bool = c == 32u8 || c == 9u8 || c == 10u8 || c == 13u8
+fun isDigit(c: U8): Bool = c >= 48u8 && c <= 57u8
+fun isHex(c: U8): Bool = isDigit(c) || (c >= 65u8 && c <= 70u8) || (c >= 97u8 && c <= 102u8)
+
+law ws_is_not_token(c: U8): !isWs(c) || (c != QUOTE && c != 123u8 && c != 125u8 && c != 91u8 && c != 93u8 && c != 44u8 && c != 58u8 && !isDigit(c))
+  proof by bv
+
+fun has(b: &Bytes, off: U64, lit: &Bytes): Bool {
+  if (off + lit.len > b.len) { return false }
+  for (i in 0u64 until lit.len) { if (b[off + i] != lit[i]) { return false } }
+  true
+}
+
+// From the opening quote at `i`: the index of the closing quote, or (n + 1 + where it went wrong).
+fun scanString(b: &Bytes, i: U64): U64 {
+  val n = b.len
+  var j = i + 1u64
+  while (j < n) decreases (n - j) {
+    val c = b[j]
+    if (c == QUOTE) { return j }
+    if (c < 32u8) { return n + 1u64 + j }
+    if (c == 92u8) {
+      val e = at(b, j + 1u64)
+      if (j + 1u64 >= n) { return n + 1u64 + n }
+      if (e == 117u8) {
+        for (k in 2u64 until 6u64) { if (!isHex(at(b, j + k)) || j + k >= n) { return n + 1u64 + (if (j + k < n) j + k else n) } }
+        j = j + 6u64
+      } else if (e == QUOTE || e == 92u8 || e == 47u8 || e == 98u8 || e == 102u8 || e == 110u8 || e == 114u8 || e == 116u8) {
+        j = j + 2u64
+      } else { return n + 1u64 + j + 1u64 }
+    } else { j = j + 1u64 }
+  }
+  n + 1u64 + n
+}
+
+// From the first byte of a number at `i`: the index just after it, or (n + 1 + where it went wrong).
+fun scanNumber(b: &Bytes, i: U64): U64 {
+  val n = b.len
+  var j = i
+  if (at(b, j) == 45u8) { j = j + 1u64 }
+  if (j >= n || !isDigit(b[j])) { return n + 1u64 + j }
+  if (b[j] == 48u8) { j = j + 1u64 }
+  else { while (j < n && isDigit(b[j])) decreases (n - j) { j = j + 1u64 } }
+  if (j < n && b[j] == 46u8) {
+    j = j + 1u64
+    if (j >= n || !isDigit(b[j])) { return n + 1u64 + j }
+    while (j < n && isDigit(b[j])) decreases (n - j) { j = j + 1u64 }
+  }
+  if (j < n && (b[j] == 101u8 || b[j] == 69u8)) {
+    j = j + 1u64
+    if (j < n && (b[j] == 43u8 || b[j] == 45u8)) { j = j + 1u64 }
+    if (j >= n || !isDigit(b[j])) { return n + 1u64 + j }
+    while (j < n && isDigit(b[j])) decreases (n - j) { j = j + 1u64 }
+  }
+  j
+}
+
+const J_VALUE: U8 = 0u8        // a value must come next
+const J_VALUE_OR_END: U8 = 1u8 // just after '[': a value or ']'
+const J_KEY: U8 = 2u8          // after ',' in an object: a key
+const J_KEY_OR_END: U8 = 3u8   // just after '{': a key or '}'
+const J_COLON: U8 = 4u8        // after a key
+const J_AFTER: U8 = 5u8        // after a value
+
+/// 0 when the bytes are valid JSON (RFC 8259); otherwise 1 + the byte offset of the first problem.
+export fun jsonCheck(b: &Bytes): U64 {
+  val n = b.len
+  var stack = Bytes()   // 91 '[' or 123 '{' per open container
+  var depth = 0u64
+  var st = J_VALUE
+  var i = if (hasBom(b)) 3u64 else 0u64
+  while (i < n) decreases (n - i) {
+    val c = b[i]
+    if (isWs(c)) { i = i + 1u64 }
+    else if (st == J_VALUE || st == J_VALUE_OR_END) {
+      if (c == 93u8 && st == J_VALUE_OR_END) {
+        depth = depth - 1u64
+        st = J_AFTER
+        i = i + 1u64
+      } else if (c == 91u8 || c == 123u8) {
+        if (depth < stack.len) { stack[depth] = c } else { stack.push(c) }
+        depth = depth + 1u64
+        st = if (c == 91u8) J_VALUE_OR_END else J_KEY_OR_END
+        i = i + 1u64
+      } else if (c == QUOTE) {
+        val k = scanString(b, i)
+        if (k > n) { return k - n }
+        i = k + 1u64
+        st = J_AFTER
+      } else if (c == 45u8 || isDigit(c)) {
+        val k = scanNumber(b, i)
+        if (k > n) { return k - n }
+        i = k
+        st = J_AFTER
+      } else if (has(b, i, b"true") || has(b, i, b"null")) { i = i + 4u64; st = J_AFTER }
+      else if (has(b, i, b"false")) { i = i + 5u64; st = J_AFTER }
+      else { return i + 1u64 }
+    } else if (st == J_KEY || st == J_KEY_OR_END) {
+      if (c == 125u8 && st == J_KEY_OR_END) {
+        depth = depth - 1u64
+        st = J_AFTER
+        i = i + 1u64
+      } else if (c == QUOTE) {
+        val k = scanString(b, i)
+        if (k > n) { return k - n }
+        i = k + 1u64
+        st = J_COLON
+      } else { return i + 1u64 }
+    } else if (st == J_COLON) {
+      if (c != 58u8) { return i + 1u64 }
+      st = J_VALUE
+      i = i + 1u64
+    } else {
+      // after a value
+      if (depth == 0u64) { return i + 1u64 }
+      val top = stack[depth - 1u64]
+      if (c == 44u8) { st = if (top == 91u8) J_VALUE else J_KEY; i = i + 1u64 }
+      else if ((c == 93u8 && top == 91u8) || (c == 125u8 && top == 123u8)) { depth = depth - 1u64; i = i + 1u64 }
+      else { return i + 1u64 }
+    }
+  }
+  if (st == J_AFTER && depth == 0u64) 0u64 else n + 1u64
+}
+
+/// The same JSON without spaces or line breaks between the parts (text inside quotes is kept exactly).
+export fun jsonMinify(b: &Bytes): Bytes {
+  var out = Bytes()
+  var inStr = false
+  var esc = false
+  for (i in 0u64 until b.len) {
+    val c = b[i]
+    if (inStr) {
+      out.push(c)
+      if (esc) { esc = false } else if (c == 92u8) { esc = true } else if (c == QUOTE) { inStr = false }
+    } else if (!isWs(c)) {
+      out.push(c)
+      if (c == QUOTE) { inStr = true }
+    }
+  }
+  out
+}
+
+fun newline(out: &mut Buf<U8>, depth: U64, ind: U8) {
+  out.push(LF)
+  for (k in 0u64 until depth) {
+    if (ind == 0u8) { out.push(9u8) } else { for (s in 0u64 until ind.toU64()) { out.push(32u8) } }
+  }
+}
+
+/// The same JSON laid out one item per line, `ind` spaces per level (0 = tabs). Numbers and text are kept exactly.
+export fun jsonPretty(b: &Bytes, ind: U8): Bytes {
+  var out = Bytes()
+  var inStr = false
+  var esc = false
+  var depth = 0u64
+  var pending = false   // just opened a container: the line break waits for the next byte
+  for (i in 0u64 until b.len) {
+    val c = b[i]
+    if (inStr) {
+      out.push(c)
+      if (esc) { esc = false } else if (c == 92u8) { esc = true } else if (c == QUOTE) { inStr = false }
+    } else if (!isWs(c)) {
+      val closes = c == 93u8 || c == 125u8
+      if (pending) {
+        pending = false
+        if (closes) { if (depth > 0u64) { depth = depth - 1u64 } }
+        else { newline(out, depth, ind) }
+      } else if (closes) {
+        if (depth > 0u64) { depth = depth - 1u64 }
+        newline(out, depth, ind)
+      }
+      out.push(c)
+      if (c == QUOTE) { inStr = true }
+      else if (c == 91u8 || c == 123u8) { depth = depth + 1u64; pending = true }
+      else if (c == 44u8) { newline(out, depth, ind) }
+      else if (c == 58u8) { out.push(32u8) }
+    }
+  }
+  out
+}
+
+// Build a valid JSON document from any bytes (used by the laws below to get many valid inputs).
+fun jsonFrom(x: &Bytes): Bytes {
+  var out = Bytes()
+  var kinds = Bytes()    // 91 or 123 per open container
+  var first = true       // nothing in the current container yet
+  out.push(91u8)
+  kinds.push(91u8)
+  for (i in 0u64 until x.len) {
+    val c = x[i]
+    val op = c & 7u8
+    val top = kinds[kinds.len - 1u64]
+    if (op == 7u8 && kinds.len > 1u64) {
+      out.push(if (top == 91u8) 93u8 else 125u8)
+      // drop the last kind: rebuild without it
+      var k2 = Bytes()
+      for (k in 0u64 until kinds.len - 1u64) { k2.push(kinds[k]) }
+      kinds = k2
+      first = false
+    } else {
+      if (!first) { out.push(44u8) }
+      if ((c & 8u8) != 0u8) { out.push(32u8) }
+      if (top == 123u8) { out.push(QUOTE); out.push(97u8 + (c >> 4)); out.push(QUOTE); out.push(58u8) }
+      if ((c & 16u8) != 0u8 && op != 5u8) { out.push(LF) }
+      first = false
+      if (op == 0u8) { out.append(b"-12.5e+3") }
+      else if (op == 1u8) { out.push(QUOTE); out.push(if (c >= 32u8 && c != QUOTE && c != 92u8) c else 120u8); out.append(b" \\\" \\u00e9"); out.push(QUOTE) }
+      else if (op == 2u8) { out.append(b"true") }
+      else if (op == 3u8) { out.append(b"null") }
+      else if (op == 4u8) { out.push(91u8); kinds.push(91u8); first = true }
+      else if (op == 5u8) { out.push(123u8); kinds.push(123u8); first = true }
+      else { out.append(b"0") }
+    }
+  }
+  for (k in 0u64 until kinds.len) {
+    val t = kinds[kinds.len - 1u64 - k]
+    out.push(if (t == 91u8) 93u8 else 125u8)
+  }
+  out
+}
+
+// ── JSON laws: checked on random inputs by `clever test` ──
+law json_from_valid(x: Bytes): jsonCheck(jsonFrom(x)) == 0u64
+// Minifying keeps valid JSON valid, and doing it twice changes nothing.
+law minify_keeps_valid(x: Bytes): jsonCheck(jsonMinify(jsonFrom(x))) == 0u64
+law minify_idempotent(b: Bytes): jsonMinify(jsonMinify(b)) == jsonMinify(b)
+// Laying out JSON only adds spaces and line breaks: minified, it is the same as before. It stays valid.
+law pretty_only_layout(b: Bytes): jsonMinify(jsonPretty(b, 2u8)) == jsonMinify(b)
+law pretty_keeps_valid(x: Bytes): jsonCheck(jsonPretty(jsonFrom(x), 2u8)) == 0u64 && jsonCheck(jsonPretty(jsonFrom(x), 0u8)) == 0u64
+// The checker never traps, and an error offset is always inside the text (or just past its end).
+law check_bounded(b: Bytes): jsonCheck(b) <= b.len + 1u64

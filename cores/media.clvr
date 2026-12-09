@@ -1,0 +1,331 @@
+@limits(heap = 1024 MiB)  // big files: up to 1 GiB of working memory (the default is 64 MiB)
+// CleverHub sound core: WAV (RIFF) headers and 16-bit PCM sample work.
+// Compiled with `clever js` to app/cores/media.mjs (see cores/build.sh).
+// Everything here is pure: bytes in, bytes or numbers out. No I/O.
+//
+// PCM is 16-bit little-endian, interleaved: frame = one sample per channel.
+// A sample is a U16 holding a two's-complement value (-32768 .. 32767).
+// Gains are fixed-point: 1 << 15 (32768) means "same volume".
+
+const ONE: U32 = 32768u32
+const HEADER: U64 = 44u64
+
+fun at(b: &Bytes, i: U64): U8 = if (i < b.len) b[i] else 0u8
+fun rd16(b: &Bytes, i: U64): U32 = at(b, i).toU32() | (at(b, i + 1u64).toU32() << 8u32)
+fun rd32(b: &Bytes, i: U64): U32 = rd16(b, i) | (rd16(b, i + 2u64) << 16u32)
+fun push16(b: &mut Buf<U8>, v: U32) { b.push((v & 0xFFu32).truncU8()); b.push(((v >> 8u32) & 0xFFu32).truncU8()) }
+fun push32(b: &mut Buf<U8>, v: U32) { push16(b, v & 0xFFFFu32); push16(b, v >> 16u32) }
+
+// ── Header arithmetic (scalar, proven for every input with bv) ──
+// Bytes per frame and per second. bits is 8, 16, 24 or 32 in practice; channels ≤ 255.
+fun blockAlign(channels: U32, bits: U32): U32 = (channels & 0xFFu32) * ((bits & 0xFFu32) >> 3u32)
+// The RIFF size field: everything after the first 8 bytes = 36 + data, kept even and below 4 GiB.
+fun dataFit(dataLen: U32): U32 = if (dataLen > 0xFFFFFF00u32) 0xFFFFFF00u32 else dataLen
+fun riffSize(dataLen: U32): U32 = 36u32 + dataFit(dataLen)
+
+// The size fields never overflow and always describe exactly 44 header bytes plus the data.
+law riff_size_consistent(d: U32): riffSize(d) + 8u32 == 44u32 + dataFit(d) && riffSize(d) >= 36u32
+  proof by bv
+// A data length that fits is kept exactly.
+law data_kept(d: U32): d > 0xFFFFFF00u32 || dataFit(d) == d
+  proof by bv
+// Bytes per frame are never zero for real formats and never exceed 255 × 31.
+law block_align_bounded(c: U32, b: U32): blockAlign(c, b) <= 7905u32 && ((c & 0xFFu32) == 0u32 || (b & 0xFFu32) < 8u32 || blockAlign(c, b) > 0u32)
+  proof by bv
+
+/// A 44-byte WAV header for PCM data of `dataLen` bytes.
+export fun wavHeader(rate: U32, channels: U32, bits: U32, dataLen: U32): Bytes {
+  var h = Bytes()
+  val ba = blockAlign(channels, bits)
+  h.push(82u8); h.push(73u8); h.push(70u8); h.push(70u8)        // RIFF
+  push32(h, riffSize(dataLen))
+  h.push(87u8); h.push(65u8); h.push(86u8); h.push(69u8)        // WAVE
+  h.push(102u8); h.push(109u8); h.push(116u8); h.push(32u8)     // "fmt "
+  push32(h, 16u32)
+  push16(h, 1u32)                                               // PCM
+  push16(h, channels & 0xFFu32)
+  push32(h, rate)
+  push32(h, rate *% ba)
+  push16(h, ba)
+  push16(h, bits & 0xFFu32)
+  h.push(100u8); h.push(97u8); h.push(116u8); h.push(97u8)     // data
+  push32(h, dataFit(dataLen))
+  h
+}
+
+fun tag(b: &Bytes, i: U64, a: U8, c: U8, d: U8, e: U8): Bool = at(b, i) == a && at(b, i + 1u64) == c && at(b, i + 2u64) == d && at(b, i + 3u64) == e
+
+/// Read a WAV header. Returns 24 bytes (six U32, little-endian):
+/// format, channels, rate, bits, offset of the data, length of the data. All zero if it is not a WAV.
+/// Walks the chunks, so files with LIST/fact chunks before the data work too.
+export fun wavParse(b: &Bytes): Bytes {
+  var out = Bytes()
+  var fmt = 0u32
+  var ch = 0u32
+  var rate = 0u32
+  var bits = 0u32
+  var off = 0u32
+  var len = 0u32
+  if (tag(b, 0u64, 82u8, 73u8, 70u8, 70u8) && tag(b, 8u64, 87u8, 65u8, 86u8, 69u8)) {
+    var p = 12u64
+    var found = false
+    // at most 64 chunks before the data
+    for (k in 0u64 until 64u64) {
+      if (!found && p + 8u64 <= b.len) {
+        val size = rd32(b, p + 4u64).toU64()
+        if (tag(b, p, 102u8, 109u8, 116u8, 32u8)) {
+          fmt = rd16(b, p + 8u64); ch = rd16(b, p + 10u64); rate = rd32(b, p + 12u64); bits = rd16(b, p + 22u64)
+        }
+        if (tag(b, p, 100u8, 97u8, 116u8, 97u8)) {
+          found = true
+          off = (p + 8u64).truncU32()
+          val room = b.len - (p + 8u64)
+          len = (if (size < room) size else room).truncU32()
+        } else {
+          p = p + 8u64 + size + (size & 1u64)
+        }
+      }
+    }
+    if (!found) { fmt = 0u32; ch = 0u32; rate = 0u32; bits = 0u32 }
+  }
+  push32(out, fmt); push32(out, ch); push32(out, rate); push32(out, bits); push32(out, off); push32(out, len)
+  out
+}
+
+// ── One sample (scalar, proven for every input with bv) ──
+fun isNeg(s: U32): Bool = (s & 0x8000u32) != 0u32
+// Size of a sample, 0 .. 32768.
+fun mag(s: U32): U32 = if (isNeg(s)) 65536u32 - (s & 0xFFFFu32) else s & 0x7FFFu32
+// Build a sample from sign and size, clamped to the 16-bit range (this is the saturation).
+fun build(neg: Bool, m: U64): U32 =
+  if (neg) { if (m >= 32768u64) 0x8000u32 else if (m == 0u64) 0u32 else (65536u64 - m).truncU32() }
+  else { if (m >= 32767u64) 0x7FFFu32 else m.truncU32() }
+/// One sample times a fixed-point gain (32768 = 1.0), saturating instead of wrapping.
+fun gain1(s: U32, g: U32): U32 = build(isNeg(s), (mag(s).toU64() * g.toU64()) >> 15u64)
+
+// Making it louder never wraps around: a sample keeps its sign (or becomes silent). Wrapping is the crackle.
+law gain_never_flips(s: U16, g: U32): (isNeg(gain1(s.toU32(), g)) == isNeg(s.toU32())) || gain1(s.toU32(), g) == 0u32
+  proof by bv
+// The result is always a valid 16-bit sample.
+law gain_in_range(s: U16, g: U32): gain1(s.toU32(), g) <= 0xFFFFu32
+  proof by bv
+// A gain of exactly 1.0 changes nothing.
+law gain_one_identity(s: U16): gain1(s.toU32(), 32768u32) == s.toU32()
+  proof by bv
+// Turning it up never makes a sample quieter, and turning it down never makes it louder.
+law gain_monotone(s: U16, g: U32): (g < 32768u32 || mag(gain1(s.toU32(), g)) >= mag(s.toU32()) || mag(s.toU32()) == 32768u32) && (g > 32768u32 || mag(gain1(s.toU32(), g)) <= mag(s.toU32()))
+  proof by bv
+
+fun sample(b: &Bytes, i: U64): U32 = rd16(b, i * 2u64)
+
+/// Every sample times the gain (32768 = same), clipped softly at the limits instead of wrapping.
+export fun pcmGain(pcm: &Bytes, g: U32): Bytes {
+  // written by index into a buffer made once (push costs more than the maths)
+  val n = pcm.len / 2u64
+  var out = Bytes.zeros(n * 2u64)
+  for (i in 0u64 until n) {
+    val j = i * 2u64
+    val v = gain1(pcm[j].toU32() | (pcm[j + 1u64].toU32() << 8u32), g)
+    out[j] = (v & 0xFFu32).truncU8()
+    out[j + 1u64] = ((v >> 8u32) & 0xFFu32).truncU8()
+  }
+  out
+}
+// The push-per-byte loop: the specification pcmGain is checked against.
+fun pcmGainRef(pcm: &Bytes, g: U32): Bytes {
+  var out = Bytes()
+  val n = pcm.len / 2u64
+  for (i in 0u64 until n) { push16(out, gain1(sample(pcm, i), g)) }
+  out
+}
+law pcm_gain_fast_is_ref(pcm: Bytes, g: U32): pcmGain(pcm, g) == pcmGainRef(pcm, g) && pcmGain(pcm, g % 98304u32) == pcmGainRef(pcm, g % 98304u32)
+
+/// Fade in over the first `fin` frames and out over the last `fout` frames.
+export fun pcmFade(pcm: &Bytes, channels: U32, fin: U32, fout: U32): Bytes {
+  var out = Bytes()
+  val ch = if (channels == 0u32) 1u64 else channels.toU64()
+  val n = pcm.len / 2u64
+  val frames = n / ch
+  val a = if (fin.toU64() > frames) frames else fin.toU64()
+  val z = if (fout.toU64() > frames) frames else fout.toU64()
+  for (i in 0u64 until n) {
+    val f = i / ch
+    var g = 32768u64
+    if (f < a) { g = f * 32768u64 / a }
+    if (frames - f <= z) { val h = (frames - 1u64 - f) * 32768u64 / z; if (h < g) { g = h } }
+    push16(out, gain1(sample(pcm, i), g.truncU32()))
+  }
+  out
+}
+
+/// Frames in reverse order (each frame keeps its channels in order).
+export fun pcmReverse(pcm: &Bytes, channels: U32): Bytes {
+  var out = Bytes.zeros(pcm.len)
+  val ch = if (channels == 0u32) 1u64 else channels.toU64()
+  val fb = ch * 2u64
+  val frames = pcm.len / fb
+  for (k in 0u64 until frames) {
+    val base = (frames - 1u64 - k) * fb
+    for (j in 0u64 until fb) { out[k * fb + j] = pcm[base + j] }
+  }
+  for (j in frames * fb until pcm.len) { out[j] = pcm[j] }
+  out
+}
+law pcm_reverse_fast_is_ref(pcm: Bytes, ch: U8): pcmReverse(pcm, (ch % 9u8).toU32()) == pcmReverseRef(pcm, (ch % 9u8).toU32())
+fun pcmReverseRef(pcm: &Bytes, channels: U32): Bytes {
+  var out = Bytes()
+  val ch = if (channels == 0u32) 1u64 else channels.toU64()
+  val fb = ch * 2u64
+  val frames = pcm.len / fb
+  for (k in 0u64 until frames) {
+    val base = (frames - 1u64 - k) * fb
+    for (j in 0u64 until fb) { out.push(pcm[base + j]) }
+  }
+  // any odd bytes at the end stay at the end
+  for (j in frames * fb until pcm.len) { out.push(pcm[j]) }
+  out
+}
+
+
+/// Mix all channels into one (the average, so it never clips).
+export fun pcmMono(pcm: &Bytes, channels: U32): Bytes {
+  val ch = if (channels == 0u32) 1u64 else channels.toU64()
+  val frames = pcm.len / (ch * 2u64)
+  var out = Bytes.zeros(frames * 2u64)
+  for (f in 0u64 until frames) {
+    var sum = 0u64
+    for (c in 0u64 until ch) { val j = (f * ch + c) * 2u64; sum = sum + (((pcm[j].toU32() | (pcm[j + 1u64].toU32() << 8u32)) + 32768u32) & 0xFFFFu32).toU64() }
+    val v = ((sum / ch + 32768u64) & 0xFFFFu64).truncU32()
+    out[f * 2u64] = (v & 0xFFu32).truncU8(); out[f * 2u64 + 1u64] = (v >> 8u32).truncU8()
+  }
+  out
+}
+law pcm_mono_fast_is_ref(pcm: Bytes, ch: U8): pcmMono(pcm, (ch % 9u8).toU32()) == pcmMonoRef(pcm, (ch % 9u8).toU32())
+fun pcmMonoRef(pcm: &Bytes, channels: U32): Bytes {
+  var out = Bytes()
+  val ch = if (channels == 0u32) 1u64 else channels.toU64()
+  val frames = pcm.len / (ch * 2u64)
+  for (f in 0u64 until frames) {
+    // sum with an offset of 32768 per channel so everything stays unsigned
+    var sum = 0u64
+    for (c in 0u64 until ch) { sum = sum + ((sample(pcm, f * ch + c) + 32768u32) & 0xFFFFu32).toU64() }
+    val avg = sum / ch
+    push16(out, ((avg + 32768u64) & 0xFFFFu64).truncU32())
+  }
+  out
+}
+
+/// One channel to two (the same sound in both ears).
+export fun pcmStereo(pcm: &Bytes): Bytes {
+  val n = pcm.len / 2u64
+  var out = Bytes.zeros(n * 4u64)
+  for (i in 0u64 until n) {
+    val a = pcm[i * 2u64]; val b = pcm[i * 2u64 + 1u64]
+    out[i * 4u64] = a; out[i * 4u64 + 1u64] = b; out[i * 4u64 + 2u64] = a; out[i * 4u64 + 3u64] = b
+  }
+  out
+}
+fun pcmStereoRef(pcm: &Bytes): Bytes {
+  var out = Bytes()
+  val n = pcm.len / 2u64
+  for (i in 0u64 until n) { val s = sample(pcm, i); push16(out, s); push16(out, s) }
+  out
+}
+law pcm_stereo_fast_is_ref(pcm: Bytes): pcmStereo(pcm) == pcmStereoRef(pcm)
+
+/// The loudest sample, 0 .. 32768.
+export fun pcmPeak(pcm: &Bytes): U32 {
+  var p = 0u32
+  val n = pcm.len / 2u64
+  for (i in 0u64 until n) { val m = mag(sample(pcm, i)); if (m > p) { p = m } }
+  p
+}
+
+// ── Silence ──
+fun frameQuiet(pcm: &Bytes, f: U64, ch: U64, thr: U32): Bool {
+  for (c in 0u64 until ch) { if (mag(sample(pcm, f * ch + c)) > thr) { return false } }
+  true
+}
+
+/// Cut quiet stretches. A stretch counts when every sample stays at or below `thr` for at least `minFrames`.
+/// `keep` frames of quiet are left at each side so words don't run together.
+export fun pcmCutSilence(pcm: &Bytes, channels: U32, thr: U32, minFrames: U32, keep: U32): Bytes {
+  var out = Bytes()
+  val ch = if (channels == 0u32) 1u64 else channels.toU64()
+  val fb = ch * 2u64
+  val frames = pcm.len / fb
+  val minF = if (minFrames == 0u32) 1u64 else minFrames.toU64()
+  val k = keep.toU64()
+  var qs = 0u64          // where the current quiet stretch started
+  var quiet = false
+  // one pass; frame `frames` is a virtual loud frame that closes the last stretch
+  for (f in 0u64 until frames + 1u64) {
+    val q = f < frames && frameQuiet(pcm, f, ch, thr)
+    if (q && !quiet) { quiet = true; qs = f }
+    if (!q) {
+      if (quiet) {
+        val run = f - qs
+        val copy = if (run >= minF) (if (run < 2u64 * k) run else 2u64 * k) else run
+        val head = copy / 2u64
+        for (x in 0u64 until head * fb) { out.push(pcm[qs * fb + x]) }
+        for (x in 0u64 until (copy - head) * fb) { out.push(pcm[(f - (copy - head)) * fb + x]) }
+        quiet = false
+      }
+      if (f < frames) { for (x in 0u64 until fb) { out.push(pcm[f * fb + x]) } }
+    }
+  }
+  out
+}
+
+/// How many frames are quiet (for "how much silence is there").
+export fun pcmQuietFrames(pcm: &Bytes, channels: U32, thr: U32): U64 {
+  val ch = if (channels == 0u32) 1u64 else channels.toU64()
+  val frames = pcm.len / (ch * 2u64)
+  var n = 0u64
+  for (f in 0u64 until frames) { if (frameQuiet(pcm, f, ch, thr)) { n = n + 1u64 } }
+  n
+}
+
+// ── Laws over whole recordings: checked on random inputs by `clever test` ──
+// Whole stereo frames only (random inputs can have odd lengths).
+fun whole4(b: &Bytes): Bytes {
+  var o = Bytes()
+  val n = (b.len / 4u64) * 4u64
+  for (i in 0u64 until n) { o.push(b[i]) }
+  o
+}
+fun hdrOk(r: U32, c: U32, bi: U32, d: U32): Bool {
+  val h = wavHeader(r, c, bi, d)
+  val p = wavParse(h)
+  // the parser reads back what the writer wrote (data length is capped by the bytes present: 0 here)
+  h.len == 44u64 && rd32(p, 0u64) == 1u32 && rd32(p, 4u64) == (c & 0xFFu32) && rd32(p, 8u64) == r
+    && rd32(p, 12u64) == (bi & 0xFFu32) && rd32(p, 16u64) == 44u32 && rd32(p, 20u64) == 0u32
+    && rd32(h, 4u64) == 36u32 + rd32(h, 40u64) && rd32(h, 40u64) == dataFit(d)
+    && rd32(h, 28u64) == r *% blockAlign(c, bi) && rd16(h, 32u64) == blockAlign(c, bi)
+}
+// parse(write(h)) == h, and the RIFF size, byte rate and block align agree with each other.
+law wav_header_round_trip(r: U32, c: U32, bi: U32, d: U32): hdrOk(r, c, bi, d)
+// With the data attached, the parser finds all of it, at byte 44.
+law wav_file_round_trip(pcm: Bytes, r: U32): wavFileOk(pcm, r)
+fun wavFileOk(pcm: Bytes, r: U32): Bool {
+  var f = wavHeader(r, 2u32, 16u32, pcm.len.truncU32())
+  for (i in 0u64 until pcm.len) { f.push(pcm[i]) }
+  val p = wavParse(f)
+  rd32(p, 16u64) == 44u32 && rd32(p, 20u64).toU64() == pcm.len && rd32(p, 4u64) == 2u32 && rd32(p, 8u64) == r
+}
+// Reversing twice gives back the original, and never changes the length.
+law reverse_twice(pcm: Bytes, c: U8): pcmReverse(pcmReverse(pcm, (c % 4u8).toU32() + 1u32), (c % 4u8).toU32() + 1u32) == pcm
+law reverse_length(pcm: Bytes, c: U8): pcmReverse(pcm, (c % 4u8).toU32() + 1u32).len == pcm.len
+// Gain keeps the length; gain 1.0 gives back the original.
+law gain_length(pcm: Bytes, g: U32): pcmGain(whole4(pcm), g).len == whole4(pcm).len
+law gain_one_bytes(pcm: Bytes): pcmGain(whole4(pcm), 32768u32) == whole4(pcm)
+// Fading keeps the length and never makes anything louder.
+law fade_length(pcm: Bytes, a: U8, z: U8): pcmFade(whole4(pcm), 2u32, a.toU32(), z.toU32()).len == whole4(pcm).len
+law fade_never_louder(pcm: Bytes, a: U8, z: U8): pcmPeak(pcmFade(whole4(pcm), 2u32, a.toU32(), z.toU32())) <= pcmPeak(whole4(pcm))
+// Mono then back: two channels made from one mix down to exactly that one.
+law mono_of_stereo(pcm: Bytes): pcmMono(pcmStereo(whole4(pcm)), 2u32) == whole4(pcm)
+law mono_length(pcm: Bytes): pcmMono(whole4(pcm), 2u32).len * 2u64 == whole4(pcm).len
+// Cutting silence never makes it longer, keeps whole frames, and leaves loud recordings alone.
+law silence_shorter(pcm: Bytes, t: U16): pcmCutSilence(whole4(pcm), 2u32, t.toU32(), 4u32, 1u32).len <= whole4(pcm).len
+law silence_whole_frames(pcm: Bytes, t: U16): pcmCutSilence(whole4(pcm), 2u32, t.toU32(), 4u32, 1u32).len % 4u64 == 0u64
+law silence_threshold_zero_keeps_sound(pcm: Bytes): pcmQuietFrames(whole4(pcm), 2u32, 0u32) != 0u64 || pcmCutSilence(whole4(pcm), 2u32, 0u32, 4u32, 1u32) == whole4(pcm)

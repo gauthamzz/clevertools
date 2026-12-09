@@ -1,0 +1,1 @@
+{"wasm":true,"route":"llvm","sigs":{"pickIndex":[[["r","u32"],["s","u32"]],"u32"],"pinCheck":[[["p","bytes"]],"u32"],"b32encode":[[["b","bytes"]],"bytes"],"b32valid":[[["t","bytes"]],"bool"],"b32decode":[[["t","bytes"]],"bytes"],"hotpCode":[[["mac","bytes"],["digits","u32"]],"u32"],"counterBytes":[[["c","u64"]],"bytes"]}}

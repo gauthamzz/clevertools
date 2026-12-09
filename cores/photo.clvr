@@ -1,0 +1,2189 @@
+@limits(heap = 768 MiB)
+// CleverHub photo core: the pixel and byte work behind the Photos & pictures tools.
+// Compiled with `clever js` to app/cores/photo.mjs (see cores/build.sh).
+// Everything here is pure: bytes in, bytes or numbers out.
+//
+// Pixels are RGBA, 4 bytes each, as canvas getImageData gives them (row by row, `w` per row).
+// Filters change the colour bytes only: the 4th byte (alpha, how see-through a pixel is)
+// is copied unchanged, unless a tool's whole job is to make things see-through.
+
+// ── Small helpers ─────────────────────────────────────────────
+
+fun copyOf(px: &Bytes): Bytes { var o = Bytes(); o.append(px); o }
+fun at(b: &Bytes, i: U64): U8 = if (i < b.len) b[i] else 0u8
+fun has(b: &Bytes, off: U64, lit: &Bytes): Bool {
+  if (off > b.len || lit.len > b.len - off) { return false }
+  for (i in 0u64 until lit.len) { if (b[off + i] != lit[i]) { return false } }
+  true
+}
+fun minU(a: U64, b: U64): U64 = if (a < b) a else b
+fun maxU(a: U64, b: U64): U64 = if (a > b) a else b
+fun min32(a: U32, b: U32): U32 = if (a < b) a else b
+fun max32(a: U32, b: U32): U32 = if (a > b) a else b
+fun clampI(v: I32): U8 = if (v < 0i32) 0u8 else if (v > 255i32) 255u8 else v.truncU8()
+fun clampU(v: U32): U8 = if (v > 255u32) 255u8 else v.truncU8()
+fun absI(v: I32): I32 = if (v < 0i32) 0i32 - v else v
+fun pixels(px: &Bytes, w: U32, h: U32): Bool = w > 0u32 && h > 0u32 && w.toU64() * h.toU64() * 4u64 <= px.len
+
+// Brightness as the eye sees it (weights 77/150/29 add to 256).
+fun lumaOf(r: U8, g: U8, b: U8): U8 =
+  ((77u32 * r.toU32() + 150u32 * g.toU32() + 29u32 * b.toU32() + 128u32) >> 8u32).truncU8()
+
+// Mix a and b: f = 0 gives a, f = 255 gives b.
+fun lerp(a: U8, b: U8, f: U8): U8 =
+  ((a.toU16() * (255u16 - f.toU16()) + b.toU16() * f.toU16() + 127u16) / 255u16).truncU8()
+
+fun inv(c: U8): U8 = 255u8 - c
+
+// ── Laws over single values: proven for every input by Clever's kernel ──
+// A grey colour keeps its exact brightness when made grey.
+law grey_stays_grey(c: U8): lumaOf(c, c, c) == c
+  proof by bv
+// Brightness is never darker than the darkest channel or lighter than the lightest.
+law luma_between(r: U8, g: U8, b: U8):
+  (lumaOf(r, g, b) >= r || lumaOf(r, g, b) >= g || lumaOf(r, g, b) >= b) &&
+  (lumaOf(r, g, b) <= r || lumaOf(r, g, b) <= g || lumaOf(r, g, b) <= b)
+  proof by bv
+// Inverting twice gives the original colour back.
+law invert_twice(c: U8): inv(inv(c)) == c
+  proof by bv
+// A mix of two colours always lies between them, and its ends are exact.
+law lerp_between(a: U8, b: U8, f: U8):
+  (lerp(a, b, f) >= a || lerp(a, b, f) >= b) && (lerp(a, b, f) <= a || lerp(a, b, f) <= b)
+  proof by bv
+law lerp_ends(a: U8, b: U8): lerp(a, b, 0u8) == a && lerp(a, b, 255u8) == b
+  proof by bv
+// Clamping never changes a value that is already a colour byte.
+law clamp_keeps(c: U8): clampI(c.toI32()) == c
+fun clampKeepsAll(): Bool {
+  for (i in 0u64 until 256u64) { if (clampI(i.truncU8().toI32()) != i.truncU8()) { return false } }
+  true
+}
+// Proven for all 256 values.
+law clamp_keeps_all(): clampKeepsAll()
+  proof by decide
+
+// ── Colour filters (one pixel at a time) ──────────────────────
+
+/// Black and white (shades of grey).
+export fun grayscale(px: &Bytes): Bytes {
+  var out = copyOf(px)
+  for (p in 0u64 until px.len / 4u64) {
+    val i = p * 4u64
+    val y = lumaOf(px[i], px[i + 1u64], px[i + 2u64])
+    out[i] = y; out[i + 1u64] = y; out[i + 2u64] = y
+  }
+  out
+}
+
+/// Old-photo brown tone.
+export fun sepia(px: &Bytes): Bytes {
+  var out = copyOf(px)
+  for (p in 0u64 until px.len / 4u64) {
+    val i = p * 4u64
+    val r = px[i].toU32(); val g = px[i + 1u64].toU32(); val b = px[i + 2u64].toU32()
+    out[i] = clampU((393u32 * r + 769u32 * g + 189u32 * b) / 1000u32)
+    out[i + 1u64] = clampU((349u32 * r + 686u32 * g + 168u32 * b) / 1000u32)
+    out[i + 2u64] = clampU((272u32 * r + 534u32 * g + 131u32 * b) / 1000u32)
+  }
+  out
+}
+
+/// Negative.
+export fun invert(px: &Bytes): Bytes {
+  var out = copyOf(px)
+  for (p in 0u64 until px.len / 4u64) {
+    val i = p * 4u64
+    out[i] = inv(px[i]); out[i + 1u64] = inv(px[i + 1u64]); out[i + 2u64] = inv(px[i + 2u64])
+  }
+  out
+}
+
+/// Change every colour byte through a table: 256 entries (same for red, green, blue) or 768 (one table each).
+export fun applyCurve(px: &Bytes, lut: &Bytes): Bytes {
+  var out = copyOf(px)
+  if (lut.len < 256u64) { return out }
+  val g0 = if (lut.len >= 768u64) 256u64 else 0u64
+  val b0 = if (lut.len >= 768u64) 512u64 else 0u64
+  for (p in 0u64 until px.len / 4u64) {
+    val i = p * 4u64
+    out[i] = lut[px[i].toU64()]
+    out[i + 1u64] = lut[g0 + px[i + 1u64].toU64()]
+    out[i + 2u64] = lut[b0 + px[i + 2u64].toU64()]
+  }
+  out
+}
+
+// Brightness and contrast in percent: 100 means no change.
+fun bcValue(v: U8, bright: U32, contrast: U32): U8 {
+  val c = min32(contrast, 400u32).truncI32()
+  val b = min32(bright, 400u32).truncI32()
+  clampI((v.toI32() - 128i32) * c / 100i32 + 128i32 + (b - 100i32) * 255i32 / 100i32)
+}
+/// Table for brightness and contrast (percent, 100 = as it is).
+export fun curveBrightContrast(bright: U32, contrast: U32): Bytes {
+  var t = Bytes()
+  for (v in 0u32 until 256u32) { t.push(bcValue(v.truncU8(), bright, contrast)) }
+  t
+}
+
+// Fewer shades: `levels` steps per channel.
+fun posterizeValue(v: U8, levels: U8): U8 {
+  if (levels < 2u8) { return v }
+  val l = levels.toU16() - 1u16
+  val step = (v.toU16() * l + 127u16) / 255u16
+  ((step * 255u16 + l / 2u16) / l).truncU8()
+}
+// Posterizing twice is the same as once.
+law posterize_idempotent(v: U8, levels: U8): posterizeValue(posterizeValue(v, levels), levels) == posterizeValue(v, levels)
+fun posterizeIdemAll(): Bool {
+  for (l in 0u64 until 256u64) {
+    for (v in 0u64 until 256u64) {
+      val p = posterizeValue(v.truncU8(), l.truncU8())
+      if (posterizeValue(p, l.truncU8()) != p) { return false }
+    }
+  }
+  true
+}
+// Proven for all 65,536 pairs (the kernel checks each).
+law posterize_idempotent_all(): posterizeIdemAll()
+  proof by decide
+/// Table for "fewer colours" (posterize).
+export fun curvePosterize(levels: U32): Bytes {
+  var t = Bytes()
+  val l = min32(max32(levels, 2u32), 255u32).truncU8()
+  for (v in 0u32 until 256u32) { t.push(posterizeValue(v.truncU8(), l)) }
+  t
+}
+
+/// Table for solarize: colours brighter than `t` are turned inside out.
+export fun curveSolarize(t: U32): Bytes {
+  var out = Bytes()
+  for (v in 0u32 until 256u32) { out.push(if (v < t) v.truncU8() else inv(v.truncU8())) }
+  out
+}
+
+/// Pure black and white: brighter than `t` becomes white, the rest black.
+export fun threshold(px: &Bytes, t: U32): Bytes {
+  var out = copyOf(px)
+  for (p in 0u64 until px.len / 4u64) {
+    val i = p * 4u64
+    val y = if (lumaOf(px[i], px[i + 1u64], px[i + 2u64]).toU32() >= t) 255u8 else 0u8
+    out[i] = y; out[i + 1u64] = y; out[i + 2u64] = y
+  }
+  out
+}
+
+/// Recolour by brightness along colour stops (3 bytes each, dark to light): duotone, colorize.
+export fun gradientMap(px: &Bytes, stops: &Bytes): Bytes {
+  var out = copyOf(px)
+  val n = stops.len / 3u64
+  if (n < 2u64) { return out }
+  var map = Bytes.zeros(768u64)
+  for (y in 0u64 until 256u64) {
+    val pos = y * (n - 1u64)           // in 255ths of a segment
+    val seg = minU(pos / 255u64, n - 2u64)
+    val f = (pos - seg * 255u64).truncU8()
+    for (c in 0u64 until 3u64) {
+      map[y * 3u64 + c] = lerp(stops[seg * 3u64 + c], stops[seg * 3u64 + 3u64 + c], f)
+    }
+  }
+  for (p in 0u64 until px.len / 4u64) {
+    val i = p * 4u64
+    val y = lumaOf(px[i], px[i + 1u64], px[i + 2u64]).toU64() * 3u64
+    out[i] = map[y]; out[i + 1u64] = map[y + 1u64]; out[i + 2u64] = map[y + 2u64]
+  }
+  out
+}
+
+// Turn a colour around the colour wheel. `sh` is in 1536ths of a full turn.
+fun hueChannel(r: U8, g: U8, b: U8, sh: U32, which: U32): U8 {
+  val mx = max32(max32(r.toU32(), g.toU32()), b.toU32())
+  val mn = min32(min32(r.toU32(), g.toU32()), b.toU32())
+  val d = mx - mn
+  if (d == 0u32) { return if (which == 0u32) r else if (which == 1u32) g else b }
+  val h0 = if (mx == r.toU32()) {
+    if (g >= b) (g.toU32() - b.toU32()) * 256u32 / d else 1536u32 - (b.toU32() - g.toU32()) * 256u32 / d
+  } else if (mx == g.toU32()) {
+    if (b >= r) 512u32 + (b.toU32() - r.toU32()) * 256u32 / d else 512u32 - (r.toU32() - b.toU32()) * 256u32 / d
+  } else {
+    if (r >= g) 1024u32 + (r.toU32() - g.toU32()) * 256u32 / d else 1024u32 - (g.toU32() - r.toU32()) * 256u32 / d
+  }
+  val h = (h0 + sh % 1536u32) % 1536u32
+  val f = h % 256u32
+  val up = mn + d * f / 256u32
+  val down = mx - d * f / 256u32
+  val s = h / 256u32
+  val v = when (s) {
+    0u32 -> if (which == 0u32) mx else if (which == 1u32) up else mn
+    1u32 -> if (which == 0u32) down else if (which == 1u32) mx else mn
+    2u32 -> if (which == 0u32) mn else if (which == 1u32) mx else up
+    3u32 -> if (which == 0u32) mn else if (which == 1u32) down else mx
+    4u32 -> if (which == 0u32) up else if (which == 1u32) mn else mx
+    else -> if (which == 0u32) mx else if (which == 1u32) mn else down
+  }
+  clampU(v)
+}
+/// Shift every colour round the colour wheel by `deg` degrees.
+export fun hueShift(px: &Bytes, deg: U32): Bytes {
+  // the hue worked out once per pixel (not once per channel), written by index
+  var out = copyOf(px)
+  val sh = (deg % 360u32) * 1536u32 / 360u32
+  for (p in 0u64 until px.len / 4u64) {
+    val i = p * 4u64
+    val r = px[i].toU32(); val g = px[i + 1u64].toU32(); val b = px[i + 2u64].toU32()
+    val mx = max32(max32(r, g), b)
+    val mn = min32(min32(r, g), b)
+    val d = mx - mn
+    if (d != 0u32) {
+      val h0 = if (mx == r) { if (g >= b) (g - b) * 256u32 / d else 1536u32 - (b - g) * 256u32 / d }
+        else if (mx == g) { if (b >= r) 512u32 + (b - r) * 256u32 / d else 512u32 - (r - b) * 256u32 / d }
+        else { if (r >= g) 1024u32 + (r - g) * 256u32 / d else 1024u32 - (g - r) * 256u32 / d }
+      val h = (h0 + sh % 1536u32) % 1536u32
+      val f = h % 256u32
+      val up = mn + d * f / 256u32
+      val down = mx - d * f / 256u32
+      val s6 = h / 256u32
+      val nr = if (s6 == 0u32 || s6 == 5u32) mx else if (s6 == 1u32) down else if (s6 == 4u32) up else mn
+      val ng = if (s6 == 1u32 || s6 == 2u32) mx else if (s6 == 0u32) up else if (s6 == 3u32) down else mn
+      val nb = if (s6 == 3u32 || s6 == 4u32) mx else if (s6 == 2u32) up else if (s6 == 5u32) down else mn
+      out[i] = clampU(nr); out[i + 1u64] = clampU(ng); out[i + 2u64] = clampU(nb)
+    }
+  }
+  out
+}
+law hue_fast_is_ref(px: Bytes, deg: U32): hueShift(px, deg) == hueShiftRef(px, deg)
+// One channel at a time: the specification hueShift is checked against.
+fun hueShiftRef(px: &Bytes, deg: U32): Bytes {
+  var out = copyOf(px)
+  val sh = (deg % 360u32) * 1536u32 / 360u32
+  for (p in 0u64 until px.len / 4u64) {
+    val i = p * 4u64
+    val r = px[i]; val g = px[i + 1u64]; val b = px[i + 2u64]
+    out[i] = hueChannel(r, g, b, sh, 0u32)
+    out[i + 1u64] = hueChannel(r, g, b, sh, 1u32)
+    out[i + 2u64] = hueChannel(r, g, b, sh, 2u32)
+  }
+  out
+}
+
+/// Film grain: the same small random change to all three channels, at most `amount` either way.
+export fun grain(px: &Bytes, amount: U32, seed: U32): Bytes {
+  var out = copyOf(px)
+  val a = min32(amount, 100u32)
+  var s = if (seed == 0u32) 0x9E3779B9u32 else seed
+  for (p in 0u64 until px.len / 4u64) {
+    val i = p * 4u64
+    s = s ^ (s << 13u32); s = s ^ (s >> 17u32); s = s ^ (s << 5u32)
+    val n = (s % (2u32 * a + 1u32)).truncI32() - a.truncI32()
+    out[i] = clampI(px[i].toI32() + n)
+    out[i + 1u64] = clampI(px[i + 1u64].toI32() + n)
+    out[i + 2u64] = clampI(px[i + 2u64].toI32() + n)
+  }
+  out
+}
+
+/// Stretch each channel so the darkest 0.5% becomes black and the brightest 0.5% white,
+/// then lift the middle tones if the picture is still dark. Fixes dull and dark photos.
+export fun autoLevels(px: &Bytes): Bytes {
+  val n = px.len / 4u64
+  if (n == 0u64) { return copyOf(px) }
+  var hist = Buf<U32>()
+  hist.resize(768u64, 0u32)
+  for (p in 0u64 until n) {
+    val i = p * 4u64
+    for (c in 0u64 until 3u64) { val k = c * 256u64 + px[i + c].toU64(); hist[k] = hist[k] + 1u32 }
+  }
+  val clip = n / 200u64
+  var lut = Bytes.zeros(768u64)
+  for (c in 0u64 until 3u64) {
+    var lo = 0u64
+    var acc = 0u64
+    for (v in 0u64 until 256u64) { acc = acc + hist[c * 256u64 + v].toU64(); if (acc > clip) { lo = v; break } }
+    var hi = 255u64
+    acc = 0u64
+    for (k in 0u64 until 256u64) { val v = 255u64 - k; acc = acc + hist[c * 256u64 + v].toU64(); if (acc > clip) { hi = v; break } }
+    for (v in 0u64 until 256u64) {
+      lut[c * 256u64 + v] = if (hi <= lo + 8u64) v.truncU8()
+        else if (v <= lo) 0u8 else if (v >= hi) 255u8 else ((v - lo) * 255u64 / (hi - lo)).truncU8()
+    }
+  }
+  // How bright is it now? Lift the middle tones towards 120 if it's still dark.
+  var sum = 0u64
+  for (p in 0u64 until n) {
+    val i = p * 4u64
+    sum = sum + lumaOf(lut[px[i].toU64()], lut[256u64 + px[i + 1u64].toU64()], lut[512u64 + px[i + 2u64].toU64()]).toU64()
+  }
+  val mean = sum / n
+  if (mean < 105u64) {
+    val m = maxU(mean, 8u64)
+    val k = 135u64 * m / (120u64 - m)
+    for (j in 0u64 until 768u64) {
+      val v = lut[j].toU64()
+      lut[j] = (v * (255u64 + k) / (v + k)).truncU8()
+    }
+  }
+  applyCurve(px, lut)
+}
+
+// ── Filters that look at neighbours ───────────────────────────
+
+fun clampIdx(v: I64, n: U32): U64 = if (v < 0i64) 0u64 else if (v >= n.toI64()) n.toU64() - 1u64 else v.truncU64()
+
+/// 3×3 convolution. `k` holds 9 signed weights (two's complement bytes); result/div + bias.
+export fun convolve3(px: &Bytes, w: U32, h: U32, k: &Bytes, div: U32, bias: U32): Bytes {
+  var out = copyOf(px)
+  if (!pixels(px, w, h) || k.len < 9u64 || div == 0u32) { return out }
+  val d = div.truncI32()
+  val bi = min32(bias, 255u32).truncI32()
+  for (y in 0u32 until h) {
+    for (x in 0u32 until w) {
+      val o = (y.toU64() * w.toU64() + x.toU64()) * 4u64
+      for (c in 0u64 until 3u64) {
+        var s = 0i32
+        for (j in 0u64 until 9u64) {
+          val yy = clampIdx(y.toI64() + (j / 3u64).truncI64() - 1i64, h)
+          val xx = clampIdx(x.toI64() + (j % 3u64).truncI64() - 1i64, w)
+          s = s + k[j].truncI8().toI32() * px[(yy * w.toU64() + xx) * 4u64 + c].toI32()
+        }
+        out[o + c] = clampI(s / d + bi)
+      }
+    }
+  }
+  out
+}
+
+// One pass of a box blur along rows (horiz) or columns. Alpha is copied.
+fun boxPass(src: &Bytes, w: U32, h: U32, r: U32, horiz: Bool): Bytes {
+  var out = copyOf(src)
+  val lines = if (horiz) h else w
+  val len = if (horiz) w else h
+  val win = 2u32 * r + 1u32
+  for (l in 0u32 until lines) {
+    for (c in 0u64 until 3u64) {
+      var sum = 0u32
+      for (j in 0u32 until win) {
+        val q = clampIdx(j.toI64() - r.toI64(), len)
+        val idx = if (horiz) (l.toU64() * w.toU64() + q) * 4u64 + c else (q * w.toU64() + l.toU64()) * 4u64 + c
+        sum = sum + src[idx].toU32()
+      }
+      for (t in 0u32 until len) {
+        val oi = if (horiz) (l.toU64() * w.toU64() + t.toU64()) * 4u64 + c else (t.toU64() * w.toU64() + l.toU64()) * 4u64 + c
+        out[oi] = ((sum + win / 2u32) / win).truncU8()
+        val add = clampIdx(t.toI64() + r.toI64() + 1i64, len)
+        val sub = clampIdx(t.toI64() - r.toI64(), len)
+        val ai = if (horiz) (l.toU64() * w.toU64() + add) * 4u64 + c else (add * w.toU64() + l.toU64()) * 4u64 + c
+        val si = if (horiz) (l.toU64() * w.toU64() + sub) * 4u64 + c else (sub * w.toU64() + l.toU64()) * 4u64 + c
+        sum = sum + src[ai].toU32() - src[si].toU32()
+      }
+    }
+  }
+  out
+}
+
+/// Soft blur of radius `r` pixels (three box passes, close to a Gaussian blur).
+export fun blur(px: &Bytes, w: U32, h: U32, r: U32): Bytes {
+  if (!pixels(px, w, h) || r == 0u32) { return copyOf(px) }
+  val rr = min32(r, 400u32)
+  var cur = copyOf(px)
+  for (k in 0u32 until 3u32) {
+    val a = boxPass(cur, w, h, rr, true)
+    cur = boxPass(a, w, h, rr, false)
+  }
+  cur
+}
+
+/// Sharpen (unsharp mask): push each pixel away from its blurred neighbourhood (radius r). amount in percent.
+export fun sharpen(px: &Bytes, w: U32, h: U32, amount: U32, r: U32): Bytes {
+  var out = copyOf(px)
+  if (!pixels(px, w, h)) { return out }
+  val rr = min32(max32(r, 1u32), 50u32)
+  val b = boxPass(boxPass(px, w, h, rr, true), w, h, rr, false)
+  val a = min32(amount, 500u32).truncI32()
+  for (p in 0u64 until px.len / 4u64) {
+    val i = p * 4u64
+    for (c in 0u64 until 3u64) {
+      val v = px[i + c].toI32()
+      out[i + c] = clampI(v + (v - b[i + c].toI32()) * a / 100i32)
+    }
+  }
+  out
+}
+
+/// Big squares (pixelate), `bs` pixels across.
+export fun pixelate(px: &Bytes, w: U32, h: U32, bs: U32): Bytes {
+  var out = copyOf(px)
+  if (!pixels(px, w, h) || bs < 2u32) { return out }
+  val by = (h + bs - 1u32) / bs
+  val bx = (w + bs - 1u32) / bs
+  for (j in 0u32 until by) {
+    for (k in 0u32 until bx) {
+      val y0 = j * bs; val x0 = k * bs
+      val y1 = min32(y0 + bs, h); val x1 = min32(x0 + bs, w)
+      var sr = 0u64; var sg = 0u64; var sb = 0u64
+      for (y in y0 until y1) {
+        for (x in x0 until x1) {
+          val i = (y.toU64() * w.toU64() + x.toU64()) * 4u64
+          sr = sr + px[i].toU64(); sg = sg + px[i + 1u64].toU64(); sb = sb + px[i + 2u64].toU64()
+        }
+      }
+      val cnt = ((y1 - y0) * (x1 - x0)).toU64()
+      for (y in y0 until y1) {
+        for (x in x0 until x1) {
+          val i = (y.toU64() * w.toU64() + x.toU64()) * 4u64
+          out[i] = (sr / cnt).truncU8(); out[i + 1u64] = (sg / cnt).truncU8(); out[i + 2u64] = (sb / cnt).truncU8()
+        }
+      }
+    }
+  }
+  out
+}
+
+/// Darker corners. strength 0–100.
+export fun vignette(px: &Bytes, w: U32, h: U32, strength: U32): Bytes {
+  var out = copyOf(px)
+  if (!pixels(px, w, h)) { return out }
+  val s = min32(strength, 100u32).toU64()
+  val cx2 = w.toU64() * w.toU64()      // (2·cx)², in half pixels
+  val cy2 = h.toU64() * h.toU64()
+  for (y in 0u32 until h) {
+    val dy = if (2u32 * y + 1u32 > h) 2u32 * y + 1u32 - h else h - 2u32 * y - 1u32
+    val ny = dy.toU64() * dy.toU64() * 1024u64 / cy2
+    for (x in 0u32 until w) {
+      val dx = if (2u32 * x + 1u32 > w) 2u32 * x + 1u32 - w else w - 2u32 * x - 1u32
+      val nd = dx.toU64() * dx.toU64() * 1024u64 / cx2 + ny   // 0 at the centre, 2048 in the corners
+      if (nd > 256u64) {
+        val dark = minU(1024u64, (nd - 256u64) * s / 175u64)
+        val keep = 1024u64 - dark
+        val i = (y.toU64() * w.toU64() + x.toU64()) * 4u64
+        for (c in 0u64 until 3u64) { out[i + c] = (px[i + c].toU64() * keep / 1024u64).truncU8() }
+      }
+    }
+  }
+  out
+}
+
+fun lumaU(px: &Bytes, w: U32, x: U64, y: U64): U64 {
+  val i = (y * w.toU64() + x) * 4u64
+  lumaOf(px[i], px[i + 1u64], px[i + 2u64]).toU64()
+}
+fun lumaAt(px: &Bytes, w: U32, x: U64, y: U64): I32 {
+  val i = (y * w.toU64() + x) * 4u64
+  lumaOf(px[i], px[i + 1u64], px[i + 2u64]).toI32()
+}
+
+/// Outlines: bright lines where the picture changes sharply (Sobel), on black.
+export fun edges(px: &Bytes, w: U32, h: U32): Bytes {
+  var out = copyOf(px)
+  if (!pixels(px, w, h)) { return out }
+  for (y in 0u32 until h) {
+    val ym = clampIdx(y.toI64() - 1i64, h); val yp = clampIdx(y.toI64() + 1i64, h); val yc = y.toU64()
+    for (x in 0u32 until w) {
+      val xm = clampIdx(x.toI64() - 1i64, w); val xp = clampIdx(x.toI64() + 1i64, w); val xc = x.toU64()
+      // (each sum on one line: a line that starts with `-` is a new statement, not a continuation)
+      val gx = (lumaAt(px, w, xp, ym) + 2i32 * lumaAt(px, w, xp, yc) + lumaAt(px, w, xp, yp)) - (lumaAt(px, w, xm, ym) + 2i32 * lumaAt(px, w, xm, yc) + lumaAt(px, w, xm, yp))
+      val gy = (lumaAt(px, w, xm, yp) + 2i32 * lumaAt(px, w, xc, yp) + lumaAt(px, w, xp, yp)) - (lumaAt(px, w, xm, ym) + 2i32 * lumaAt(px, w, xc, ym) + lumaAt(px, w, xp, ym))
+      val v = clampI((absI(gx) + absI(gy)) / 2i32)
+      val i = (y.toU64() * w.toU64() + x.toU64()) * 4u64
+      out[i] = v; out[i + 1u64] = v; out[i + 2u64] = v
+    }
+  }
+  out
+}
+
+/// Raised, stamped look (emboss), in grey.
+export fun emboss(px: &Bytes, w: U32, h: U32): Bytes {
+  var out = copyOf(px)
+  if (!pixels(px, w, h)) { return out }
+  for (y in 0u32 until h) {
+    val ym = clampIdx(y.toI64() - 1i64, h); val yp = clampIdx(y.toI64() + 1i64, h)
+    for (x in 0u32 until w) {
+      val xm = clampIdx(x.toI64() - 1i64, w); val xp = clampIdx(x.toI64() + 1i64, w)
+      val v = clampI(128i32 + (lumaAt(px, w, xp, yp) - lumaAt(px, w, xm, ym)) * 2i32)
+      val i = (y.toU64() * w.toU64() + x.toU64()) * 4u64
+      out[i] = v; out[i + 1u64] = v; out[i + 2u64] = v
+    }
+  }
+  out
+}
+
+/// Pencil sketch: grey, then "colour dodge" with a blurred negative.
+export fun sketch(px: &Bytes, w: U32, h: U32): Bytes {
+  if (!pixels(px, w, h)) { return copyOf(px) }
+  val g = grayscale(px)
+  val r = max32(2u32, min32(w, h) / 150u32)
+  val b = blur(invert(g), w, h, r)
+  var out = copyOf(g)
+  for (p in 0u64 until px.len / 4u64) {
+    val i = p * 4u64
+    val base = g[i].toU32(); val top = b[i].toU32()
+    val v = if (top >= 255u32) 255u8 else clampU(base * 255u32 / (255u32 - top))
+    out[i] = v; out[i + 1u64] = v; out[i + 2u64] = v
+  }
+  out
+}
+
+/// Newspaper dots: one dot per `cell` square, bigger where the picture is darker.
+export fun halftone(px: &Bytes, w: U32, h: U32, cell: U32): Bytes {
+  var out = copyOf(px)
+  if (!pixels(px, w, h) || cell < 3u32) { return out }
+  val cs = cell.toU64()
+  val by = (h + cell - 1u32) / cell
+  val bx = (w + cell - 1u32) / cell
+  for (j in 0u32 until by) {
+    for (k in 0u32 until bx) {
+      val y0 = j * cell; val x0 = k * cell
+      val y1 = min32(y0 + cell, h); val x1 = min32(x0 + cell, w)
+      var sum = 0u64
+      for (y in y0 until y1) { for (x in x0 until x1) { sum = sum + lumaU(px, w, x.toU64(), y.toU64()) } }
+      val dark = 255u64 - sum / ((y1 - y0) * (x1 - x0)).toU64()
+      // dot area = cell² · dark/255, so r² = cell² · dark / (255 π); compared in quarter pixels
+      val lim = 4u64 * cs * cs * dark * 1000u64 / (255u64 * 3142u64)
+      for (y in y0 until y1) {
+        for (x in x0 until x1) {
+          val dy = (2u32 * y + 1u32).toI64() - (2u32 * y0).toI64() - cs.truncI64()
+          val dx = (2u32 * x + 1u32).toI64() - (2u32 * x0).toI64() - cs.truncI64()
+          val d2 = (dx * dx + dy * dy).truncU64()
+          val v = if (d2 <= lim) 0u8 else 255u8
+          val i = (y.toU64() * w.toU64() + x.toU64()) * 4u64
+          out[i] = v; out[i + 1u64] = v; out[i + 2u64] = v
+        }
+      }
+    }
+  }
+  out
+}
+
+// ── Backgrounds ───────────────────────────────────────────────
+
+fun colourDist(px: &Bytes, i: U64, r: U8, g: U8, b: U8): U32 {
+  val dr = if (px[i] > r) px[i] - r else r - px[i]
+  val dg = if (px[i + 1u64] > g) px[i + 1u64] - g else g - px[i + 1u64]
+  val db = if (px[i + 2u64] > b) px[i + 2u64] - b else b - px[i + 2u64]
+  max32(max32(dr.toU32(), dg.toU32()), db.toU32())
+}
+
+/// Make one colour see-through. Colours within `tol` vanish; a little beyond, they fade.
+/// edgesOnly = 1: only the background joined to the edges of the picture (keeps a white shirt white).
+export fun removeColour(px: &Bytes, w: U32, h: U32, r: U32, g: U32, b: U32, tol: U32, edgesOnly: U32): Bytes {
+  var out = copyOf(px)
+  if (!pixels(px, w, h)) { return out }
+  val cr = clampU(r); val cg = clampU(g); val cb = clampU(b)
+  val t = min32(tol, 254u32)
+  val soft = max32(8u32, t / 2u32)
+  val reach = t + soft
+  val n = w.toU64() * h.toU64()
+  var hit = Bytes.zeros(n)
+  if (edgesOnly == 0u32) {
+    for (p in 0u64 until n) { if (colourDist(px, p * 4u64, cr, cg, cb) <= reach) { hit[p] = 1u8 } }
+  } else {
+    var stack = Buf<U32>()
+    for (p in 0u64 until n) {
+      val x = p % w.toU64(); val y = p / w.toU64()
+      val edge = x == 0u64 || y == 0u64 || x + 1u64 == w.toU64() || y + 1u64 == h.toU64()
+      if (edge && colourDist(px, p * 4u64, cr, cg, cb) <= reach) { hit[p] = 1u8; stack.push(p.truncU32()) }
+    }
+    // Flood fill: each pixel is pushed at most once, so this ends after at most n steps.
+    for (step in 0u64 until n) {
+      val top = stack.pop()
+      if (top == null) { break }
+      val p = top.toU64()
+      val x = p % w.toU64(); val y = p / w.toU64()
+      for (d in 0u64 until 4u64) {
+        val ok = if (d == 0u64) x > 0u64 else if (d == 1u64) x + 1u64 < w.toU64() else if (d == 2u64) y > 0u64 else y + 1u64 < h.toU64()
+        if (ok) {
+          val q = if (d == 0u64) p - 1u64 else if (d == 1u64) p + 1u64 else if (d == 2u64) p - w.toU64() else p + w.toU64()
+          if (hit[q] == 0u8 && colourDist(px, q * 4u64, cr, cg, cb) <= reach) { hit[q] = 1u8; stack.push(q.truncU32()) }
+        }
+      }
+    }
+  }
+  for (p in 0u64 until n) {
+    if (hit[p] == 1u8) {
+      val i = p * 4u64
+      val d = colourDist(px, i, cr, cg, cb)
+      val a = px[i + 3u64].toU32()
+      out[i + 3u64] = if (d <= t) 0u8 else (a * (d - t) / soft).truncU8()
+    }
+  }
+  out
+}
+
+/// Signature / ink: keep dark strokes, make paper see-through. Pixels brighter than `thr` vanish.
+export fun inkOnly(px: &Bytes, thr: U32): Bytes {
+  var out = copyOf(px)
+  val t = max32(min32(thr, 255u32), 10u32)
+  val ramp = max32(1u32, t * 6u32 / 10u32)
+  for (p in 0u64 until px.len / 4u64) {
+    val i = p * 4u64
+    val y = lumaOf(px[i], px[i + 1u64], px[i + 2u64]).toU32()
+    val a = if (y >= t) 0u32 else min32(255u32, (t - y) * 255u32 / ramp)
+    out[i + 3u64] = min32(a, px[i + 3u64].toU32()).truncU8()
+  }
+  out
+}
+
+// ── Comparing two pictures ────────────────────────────────────
+
+/// Where two pictures differ: bright where different, black where the same. Same size only.
+export fun difference(a: &Bytes, b: &Bytes): Bytes {
+  var out = Bytes()
+  if (a.len != b.len) { return out }
+  out = copyOf(a)
+  for (p in 0u64 until a.len / 4u64) {
+    val i = p * 4u64
+    for (c in 0u64 until 3u64) {
+      val d = if (a[i + c] > b[i + c]) a[i + c] - b[i + c] else b[i + c] - a[i + c]
+      out[i + c] = clampU(d.toU32() * 3u32)
+    }
+    out[i + 3u64] = 255u8
+  }
+  out
+}
+
+/// How many pixels differ by more than `tol` in any channel.
+export fun diffCount(a: &Bytes, b: &Bytes, tol: U32): U64 {
+  if (a.len != b.len) { return a.len / 4u64 }
+  var n = 0u64
+  for (p in 0u64 until a.len / 4u64) {
+    val i = p * 4u64
+    var m = 0u32
+    for (c in 0u64 until 3u64) {
+      val d = if (a[i + c] > b[i + c]) a[i + c] - b[i + c] else b[i + c] - a[i + c]
+      m = max32(m, d.toU32())
+    }
+    if (m > tol) { n = n + 1u64 }
+  }
+  n
+}
+
+// ── Colours in a picture (median cut) ─────────────────────────
+
+fun chan(c: U32, ch: U32): U32 = (c >> (16u32 - 8u32 * ch)) & 255u32
+
+// Sort cols[s..e) by one channel (counting sort; stable).
+fun sortBy(cols: &mut Buf<U32>, s: U64, e: U64, ch: U32) {
+  var cnt = Buf<U64>()
+  cnt.resize(257u64, 0u64)
+  for (i in s until e) { val k = chan(cols[i], ch).toU64() + 1u64; cnt[k] = cnt[k] + 1u64 }
+  for (k in 1u64 until 257u64) { cnt[k] = cnt[k] + cnt[k - 1u64] }
+  var tmp = Buf<U32>()
+  tmp.resize(e - s, 0u32)
+  for (i in s until e) { val k = chan(cols[i], ch).toU64(); tmp[cnt[k]] = cols[i]; cnt[k] = cnt[k] + 1u64 }
+  for (i in s until e) { cols[i] = tmp[i - s] }
+}
+
+/// The main colours of a picture: up to `k` colours, most common first.
+/// Each colour is 7 bytes: red, green, blue, then how many pixels (4 bytes, little-endian).
+/// Pixels that are mostly see-through are skipped.
+export fun palette(px: &Bytes, k: U32): Bytes {
+  var out = Bytes()
+  var cols = Buf<U32>()
+  for (p in 0u64 until px.len / 4u64) {
+    val i = p * 4u64
+    if (px[i + 3u64] >= 128u8) { cols.push((px[i].toU32() << 16u32) | (px[i + 1u64].toU32() << 8u32) | px[i + 2u64].toU32()) }
+  }
+  val n = cols.len
+  if (n == 0u64 || k == 0u32) { return out }
+  val want = min32(k, 256u32).toU64()
+  var starts = Buf<U64>()
+  var ends = Buf<U64>()
+  starts.push(0u64); ends.push(n)
+  for (round in 0u64 until want) {
+    if (starts.len >= want) { break }
+    // the box with the widest spread of colour, weighted by size
+    var best = starts.len
+    var bestScore = 0u64
+    var bestCh = 0u32
+    for (b in 0u64 until starts.len) {
+      val s = starts[b]; val e = ends[b]
+      if (e - s >= 2u64) {
+        for (ch in 0u32 until 3u32) {
+          var lo = 255u32; var hi = 0u32
+          for (i in s until e) { val v = chan(cols[i], ch); lo = min32(lo, v); hi = max32(hi, v) }
+          val score = (hi - lo).toU64() * (e - s)
+          if (hi > lo && score > bestScore) { bestScore = score; best = b; bestCh = ch }
+        }
+      }
+    }
+    if (best == starts.len) { break }
+    val s = starts[best]; val e = ends[best]
+    sortBy(cols, s, e, bestCh)
+    val mid = s + (e - s) / 2u64
+    ends[best] = mid
+    starts.push(mid); ends.push(e)
+  }
+  // averages of the boxes
+  val m = starts.len
+  var cr = Buf<U64>(); var cg = Buf<U64>(); var cb = Buf<U64>(); var cn = Buf<U64>()
+  for (b in 0u64 until m) {
+    var sr = 0u64; var sg = 0u64; var sb = 0u64
+    for (i in starts[b] until ends[b]) {
+      val c = cols[i]
+      sr = sr + chan(c, 0u32).toU64(); sg = sg + chan(c, 1u32).toU64(); sb = sb + chan(c, 2u32).toU64()
+    }
+    val pc = ends[b] - starts[b]
+    cr.push(sr / pc); cg.push(sg / pc); cb.push(sb / pc); cn.push(pc)
+  }
+  // For a short palette, settle each colour on the pixels nearest to it (a few k-means rounds),
+  // so the counts say how much of the picture really is that colour.
+  if (m <= 32u64) {
+    for (round in 0u64 until 4u64) {
+      var tr = Buf<U64>(); tr.resize(m, 0u64)
+      var tg = Buf<U64>(); tg.resize(m, 0u64)
+      var tb = Buf<U64>(); tb.resize(m, 0u64)
+      var tn = Buf<U64>(); tn.resize(m, 0u64)
+      for (i in 0u64 until n) {
+        val c = cols[i]
+        val r = chan(c, 0u32).toU64(); val g = chan(c, 1u32).toU64(); val b = chan(c, 2u32).toU64()
+        var best = 0u64
+        var bd = 0xFFFFFFFFFFFFu64
+        for (j in 0u64 until m) {
+          val dr = if (r > cr[j]) r - cr[j] else cr[j] - r
+          val dg = if (g > cg[j]) g - cg[j] else cg[j] - g
+          val db = if (b > cb[j]) b - cb[j] else cb[j] - b
+          val d = dr * dr * 3u64 + dg * dg * 4u64 + db * db * 2u64
+          if (d < bd) { bd = d; best = j }
+        }
+        tr[best] = tr[best] + r; tg[best] = tg[best] + g; tb[best] = tb[best] + b; tn[best] = tn[best] + 1u64
+      }
+      for (j in 0u64 until m) {
+        cn[j] = tn[j]
+        if (tn[j] > 0u64) { cr[j] = tr[j] / tn[j]; cg[j] = tg[j] / tn[j]; cb[j] = tb[j] / tn[j] }
+      }
+    }
+  }
+  // most common first; colours no pixel is nearest to are left out
+  var done = Bytes.zeros(m)
+  for (r in 0u64 until m) {
+    var pick = m
+    var pc = 0u64
+    for (b in 0u64 until m) {
+      if (done[b] == 0u8 && cn[b] > 0u64 && (pick == m || cn[b] > pc)) { pick = b; pc = cn[b] }
+    }
+    if (pick == m) { break }
+    done[pick] = 1u8
+    out.push(cr[pick].truncU8()); out.push(cg[pick].truncU8()); out.push(cb[pick].truncU8())
+    out.pushLe32(pc.truncU32())
+  }
+  out
+}
+
+/// Each pixel → the index of the nearest colour in `pal` (3 bytes per colour). One byte per pixel.
+export fun mapPalette(px: &Bytes, pal: &Bytes): Bytes {
+  var out = Bytes()
+  val m = minU(pal.len / 3u64, 256u64)
+  if (m == 0u64) { return out }
+  var cache = Buf<U16>()
+  cache.resize(32768u64, 0xFFFFu16)
+  for (p in 0u64 until px.len / 4u64) {
+    val i = p * 4u64
+    val r = px[i]; val g = px[i + 1u64]; val b = px[i + 2u64]
+    val key = ((r.toU64() >> 3u64) << 10u64) | ((g.toU64() >> 3u64) << 5u64) | (b.toU64() >> 3u64)
+    var idx = cache[key]
+    if (idx == 0xFFFFu16) {
+      var best = 0u64
+      var bd = 0xFFFFFFFFu32
+      for (j in 0u64 until m) {
+        val dr = (r.toI32() - pal[j * 3u64].toI32()); val dg = (g.toI32() - pal[j * 3u64 + 1u64].toI32()); val db = (b.toI32() - pal[j * 3u64 + 2u64].toI32())
+        val d = (dr * dr * 3i32 + dg * dg * 4i32 + db * db * 2i32).truncU32()
+        if (d < bd) { bd = d; best = j }
+      }
+      idx = best.truncU16()
+      cache[key] = idx
+    }
+    out.push(idx.truncU8())
+  }
+  out
+}
+
+// ── GIF picture stream (LZW, GIF89a flavour) ────────────────────
+
+/// Compress palette indices for a GIF frame. Output: the minimum code size byte, the
+/// stream in sub-blocks of at most 255 bytes, and the 0 block that ends them.
+export fun lzwEncode(idx: &Bytes, minCode: U32): Bytes {
+  val mc = min32(max32(minCode, 2u32), 8u32)
+  val clear = 1u32 << mc
+  val eoi = clear + 1u32
+  var stream = Bytes()
+  var acc = 0u64
+  var nbits = 0u64
+  var size = mc + 1u32
+  var maxcode = (1u32 << size) - 1u32
+  var next = clear + 2u32
+  var child = Buf<U16>(); child.resize(4096u64, 0u16)
+  var sib = Buf<U16>(); sib.resize(4096u64, 0u16)
+  var chr = Bytes.zeros(4096u64)
+  // the clear code first
+  acc = acc | (clear.toU64() << nbits); nbits = nbits + size.toU64()
+  for (q in 0u64 until 2u64) { if (nbits >= 8u64) { stream.push(acc.truncU8()); acc = acc >> 8u64; nbits = nbits - 8u64 } }
+  if (idx.len > 0u64) {
+    var prefix = (idx[0u64].toU32() & (clear - 1u32))
+    for (p in 1u64 until idx.len) {
+      val c = idx[p] & (clear - 1u32).truncU8()
+      // look for prefix+c in the dictionary
+      var found = 0u32
+      var ch = child[prefix.toU64()].toU32()
+      for (guard in 0u64 until 4096u64) {
+        if (ch == 0u32) { break }
+        if (chr[ch.toU64()] == c) { found = ch; break }
+        ch = sib[ch.toU64()].toU32()
+      }
+      if (found != 0u32) {
+        prefix = found
+      } else {
+        // emit prefix
+        acc = acc | (prefix.toU64() << nbits); nbits = nbits + size.toU64()
+        for (q in 0u64 until 2u64) { if (nbits >= 8u64) { stream.push(acc.truncU8()); acc = acc >> 8u64; nbits = nbits - 8u64 } }
+        if (next > maxcode) { size = size + 1u32; maxcode = if (size == 12u32) 4096u32 else (1u32 << size) - 1u32 }
+        if (next < 4096u32) {
+          chr[next.toU64()] = c
+          sib[next.toU64()] = child[prefix.toU64()]
+          child[prefix.toU64()] = next.truncU16()
+          child[next.toU64()] = 0u16
+          next = next + 1u32
+        } else {
+          // dictionary full: clear it
+          acc = acc | (clear.toU64() << nbits); nbits = nbits + size.toU64()
+          for (q in 0u64 until 2u64) { if (nbits >= 8u64) { stream.push(acc.truncU8()); acc = acc >> 8u64; nbits = nbits - 8u64 } }
+          size = mc + 1u32; maxcode = (1u32 << size) - 1u32; next = clear + 2u32
+          for (z in 0u64 until clear.toU64()) { child[z] = 0u16 }
+        }
+        prefix = c.toU32()
+      }
+    }
+    acc = acc | (prefix.toU64() << nbits); nbits = nbits + size.toU64()
+    for (q in 0u64 until 2u64) { if (nbits >= 8u64) { stream.push(acc.truncU8()); acc = acc >> 8u64; nbits = nbits - 8u64 } }
+    if (next > maxcode && size < 12u32) { size = size + 1u32 }
+  }
+  acc = acc | (eoi.toU64() << nbits); nbits = nbits + size.toU64()
+  for (q in 0u64 until 3u64) { if (nbits > 0u64) { stream.push(acc.truncU8()); acc = acc >> 8u64; nbits = if (nbits >= 8u64) nbits - 8u64 else 0u64 } }
+  var out = Bytes()
+  out.push(mc.truncU8())
+  var pos = 0u64
+  for (blk in 0u64 until stream.len / 255u64 + 1u64) {
+    val take = minU(255u64, stream.len - pos)
+    if (take == 0u64) { break }
+    out.push(take.truncU8())
+    for (j in 0u64 until take) { out.push(stream[pos + j]) }
+    pos = pos + take
+  }
+  out.push(0u8)
+  out
+}
+
+/// Decode GIF picture stream (as made by lzwEncode) back to palette indices. Never reads outside the input.
+export fun lzwDecode(src: &Bytes): Bytes {
+  var out = Bytes()
+  if (src.len < 2u64) { return out }
+  val mc = min32(max32(src[0u64].toU32(), 2u32), 8u32)
+  // join the sub-blocks
+  var stream = Bytes()
+  var pos = 1u64
+  for (blk in 0u64 until src.len) {
+    if (pos >= src.len) { break }
+    val n = src[pos].toU64()
+    if (n == 0u64) { break }
+    for (j in 0u64 until n) { if (pos + 1u64 + j < src.len) { stream.push(src[pos + 1u64 + j]) } }
+    pos = pos + 1u64 + n
+  }
+  val clear = 1u32 << mc
+  val eoi = clear + 1u32
+  var prefix = Buf<U16>(); prefix.resize(4096u64, 0u16)
+  var suffix = Bytes.zeros(4096u64)
+  var first = Bytes.zeros(4096u64)
+  for (i in 0u32 until clear) { suffix[i.toU64()] = i.truncU8(); first[i.toU64()] = i.truncU8() }
+  var size = mc + 1u32
+  var next = clear + 2u32
+  var old = 0xFFFFFFFFu32
+  var bitpos = 0u64
+  var stack = Bytes()
+  for (step in 0u64 until stream.len * 8u64) {
+    if (bitpos + size.toU64() > stream.len * 8u64) { break }
+    var code = 0u32
+    for (b in 0u64 until size.toU64()) {
+      val bit = (stream[(bitpos + b) / 8u64] >> ((bitpos + b) % 8u64).truncU8()) & 1u8
+      code = code | (bit.toU32() << b.truncU32())
+    }
+    bitpos = bitpos + size.toU64()
+    if (code == clear) { size = mc + 1u32; next = clear + 2u32; old = 0xFFFFFFFFu32 }
+    else if (code == eoi) { break }
+    else if (old == 0xFFFFFFFFu32) {
+      if (code >= clear) { break }
+      out.push(code.truncU8()); old = code
+    } else {
+      if (code > next || (code == next && next >= 4096u32)) { break }
+      val known = code < next
+      val walk = if (known) code else old
+      stack.clear()
+      var c = walk
+      for (k in 0u64 until 4097u64) {
+        stack.push(suffix[c.toU64()])
+        if (c < clear) { break }
+        c = prefix[c.toU64()].toU32()
+      }
+      val firstOf = stack[stack.len - 1u64]
+      for (k in 0u64 until stack.len) { out.push(stack[stack.len - 1u64 - k]) }
+      if (!known) { out.push(firstOf) }
+      if (next < 4096u32) {
+        prefix[next.toU64()] = old.truncU16()
+        suffix[next.toU64()] = firstOf
+        next = next + 1u32
+        if (next == (1u32 << size) && size < 12u32) { size = size + 1u32 }
+      }
+      old = code
+    }
+  }
+  out
+}
+
+fun maskTo(b: &Bytes, bits: U32): Bytes {
+  var o = Bytes()
+  val m = ((1u32 << bits) - 1u32).truncU8()
+  for (i in 0u64 until b.len) { o.push(b[i] & m) }
+  o
+}
+fun lzwRoundTrip(b: &Bytes, bits: U32): Bool {
+  val x = maskTo(b, bits)
+  lzwDecode(lzwEncode(x, bits)) == x
+}
+// A long run of noise (with some repeats), so the dictionary fills up and has to be cleared.
+fun noise(seed: U32, n: U64): Bytes {
+  var o = Bytes()
+  var s = seed | 1u32
+  for (i in 0u64 until n) {
+    s = s ^ (s << 13u32); s = s ^ (s >> 17u32); s = s ^ (s << 5u32)
+    o.push(if ((s & 0x300u32) == 0u32) 7u8 else (s >> 24u32).truncU8())
+  }
+  o
+}
+
+// ── Laws over whole pictures and files: checked on random inputs by `clever test` ──
+// Filters never change how see-through a pixel is, and never change the length.
+fun alphaKept(a: &Bytes, b: &Bytes): Bool {
+  if (a.len != b.len) { return false }
+  for (p in 0u64 until a.len / 4u64) { if (a[p * 4u64 + 3u64] != b[p * 4u64 + 3u64]) { return false } }
+  for (i in a.len / 4u64 * 4u64 until a.len) { if (a[i] != b[i]) { return false } }
+  true
+}
+law filters_keep_alpha(px: Bytes, s: U32):
+  alphaKept(px, grayscale(px)) && alphaKept(px, sepia(px)) && alphaKept(px, invert(px)) &&
+  alphaKept(px, hueShift(px, s)) && alphaKept(px, grain(px, s % 80u32, s)) && alphaKept(px, threshold(px, s % 256u32)) &&
+  alphaKept(px, applyCurve(px, curveBrightContrast(s % 200u32, (s >> 8u32) % 200u32))) && alphaKept(px, gradientMap(px, x"000000ff8000ffffff"))
+law neighbour_filters_keep_alpha(px: Bytes, w8: U8, r: U8):
+  alphaKept(px, blur(px, w8.toU32() % 9u32 + 1u32, (px.len / 4u64 / (w8.toU64() % 9u64 + 1u64)).truncU32(), r.toU32() % 5u32)) &&
+  alphaKept(px, sharpen(px, w8.toU32() % 9u32 + 1u32, (px.len / 4u64 / (w8.toU64() % 9u64 + 1u64)).truncU32(), 150u32, r.toU32() % 4u32)) &&
+  alphaKept(px, sketch(px, w8.toU32() % 9u32 + 1u32, (px.len / 4u64 / (w8.toU64() % 9u64 + 1u64)).truncU32())) &&
+  alphaKept(px, edges(px, w8.toU32() % 9u32 + 1u32, (px.len / 4u64 / (w8.toU64() % 9u64 + 1u64)).truncU32())) &&
+  alphaKept(px, vignette(px, w8.toU32() % 9u32 + 1u32, (px.len / 4u64 / (w8.toU64() % 9u64 + 1u64)).truncU32(), 80u32)) &&
+  alphaKept(px, pixelate(px, w8.toU32() % 9u32 + 1u32, (px.len / 4u64 / (w8.toU64() % 9u64 + 1u64)).truncU32(), r.toU32() % 6u32)) &&
+  alphaKept(px, halftone(px, w8.toU32() % 9u32 + 1u32, (px.len / 4u64 / (w8.toU64() % 9u64 + 1u64)).truncU32(), 4u32))
+// Inverting a whole picture twice gives it back exactly.
+law invert_picture_twice(px: Bytes): invert(invert(px)) == px
+// Grey pictures really are grey: red = green = blue in every pixel.
+fun allGrey(px: &Bytes): Bool {
+  for (p in 0u64 until px.len / 4u64) { val i = p * 4u64; if (px[i] != px[i + 1u64] || px[i] != px[i + 2u64]) { return false } }
+  true
+}
+law grayscale_is_grey(px: Bytes): allGrey(grayscale(px)) && grayscale(grayscale(px)) == grayscale(px)
+// Black and white means only black or white.
+fun onlyBW(px: &Bytes): Bool {
+  for (p in 0u64 until px.len / 4u64) { val v = px[p * 4u64]; if (v != 0u8 && v != 255u8) { return false } }
+  allGrey(px)
+}
+law threshold_two_colours(px: Bytes, t: U8): onlyBW(threshold(px, t.toU32()))
+// Neutral brightness and contrast change nothing.
+law bc_neutral(px: Bytes): applyCurve(px, curveBrightContrast(100u32, 100u32)) == px
+// Turning the colour wheel all the way round, or not at all, leaves grey pixels alone and colours within 3 steps.
+fun closeTo(a: &Bytes, b: &Bytes, tol: U8): Bool {
+  if (a.len != b.len) { return false }
+  for (i in 0u64 until a.len) { val d = if (a[i] > b[i]) a[i] - b[i] else b[i] - a[i]; if (d > tol) { return false } }
+  true
+}
+law hue_full_turn(px: Bytes): closeTo(hueShift(px, 0u32), px, 3u8) && hueShift(px, 360u32) == hueShift(px, 0u32) && hueShift(grayscale(px), 77u32) == grayscale(px)
+// Film grain never moves a colour more than the amount asked for.
+law grain_bounded(px: Bytes, a: U8, seed: U32): closeTo(grain(px, (a % 60u8).toU32(), seed), px, a % 60u8)
+// Removing a background or ink only ever makes pixels more see-through, and never changes their colour.
+fun onlyFades(a: &Bytes, b: &Bytes): Bool {
+  if (a.len != b.len) { return false }
+  for (p in 0u64 until a.len / 4u64) {
+    val i = p * 4u64
+    if (b[i] != a[i] || b[i + 1u64] != a[i + 1u64] || b[i + 2u64] != a[i + 2u64] || b[i + 3u64] > a[i + 3u64]) { return false }
+  }
+  true
+}
+law backgrounds_only_fade(px: Bytes, w8: U8, t: U8):
+  onlyFades(px, removeColour(px, w8.toU32() % 7u32 + 1u32, (px.len / 4u64 / (w8.toU64() % 7u64 + 1u64)).truncU32(), 255u32, 255u32, 255u32, t.toU32(), (t % 2u8).toU32())) &&
+  onlyFades(px, inkOnly(px, t.toU32()))
+// The same two pictures have no differences.
+law no_difference_with_itself(px: Bytes): diffCount(px, px, 0u32) == 0u64 && allBlackRgb(difference(px, px))
+fun allBlackRgb(px: &Bytes): Bool {
+  for (p in 0u64 until px.len / 4u64) { val i = p * 4u64; if (px[i] != 0u8 || px[i + 1u64] != 0u8 || px[i + 2u64] != 0u8) { return false } }
+  true
+}
+// The colour counts add up to every visible pixel, and there are never more colours than asked for.
+fun paletteAddsUp(px: &Bytes, k: U32): Bool {
+  val pal = palette(px, k)
+  var visible = 0u64
+  for (p in 0u64 until px.len / 4u64) { if (px[p * 4u64 + 3u64] >= 128u8) { visible = visible + 1u64 } }
+  var total = 0u64
+  for (j in 0u64 until pal.len / 7u64) { total = total + (pal.getLe32(j * 7u64 + 3u64) ?: 0u32).toU64() }
+  pal.len % 7u64 == 0u64 && pal.len / 7u64 <= k.toU64() && total == visible
+}
+law palette_adds_up(px: Bytes, k: U8): paletteAddsUp(px, (k % 12u8).toU32() + 1u32)
+// Every pixel maps to a colour that exists in the palette.
+fun indicesInRange(px: &Bytes, pal: &Bytes): Bool {
+  val idx = mapPalette(px, pal)
+  val m = pal.len / 3u64
+  if (m == 0u64) { return idx.len == 0u64 }
+  if (idx.len != px.len / 4u64) { return false }
+  for (i in 0u64 until idx.len) { if (idx[i].toU64() >= m) { return false } }
+  true
+}
+law map_palette_in_range(px: Bytes, pal: Bytes): indicesInRange(px, pal)
+// GIF compression loses nothing, for every colour count, including long pictures that fill the dictionary.
+law lzw_round_trip(b: Bytes): lzwRoundTrip(b, 2u32) && lzwRoundTrip(b, 4u32) && lzwRoundTrip(b, 8u32)
+law lzw_round_trip_long(seed: U32): seed % 16u32 != 3u32 || lzwRoundTrip(noise(seed, 5000u64), 8u32)
+// Decoding damaged GIF stream never fails or reads outside it.
+law lzw_decode_safe(b: Bytes): lzwDecode(b).len >= 0u64
+// Posterize keeps at most `levels` different values.
+fun distinctCount(t: &Bytes): U64 {
+  var seen = Bytes.zeros(256u64)
+  var n = 0u64
+  for (i in 0u64 until t.len) { if (seen[t[i].toU64()] == 0u8) { seen[t[i].toU64()] = 1u8; n = n + 1u64 } }
+  n
+}
+law posterize_levels(l: U8): distinctCount(curvePosterize(l.toU32())) <= maxU(2u64, minU(l.toU64(), 255u64))
+
+// ── ASCII art ─────────────────────────────────────────────────
+
+/// One character per pixel, dense characters for dark pixels; a line break after each row.
+export fun asciiArt(px: &Bytes, w: U32, h: U32): Bytes {
+  var out = Bytes()
+  if (!pixels(px, w, h)) { return out }
+  val ramp = b"@%#*+=-:. "
+  for (y in 0u32 until h) {
+    for (x in 0u32 until w) {
+      val i = (y.toU64() * w.toU64() + x.toU64()) * 4u64
+      // see-through counts as white paper
+      val a = px[i + 3u64].toU32()
+      val l = (lumaOf(px[i], px[i + 1u64], px[i + 2u64]).toU32() * a + 255u32 * (255u32 - a)) / 255u32
+      out.push(ramp[(l * 10u32 / 256u32).toU64()])
+    }
+    out.push(10u8)
+  }
+  out
+}
+law ascii_shape(px: Bytes, w8: U8): asciiShape(px, w8.toU32() % 9u32 + 1u32)
+fun asciiShape(px: &Bytes, w: U32): Bool {
+  val h = (px.len / 4u64 / w.toU64()).truncU32()
+  val t = asciiArt(px, w, h)
+  if (h == 0u32) { return t.len == 0u64 }
+  t.len == (w.toU64() + 1u64) * h.toU64()
+}
+
+// ── Base64 ────────────────────────────────────────────────────
+
+/// Standard Base64 with = padding.
+export fun base64(b: &Bytes): Bytes {
+  val abc = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/"
+  var out = Bytes()
+  for (g in 0u64 until (b.len + 2u64) / 3u64) {
+    val i = g * 3u64
+    val n = (at(b, i).toU32() << 16u32) | (at(b, i + 1u64).toU32() << 8u32) | at(b, i + 2u64).toU32()
+    out.push(abc[((n >> 18u32) & 63u32).toU64()])
+    out.push(abc[((n >> 12u32) & 63u32).toU64()])
+    out.push(if (i + 1u64 < b.len) abc[((n >> 6u32) & 63u32).toU64()] else 61u8)
+    out.push(if (i + 2u64 < b.len) abc[(n & 63u32).toU64()] else 61u8)
+  }
+  out
+}
+fun b64val(c: U8): U32 =
+  if (c >= 65u8 && c <= 90u8) (c - 65u8).toU32() else if (c >= 97u8 && c <= 122u8) (c - 71u8).toU32()
+  else if (c >= 48u8 && c <= 57u8) (c.toU32() + 4u32) else if (c == 43u8) 62u32 else if (c == 47u8) 63u32 else 64u32
+/// Base64 back to bytes (skips anything that isn't a Base64 letter).
+export fun base64Decode(t: &Bytes): Bytes {
+  var out = Bytes()
+  var acc = 0u32
+  var bits = 0u32
+  for (i in 0u64 until t.len) {
+    val v = b64val(t[i])
+    if (v < 64u32) {
+      acc = ((acc << 6u32) | v) & 0xFFFFFFu32
+      bits = bits + 6u32
+      if (bits >= 8u32) { bits = bits - 8u32; out.push(((acc >> bits) & 255u32).truncU8()) }
+    }
+  }
+  out
+}
+law base64_round_trip(b: Bytes): base64Decode(base64(b)) == b && base64(b).len == (b.len + 2u64) / 3u64 * 4u64
+// Every Base64 letter decodes to its own 6-bit value, and nothing else does.
+law b64_alphabet(c: U8): b64val(c) <= 64u32
+  proof by bv
+
+// ── Icons (.ico) ──────────────────────────────────────────────
+
+/// Pack PNG pictures into one .ico file. `table` has 6 bytes per picture:
+/// width (0 means 256), height (0 means 256), byte length (4 bytes, little-endian).
+/// Returns nothing if the lengths don't add up to `images`.
+export fun icoPack(images: &Bytes, table: &Bytes): Bytes {
+  var out = Bytes()
+  val n = table.len / 6u64
+  if (n == 0u64 || n > 255u64) { return out }
+  var total = 0u64
+  for (j in 0u64 until n) { total = total + (table.getLe32(j * 6u64 + 2u64) ?: 0u32).toU64() }
+  if (total != images.len) { return out }
+  out.pushLe16(0u16); out.pushLe16(1u16); out.pushLe16(n.truncU16())
+  var off = 6u64 + 16u64 * n
+  for (j in 0u64 until n) {
+    val len = (table.getLe32(j * 6u64 + 2u64) ?: 0u32)
+    out.push(table[j * 6u64]); out.push(table[j * 6u64 + 1u64]); out.push(0u8); out.push(0u8)
+    out.pushLe16(1u16); out.pushLe16(32u16)
+    out.pushLe32(len); out.pushLe32(off.truncU32())
+    off = off + len.toU64()
+  }
+  out.append(images)
+  out
+}
+
+/// Is this .ico file's header consistent? (type 1, every picture inside the file, back to back, no overlaps)
+export fun icoCheck(ico: &Bytes): Bool {
+  if ((ico.getLe16(0u64) ?: 1u16) != 0u16 || (ico.getLe16(2u64) ?: 0u16) != 1u16) { return false }
+  val n = (ico.getLe16(4u64) ?: 0u16).toU64()
+  if (n == 0u64 || 6u64 + 16u64 * n > ico.len) { return false }
+  var expect = 6u64 + 16u64 * n
+  for (j in 0u64 until n) {
+    val e = 6u64 + 16u64 * j
+    val len = (ico.getLe32(e + 8u64) ?: 0u32).toU64()
+    val off = (ico.getLe32(e + 12u64) ?: 0u32).toU64()
+    if (off != expect || len > ico.len - off || (ico.getLe16(e + 4u64) ?: 0u16) != 1u16) { return false }
+    expect = off + len
+  }
+  expect == ico.len
+}
+
+// Build a table that splits `imgs` into up to 4 pictures at places chosen by `cuts`.
+fun icoTable(imgs: &Bytes, cuts: &Bytes): Bytes {
+  var t = Bytes()
+  val parts = (at(cuts, 0u64) % 4u8).toU64() + 1u64
+  var left = imgs.len
+  for (j in 0u64 until parts) {
+    val take = if (j + 1u64 == parts) left else minU(left, at(cuts, j + 1u64).toU64() * 3u64)
+    t.push(at(cuts, j + 5u64)); t.push(at(cuts, j + 9u64))
+    t.pushLe32(take.truncU32())
+    left = left - take
+  }
+  t
+}
+fun icoExtract(ico: &Bytes, j: U64): Bytes {
+  val e = 6u64 + 16u64 * j
+  val len = (ico.getLe32(e + 8u64) ?: 0u32).toU64()
+  val off = (ico.getLe32(e + 12u64) ?: 0u32).toU64()
+  var o = Bytes()
+  for (i in 0u64 until len) { o.push(at(ico, off + i)) }
+  o
+}
+fun icoLaw(imgs: &Bytes, cuts: &Bytes): Bool {
+  val t = icoTable(imgs, cuts)
+  val ico = icoPack(imgs, t)
+  if (!icoCheck(ico)) { return false }
+  if ((ico.getLe16(4u64) ?: 0u16).toU64() != t.len / 6u64) { return false }
+  var joined = Bytes()
+  for (j in 0u64 until t.len / 6u64) { joined.append(icoExtract(ico, j)) }
+  joined == imgs
+}
+// The icon header always matches its pictures, and every picture comes back out unchanged.
+law ico_consistent(imgs: Bytes, cuts: Bytes): imgs.len > 1000000u64 || icoLaw(imgs, cuts)
+// Checking a damaged icon file never fails or reads outside it.
+law ico_check_safe(b: Bytes): icoCheck(b) || !icoCheck(b)
+
+// ── Photo details (EXIF) ──────────────────────────────────────
+
+fun rd16(b: &Bytes, off: U64, le: Bool): U32 =
+  if (le) (b.getLe16(off) ?: 0u16).toU32() else (b.getBe16(off) ?: 0u16).toU32()
+fun rd32(b: &Bytes, off: U64, le: Bool): U32 =
+  if (le) (b.getLe32(off) ?: 0u32) else (b.getBe32(off) ?: 0u32)
+
+fun pushDec(out: &mut Buf<U8>, v: U64) {
+  var digits = Bytes()
+  var x = v
+  for (k in 0u64 until 20u64) { digits.push((x % 10u64).truncU8() + 48u8); x = x / 10u64; if (x == 0u64) { break } }
+  for (k in 0u64 until digits.len) { out.push(digits[digits.len - 1u64 - k]) }
+}
+
+// Where the TIFF header of the EXIF block starts, or the length of the file if there is none.
+fun findTiff(b: &Bytes): U64 {
+  val none = b.len
+  if (has(b, 0u64, x"49492a00") || has(b, 0u64, x"4d4d002a")) { return 0u64 }
+  if (at(b, 0u64) == 0xFFu8 && at(b, 1u64) == 0xD8u8) {
+    var pos = 2u64
+    for (seg in 0u64 until 2000u64) {
+      if (pos + 4u64 > b.len || b[pos] != 0xFFu8) { break }
+      val m = b[pos + 1u64]
+      if (m == 0xDAu8 || m == 0xD9u8) { break }
+      if (m == 0xFFu8) { pos = pos + 1u64 }
+      else if (m == 0x01u8 || (m >= 0xD0u8 && m <= 0xD7u8)) { pos = pos + 2u64 }
+      else {
+        val len = rd16(b, pos + 2u64, false).toU64()
+        if (len < 2u64) { break }
+        if (m == 0xE1u8 && has(b, pos + 4u64, b"Exif\x00\x00")) { return pos + 10u64 }
+        pos = pos + 2u64 + len
+      }
+    }
+    return none
+  }
+  // PNG eXIf chunk, WebP EXIF chunk, HEIC Exif item: find a TIFF header right after a marker.
+  val lim = minU(b.len, 64000000u64)
+  for (i in 4u64 until lim) {
+    if ((b[i] == 0x49u8 && has(b, i, x"49492a00")) || (b[i] == 0x4Du8 && has(b, i, x"4d4d002a"))) {
+      if ((i >= 6u64 && has(b, i - 6u64, b"Exif\x00\x00")) || (i >= 8u64 && (has(b, i - 4u64, b"eXIf") || has(b, i - 8u64, b"EXIF")))) { return i }
+    }
+  }
+  none
+}
+
+fun tagName(ifd: U32, tag: U32): Bytes =
+  if (ifd == 0u32) {
+    when (tag) {
+      0x010Fu32 -> b"Make"
+      0x0110u32 -> b"Model"
+      0x0112u32 -> b"Orientation"
+      0x0131u32 -> b"Software"
+      0x0132u32 -> b"DateTime"
+      0x013Bu32 -> b"Artist"
+      0x8298u32 -> b"Copyright"
+      0x010Eu32 -> b"Description"
+      else -> Bytes()
+    }
+  } else if (ifd == 1u32) {
+    when (tag) {
+      0x9003u32 -> b"DateTimeOriginal"
+      0x829Au32 -> b"ExposureTime"
+      0x829Du32 -> b"FNumber"
+      0x8827u32 -> b"ISO"
+      0x920Au32 -> b"FocalLength"
+      0xA405u32 -> b"FocalLength35"
+      0x9209u32 -> b"Flash"
+      0xA433u32 -> b"LensMake"
+      0xA434u32 -> b"LensModel"
+      0xA431u32 -> b"SerialNumber"
+      0xA002u32 -> b"Width"
+      0xA003u32 -> b"Height"
+      0x9010u32 -> b"OffsetTime"
+      0x9286u32 -> b"UserComment"
+      else -> Bytes()
+    }
+  } else {
+    when (tag) {
+      0x0001u32 -> b"GPSLatitudeRef"
+      0x0002u32 -> b"GPSLatitude"
+      0x0003u32 -> b"GPSLongitudeRef"
+      0x0004u32 -> b"GPSLongitude"
+      0x0005u32 -> b"GPSAltitudeRef"
+      0x0006u32 -> b"GPSAltitude"
+      0x001Du32 -> b"GPSDateStamp"
+      0x0011u32 -> b"GPSImgDirection"
+      else -> Bytes()
+    }
+  }
+
+fun typeSize(t: U32): U64 = when (t) {
+  1u32 -> 1u64
+  2u32 -> 1u64
+  3u32 -> 2u64
+  4u32 -> 4u64
+  5u32 -> 8u64
+  7u32 -> 1u64
+  9u32 -> 4u64
+  10u32 -> 8u64
+  else -> 0u64
+}
+
+// Read one directory of tags. Writes "Name=value" lines; returns where the next directories are
+// (EXIF directory offset, GPS directory offset; 0 = none).
+fun readIfd(b: &Bytes, t: U64, le: Bool, ifdOff: U32, which: U32, out: &mut Buf<U8>): (U32, U32) {
+  var exifPtr = 0u32
+  var gpsPtr = 0u32
+  val base = t + ifdOff.toU64()
+  if (base + 2u64 > b.len) { return (0u32, 0u32) }
+  val count = min32(rd16(b, base, le), 500u32).toU64()
+  for (e in 0u64 until count) {
+    val p = base + 2u64 + e * 12u64
+    if (p + 12u64 > b.len) { break }
+    val tag = rd16(b, p, le)
+    val typ = rd16(b, p + 2u64, le)
+    val cnt = rd32(b, p + 4u64, le).toU64()
+    if (which == 0u32 && tag == 0x8769u32) { exifPtr = rd32(b, p + 8u64, le) }
+    if (which == 0u32 && tag == 0x8825u32) { gpsPtr = rd32(b, p + 8u64, le) }
+    val unit = typeSize(typ)
+    val name = tagName(which, tag)
+    if (unit > 0u64 && name.len > 0u64 && cnt > 0u64) {
+      val total = unit * cnt
+      val vo = if (total <= 4u64) p + 8u64 else t + rd32(b, p + 8u64, le).toU64()
+      if (vo <= b.len && total <= b.len - vo) {
+        out.append(name); out.push(61u8)
+        if (typ == 2u32 || typ == 7u32) {
+          // text: printable characters only, stop at the first NUL
+          var start = 0u64
+          if (typ == 7u32 && has(b, vo, b"ASCII\x00\x00\x00")) { start = 8u64 }
+          for (k in start until minU(cnt, 300u64)) {
+            val c = b[vo + k]
+            if (c == 0u8) { break }
+            if (c >= 32u8 && c < 127u8) { out.push(c) }
+          }
+        } else if (typ == 5u32 || typ == 10u32) {
+          for (k in 0u64 until minU(cnt, 3u64)) {
+            if (k > 0u64) { out.push(44u8) }
+            val num = rd32(b, vo + k * 8u64, le); val den = rd32(b, vo + k * 8u64 + 4u64, le)
+            if (typ == 10u32 && (num & 0x80000000u32) != 0u32) { out.push(45u8); pushDec(out, (0u32 -% num).toU64()) } else { pushDec(out, num.toU64()) }
+            out.push(47u8)
+            pushDec(out, den.toU64())
+          }
+        } else {
+          for (k in 0u64 until minU(cnt, 4u64)) {
+            if (k > 0u64) { out.push(44u8) }
+            val v = if (unit == 1u64) b[vo + k].toU32() else if (unit == 2u64) rd16(b, vo + k * 2u64, le) else rd32(b, vo + k * 4u64, le)
+            pushDec(out, v.toU64())
+          }
+        }
+        out.push(10u8)
+      }
+    }
+  }
+  (exifPtr, gpsPtr)
+}
+
+/// Photo details from a JPEG, TIFF, PNG, WebP or HEIC file, as lines of "Name=value".
+/// Empty when the file has none. Never reads outside the file.
+export fun exifRead(b: &Bytes): Bytes {
+  var out = Bytes()
+  val t = findTiff(b)
+  if (t + 8u64 > b.len) { return out }
+  val le = b[t] == 0x49u8
+  if (rd16(b, t + 2u64, le) != 42u32) { return out }
+  val ifd0 = rd32(b, t + 4u64, le)
+  val (exifPtr, gpsPtr) = readIfd(b, t, le, ifd0, 0u32, out)
+  if (exifPtr != 0u32) { val (e1, g1) = readIfd(b, t, le, exifPtr, 1u32, out) }
+  if (gpsPtr != 0u32) { out.append(b"HasGPS=1\n"); val (e2, g2) = readIfd(b, t, le, gpsPtr, 2u32, out) }
+  out
+}
+
+// ── Hidden details: find and remove ───────────────────────────
+
+const M_EXIF: U32 = 1u32
+const M_GPS: U32 = 2u32
+const M_XMP: U32 = 4u32
+const M_IPTC: U32 = 8u32
+const M_COMMENT: U32 = 16u32
+const M_TEXT: U32 = 32u32
+const M_ICC: U32 = 64u32
+const M_EXTRA: U32 = 128u32
+const M_TIME: U32 = 256u32
+
+/// What hidden details are in this JPEG or PNG: a set of flags
+/// (1 camera details, 2 location, 4 XMP, 8 IPTC captions, 16 comments, 32 text notes,
+///  64 colour profile, 128 other maker stream or extra pictures, 256 date saved).
+export fun metaFound(b: &Bytes): U32 {
+  var f = 0u32
+  val ex = exifRead(b)
+  if (ex.len > 0u64) { f = f | M_EXIF }
+  if (containsLine(ex, b"HasGPS=1")) { f = f | M_GPS }
+  if (at(b, 0u64) == 0xFFu8 && at(b, 1u64) == 0xD8u8) {
+    var pos = 2u64
+    for (seg in 0u64 until 2000u64) {
+      if (pos + 4u64 > b.len || b[pos] != 0xFFu8) { break }
+      val m = b[pos + 1u64]
+      if (m == 0xDAu8 || m == 0xD9u8) { break }
+      if (m == 0xFFu8) { pos = pos + 1u64 }
+      else if (m == 0x01u8 || (m >= 0xD0u8 && m <= 0xD7u8)) { pos = pos + 2u64 }
+      else {
+        val len = rd16(b, pos + 2u64, false).toU64()
+        if (len < 2u64) { break }
+        if (m == 0xE1u8 && has(b, pos + 4u64, b"http://ns.adobe.com/xap")) { f = f | M_XMP }
+        else if (m == 0xE1u8 && !has(b, pos + 4u64, b"Exif\x00\x00")) { f = f | M_EXTRA }
+        else if (m == 0xEDu8) { f = f | M_IPTC }
+        else if (m == 0xFEu8) { f = f | M_COMMENT }
+        else if (m == 0xE2u8 && has(b, pos + 4u64, b"ICC_PROFILE")) { f = f | M_ICC }
+        else if (m >= 0xE2u8 && m <= 0xEFu8 && m != 0xEEu8) { f = f | M_EXTRA }
+        pos = pos + 2u64 + len
+      }
+    }
+  } else if (has(b, 0u64, x"89504e470d0a1a0a")) {
+    var pos = 8u64
+    for (ch in 0u64 until 100000u64) {
+      if (pos + 12u64 > b.len) { break }
+      val len = rd32(b, pos, false).toU64()
+      if (has(b, pos + 4u64, b"tEXt") || has(b, pos + 4u64, b"zTXt")) { f = f | M_TEXT }
+      if (has(b, pos + 4u64, b"iTXt")) { f = f | (if (containsAt(b, pos + 8u64, minU(len, 40u64), b"XML:com.adobe.xmp")) M_XMP else M_TEXT) }
+      if (has(b, pos + 4u64, b"eXIf")) { f = f | M_EXIF }
+      if (has(b, pos + 4u64, b"tIME")) { f = f | M_TIME }
+      if (has(b, pos + 4u64, b"iCCP")) { f = f | M_ICC }
+      if (len > b.len - pos - 12u64) { break }
+      pos = pos + 12u64 + len
+    }
+  }
+  f
+}
+fun containsAt(b: &Bytes, off: U64, n: U64, lit: &Bytes): Bool {
+  for (i in 0u64 until n) { if (has(b, off + i, lit)) { return true } }
+  false
+}
+fun containsLine(t: &Bytes, lit: &Bytes): Bool = containsAt(t, 0u64, t.len, lit)
+
+/// Remove hidden details from a JPEG or PNG without touching the picture itself (no quality loss).
+/// JPEG: keeps the picture stream, quality tables and colour profile; drops camera details (EXIF),
+/// location, XMP, IPTC, comments, maker stream and any extra pictures stored after the main one.
+/// PNG: drops text notes, EXIF and the date saved. Returns nothing for other files.
+export fun metaStrip(b: &Bytes): Bytes {
+  var out = Bytes()
+  if (at(b, 0u64) == 0xFFu8 && at(b, 1u64) == 0xD8u8) {
+    out.push(0xFFu8); out.push(0xD8u8)
+    var pos = 2u64
+    for (seg in 0u64 until 2000u64) {
+      if (pos + 2u64 > b.len || b[pos] != 0xFFu8) { return Bytes() }
+      val m = b[pos + 1u64]
+      if (m == 0xD9u8) { out.push(0xFFu8); out.push(0xD9u8); return out }
+      if (m == 0xFFu8) { pos = pos + 1u64 }
+      else if (m == 0x01u8 || (m >= 0xD0u8 && m <= 0xD7u8)) { out.push(0xFFu8); out.push(m); pos = pos + 2u64 }
+      else {
+        if (pos + 4u64 > b.len) { return Bytes() }
+        val len = rd16(b, pos + 2u64, false).toU64()
+        if (len < 2u64 || len > b.len - pos - 2u64) { return Bytes() }
+        val keep = !((m >= 0xE1u8 && m <= 0xEFu8) || m == 0xFEu8)
+          || (m == 0xE2u8 && has(b, pos + 4u64, b"ICC_PROFILE")) || m == 0xEEu8
+        if (keep) { for (k in 0u64 until len + 2u64) { out.push(b[pos + k]) } }
+        pos = pos + 2u64 + len
+        if (m == 0xDAu8) {
+          // picture data: copy up to and including the end marker, then stop (drops pictures stored after it)
+          for (k in pos until b.len) {
+            out.push(b[k])
+            if (b[k] == 0xD9u8 && k > pos && b[k - 1u64] == 0xFFu8) { return out }
+          }
+          out.push(0xFFu8); out.push(0xD9u8)
+          return out
+        }
+      }
+    }
+    return Bytes()
+  }
+  if (has(b, 0u64, x"89504e470d0a1a0a")) {
+    out.append(b"\x89PNG\r\n\x1a\n")
+    var pos = 8u64
+    for (ch in 0u64 until 100000u64) {
+      if (pos + 12u64 > b.len) { break }
+      val len = rd32(b, pos, false).toU64()
+      if (len > b.len - pos - 12u64) { return Bytes() }
+      val drop = has(b, pos + 4u64, b"tEXt") || has(b, pos + 4u64, b"zTXt") || has(b, pos + 4u64, b"iTXt") || has(b, pos + 4u64, b"eXIf") || has(b, pos + 4u64, b"tIME")
+      if (!drop) { for (k in 0u64 until len + 12u64) { out.push(b[pos + k]) } }
+      val end = has(b, pos + 4u64, b"IEND")
+      pos = pos + 12u64 + len
+      if (end) { return out }
+    }
+    return out
+  }
+  out
+}
+
+// A JPEG-like file built from random parts: camera details, a comment, XMP, then picture stream.
+fun fakeJpeg(exif: &Bytes, pic: &Bytes): Bytes {
+  var j = Bytes()
+  j.append(x"ffd8ffe000104a46494600010100000100010000")
+  val e = minU(exif.len, 60000u64)
+  j.append(x"ffe1"); j.pushBe16((e + 8u64).truncU16()); j.append(b"Exif\x00\x00")
+  for (i in 0u64 until e) { j.push(exif[i]) }
+  j.append(x"fffe0007"); j.append(b"hello")
+  j.append(x"ffe1001e"); j.append(b"http://ns.adobe.com/xap/1.0/")
+  j.append(x"ffda0008010100003f00")
+  for (i in 0u64 until pic.len) { j.push(if (pic[i] == 0xFFu8) 0xFEu8 else pic[i]) }
+  j.append(x"ffd9")
+  j.append(x"ffd8ffe1000a457869660000ffd9")   // a second, hidden picture after the end
+  j
+}
+fun stripLaw(exif: &Bytes, pic: &Bytes): Bool {
+  val j = fakeJpeg(exif, pic)
+  val s = metaStrip(j)
+  val f = metaFound(s)
+  s.len > 0u64 && s.len < j.len && (f & (M_EXIF | M_GPS | M_XMP | M_COMMENT | M_IPTC | M_EXTRA)) == 0u32
+    && metaStrip(s) == s && exifRead(s).len == 0u64
+    && at(s, s.len - 2u64) == 0xFFu8 && at(s, s.len - 1u64) == 0xD9u8
+}
+// Removing hidden details really removes them, keeps the picture stream, and doing it twice changes nothing.
+law strip_removes_details(exif: Bytes, pic: Bytes): stripLaw(exif, pic)
+// Reading details from any bytes at all — damaged, random, or made to look like a photo — never fails
+// or reads outside the file.
+law exif_never_traps(b: Bytes): exifRead(b).len >= 0u64 && metaFound(b) >= 0u32 && metaStrip(b).len <= b.len + 2u64
+fun exifLike(b: &Bytes, le: Bool): Bytes {
+  var j = Bytes()
+  j.append(x"ffd8ffe1"); j.pushBe16((minU(b.len, 60000u64) + 16u64).truncU16()); j.append(b"Exif\x00\x00")
+  if (le) { j.append(x"49492a0008000000") } else { j.append(x"4d4d002a00000008") }
+  for (i in 0u64 until minU(b.len, 60000u64)) { j.push(b[i]) }
+  j
+}
+law exif_random_tags_safe(b: Bytes): exifRead(exifLike(b, true)).len >= 0u64 && exifRead(exifLike(b, false)).len >= 0u64
+
+// ── TIFF (most browsers can't open it) ────────────────────────
+
+// The k-th value of the tag whose entry starts at p (SHORT or LONG).
+fun tagValue(b: &Bytes, t: U64, le: Bool, p: U64, k: U64): U32 {
+  val typ = rd16(b, p + 2u64, le)
+  val cnt = rd32(b, p + 4u64, le).toU64()
+  if (k >= cnt) { return 0u32 }
+  val unit = if (typ == 3u32) 2u64 else 4u64
+  val base = if (unit * cnt <= 4u64) p + 8u64 else t + rd32(b, p + 8u64, le).toU64()
+  if (typ == 3u32) rd16(b, base + k * 2u64, le) else if (typ == 4u32) rd32(b, base + k * 4u64, le) else 0u32
+}
+
+// TIFF LZW (most significant bit first, codes grow one step early). Stops at `want` bytes.
+fun tiffLzw(b: &Bytes, off: U64, n: U64, want: U64): Bytes {
+  var out = Bytes()
+  var prefix = Buf<U16>(); prefix.resize(4096u64, 0u16)
+  var suffix = Bytes.zeros(4096u64)
+  for (i in 0u64 until 256u64) { suffix[i] = i.truncU8() }
+  var size = 9u64
+  var next = 258u64
+  var old = 4096u64
+  var bit = 0u64
+  val bits = n * 8u64
+  var stack = Bytes()
+  for (step in 0u64 until bits) {
+    if (bit + size > bits || out.len >= want) { break }
+    var code = 0u64
+    for (k in 0u64 until size) {
+      val q = bit + k
+      code = (code << 1u64) | ((at(b, off + q / 8u64) >> (7u64 - q % 8u64).truncU8()) & 1u8).toU64()
+    }
+    bit = bit + size
+    if (code == 256u64) { size = 9u64; next = 258u64; old = 4096u64 }
+    else if (code == 257u64) { break }
+    else {
+      if (old == 4096u64) {
+        if (code > 255u64) { break }
+        out.push(code.truncU8()); old = code
+      } else {
+        if (code > next || next >= 4096u64) { break }
+        val known = code < next
+        stack.clear()
+        var c = if (known) code else old
+        for (k in 0u64 until 4097u64) {
+          stack.push(suffix[c])
+          if (c < 256u64) { break }
+          c = prefix[c].toU64()
+        }
+        val first = stack[stack.len - 1u64]
+        for (k in 0u64 until stack.len) { out.push(stack[stack.len - 1u64 - k]) }
+        if (!known) { out.push(first) }
+        prefix[next] = old.truncU16(); suffix[next] = first
+        next = next + 1u64
+        if (next + 1u64 >= (1u64 << size) && size < 12u64) { size = size + 1u64 }
+        old = code
+      }
+    }
+  }
+  out
+}
+
+fun packBits(b: &Bytes, off: U64, n: U64, want: U64): Bytes {
+  var out = Bytes()
+  var p = off
+  val end = minU(off + n, b.len)
+  for (step in 0u64 until n) {
+    if (p >= end || out.len >= want) { break }
+    val h = b[p].toU64()
+    p = p + 1u64
+    if (h < 128u64) {
+      for (k in 0u64 until h + 1u64) { out.push(at(b, p + k)) }
+      p = p + h + 1u64
+    } else if (h > 128u64) {
+      val v = at(b, p)
+      for (k in 0u64 until 257u64 - h) { out.push(v) }
+      p = p + 1u64
+    }
+  }
+  out
+}
+
+/// Open a TIFF picture: 8-bit grey or colour, with or without see-through, uncompressed, LZW or
+/// PackBits, in strips or tiles. Output: width and height (4 bytes each, little-endian), then RGBA
+/// pixels. Empty if the TIFF is a kind we can't read. Never reads outside the file.
+export fun tiffDecode(b: &Bytes): Bytes {
+  var out = Bytes()
+  if (!(has(b, 0u64, x"49492a00") || has(b, 0u64, x"4d4d002a"))) { return out }
+  val le = b[0u64] == 0x49u8
+  val ifd = rd32(b, 4u64, le).toU64()
+  if (ifd + 2u64 > b.len) { return out }
+  var w = 0u64; var h = 0u64; var bps = 8u64; var comp = 1u64; var photo = 2u64; var spp = 1u64
+  var rps = 0u64; var planar = 1u64; var pred = 1u64; var tw = 0u64; var th = 0u64
+  var offP = 0u64; var cntP = 0u64; var segs = 0u64
+  val n = min32(rd16(b, ifd, le), 500u32).toU64()
+  for (e in 0u64 until n) {
+    val p = ifd + 2u64 + e * 12u64
+    if (p + 12u64 > b.len) { break }
+    val tag = rd16(b, p, le)
+    val v = tagValue(b, 0u64, le, p, 0u64).toU64()
+    when (tag) {
+      256u32 -> { w = v }
+      257u32 -> { h = v }
+      258u32 -> { bps = v }
+      259u32 -> { comp = v }
+      262u32 -> { photo = v }
+      273u32 -> { offP = p; segs = rd32(b, p + 4u64, le).toU64() }
+      277u32 -> { spp = v }
+      278u32 -> { rps = v }
+      279u32 -> { cntP = p }
+      284u32 -> { planar = v }
+      317u32 -> { pred = v }
+      322u32 -> { tw = v }
+      323u32 -> { th = v }
+      324u32 -> { offP = p; segs = rd32(b, p + 4u64, le).toU64() }
+      325u32 -> { cntP = p }
+      else -> { }
+    }
+  }
+  if (w == 0u64 || h == 0u64 || w * h > 40000000u64 || bps != 8u64 || spp == 0u64 || spp > 4u64 || planar != 1u64) { return out }
+  if (!(comp == 1u64 || comp == 5u64 || comp == 32773u64) || offP == 0u64 || cntP == 0u64) { return out }
+  if (!(photo <= 2u64)) { return out }
+  if (photo == 2u64 && spp < 3u64) { return out }
+  val tiled = tw > 0u64 && th > 0u64
+  val sw = if (tiled) tw else w
+  val sh = if (tiled) th else (if (rps == 0u64 || rps > h) h else rps)
+  if (sw * sh > 100000000u64) { return out }
+  val across = (w + sw - 1u64) / sw
+  val down = (h + sh - 1u64) / sh
+  if (segs < across * down) { return out }
+  var raw = Bytes.zeros(w * h * spp)
+  for (s in 0u64 until across * down) {
+    val off = tagValue(b, 0u64, le, offP, s).toU64()
+    val cnt = tagValue(b, 0u64, le, cntP, s).toU64()
+    if (off > b.len) { return Bytes() }
+    val len = minU(cnt, b.len - off)
+    val want = sw * sh * spp
+    var seg = if (comp == 5u64) tiffLzw(b, off, len, want) else if (comp == 32773u64) packBits(b, off, len, want) else Bytes()
+    if (comp == 1u64) { for (k in 0u64 until minU(len, want)) { seg.push(b[off + k]) } }
+    if (pred == 2u64) {
+      for (y in 0u64 until sh) {
+        for (x in 1u64 until sw) {
+          for (c in 0u64 until spp) {
+            val i = (y * sw + x) * spp + c
+            if (i < seg.len) { seg[i] = seg[i] +% seg[i - spp] }
+          }
+        }
+      }
+    }
+    val sx = (s % across) * sw
+    val sy = (s / across) * sh
+    for (y in 0u64 until sh) {
+      if (sy + y < h) {
+        for (x in 0u64 until sw) {
+          if (sx + x < w) {
+            for (c in 0u64 until spp) {
+              val si = (y * sw + x) * spp + c
+              raw[((sy + y) * w + sx + x) * spp + c] = at(seg, si)
+            }
+          }
+        }
+      }
+    }
+  }
+  out.pushLe32(w.truncU32()); out.pushLe32(h.truncU32())
+  for (p in 0u64 until w * h) {
+    val i = p * spp
+    if (photo == 2u64) {
+      out.push(raw[i]); out.push(raw[i + 1u64]); out.push(raw[i + 2u64])
+      out.push(if (spp >= 4u64) raw[i + 3u64] else 255u8)
+    } else {
+      val g = if (photo == 0u64) inv(raw[i]) else raw[i]
+      out.push(g); out.push(g); out.push(g)
+      out.push(if (spp >= 2u64) raw[i + 1u64] else 255u8)
+    }
+  }
+  out
+}
+
+fun ifdEntry(o: &mut Buf<U8>, tag: U32, typ: U32, cnt: U32, v: U32) {
+  o.pushLe16(tag.truncU16()); o.pushLe16(typ.truncU16()); o.pushLe32(cnt)
+  if (typ == 3u32 && cnt == 1u32) { o.pushLe16(v.truncU16()); o.pushLe16(0u16) } else { o.pushLe32(v) }
+}
+
+/// Save RGBA pixels as an uncompressed TIFF (with see-through kept). Empty if the sizes don't match.
+export fun tiffEncode(px: &Bytes, w: U32, h: U32): Bytes {
+  var o = Bytes()
+  val n = w.toU64() * h.toU64() * 4u64
+  if (w == 0u32 || h == 0u32 || px.len < n || n > 0xFFFFFF00u64) { return o }
+  o.append(x"49492a0008000000")
+  o.pushLe16(11u16)
+  ifdEntry(o, 256u32, 4u32, 1u32, w)
+  ifdEntry(o, 257u32, 4u32, 1u32, h)
+  ifdEntry(o, 258u32, 3u32, 4u32, 146u32)
+  ifdEntry(o, 259u32, 3u32, 1u32, 1u32)
+  ifdEntry(o, 262u32, 3u32, 1u32, 2u32)
+  ifdEntry(o, 273u32, 4u32, 1u32, 154u32)
+  ifdEntry(o, 277u32, 3u32, 1u32, 4u32)
+  ifdEntry(o, 278u32, 4u32, 1u32, h)
+  ifdEntry(o, 279u32, 4u32, 1u32, n.truncU32())
+  ifdEntry(o, 284u32, 3u32, 1u32, 1u32)
+  ifdEntry(o, 338u32, 3u32, 1u32, 2u32)
+  o.pushLe32(0u32)
+  for (k in 0u64 until 4u64) { o.pushLe16(8u16) }
+  for (i in 0u64 until n) { o.push(px[i]) }
+  o
+}
+
+fun tiffRoundTrip(px: &Bytes, w: U32): Bool {
+  val h = (px.len / 4u64 / w.toU64()).truncU32()
+  val t = tiffEncode(px, w, h)
+  if (h == 0u32) { return t.len == 0u64 }
+  val d = tiffDecode(t)
+  var want = Bytes()
+  want.pushLe32(w); want.pushLe32(h)
+  for (i in 0u64 until w.toU64() * h.toU64() * 4u64) { want.push(px[i]) }
+  d == want
+}
+// Saving as TIFF and opening it again gives back every pixel exactly.
+law tiff_round_trip(px: Bytes, w8: U8): tiffRoundTrip(px, w8.toU32() % 7u32 + 1u32)
+// Opening a damaged TIFF never fails or reads outside it.
+law tiff_decode_safe(b: Bytes): tiffDecode(b).len >= 0u64
+fun tiffLike(b: &Bytes, le: Bool): Bytes {
+  var j = Bytes()
+  if (le) { j.append(x"49492a0008000000") } else { j.append(x"4d4d002a00000008") }
+  for (i in 0u64 until minU(b.len, 4000u64)) { j.push(b[i]) }
+  j
+}
+law tiff_random_tags_safe(b: Bytes): tiffDecode(tiffLike(b, true)).len >= 0u64 && tiffDecode(tiffLike(b, false)).len >= 0u64
+
+// ══ GPU kernels (WebGPU, through `clever wgsl`) ══
+// The same filters on packed pixels (one U32 per pixel: r | g << 8 | b << 16 | a << 24). On the GPU each
+// pixel (or row) is one thread; on every other target `par(gpu) for` is the plain loop, so the laws below
+// check each kernel against the CPU filter above on random pictures.
+fun chR(p: U32): U32 = p & 255u32
+fun chG(p: U32): U32 = (p >> 8u32) & 255u32
+fun chB(p: U32): U32 = (p >> 16u32) & 255u32
+fun rgbA(p: U32, r: U32, g: U32, b: U32): U32 = (p & 0xFF000000u32) | (b << 16u32) | (g << 8u32) | r
+fun lumaP(p: U32): U32 = (77u32 * chR(p) + 150u32 * chG(p) + 29u32 * chB(p) + 128u32) >> 8u32
+fun cap255(v: U32): U32 = if (v > 255u32) 255u32 else v
+
+fun grayK(out: &mut Slice<U32>, src: &Slice<U32>) {
+  par(gpu) for (i, o in out.elements()) { val p = src[i]; val y = lumaP(p); o = rgbA(p, y, y, y) }
+}
+fun sepiaK(out: &mut Slice<U32>, src: &Slice<U32>) {
+  par(gpu) for (i, o in out.elements()) {
+    val p = src[i]
+    val r = chR(p); val g = chG(p); val b = chB(p)
+    o = rgbA(p, cap255((393u32 * r + 769u32 * g + 189u32 * b) / 1000u32), cap255((349u32 * r + 686u32 * g + 168u32 * b) / 1000u32), cap255((272u32 * r + 534u32 * g + 131u32 * b) / 1000u32))
+  }
+}
+fun invertK(out: &mut Slice<U32>, src: &Slice<U32>) {
+  par(gpu) for (i, o in out.elements()) { val p = src[i]; o = (p & 0xFF000000u32) | (~p & 0x00FFFFFFu32) }
+}
+// lut: 768 entries, red then green then blue
+fun curveK(out: &mut Slice<U32>, src: &Slice<U32>, lut: &Slice<U32>) {
+  par(gpu) for (i, o in out.elements()) {
+    val p = src[i]
+    o = rgbA(p, lut[chR(p).toU64()] & 255u32, lut[256u64 + chG(p).toU64()] & 255u32, lut[512u64 + chB(p).toU64()] & 255u32)
+  }
+}
+// map: 768 entries, the colour for each brightness (r, g, b)
+fun lumaMapK(out: &mut Slice<U32>, src: &Slice<U32>, map: &Slice<U32>) {
+  par(gpu) for (i, o in out.elements()) {
+    val p = src[i]
+    val y = lumaP(p).toU64() * 3u64
+    o = rgbA(p, map[y] & 255u32, map[y + 1u64] & 255u32, map[y + 2u64] & 255u32)
+  }
+}
+fun hueCh(r: U32, g: U32, b: U32, sh: U32, which: U32): U32 {
+  val mx = if (r >= g && r >= b) r else if (g >= b) g else b
+  val mn = if (r <= g && r <= b) r else if (g <= b) g else b
+  val d = mx - mn
+  if (d == 0u32) { return if (which == 0u32) r else if (which == 1u32) g else b }
+  val h0 = if (mx == r) {
+    if (g >= b) (g - b) * 256u32 / d else 1536u32 - (b - g) * 256u32 / d
+  } else if (mx == g) {
+    if (b >= r) 512u32 + (b - r) * 256u32 / d else 512u32 - (r - b) * 256u32 / d
+  } else {
+    if (r >= g) 1024u32 + (r - g) * 256u32 / d else 1024u32 - (g - r) * 256u32 / d
+  }
+  val h = (h0 + sh % 1536u32) % 1536u32
+  val f = h % 256u32
+  val up = mn + d * f / 256u32
+  val down = mx - d * f / 256u32
+  val s = h / 256u32
+  val v = if (s == 0u32) { if (which == 0u32) mx else if (which == 1u32) up else mn }
+    else if (s == 1u32) { if (which == 0u32) down else if (which == 1u32) mx else mn }
+    else if (s == 2u32) { if (which == 0u32) mn else if (which == 1u32) mx else up }
+    else if (s == 3u32) { if (which == 0u32) mn else if (which == 1u32) down else mx }
+    else if (s == 4u32) { if (which == 0u32) up else if (which == 1u32) mn else mx }
+    else { if (which == 0u32) mx else if (which == 1u32) mn else down }
+  cap255(v)
+}
+// par[0] = the shift in 1536ths of a turn
+fun hueK(out: &mut Slice<U32>, src: &Slice<U32>, par: &Slice<U32>) {
+  par(gpu) for (i, o in out.elements()) {
+    val p = src[i]
+    val sh = par[0]
+    o = rgbA(p, hueCh(chR(p), chG(p), chB(p), sh, 0u32), hueCh(chR(p), chG(p), chB(p), sh, 1u32), hueCh(chR(p), chG(p), chB(p), sh, 2u32))
+  }
+}
+// Box blur passes, one thread per pixel: the sum of the window of radius par[1] along the row (H) or
+// column (V), edges repeated, rounded like boxPass above. par = [w, r, h].
+// position k - r clamped into 0 until n (k = x + j, so k - r is x + j - r without going negative)
+fun clampX(k: U32, r: U32, n: U32): U32 = if (k < r) 0u32 else if (k - r >= n) n - 1u32 else k - r
+fun boxHK(out: &mut Slice<U32>, src: &Slice<U32>, par: &Slice<U32>) {
+  par(gpu) for (i, o in out.elements()) {
+    val w = par[0]
+    val r = par[1]
+    val win = 2u32 * r + 1u32
+    val x = i.truncU32() % w
+    val row = i.truncU32() - x
+    var sr = 0u32
+    var sg = 0u32
+    var sb = 0u32
+    for (j in 0u32 until win) {
+      val q = src[(row + clampX(x + j, r, w)).toU64()]
+      sr = sr + chR(q)
+      sg = sg + chG(q)
+      sb = sb + chB(q)
+    }
+    o = rgbA(src[i], (sr + win / 2u32) / win, (sg + win / 2u32) / win, (sb + win / 2u32) / win)
+  }
+}
+fun boxVK(out: &mut Slice<U32>, src: &Slice<U32>, par: &Slice<U32>) {
+  par(gpu) for (i, o in out.elements()) {
+    val w = par[0]
+    val r = par[1]
+    val h = par[2]
+    val win = 2u32 * r + 1u32
+    val x = i.truncU32() % w
+    val y = i.truncU32() / w
+    var sr = 0u32
+    var sg = 0u32
+    var sb = 0u32
+    for (j in 0u32 until win) {
+      val q = src[(clampX(y + j, r, h) * w + x).toU64()]
+      sr = sr + chR(q)
+      sg = sg + chG(q)
+      sb = sb + chB(q)
+    }
+    o = rgbA(src[i], (sr + win / 2u32) / win, (sg + win / 2u32) / win, (sb + win / 2u32) / win)
+  }
+}
+fun clampS(v: I32): U32 = if (v < 0i32) 0u32 else if (v > 255i32) 255u32 else v.truncU32()
+fun sharpCh(v: U32, b: U32, a: I32): U32 = clampS(v.truncI32() + (v.truncI32() - b.truncI32()) * a / 100i32)
+// Unsharp mask: push each pixel away from its blurred copy. par[0] = amount in percent (≤ 500).
+fun sharpK(out: &mut Slice<U32>, src: &Slice<U32>, blurred: &Slice<U32>, par: &Slice<U32>) {
+  par(gpu) for (i, o in out.elements()) {
+    val p = src[i]
+    val b = blurred[i]
+    val a = par[0].truncI32()
+    o = rgbA(p, sharpCh(chR(p), chR(b), a), sharpCh(chG(p), chG(b), a), sharpCh(chB(p), chB(b), a))
+  }
+}
+
+// ── Laws: every GPU kernel gives exactly the CPU filter's pixels (tested on random pictures) ──
+fun packPx(px: &Bytes, n: U64): Buf<U32> {
+  var b = Buf<U32>()
+  for (p in 0u64 until n) {
+    val i = p * 4u64
+    b.push(px[i].toU32() | (px[i + 1u64].toU32() << 8u32) | (px[i + 2u64].toU32() << 16u32) | (px[i + 3u64].toU32() << 24u32))
+  }
+  b
+}
+fun samePx(k: &Buf<U32>, want: &Bytes, n: U64): Bool {
+  if (want.len < n * 4u64) { return false }
+  for (p in 0u64 until n) {
+    val i = p * 4u64
+    if (k[p] != (want[i].toU32() | (want[i + 1u64].toU32() << 8u32) | (want[i + 2u64].toU32() << 16u32) | (want[i + 3u64].toU32() << 24u32))) { return false }
+  }
+  true
+}
+fun firstPx(px: &Bytes, n: U64): Bytes {
+  var b = Bytes()
+  for (i in 0u64 until n * 4u64) { b.push(px[i]) }
+  b
+}
+fun lutOf(t: &Bytes): Buf<U32> {
+  var b = Buf<U32>()
+  for (i in 0u64 until 768u64) { b.push(if (t.len == 0u64) 0u32 else t[i % t.len].toU32()) }
+  b
+}
+fun lutBytes(t: &Bytes): Bytes {
+  var b = Bytes()
+  for (i in 0u64 until 768u64) { b.push(if (t.len == 0u64) 0u8 else t[i % t.len]) }
+  b
+}
+fun pointOk(px: &Bytes, which: U32, t: &Bytes, x: U32): Bool {
+  val n = px.len / 4u64
+  val p = firstPx(px, n)
+  val src = packPx(p, n)
+  var out = packPx(p, n)
+  if (which == 0u32) { grayK(out, src); return samePx(out, grayscale(p), n) }
+  if (which == 1u32) { sepiaK(out, src); return samePx(out, sepia(p), n) }
+  if (which == 2u32) { invertK(out, src); return samePx(out, invert(p), n) }
+  if (which == 3u32) { val lut = lutOf(t); curveK(out, src, lut); return samePx(out, applyCurve(p, lutBytes(t)), n) }
+  if (which == 4u32) {
+    var par = Buf<U32>()
+    par.push((x % 360u32) * 1536u32 / 360u32)
+    hueK(out, src, par)
+    return samePx(out, hueShift(p, x), n)
+  }
+  // gradient map: the 768-entry map is the filter applied to a grey ramp (a grey keeps its brightness)
+  val stops = firstPx(t, minU(t.len / 4u64, 6u64))
+  if (stops.len < 6u64) { return true }   // fewer than 2 stops: the filter changes nothing, and the page never sends it to the GPU
+  var ramp = Bytes()
+  for (y in 0u64 until 256u64) { ramp.push(y.truncU8()); ramp.push(y.truncU8()); ramp.push(y.truncU8()); ramp.push(255u8) }
+  val mapped = gradientMap(ramp, stops)
+  var map = Buf<U32>()
+  for (y in 0u64 until 256u64) { map.push(mapped[y * 4u64].toU32()); map.push(mapped[y * 4u64 + 1u64].toU32()); map.push(mapped[y * 4u64 + 2u64].toU32()) }
+  lumaMapK(out, src, map)
+  samePx(out, gradientMap(p, stops), n)
+}
+law gpu_point_filters_match(px: Bytes, which: U8, t: Bytes, x: U32): pointOk(px, (which % 6u8).toU32(), t, x)
+
+fun boxBoth(cur: &Buf<U32>, w: U32, h: U32, r: U32, n: U64): Buf<U32> {
+  var par = Buf<U32>()
+  par.push(w); par.push(r); par.push(h)
+  var a = packPx(Bytes.zeros(n * 4u64), n)
+  boxHK(a, cur, par)
+  var b = packPx(Bytes.zeros(n * 4u64), n)
+  boxVK(b, a, par)
+  b
+}
+fun areaOk(px: &Bytes, w0: U32, r0: U32, amount: U32, which: Bool): Bool {
+  val w = w0 % 9u32 + 1u32
+  val h = (px.len / 4u64 / w.toU64()).truncU32()
+  if (h == 0u32) { return true }
+  val n = w.toU64() * h.toU64()
+  val p = firstPx(px, n)
+  val r = r0 % 7u32
+  if (which) {
+    if (r == 0u32) { return true }
+    var cur = packPx(p, n)
+    for (k in 0u32 until 3u32) { cur = boxBoth(cur, w, h, r, n) }
+    return samePx(cur, blur(p, w, h, r), n)
+  }
+  val rr = max32(r, 1u32)
+  val src = packPx(p, n)
+  val b = boxBoth(src, w, h, rr, n)
+  var par = Buf<U32>()
+  par.push(min32(amount % 600u32, 500u32))
+  var out = packPx(p, n)
+  sharpK(out, src, b, par)
+  samePx(out, sharpen(p, w, h, amount % 600u32, r), n)
+}
+law gpu_blur_sharpen_match(px: Bytes, w: U32, r: U32, amount: U32, which: Bool): areaOk(px, w, r, amount, which)
+
+// ── More GPU kernels: neighbour, block and position filters ──
+// Neighbours on the GPU: the row above and below, clamped at the edges like clampIdx.
+fun upI(y: U32): U32 = if (y == 0u32) 0u32 else y - 1u32
+fun dnI(y: U32, h: U32): U32 = if (y + 1u32 >= h) h - 1u32 else y + 1u32
+fun lumaQ(src: &Slice<U32>, w: U32, x: U32, y: U32): U32 = lumaP(src[(y * w + x).toU64()])
+fun absD(a: U32, b: U32): U32 = if (a >= b) a - b else b - a
+// Outlines (Sobel on brightness). par = [w, h]. The plus and minus terms are summed apart, so all is U32.
+fun edgesK(out: &mut Slice<U32>, src: &Slice<U32>, par: &Slice<U32>) {
+  par(gpu) for (i, o in out.elements()) {
+    val w = par[0]
+    val h = par[1]
+    val x = i.truncU32() % w
+    val y = i.truncU32() / w
+    val xm = upI(x); val xp = dnI(x, w); val ym = upI(y); val yp = dnI(y, h)
+    val gxP = lumaQ(src, w, xp, ym) + 2u32 * lumaQ(src, w, xp, y) + lumaQ(src, w, xp, yp)
+    val gxN = lumaQ(src, w, xm, ym) + 2u32 * lumaQ(src, w, xm, y) + lumaQ(src, w, xm, yp)
+    val gyP = lumaQ(src, w, xm, yp) + 2u32 * lumaQ(src, w, x, yp) + lumaQ(src, w, xp, yp)
+    val gyN = lumaQ(src, w, xm, ym) + 2u32 * lumaQ(src, w, x, ym) + lumaQ(src, w, xp, ym)
+    val v = cap255((absD(gxP, gxN) + absD(gyP, gyN)) / 2u32)
+    o = rgbA(src[i], v, v, v)
+  }
+}
+// Emboss: 128 + 2 × (brightness down-right − brightness up-left), clamped. par = [w, h].
+fun embossK(out: &mut Slice<U32>, src: &Slice<U32>, par: &Slice<U32>) {
+  par(gpu) for (i, o in out.elements()) {
+    val w = par[0]
+    val h = par[1]
+    val x = i.truncU32() % w
+    val y = i.truncU32() / w
+    val a = 128u32 + 2u32 * lumaQ(src, w, dnI(x, w), dnI(y, h))
+    val b = 2u32 * lumaQ(src, w, upI(x), upI(y))
+    val v = if (a <= b) 0u32 else cap255(a - b)
+    o = rgbA(src[i], v, v, v)
+  }
+}
+// Pencil sketch, last step: colour dodge of the grey picture with its blurred negative.
+fun dodgeK(out: &mut Slice<U32>, grey: &Slice<U32>, blurred: &Slice<U32>) {
+  par(gpu) for (i, o in out.elements()) {
+    val g = grey[i]
+    val base = chR(g)
+    val top = chR(blurred[i])
+    val v = if (top >= 255u32) 255u32 else cap255(base * 255u32 / (255u32 - top))
+    o = rgbA(g, v, v, v)
+  }
+}
+// Block averages (pixelate): one thread per block. par = [w, h, bs, bx]; sums fit U32 while bs ≤ 4000.
+fun blockAvgK(out: &mut Slice<U32>, src: &Slice<U32>, par: &Slice<U32>) {
+  par(gpu) for (i, o in out.elements()) {
+    val w = par[0]; val h = par[1]; val bs = par[2]; val bx = par[3]
+    val x0 = (i.truncU32() % bx) * bs
+    val y0 = (i.truncU32() / bx) * bs
+    val x1 = min32(x0 + bs, w)
+    val y1 = min32(y0 + bs, h)
+    var sr = 0u32
+    var sg = 0u32
+    var sb = 0u32
+    for (y in y0 until y1) {
+      for (x in x0 until x1) {
+        val q = src[(y * w + x).toU64()]
+        sr = sr + chR(q); sg = sg + chG(q); sb = sb + chB(q)
+      }
+    }
+    val cnt = (y1 - y0) * (x1 - x0)
+    o = (sr / cnt) | ((sg / cnt) << 8u32) | ((sb / cnt) << 16u32)
+  }
+}
+fun pixelK(out: &mut Slice<U32>, src: &Slice<U32>, blocks: &Slice<U32>, par: &Slice<U32>) {
+  par(gpu) for (i, o in out.elements()) {
+    val w = par[0]; val bs = par[2]; val bx = par[3]
+    val x = i.truncU32() % w
+    val y = i.truncU32() / w
+    val b = blocks[((y / bs) * bx + x / bs).toU64()]
+    o = rgbA(src[i], chR(b), chG(b), chB(b))
+  }
+}
+// ⌊a·b / c⌋ for c < 2³¹, as far as it fits a U32 (else 0xFFFFFFFF): 64-bit product and long division in U32 halves.
+fun mulDivCap(a: U32, b: U32, c: U32): U32 {
+  val al = a & 0xFFFFu32; val ah = a >> 16u32
+  val bl = b & 0xFFFFu32; val bh = b >> 16u32
+  val p0 = al * bl
+  val p1 = al * bh
+  val p2 = ah * bl
+  val p3 = ah * bh
+  val mid = p1 +% p2
+  val midC = if (mid < p1) 1u32 else 0u32
+  val lo = p0 +% (mid << 16u32)
+  val loC = if (lo < p0) 1u32 else 0u32
+  val hi = p3 + (mid >> 16u32) + (midC << 16u32) + loC
+  if (hi >= c) { return 0xFFFFFFFFu32 }
+  var rem = hi
+  var q = 0u32
+  for (k in 0u32 until 32u32) {
+    val bit = 31u32 - k
+    rem = (rem << 1u32) | ((lo >> bit) & 1u32)
+    if (rem >= c) { rem = rem - c; q = q | (1u32 << bit) }
+  }
+  q
+}
+// Halftone, per block: the largest squared distance (in quarter pixels) that is inside the dot. par = [w, h, cell, bx].
+fun dotLimK(out: &mut Slice<U32>, src: &Slice<U32>, par: &Slice<U32>) {
+  par(gpu) for (i, o in out.elements()) {
+    val w = par[0]; val h = par[1]; val cell = par[2]; val bx = par[3]
+    val x0 = (i.truncU32() % bx) * cell
+    val y0 = (i.truncU32() / bx) * cell
+    val x1 = min32(x0 + cell, w)
+    val y1 = min32(y0 + cell, h)
+    var sum = 0u32
+    for (y in y0 until y1) { for (x in x0 until x1) { sum = sum + lumaP(src[(y * w + x).toU64()]) } }
+    val dark = 255u32 - sum / ((y1 - y0) * (x1 - x0))
+    o = mulDivCap(4000u32 * cell, cell * dark, 801210u32)
+  }
+}
+fun dotK(out: &mut Slice<U32>, src: &Slice<U32>, lims: &Slice<U32>, par: &Slice<U32>) {
+  par(gpu) for (i, o in out.elements()) {
+    val w = par[0]; val cell = par[2]; val bx = par[3]
+    val x = i.truncU32() % w
+    val y = i.truncU32() / w
+    val x0 = (x / cell) * cell
+    val y0 = (y / cell) * cell
+    val dx = absD(2u32 * x + 1u32, 2u32 * x0 + cell)
+    val dy = absD(2u32 * y + 1u32, 2u32 * y0 + cell)
+    val v = if (dx * dx + dy * dy <= lims[((y / cell) * bx + x / cell).toU64()]) 0u32 else 255u32
+    o = rgbA(src[i], v, v, v)
+  }
+}
+/// Vignette, one axis: for each position, (distance from the middle)² × 1024 / size², as 4-byte numbers.
+/// The GPU adds the row's and the column's value (the CPU filter's sum, exactly).
+export fun vignetteAxis(n: U32): Bytes {
+  var out = Bytes.zeros(n.toU64() * 4u64)
+  if (n == 0u32) { return out }
+  val n2 = n.toU64() * n.toU64()
+  for (x in 0u32 until n) {
+    val d = if (2u32 * x + 1u32 > n) 2u32 * x + 1u32 - n else n - 2u32 * x - 1u32
+    val v = (d.toU64() * d.toU64() * 1024u64 / n2).truncU32()
+    val j = x.toU64() * 4u64
+    out[j] = (v & 255u32).truncU8(); out[j + 1u64] = ((v >> 8u32) & 255u32).truncU8()
+    out[j + 2u64] = ((v >> 16u32) & 255u32).truncU8(); out[j + 3u64] = (v >> 24u32).truncU8()
+  }
+  out
+}
+// par = [w, h, strength]; ax, ay from vignetteAxis(w), vignetteAxis(h).
+fun vignetteK(out: &mut Slice<U32>, src: &Slice<U32>, ax: &Slice<U32>, ay: &Slice<U32>, par: &Slice<U32>) {
+  par(gpu) for (i, o in out.elements()) {
+    val w = par[0]
+    val s = par[2]
+    val p = src[i]
+    val nd = ax[(i.truncU32() % w).toU64()] + ay[(i.truncU32() / w).toU64()]
+    if (nd > 256u32) {
+      val keep = 1024u32 - min32(1024u32, (nd - 256u32) * s / 175u32)
+      o = rgbA(p, chR(p) * keep / 1024u32, chG(p) * keep / 1024u32, chB(p) * keep / 1024u32)
+    } else {
+      o = p
+    }
+  }
+}
+
+// ── Laws: these kernels give exactly the CPU filters' pixels ──
+fun wordsOf(b: &Bytes): Buf<U32> {
+  var o = Buf<U32>()
+  for (k in 0u64 until b.len / 4u64) {
+    val j = k * 4u64
+    o.push(b[j].toU32() | (b[j + 1u64].toU32() << 8u32) | (b[j + 2u64].toU32() << 16u32) | (b[j + 3u64].toU32() << 24u32))
+  }
+  o
+}
+fun moreOk(px: &Bytes, w0: U32, which: U32, x: U32): Bool {
+  val w = w0 % 13u32 + 1u32
+  val h = (px.len / 4u64 / w.toU64()).truncU32()
+  if (h == 0u32) { return true }
+  val n = w.toU64() * h.toU64()
+  val p = firstPx(px, n)
+  val src = packPx(p, n)
+  var out = packPx(p, n)
+  var par = Buf<U32>()
+  par.push(w); par.push(h)
+  if (which == 0u32) { edgesK(out, src, par); return samePx(out, edges(p, w, h), n) }
+  if (which == 1u32) { embossK(out, src, par); return samePx(out, emboss(p, w, h), n) }
+  if (which == 2u32) {
+    // sketch: grey, its negative blurred (radius as the CPU filter picks it), then dodge
+    var g = packPx(p, n); grayK(g, src)
+    var ig = packPx(p, n); invertK(ig, g)
+    val r = min32(max32(2u32, min32(w, h) / 150u32), 400u32)
+    var cur = ig
+    for (k in 0u32 until 3u32) { cur = boxBoth(cur, w, h, r, n) }
+    dodgeK(out, g, cur)
+    return samePx(out, sketch(p, w, h), n)
+  }
+  if (which == 3u32 || which == 4u32) {
+    val bs = x % 9u32 + 2u32
+    val bx = (w + bs - 1u32) / bs
+    val by = (h + bs - 1u32) / bs
+    par.push(bs); par.push(bx)
+    var blocks = packPx(Bytes.zeros(bx.toU64() * by.toU64() * 4u64), bx.toU64() * by.toU64())
+    if (which == 3u32) {
+      blockAvgK(blocks, src, par); pixelK(out, src, blocks, par)
+      return samePx(out, pixelate(p, w, h, bs), n)
+    }
+    if (bs < 3u32) { return true }   // the CPU filter does nothing below 3, and the page never sends it
+    dotLimK(blocks, src, par); dotK(out, src, blocks, par)
+    return samePx(out, halftone(p, w, h, bs), n)
+  }
+  val s = x % 101u32
+  par.push(s)
+  val ax = wordsOf(vignetteAxis(w))
+  val ay = wordsOf(vignetteAxis(h))
+  vignetteK(out, src, ax, ay, par)
+  samePx(out, vignette(p, w, h, s), n)
+}
+// A flat picture has no outlines: all black. (This law caught a bug: the minus half of the Sobel sums was a
+// separate statement, so "outlines" came out as a bright copy of the picture.)
+fun flat(c: U8, n: U64): Bytes { var b = Bytes(); for (i in 0u64 until n) { b.push(c); b.push(c); b.push(c); b.push(255u8) }; b }
+fun allRgbZero(b: &Bytes): Bool { for (p in 0u64 until b.len / 4u64) { if (b[p * 4u64] != 0u8 || b[p * 4u64 + 1u64] != 0u8 || b[p * 4u64 + 2u64] != 0u8) { return false } }; true }
+law edges_of_flat_are_black(c: U8, w8: U8, h8: U8): allRgbZero(edges(flat(c, (w8 % 9u8 + 1u8).toU64() * (h8 % 9u8 + 1u8).toU64()), (w8 % 9u8 + 1u8).toU32(), (h8 % 9u8 + 1u8).toU32()))
+law gpu_more_filters_match(px: Bytes, w: U32, which: U8, x: U32): moreOk(px, w, (which % 6u8).toU32(), x)
+// The 64-bit multiply-divide in U32 halves is the U64 one, wherever that fits.
+law mul_div_cap(a: U32, b: U32, c: U32): c == 0u32 || c >= 0x80000000u32 ||
+  mulDivCap(a, b, c).toU64() == minU(a.toU64() * b.toU64() / c.toU64(), 0xFFFFFFFFu64)

@@ -1,0 +1,181 @@
+@limits(heap = 1024 MiB)
+// CleverHub peek: facts about a picture read from its first bytes only (pass the first 64 KiB),
+// so the home page can say "7360 × 4912" and show the camera's own small preview the moment a
+// photo is dropped, without decoding 36 million pixels. Pure: bytes in, numbers out.
+// Used by app/analyze.js (lib.core('peek')).
+
+fun at(b: &Bytes, i: U64): U8 = if (i < b.len) b[i] else 0u8
+
+// Big- and little-endian reads; bytes past the end read as 0, so nothing here can trap.
+fun be16(b: &Bytes, i: U64): U32 = (at(b, i).toU32() << 8u32) | at(b, i + 1u64).toU32()
+fun le16(b: &Bytes, i: U64): U32 = (at(b, i + 1u64).toU32() << 8u32) | at(b, i).toU32()
+fun be32(b: &Bytes, i: U64): U32 = (be16(b, i) << 16u32) | be16(b, i + 2u64)
+fun le32(b: &Bytes, i: U64): U32 = (le16(b, i + 2u64) << 16u32) | le16(b, i)
+// TIFF (inside EXIF) says which byte order it uses: "II" little, "MM" big
+fun t16(b: &Bytes, i: U64, little: Bool): U32 = if (little) le16(b, i) else be16(b, i)
+fun t32(b: &Bytes, i: U64, little: Bool): U32 = if (little) le32(b, i) else be32(b, i)
+
+// Scalar pieces, proven for every input (proof by bv)
+fun join16(hi: U8, lo: U8): U32 = (hi.toU32() << 8u32) | lo.toU32()
+fun pack(w: U32, h: U32): U64 = (w.toU64() << 32u64) | h.toU64()
+fun packW(p: U64): U32 = (p >> 32u64).truncU32()
+fun packH(p: U64): U32 = (p & 0xFFFFFFFFu64).truncU32()
+// SOF0..SOF15 carry the size; C4 (Huffman), C8 (reserved) and CC (arithmetic) don't
+fun isSof(m: U8): Bool = m >= 0xC0u8 && m <= 0xCFu8 && m != 0xC4u8 && m != 0xC8u8 && m != 0xCCu8
+
+law join16_bounded(hi: U8, lo: U8): join16(hi, lo) <= 65535u32
+  proof by bv
+law join16_parts(hi: U8, lo: U8): (join16(hi, lo) >> 8u32) == hi.toU32() && (join16(hi, lo) & 255u32) == lo.toU32()
+  proof by bv
+law pack_round_trip(w: U32, h: U32): packW(pack(w, h)) == w && packH(pack(w, h)) == h
+  proof by bv
+law sof_markers(m: U8): !isSof(m) || (m >= 0xC0u8 && m <= 0xCFu8)
+  proof by bv
+
+// Walk JPEG markers to the first SOF segment. Returns its offset, or 0.
+fun jpegSof(b: &Bytes): U64 {
+  var i = 2u64
+  for (k in 0u64 until 4096u64) {
+    if (i + 9u64 > b.len) { return 0u64 }
+    if (b[i] != 0xFFu8) { return 0u64 }
+    val m = b[i + 1u64]
+    if (m == 0xFFu8) { i = i + 1u64 }               // fill byte
+    else if (isSof(m)) { return i }
+    else if (m == 0xD8u8 || m == 0x01u8 || (m >= 0xD0u8 && m <= 0xD7u8)) { i = i + 2u64 }  // no length
+    else if (m == 0xD9u8 || m == 0xDAu8) { return 0u64 } // end, or the picture data starts first
+    else { i = i + 2u64 + be16(b, i + 2u64).toU64() }
+  }
+  0u64
+}
+
+/// Width and height from a picture's first bytes: (width << 32) | height, or 0 if unknown.
+/// JPEG, PNG, GIF, BMP and WebP. Before any EXIF turn (see jpegOrientation).
+export fun imageSize(b: &Bytes): U64 {
+  if (at(b, 0u64) == 0xFFu8 && at(b, 1u64) == 0xD8u8) {
+    val s = jpegSof(b)
+    if (s == 0u64) { return 0u64 }
+    return pack(be16(b, s + 7u64), be16(b, s + 5u64))
+  }
+  if (at(b, 0u64) == 0x89u8 && at(b, 1u64) == 0x50u8 && at(b, 12u64) == 0x49u8 && at(b, 13u64) == 0x48u8) {
+    return pack(be32(b, 16u64), be32(b, 20u64))
+  }
+  if (at(b, 0u64) == 0x47u8 && at(b, 1u64) == 0x49u8 && at(b, 2u64) == 0x46u8) { return pack(le16(b, 6u64), le16(b, 8u64)) }
+  if (at(b, 0u64) == 0x42u8 && at(b, 1u64) == 0x4Du8 && b.len > 26u64) {
+    val h = le32(b, 22u64)
+    // a top-down BMP stores the height as a negative number
+    val hh = if ((h & 0x80000000u32) != 0u32) (0u32 -% h) else h
+    return pack(le32(b, 18u64), hh)
+  }
+  if (at(b, 0u64) == 0x52u8 && at(b, 8u64) == 0x57u8 && at(b, 9u64) == 0x45u8 && at(b, 12u64) == 0x56u8) { // RIFF....WEBPVP8?
+    val t = at(b, 15u64)
+    if (t == 0x58u8) { // VP8X: 24-bit sizes minus one
+      val w = (le16(b, 24u64) | (at(b, 26u64).toU32() << 16u32)) + 1u32
+      val h = (le16(b, 27u64) | (at(b, 29u64).toU32() << 16u32)) + 1u32
+      return pack(w, h)
+    }
+    if (t == 0x20u8) { return pack(le16(b, 26u64) & 0x3FFFu32, le16(b, 28u64) & 0x3FFFu32) } // VP8 (lossy)
+    if (t == 0x4Cu8) { // VP8L: 14-bit sizes minus one, packed after the 0x2F signature
+      val v = le32(b, 21u64)
+      return pack((v & 0x3FFFu32) + 1u32, ((v >> 14u32) & 0x3FFFu32) + 1u32)
+    }
+  }
+  0u64
+}
+
+// Find the EXIF block in a JPEG: offset of its TIFF header ("II*\0" / "MM\0*"), or 0.
+fun exifTiff(b: &Bytes): U64 {
+  if (!(at(b, 0u64) == 0xFFu8 && at(b, 1u64) == 0xD8u8)) { return 0u64 }
+  var i = 2u64
+  for (k in 0u64 until 64u64) {
+    if (i + 10u64 > b.len || b[i] != 0xFFu8) { return 0u64 }
+    val m = b[i + 1u64]
+    if (m == 0xDAu8 || m == 0xD9u8 || isSof(m)) { return 0u64 }
+    if (m == 0xE1u8 && at(b, i + 4u64) == 0x45u8 && at(b, i + 5u64) == 0x78u8 && at(b, i + 6u64) == 0x69u8 && at(b, i + 7u64) == 0x66u8) {
+      return i + 10u64
+    }
+    i = i + 2u64 + be16(b, i + 2u64).toU64()
+  }
+  0u64
+}
+
+// Look up a tag in one IFD; returns the offset of its 12-byte entry, or 0.
+fun ifdFind(b: &Bytes, tiff: U64, ifd: U64, tag: U32, little: Bool): U64 {
+  val n = t16(b, tiff + ifd, little).toU64()
+  for (e in 0u64 until n) {
+    val p = tiff + ifd + 2u64 + e * 12u64
+    if (p + 12u64 > b.len) { return 0u64 }
+    if (t16(b, p, little) == tag) { return p }
+  }
+  0u64
+}
+
+/// EXIF orientation of a JPEG (1 = upright … 8), from its first bytes. 1 when there is none.
+export fun jpegOrientation(head: &Bytes): U32 {
+  val tiff = exifTiff(head)
+  if (tiff == 0u64) { return 1u32 }
+  val little = at(head, tiff) == 0x49u8
+  val e = ifdFind(head, tiff, t32(head, tiff + 4u64, little).toU64(), 0x0112u32, little)
+  if (e == 0u64) { return 1u32 }
+  val o = t16(head, e + 8u64, little)
+  if (o >= 1u32 && o <= 8u32) o else 1u32
+}
+
+/// Where the camera's own small preview is in a JPEG: (offset << 32) | length, or 0 when there is
+/// none inside these bytes. The preview is itself a JPEG (EXIF IFD1, tags 0x0201 and 0x0202).
+export fun exifThumb(head: &Bytes): U64 {
+  val tiff = exifTiff(head)
+  if (tiff == 0u64) { return 0u64 }
+  val little = at(head, tiff) == 0x49u8
+  val ifd0 = t32(head, tiff + 4u64, little).toU64()
+  val n0 = t16(head, tiff + ifd0, little).toU64()
+  val ifd1 = t32(head, tiff + ifd0 + 2u64 + n0 * 12u64, little).toU64()
+  if (ifd1 == 0u64 || tiff + ifd1 + 2u64 > head.len) { return 0u64 }
+  val eo = ifdFind(head, tiff, ifd1, 0x0201u32, little)
+  val el = ifdFind(head, tiff, ifd1, 0x0202u32, little)
+  if (eo == 0u64 || el == 0u64) { return 0u64 }
+  val off = tiff + t32(head, eo + 8u64, little).toU64()
+  val len = t32(head, el + 8u64, little).toU64()
+  if (len < 4u64 || off + len > head.len || off >= 0xFFFFFFFFu64 || len >= 0xFFFFFFFFu64) { return 0u64 }
+  if (!(at(head, off) == 0xFFu8 && at(head, off + 1u64) == 0xD8u8)) { return 0u64 }
+  (off << 32u64) | len
+}
+
+/// The camera's own small preview itself (a JPEG), copied out of the first bytes; empty when there is none.
+export fun exifThumbBytes(head: &Bytes): Bytes {
+  val t = exifThumb(head)
+  if (t == 0u64) { return Bytes.zeros(0u64) }
+  val off = t >> 32u64
+  val len = t & 0xFFFFFFFFu64
+  var o = Bytes.zeros(len)
+  for (i in 0u64 until len) { o[i] = head[off + i] }
+  o
+}
+
+// ── Laws over bytes (checked on random inputs by `clever test`) ──
+// Headers made here must read back exactly the size written into them.
+fun pngHead(w: U32, h: U32): Bytes {
+  var o = Bytes.zeros(24u64)
+  o[0u64] = 0x89u8; o[1u64] = 0x50u8; o[2u64] = 0x4Eu8; o[3u64] = 0x47u8
+  o[12u64] = 0x49u8; o[13u64] = 0x48u8; o[14u64] = 0x44u8; o[15u64] = 0x52u8
+  o[16u64] = (w >> 24u32).truncU8(); o[17u64] = ((w >> 16u32) & 255u32).truncU8(); o[18u64] = ((w >> 8u32) & 255u32).truncU8(); o[19u64] = (w & 255u32).truncU8()
+  o[20u64] = (h >> 24u32).truncU8(); o[21u64] = ((h >> 16u32) & 255u32).truncU8(); o[22u64] = ((h >> 8u32) & 255u32).truncU8(); o[23u64] = (h & 255u32).truncU8()
+  o
+}
+// SOI, an APP0 segment of `pad` bytes, then SOF0 with this size
+fun jpegHead(w: U32, h: U32, pad: U8): Bytes {
+  val plen = pad.toU64() + 2u64
+  var o = Bytes.zeros(4u64 + plen + 11u64)
+  o[0u64] = 0xFFu8; o[1u64] = 0xD8u8; o[2u64] = 0xFFu8; o[3u64] = 0xE0u8
+  o[4u64] = (plen >> 8u64).truncU8(); o[5u64] = (plen & 255u64).truncU8()
+  val s = 4u64 + plen
+  o[s] = 0xFFu8; o[s + 1u64] = 0xC0u8; o[s + 2u64] = 0u8; o[s + 3u64] = 11u8; o[s + 4u64] = 8u8
+  o[s + 5u64] = ((h >> 8u32) & 255u32).truncU8(); o[s + 6u64] = (h & 255u32).truncU8()
+  o[s + 7u64] = ((w >> 8u32) & 255u32).truncU8(); o[s + 8u64] = (w & 255u32).truncU8()
+  o
+}
+law png_size_reads_back(w: U32, h: U32): imageSize(pngHead(w, h)) == pack(w, h)
+law jpeg_size_reads_back(w: U32, h: U32, pad: U8): imageSize(jpegHead(w & 65535u32, h & 65535u32, pad)) == pack(w & 65535u32, h & 65535u32)
+law orientation_in_range(b: Bytes): jpegOrientation(b) >= 1u32 && jpegOrientation(b) <= 8u32
+law thumb_inside_bytes(b: Bytes): exifThumb(b) == 0u64 || packW(exifThumb(b)).toU64() + packH(exifThumb(b)).toU64() <= b.len
+law no_size_without_signature(b: Bytes): b.len > 0u64 && (b[0u64] == 0x89u8 || b[0u64] == 0xFFu8 || b[0u64] == 0x47u8 || b[0u64] == 0x42u8 || b[0u64] == 0x52u8) || imageSize(b) == 0u64
+law thumb_bytes_match(b: Bytes): exifThumbBytes(b).len == packH(exifThumb(b)).toU64()

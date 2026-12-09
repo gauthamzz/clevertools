@@ -1,0 +1,120 @@
+/* CleverHub tokens · v3 "Sprout": the mascot's lime on night black / warm white. Reasoning: DESIGN.md */
+
+/* Public Sans is loaded by a non-blocking <link> in each page's <head> (an @import here held back the whole first paint, ~2.7 s on a slow line).
+   Until it arrives, text is drawn in Arial stretched to Public Sans's measurements, so lines wrap the same and nothing moves when it swaps in.
+   (Measured in Chrome: Public Sans is 3.05% wider than Arial at 400, 1.4% narrower than Arial Bold at 600–700; ascent 0.95, descent 0.23.) */
+@font-face { font-family: "Public Sans Fallback"; font-weight: 100 500; src: local("Arial"), local("ArialMT"), local("Arimo"), local("Liberation Sans");
+  size-adjust: 103.05%; ascent-override: 92.2%; descent-override: 22.3%; line-gap-override: 0%; }
+@font-face { font-family: "Public Sans Fallback"; font-weight: 600 900; src: local("Arial Bold"), local("Arial-BoldMT"), local("Arimo Bold"), local("Liberation Sans Bold");
+  size-adjust: 98.6%; ascent-override: 96.3%; descent-override: 23.3%; line-gap-override: 0%; }
+
+:root {
+  color-scheme: light dark;
+
+  /* ── Color ("Sprout"): sampled from the mascot render ── */
+  --bg:            light-dark(#FFFFFF, #0A0A0A);   /* night black from the brand board */
+  --raised:        light-dark(#FFFFFF, #161616);
+  --soft:          light-dark(#F4F2EC, #212121);   /* warm paper, like the board panels */
+  --soft-2:        light-dark(#E8E5DC, #303030);
+  --line:          light-dark(#E6E3DA, #2C2C2C);
+  --line-strong:   light-dark(#8A8680, #8C8C8C);
+  --ink:           light-dark(#141414, #F2F2F2);
+  --ink-2:         light-dark(#4E4B47, #C8C6C2);
+  --ink-3:         light-dark(#6B6863, #A3A09B);
+  --sprout:        #A8D63C;                         /* the mascot's body. Always with black text: 10.9:1 */
+  --sprout-hi:     #BEE45C;                         /* hover */
+  --sprout-deep:   #5C8A16;                         /* shading on the leaves; edges on white (4.1:1) */
+  --on-sprout:     #141414;
+  --sprout-dot:    #3FD85B;                         /* the dot in the wordmark */
+  --daisy:         #F4C431;                         /* the yolk of the little white flowers */
+  --accent:      light-dark(#356410, #B5E04A);     /* green text, links to tools, selected edges: 7.0:1 / 12.5:1 */
+  --accent-edge: light-dark(#5C8A16, #A8D63C);
+  --accent-hover: light-dark(#2B520C, #CBEB78);
+  --on-accent:   light-dark(#FFFFFF, #141414);
+  --accent-soft: light-dark(#EEF6DA, #1A2410);
+  --link:          light-dark(#1F4FB0, #8CB4FF);
+  --ok:            light-dark(#1E6B3C, #7CD69B);
+  --ok-soft:       light-dark(#E5F2EA, #16291D);
+  --bad:           light-dark(#B42318, #FF8F85);
+  --bad-soft:      light-dark(#FCE9E7, #3A1A17);
+  --info-soft:     light-dark(#EAF0FB, #17223A);
+  --badge-bg:      rgb(0 0 0 / 0.8);
+
+  /* Category colors: deep, far apart in hue; white drawings ≥ 5:1 */
+  --cat-pdf:   #B3432B;
+  --cat-photo: #9C2F63;
+  --cat-text:  #2F56A6;
+  --cat-day:   #4F7A28;
+  --night: #0A0A0A;                               /* the hero band is always night, like the brand board */
+
+  /* ── Type ────────────────────────────────────────────── */
+  --font: "Public Sans", "Public Sans Fallback", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; /* plain, open government typeface (GOV.UK-like), normal zeros */
+  --font-mono: ui-monospace, "SF Mono", "Roboto Mono", Menlo, Consolas, monospace; /* codes, numbers to copy */
+  --text-scale: 1;
+  --t-meta:  1rem;      /* 16 — the floor */
+  --t-body:  1.1875rem; /* 19 */
+  --t-title: 1.25rem;   /* 20 */
+  --t-h3:    1.5rem;    /* 24 */
+  --t-h2:    1.875rem;  /* 30 */
+  --t-h1:    clamp(2rem, 1.6rem + 1.4vw, 2.75rem); /* 32–44 */
+  --lh-body: 1.45;
+  --lh-tight: 1.15;
+  --track-tight: -0.01em;
+  --w-bold: 700;   /* headings, titles, buttons — the only heavy weight */
+  --w-mid: 600;    /* labels, nav */
+  --measure: 36em;
+
+  /* ── Space ───────────────────────────────────────────── */
+  --s-1: 0.25rem; --s-2: 0.5rem; --s-3: 0.75rem; --s-4: 1rem; --s-5: 1.5rem;
+  --s-6: 2rem;    --s-7: 3rem;   --s-8: 4rem;    --s-9: 6rem;
+  /* Rhythm — use these names, not raw steps:
+     label→control s-2 · items in a group s-3 · fields in a form s-5 · blocks in a box s-5 · sections on a page s-7 */
+  --gap-tight: var(--s-2);
+  --gap-item:  var(--s-3);
+  --gap-field: var(--s-5);
+  --gap-block: var(--s-5);
+  --gap-section: var(--s-7);
+  --pad-box:   var(--s-5);     /* inside panels and stages */
+  /* Widths for content inside the stage */
+  --w-form: 40rem;  --w-result: 44rem;  --w-sample: 36rem;
+
+  /* ── Size & shape ────────────────────────────────────── */
+  --hit-sm: 3rem;    /* 48 — the minimum for anything pressable */
+  --hit:    3.5rem;  /* 56 */
+  --hit-lg: 4rem;    /* 64 — the one big action */
+  --pill: 999px;
+  --r-sm: 6px;
+  --r-md: 12px;
+  --r-lg: 12px;
+  --page: 90rem;
+  --mast-h: 4.5rem;
+
+  /* ── Focus ───────────────────────────────────────────── */
+  --focus: 0 0 0 3px var(--bg), 0 0 0 7px var(--ink);
+
+  /* ── Motion ──────────────────────────────────────────── */
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --press: 140ms;
+  --hover: 150ms;
+  --swap: 200ms;
+  --grow: 320ms;
+}
+
+
+/* Theme override from the Display panel */
+:root[data-theme="light"] { color-scheme: light; }
+:root[data-theme="dark"]  { color-scheme: dark; }
+
+/* Text size */
+:root[data-text="large"]  { --text-scale: 1.18; }
+:root[data-text="larger"] { --text-scale: 1.36; }
+
+/* More contrast, when the person has asked their computer for it */
+@media (prefers-contrast: more) {
+  :root {
+    --line: var(--ink);
+    --line-strong: var(--ink);
+    --ink-2: var(--ink);
+    --ink-3: var(--ink);
+  }
+}

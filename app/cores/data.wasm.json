@@ -1,0 +1,1 @@
+{"wasm":true,"route":"llvm","sigs":{"csvNorm":[[["b","bytes"],["d","u8"]],"bytes"],"csvCount":[[["b","bytes"],["d","u8"]],"u64"],"csvFieldCount":[[["b","bytes"],["d","u8"]],"u64"],"csvWrite":[[["n","bytes"],["d","u8"],["crlf","bool"]],"bytes"],"jsonCheck":[[["b","bytes"]],"u64"],"jsonMinify":[[["b","bytes"]],"bytes"],"jsonPretty":[[["b","bytes"],["ind","u8"]],"bytes"]}}

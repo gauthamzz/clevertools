@@ -1,0 +1,301 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>CleverHub design system</title>
+<script>try{const r=document.documentElement,t=localStorage.getItem('ch-theme'),s=localStorage.getItem('ch-text');if(t)r.dataset.theme=t;if(s&&s!=='normal')r.dataset.text=s}catch{}</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Public+Sans:ital,wght@0,400..700;1,400..700&amp;family=Roboto+Mono:wght@400;500&amp;display=swap" media="print" onload="this.media='all'"><!-- not render-blocking: a size-matched fallback shows until it arrives (tokens.css) -->
+<noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Public+Sans:ital,wght@0,400..700;1,400..700&amp;family=Roboto+Mono:wght@400;500&amp;display=swap"></noscript>
+<link rel="stylesheet" href="tokens.css">
+<link rel="stylesheet" href="components.css">
+<style>
+  /* Reference-page layout only */
+  .doc { max-width: 80rem; margin-inline: auto; padding: var(--s-7) var(--s-5) var(--s-9); }
+  .doc > section { padding-block: var(--s-8); border-top: 1px solid var(--line); scroll-margin-top: var(--mast-h); }
+  .doc-intro { display: grid; gap: var(--s-5); padding-bottom: var(--s-7); }
+  .doc-intro p { font-size: var(--t-title); color: var(--ink-2); max-width: 40em; }
+  .sec-head { display: grid; gap: var(--s-3); margin-bottom: var(--s-6); }
+  .sec-head .eyebrow { font-size: var(--t-meta); font-weight: 800; color: var(--ink-2); }
+  .sec-head p { color: var(--ink-2); }
+  .demo { display: grid; gap: var(--s-5); padding: var(--s-6); border-radius: var(--r-lg); box-shadow: inset 0 0 0 1px var(--line); }
+  .demo + .demo { margin-top: var(--s-5); }
+  .demo__label { font-size: var(--t-meta); font-weight: 800; color: var(--ink-2); }
+  .two { display: grid; gap: var(--s-5); grid-template-columns: repeat(auto-fit, minmax(min(100%, 30rem), 1fr)); }
+  .theme-light, .theme-dark { background: var(--bg); color: var(--ink); }
+  .theme-light { color-scheme: light; } .theme-dark { color-scheme: dark; }
+  .swatches { display: grid; gap: var(--s-3); grid-template-columns: repeat(auto-fill, minmax(min(100%, 11rem), 1fr)); }
+  .sw { display: grid; gap: var(--s-2); }
+  .sw__chip { height: 4.5rem; border-radius: var(--r-sm); box-shadow: inset 0 0 0 1px var(--line-strong); }
+  .sw code { font-size: var(--t-meta); color: var(--ink-2); }
+  .type-row { display: grid; grid-template-columns: 11rem 1fr; gap: var(--s-4); align-items: baseline; padding-block: var(--s-4); border-bottom: 1px solid var(--line); }
+  .type-row code { font-size: var(--t-meta); color: var(--ink-2); }
+  @media (max-width: 719px) { .type-row { grid-template-columns: 1fr; gap: var(--s-1); } }
+  .sizes { display: flex; flex-wrap: wrap; gap: var(--s-5); align-items: end; }
+  .size-box { display: grid; justify-items: center; gap: var(--s-2); font-size: var(--t-meta); color: var(--ink-2); }
+  .size-box span:first-child { display: block; width: var(--w); height: var(--w); border-radius: 12px; background: var(--accent); box-shadow: inset 0 0 0 2px var(--accent-edge); }
+  .icons { display: grid; gap: var(--s-3); grid-template-columns: repeat(auto-fill, minmax(min(100%, 9.5rem), 1fr)); }
+  .icons div { display: grid; justify-items: center; gap: var(--s-2); padding: var(--s-4); border-radius: var(--r-sm); background: var(--soft); font-size: var(--t-meta); color: var(--ink-2); }
+  .icons .icon { width: 2rem; height: 2rem; color: var(--ink); }
+  .thumbs { display: grid; gap: var(--s-4); grid-template-columns: repeat(auto-fill, minmax(min(100%, 15rem), 1fr)); list-style: none; }
+  .thumbs figcaption { font-size: var(--t-meta); color: var(--ink-2); margin-top: var(--s-2); }
+  .stages { display: grid; gap: var(--s-5); grid-template-columns: repeat(auto-fit, minmax(min(100%, 26rem), 1fr)); }
+  .stages .stage { aspect-ratio: auto; min-height: 19rem; }
+  .mini-tabbar { position: static !important; display: grid !important; grid-template-columns: repeat(4, 1fr); border: 1px solid var(--line-strong); border-radius: var(--r-md); overflow: hidden; max-width: 30rem; }
+  .table { width: 100%; border-collapse: collapse; font-size: var(--t-body); }
+  .table th, .table td { text-align: left; vertical-align: top; padding: var(--s-3) var(--s-4) var(--s-3) 0; border-bottom: 1px solid var(--line); }
+  .table th { font-size: var(--t-meta); color: var(--ink-2); }
+  .table-wrap { overflow-x: auto; }
+  .dodont { display: grid; gap: var(--s-5); grid-template-columns: repeat(auto-fit, minmax(min(100%, 26rem), 1fr)); }
+  .dodont ul { list-style: none; display: grid; gap: var(--s-3); }
+  .dodont li { display: flex; gap: var(--s-3); align-items: flex-start; }
+  .dodont .icon { margin-top: 0.15em; stroke-width: 2.5; }
+  .yes .icon { color: var(--ok); } .no .icon { color: var(--bad); }
+  .jump { margin-top: var(--s-2); }
+  .jump .chip { text-decoration: none; }
+</style>
+</head>
+<body>
+<div data-mast></div>
+
+<main class="doc">
+  <div class="doc-intro">
+    <h1>CleverHub design system</h1>
+    <p>Plain as a government website, shaped like YouTube. Made for people over 50 and for anyone who just wants the job done.</p>
+    <div class="actions"><a class="btn btn--primary btn--lg press" href="screens.html#home"><svg class="icon"><use href="#i-go"/></svg>See it working</a></div>
+    <ul class="chips jump">
+      <li><a class="chip press" href="#principles">Principles</a></li>
+      <li><a class="chip press" href="#color">Color</a></li>
+      <li><a class="chip press" href="#type">Type</a></li>
+      <li><a class="chip press" href="#size">Size &amp; shape</a></li>
+      <li><a class="chip press" href="#icons">Icons &amp; thumbnails</a></li>
+      <li><a class="chip press" href="#components">Components</a></li>
+      <li><a class="chip press" href="#motion">Motion</a></li>
+      <li><a class="chip press" href="#words">Words</a></li>
+    </ul>
+  </div>
+
+  <!-- ══ Principles ══ -->
+  <section id="principles">
+    <div class="sec-head"><span class="eyebrow">Foundations</span><h2>Principles</h2></div>
+    <ol class="dodont" style="list-style:none;padding:0">
+      <li class="notice"><svg class="icon"><use href="#i-home"/></svg><span><strong>Familiar beats clever</strong>If YouTube taught it (search on top, chips, thumbnails, Up next), we use it. No category sidebar.</span></li>
+      <li class="notice"><svg class="icon"><use href="#i-text"/></svg><span><strong>Plain words</strong>“Make a PDF smaller”, not “Compress PDF”. Search still knows “compress”.</span></li>
+      <li class="notice"><svg class="icon"><use href="#i-file"/></svg><span><strong>Defaults do the work</strong>Choosing the file starts the job. There's no Start button.</span></li>
+      <li class="notice"><svg class="icon"><use href="#i-check"/></svg><span><strong>The teal button does the thing</strong>There's one teal button per screen, and it's always the main action.</span></li>
+      <li class="notice"><svg class="icon"><use href="#i-clock"/></svg><span><strong>Nothing moves on its own</strong>No toasts, tooltips, autoplay, carousels or sideways scrolling.</span></li>
+      <li class="notice"><svg class="icon"><use href="#i-lock"/></svg><span><strong>Look trustworthy</strong>No fake numbers, sparkles, countdowns or tricks. Privacy is said where people worry.</span></li>
+    </ol>
+  </section>
+
+  <!-- ══ Color ══ -->
+  <section id="color">
+    <div class="sec-head"><span class="eyebrow">Foundations</span><h2>Color: Kingfisher</h2>
+      <p>Older eyes see blues and purples dim and blurred, and pastels wash out. So the text is near-black on white, the single accent is deep teal with white text on it (6.4:1). It keeps its contrast in dark mode too, and status always comes with a word.</p></div>
+    <div class="two">
+      <div class="demo theme-light"><span class="demo__label">Light</span><div class="swatches" data-swatches></div></div>
+      <div class="demo theme-dark"><span class="demo__label">Dark</span><div class="swatches" data-swatches></div></div>
+    </div>
+    <div class="demo">
+      <span class="demo__label">Categories: deep and far apart in hue, so thumbnails are easy to tell apart. White drawings are ≥ 5:1 on all of them.</span>
+      <div class="swatches">
+        <div class="sw"><div class="sw__chip" style="background:var(--cat-pdf)"></div><strong>PDFs</strong><code>--cat-pdf · #B3432B</code></div>
+        <div class="sw"><div class="sw__chip" style="background:var(--cat-photo)"></div><strong>Photos</strong><code>--cat-photo · #9C2F63</code></div>
+        <div class="sw"><div class="sw__chip" style="background:var(--cat-text)"></div><strong>Writing</strong><code>--cat-text · #2F56A6</code></div>
+        <div class="sw"><div class="sw__chip" style="background:var(--cat-day)"></div><strong>Everyday</strong><code>--cat-day · #4F7A28</code></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ══ Type ══ -->
+  <section id="type">
+    <div class="sec-head"><span class="eyebrow">Foundations</span><h2>Type</h2><p>Atkinson Hyperlegible Next, designed for low-vision readers. The smallest text is 18px. Titles are never cut off with “…”.</p></div>
+    <div class="type-row"><code>h1 · 40–56</code><span style="font-size:var(--t-h1);font-weight:800;letter-spacing:var(--track-tight);line-height:1.1">What do you need to do?</span></div>
+    <div class="type-row"><code>h2 · 36</code><span style="font-size:var(--t-h2);font-weight:800;letter-spacing:var(--track-tight);line-height:1.15">Make a PDF smaller</span></div>
+    <div class="type-row"><code>h3 · 28</code><span style="font-size:var(--t-h3);font-weight:700">Pick up where you left off</span></div>
+    <div class="type-row"><code>title · 24</code><span style="font-size:var(--t-title);font-weight:800">Open iPhone photos on any computer</span></div>
+    <div class="type-row"><code>body · 22</code><span>Choose your PDF and we'll shrink it straight away. Il1 O0 rn m are easy to tell apart.</span></div>
+    <div class="type-row"><code>meta · 18</code><span class="meta num">PDFs · 5 sec · You used this yesterday</span></div>
+  </section>
+
+  <!-- ══ Size & shape ══ -->
+  <section id="size">
+    <div class="sec-head"><span class="eyebrow">Foundations</span><h2>Size and shape</h2><p>Pills for anything you press, rounded rectangles for pictures. Where the browser supports it, the corners become squircles.</p></div>
+    <div class="demo">
+      <span class="demo__label">Hit sizes</span>
+      <div class="sizes">
+        <div class="size-box"><span style="--w:var(--hit-sm)"></span><span>56 · minimum</span></div>
+        <div class="size-box"><span style="--w:var(--hit)"></span><span>64 · buttons, inputs</span></div>
+        <div class="size-box"><span style="--w:var(--hit-lg)"></span><span>80 · the teal action</span></div>
+      </div>
+    </div>
+    <div class="demo">
+      <span class="demo__label">Space: 4 · 8 · 12 · 16 · 24 · 32 · 48 · 64 · 96</span>
+      <div class="sizes" data-space></div>
+    </div>
+  </section>
+
+  <!-- ══ Icons & thumbnails ══ -->
+  <section id="icons">
+    <div class="sec-head"><span class="eyebrow">Foundations</span><h2>Icons and thumbnails</h2><p>Icons come from one family with 2px strokes, and every one sits next to a word. Each tool has a thumbnail that shows what happens, like a video preview, with a time badge in the corner.</p></div>
+    <div class="icons" data-icons></div>
+    <ul class="thumbs" style="margin-top:var(--s-6)" data-thumbs></ul>
+  </section>
+
+  <!-- ══ Components ══ -->
+  <section id="components">
+    <div class="sec-head"><span class="eyebrow">Components</span><h2>Components</h2></div>
+
+    <div class="demo">
+      <span class="demo__label">Buttons: one teal per screen</span>
+      <div class="actions">
+        <button class="btn btn--primary btn--lg press"><svg class="icon"><use href="#i-save"/></svg>Save the smaller PDF</button>
+      </div>
+      <div class="actions">
+        <button class="btn btn--primary press"><svg class="icon"><use href="#i-file"/></svg>Choose a PDF</button>
+        <button class="btn btn--secondary press"><svg class="icon"><use href="#i-send"/></svg>Send it</button>
+        <button class="btn btn--tonal press"><svg class="icon"><use href="#i-again"/></svg>Do another one</button>
+        <button class="btn btn--link press">Show all tools</button>
+        <button class="btn btn--primary" disabled>Save (choose a file first)</button>
+      </div>
+    </div>
+
+    <div class="demo">
+      <span class="demo__label">Chips: filters that wrap, never scroll</span>
+      <ul class="chips">
+        <li><button class="chip press" aria-pressed="true">All</button></li>
+        <li><button class="chip press" aria-pressed="false">Recently used</button></li>
+        <li><button class="chip press" aria-pressed="false">PDFs</button></li>
+        <li><button class="chip press" aria-pressed="false">Photos</button></li>
+      </ul>
+    </div>
+
+    <div class="demo">
+      <span class="demo__label">Tool cards: in a grid, as a wide row (container query), and compact for Up next</span>
+      <ul class="grid" data-cards></ul>
+      <ul style="list-style:none;display:grid;gap:var(--s-5)"><li style="container-type:inline-size" data-card-wide></li></ul>
+      <ul style="list-style:none;display:grid;gap:var(--s-4);max-width:24rem" data-cards-row></ul>
+    </div>
+
+    <div class="demo">
+      <span class="demo__label">Stage: the tool's “player”, in its four states</span>
+      <div class="stages">
+        <div class="stage" data-state="waiting"><div class="stage__view"><p class="stage__msg">Put your PDF here</p><span class="btn btn--primary btn--lg"><svg class="icon"><use href="#i-file"/></svg>Choose a PDF</span><p class="meta">or drag it into this box</p></div></div>
+        <div class="stage" data-state="working"><div class="stage__view meter"><span class="meter__num">62%</span><span class="stage__msg">Making your PDF smaller…</span><div class="meter__bar"><div class="meter__fill" style="--value:62%"></div></div><span class="meta">tax-return-2026.pdf</span></div></div>
+        <div class="stage" data-state="done"><div class="stage__view"><span class="stage__icon"><svg class="icon"><use href="#i-check"/></svg></span><p class="stage__msg">Done</p><p class="stage__compare num">4.2 MB → 1.1 MB</p><p class="meta">It's 74% smaller.</p></div></div>
+        <div class="stage" data-state="problem"><div class="stage__view"><span class="stage__icon"><svg class="icon"><use href="#i-alert"/></svg></span><p class="stage__msg">That didn't work</p><p>This file isn't a PDF. Choose a different file.</p></div></div>
+      </div>
+    </div>
+
+    <div class="two" style="margin-top:var(--s-5)">
+      <div class="demo">
+        <span class="demo__label">Description box</span>
+        <div class="about"><p class="about__top">So it fits in an email.</p><ul>
+          <li><svg class="icon"><use href="#i-check"/></svg>Your PDF stays on this computer. Nothing is uploaded.</li>
+          <li><svg class="icon"><use href="#i-check"/></svg>Free. No account, no sign-up.</li></ul></div>
+      </div>
+      <div class="demo">
+        <span class="demo__label">Notices: inline, they stay put</span>
+        <div class="notice notice--ok"><svg class="icon"><use href="#i-lock"/></svg><span><strong>Your files stay here</strong>Nothing is uploaded.</span></div>
+        <div class="notice notice--bad"><svg class="icon"><use href="#i-alert"/></svg><span><strong>This PDF is locked</strong>Type its password, or choose a different file.</span></div>
+      </div>
+    </div>
+
+    <div class="two" style="margin-top:var(--s-5)">
+      <div class="demo">
+        <span class="demo__label">Fields</span>
+        <div class="field"><label for="f1">Your name</label><input id="f1" value="Margaret Ellis" autocomplete="name"><span class="field__hint">This goes under your signature.</span></div>
+        <div class="field has-error"><label for="f2">Pages to keep</label><input id="f2" value="3 to 40" aria-describedby="f2e"><span class="field__error" id="f2e"><svg class="icon"><use href="#i-alert"/></svg>This PDF has 12 pages. Type numbers from 1 to 12.</span></div>
+        <div class="field"><label for="f3">Paste your text</label><textarea id="f3">Dear Ann, thank you for the lovely flowers.</textarea></div>
+      </div>
+      <div class="demo">
+        <span class="demo__label">Choices, checks, settings</span>
+        <details class="more" open><summary>Change settings <svg class="icon"><use href="#i-down"/></svg></summary>
+          <div class="more__body"><fieldset class="choices"><legend>How small?</legend>
+            <label class="choice"><input type="radio" name="lvl" checked><span class="choice__title">Good for email</span><span class="choice__help">Most people pick this.</span></label>
+            <label class="choice"><input type="radio" name="lvl"><span class="choice__title">As small as possible</span><span class="choice__help">Pictures will look blurry.</span></label>
+          </fieldset></div></details>
+        <label class="check"><input type="checkbox" checked>Keep the original file name</label>
+      </div>
+    </div>
+
+    <div class="two" style="margin-top:var(--s-5)">
+      <div class="demo">
+        <span class="demo__label">Tab bar (phones, under 720px)</span>
+        <nav class="tabbar mini-tabbar" aria-label="Example tab bar">
+          <a href="#" aria-current="page"><svg class="icon"><use href="#i-home"/></svg>Home</a>
+          <a href="#"><svg class="icon"><use href="#i-clock"/></svg>Recent</a>
+          <a href="#"><svg class="icon"><use href="#i-grid"/></svg>All tools</a>
+          <a href="#"><svg class="icon"><use href="#i-help"/></svg>Help</a>
+        </nav>
+        <span class="demo__label">Empty search</span>
+        <div class="empty"><p>Nothing matches “pdf to dog”. Try fewer words.</p><ul class="chips"><li><button class="chip">PDF</button></li><li><button class="chip">photo</button></li></ul></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ══ Motion ══ -->
+  <section id="motion">
+    <div class="sec-head"><span class="eyebrow">Foundations</span><h2>Motion</h2><p>Motion only confirms what you did. With “reduce motion” turned on, nothing moves.</p></div>
+    <div class="table-wrap"><table class="table">
+      <thead><tr><th>What</th><th>How</th><th>Why</th></tr></thead>
+      <tbody>
+        <tr><td>Opening a tool</td><td>Thumbnail grows into the stage · 320ms ease-out (View Transitions)</td><td>You see where you went</td></tr>
+        <tr><td>Pressing</td><td>Scale to 0.97 · 140ms</td><td>Confirms the press</td></tr>
+        <tr><td>Stage changing state</td><td>Crossfade · 200ms</td><td>Prevents a jarring swap</td></tr>
+        <tr><td>Progress</td><td>Follows real progress · linear</td><td>It's honest</td></tr>
+        <tr><td>Chips, search, theme, text size</td><td>Instant</td><td>Used often, so they should never wait</td></tr>
+      </tbody></table></div>
+  </section>
+
+  <!-- ══ Words ══ -->
+  <section id="words">
+    <div class="sec-head"><span class="eyebrow">Foundations</span><h2>Words</h2></div>
+    <div class="dodont">
+      <div class="demo yes"><span class="demo__label">Say</span><ul>
+        <li><svg class="icon"><use href="#i-check"/></svg>Make a PDF smaller</li>
+        <li><svg class="icon"><use href="#i-check"/></svg>Save the smaller PDF</li>
+        <li><svg class="icon"><use href="#i-check"/></svg>4.2 MB → 1.1 MB. It's 74% smaller.</li>
+        <li><svg class="icon"><use href="#i-check"/></svg>This file isn't a PDF. Choose a different file.</li></ul></div>
+      <div class="demo no"><span class="demo__label">Don't say</span><ul>
+        <li><svg class="icon"><use href="#i-x"/></svg>Compress PDF</li>
+        <li><svg class="icon"><use href="#i-x"/></svg>Download</li>
+        <li><svg class="icon"><use href="#i-x"/></svg>Optimized successfully ✨</li>
+        <li><svg class="icon"><use href="#i-x"/></svg>Oops! Something went wrong (Error 415)</li></ul></div>
+    </div>
+  </section>
+</main>
+
+<script src="shell.js"></script>
+<script>
+const { TOOLS, card, thumb, CATS } = CH;
+// Swatches (resolved per theme box via light-dark())
+const toks = ['bg','soft','soft-2','line','line-strong','ink','ink-2','ink-3','accent','accent-hover','accent-soft','link','ok','ok-soft','bad','bad-soft'];
+document.querySelectorAll('[data-swatches]').forEach(box => {
+  box.innerHTML = toks.map(t => `<div class="sw"><div class="sw__chip" style="background:var(--${t})"></div><strong>--${t}</strong><code data-v="${t}"></code></div>`).join('');
+  requestAnimationFrame(() => box.querySelectorAll('[data-v]').forEach(c => {
+    const chip = c.parentElement.querySelector('.sw__chip');
+    const rgb = getComputedStyle(chip).backgroundColor.match(/\d+(\.\d+)?/g).slice(0, 3).map(Number);
+    c.textContent = '#' + rgb.map(n => Math.round(n).toString(16).padStart(2, '0')).join('').toUpperCase();
+  }));
+});
+// Space scale
+document.querySelector('[data-space]').innerHTML = [1,2,3,4,5,6,7,8,9].map(n => `<div class="size-box"><span style="--w:var(--s-${n});border-radius:4px"></span><span>s-${n}</span></div>`).join('');
+// Icons
+const icons = ['search','text','home','clock','grid','help','file','image','pen','sun','check','x','alert','info','save','send','again','lock','go','down'];
+document.querySelector('[data-icons]').innerHTML = icons.map(i => `<div><svg class="icon"><use href="#i-${i}"/></svg>${i}</div>`).join('');
+// Thumbnails
+document.querySelector('[data-thumbs]').innerHTML = TOOLS.map(t => `<li style="--c:${CATS[t.cat].color}"><figure>${thumb(t)}<figcaption>${t.name}</figcaption></figure></li>`).join('');
+// Cards
+document.querySelector('[data-cards]').innerHTML = TOOLS.slice(0, 3).map(t => `<li>${card(t)}</li>`).join('');
+document.querySelector('[data-card-wide]').innerHTML = card(TOOLS[3]);
+document.querySelector('[data-cards-row]').innerHTML = TOOLS.slice(4, 7).map(t => `<li>${card(t, { row: true })}</li>`).join('');
+// Chip demo toggles
+document.querySelectorAll('.demo .chip[aria-pressed]').forEach(c => c.addEventListener('click', () => {
+  c.closest('.chips').querySelectorAll('.chip').forEach(x => x.setAttribute('aria-pressed', x === c));
+}));
+</script>
+</body>
+</html>

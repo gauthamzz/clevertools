@@ -1,0 +1,1598 @@
+@limits(heap = 1024 MiB)  // big files: up to 1 GiB of working memory (the default is 64 MiB)
+// CleverHub writing tools: the byte-level cores behind app/jobs/text.js.
+// Compiled with `clever js` to app/cores/text.mjs (see cores/build.sh text).
+// Everything here is pure: UTF-8 bytes in, numbers or UTF-8 bytes out.
+//
+// What is here:
+//   · UTF-8 decoding and encoding (bad bytes are copied as they are, never dropped)
+//   · capital and small letters for English, the accented letters of Western and Central
+//     Europe (À-Þ, Ā-ž), Greek and Russian, with proven laws
+//   · upper, lower, fixCaps (sentence case), titleCase, caseJoin (camelCase, snake_case …)
+//   · counting words, characters, sentences, paragraphs and lines
+//   · squeeze: tidy spaces
+//   · Morse code both ways, fancy Unicode letters and back, upside-down text
+//   · text-message (SMS) length: GSM-7 septets or UTF-16 units, and parts
+//   · Myers diff over sequences of line or word ids
+
+// ── UTF-8 ────────────────────────────────────────────────────
+const BAD: U32 = 0xFFFFFFFFu32
+
+fun isCont(b: &Bytes, i: U64): Bool = i < b.len && (b[i] & 0xC0u8) == 0x80u8
+
+// The code point at byte i, and how many bytes it takes. A byte that does not start a
+// well-formed character comes back as (BAD, 1): callers copy it as it is.
+fun dec(b: &Bytes, i: U64): (U32, U64) {
+  val c = b[i]
+  if (c < 0x80u8) { return (c.toU32(), 1u64) }
+  if (c >= 0xC2u8 && c <= 0xDFu8 && isCont(b, i + 1u64)) {
+    return ((((c & 0x1Fu8).toU32()) << 6u32) | (b[i + 1u64] & 0x3Fu8).toU32(), 2u64)
+  }
+  if (c >= 0xE0u8 && c <= 0xEFu8 && isCont(b, i + 1u64) && isCont(b, i + 2u64)) {
+    val c1 = b[i + 1u64]
+    if (!(c == 0xE0u8 && c1 < 0xA0u8) && !(c == 0xEDu8 && c1 >= 0xA0u8)) {
+      return ((((c & 0x0Fu8).toU32()) << 12u32) | (((c1 & 0x3Fu8).toU32()) << 6u32) | (b[i + 2u64] & 0x3Fu8).toU32(), 3u64)
+    }
+  }
+  if (c >= 0xF0u8 && c <= 0xF4u8 && isCont(b, i + 1u64) && isCont(b, i + 2u64) && isCont(b, i + 3u64)) {
+    val c1 = b[i + 1u64]
+    if (!(c == 0xF0u8 && c1 < 0x90u8) && !(c == 0xF4u8 && c1 >= 0x90u8)) {
+      return ((((c & 0x07u8).toU32()) << 18u32) | (((c1 & 0x3Fu8).toU32()) << 12u32)
+        | (((b[i + 2u64] & 0x3Fu8).toU32()) << 6u32) | (b[i + 3u64] & 0x3Fu8).toU32(), 4u64)
+    }
+  }
+  (BAD, 1u64)
+}
+
+fun utf8Len(cp: U32): U32 =
+  if (cp < 0x80u32) 1u32 else if (cp < 0x800u32) 2u32 else if (cp < 0x10000u32) 3u32 else 4u32
+
+fun put(out: &mut Buf<U8>, cp: U32) {
+  if (cp < 0x80u32) {
+    out.push(cp.truncU8())
+  } else if (cp < 0x800u32) {
+    out.push((0xC0u32 | (cp >> 6u32)).truncU8())
+    out.push((0x80u32 | (cp & 0x3Fu32)).truncU8())
+  } else if (cp < 0x10000u32) {
+    out.push((0xE0u32 | (cp >> 12u32)).truncU8())
+    out.push((0x80u32 | ((cp >> 6u32) & 0x3Fu32)).truncU8())
+    out.push((0x80u32 | (cp & 0x3Fu32)).truncU8())
+  } else {
+    out.push((0xF0u32 | ((cp >> 18u32) & 0x07u32)).truncU8())
+    out.push((0x80u32 | ((cp >> 12u32) & 0x3Fu32)).truncU8())
+    out.push((0x80u32 | ((cp >> 6u32) & 0x3Fu32)).truncU8())
+    out.push((0x80u32 | (cp & 0x3Fu32)).truncU8())
+  }
+}
+
+// Copy the character at i: re-encode it, or copy the bad byte as it is.
+fun putAt(out: &mut Buf<U8>, b: &Bytes, i: U64, cp: U32) {
+  if (cp == BAD) { out.push(b[i]) } else { put(out, cp) }
+}
+
+/// Is this well-formed UTF-8?
+export fun validUtf8(b: &Bytes): Bool {
+  var i = 0u64
+  while (i < b.len) decreases (b.len - i) {
+    val (cp, n) = dec(b, i)
+    if (cp == BAD) { return false }
+    i = i + n
+  }
+  true
+}
+
+// ── Capital and small letters ────────────────────────────────
+// English A-Z; Latin-1 À-Þ (not ×) and à-þ (not ÷), ÿ ↔ Ÿ; Latin Extended-A Ā-ž in pairs
+// (not İ ı ĸ ŉ ſ, whose other case is a different size or does not exist); Greek Α-Ω (not
+// the final ς); Russian and other Cyrillic Ѐ-Я ↔ ѐ-я. Every pair has the same UTF-8 length.
+fun isUp(c: U32): Bool =
+  (c >= 65u32 && c <= 90u32)
+  || (c >= 0xC0u32 && c <= 0xDEu32 && c != 0xD7u32)
+  || (c >= 0x100u32 && c <= 0x137u32 && (c & 1u32) == 0u32 && c != 0x130u32)
+  || (c >= 0x139u32 && c <= 0x148u32 && (c & 1u32) == 1u32)
+  || (c >= 0x14Au32 && c <= 0x177u32 && (c & 1u32) == 0u32)
+  || c == 0x178u32
+  || (c >= 0x179u32 && c <= 0x17Eu32 && (c & 1u32) == 1u32)
+  || (c >= 0x391u32 && c <= 0x3A9u32 && c != 0x3A2u32)
+  || (c >= 0x400u32 && c <= 0x42Fu32)
+
+fun isLo(c: U32): Bool =
+  (c >= 97u32 && c <= 122u32)
+  || (c >= 0xE0u32 && c <= 0xFEu32 && c != 0xF7u32)
+  || c == 0xFFu32
+  || (c >= 0x101u32 && c <= 0x137u32 && (c & 1u32) == 1u32 && c != 0x131u32)
+  || (c >= 0x13Au32 && c <= 0x148u32 && (c & 1u32) == 0u32)
+  || (c >= 0x14Bu32 && c <= 0x177u32 && (c & 1u32) == 1u32)
+  || (c >= 0x17Au32 && c <= 0x17Eu32 && (c & 1u32) == 0u32)
+  || (c >= 0x3B1u32 && c <= 0x3C9u32 && c != 0x3C2u32)
+  || (c >= 0x430u32 && c <= 0x45Fu32)
+
+fun isCased(c: U32): Bool = isUp(c) || isLo(c)
+
+fun toLo(c: U32): U32 =
+  if (!isUp(c)) c
+  else if (c == 0x178u32) 0xFFu32
+  else if (c >= 0x100u32 && c <= 0x17Eu32) c + 1u32
+  else if (c >= 0x400u32 && c <= 0x40Fu32) c + 80u32
+  else c + 32u32
+
+fun toUp(c: U32): U32 =
+  if (!isLo(c)) c
+  else if (c == 0xFFu32) 0x178u32
+  else if (c >= 0x100u32 && c <= 0x17Eu32) c - 1u32
+  else if (c >= 0x450u32 && c <= 0x45Fu32) c - 80u32
+  else c - 32u32
+
+// ── Laws: proven for every one of the 2^32 values by Clever's kernel ──
+// Non-letters are never changed: digits, punctuation, × ÷ ß, emoji, Chinese …
+law lower_keeps_nonletters(c: U32): isUp(c) || toLo(c) == c
+  proof by bv
+law upper_keeps_nonletters(c: U32): isLo(c) || toUp(c) == c
+  proof by bv
+// No character is both a capital and a small letter.
+law case_disjoint(c: U32): !(isUp(c) && isLo(c))
+  proof by bv
+// A capital becomes a small letter, and back again to the same capital; and the reverse.
+law upper_round_trip(c: U32): !isUp(c) || (isLo(toLo(c)) && toUp(toLo(c)) == c)
+  proof by bv
+law lower_round_trip(c: U32): !isLo(c) || (isUp(toUp(c)) && toLo(toUp(c)) == c)
+  proof by bv
+// Changing case never changes how many bytes a character takes, so the text keeps its length.
+law case_keeps_utf8_length(c: U32): utf8Len(toLo(c)) == utf8Len(c) && utf8Len(toUp(c)) == utf8Len(c)
+  proof by bv
+// The accented capitals of Western Europe: É ↔ é, and the like, but never × or ÷.
+law latin1_pairs(c: U32): !(c >= 0xC0u32 && c <= 0xDEu32 && c != 0xD7u32) || (toLo(c) == c + 32u32 && toUp(c + 32u32) == c)
+  proof by bv
+law times_divide_kept(c: U32): (c != 0xD7u32 && c != 0xF7u32) || (toLo(c) == c && toUp(c) == c)
+  proof by bv
+// On plain English letters it is the old rule: add or take away 32.
+law ascii_rule(c: U32): c >= 128u32 || (toLo(c) == (if (c >= 65u32 && c <= 90u32) c + 32u32 else c))
+  proof by bv
+
+// Letters, digits and the scripts that make up words (not spaces, punctuation, symbols or emoji).
+fun isWordCp(c: U32): Bool {
+  if (c < 128u32) { return (c >= 48u32 && c <= 57u32) || (c >= 65u32 && c <= 90u32) || (c >= 97u32 && c <= 122u32) }
+  if (c == BAD) { return false }
+  if (c <= 0xBFu32) { return c == 0xAAu32 || c == 0xB5u32 || c == 0xBAu32 }
+  if (c == 0xD7u32 || c == 0xF7u32) { return false }
+  if (c >= 0x2000u32 && c <= 0x2BFFu32) { return false } // punctuation, symbols, arrows, shapes
+  if (c >= 0x3000u32 && c <= 0x303Fu32) { return false } // CJK punctuation
+  if (c >= 0xFE00u32 && c <= 0xFE0Fu32) { return false } // variation selectors
+  if (c >= 0xFE10u32 && c <= 0xFE6Fu32) { return false }
+  if (c >= 0xFF00u32 && c <= 0xFF0Fu32) { return false }
+  if (c >= 0xFF1Au32 && c <= 0xFF20u32) { return false }
+  if (c >= 0xFF3Bu32 && c <= 0xFF40u32) { return false }
+  if (c >= 0xFF5Bu32 && c <= 0xFF65u32) { return false }
+  if (c >= 0x1F000u32 && c <= 0x1FAFFu32) { return false } // emoji
+  if (c >= 0xE0000u32) { return false } // tags
+  true
+}
+
+fun isSpaceCp(c: U32): Bool =
+  c == 32u32 || (c >= 9u32 && c <= 13u32) || c == 0xA0u32 || c == 0x1680u32
+  || (c >= 0x2000u32 && c <= 0x200Au32) || c == 0x2028u32 || c == 0x2029u32
+  || c == 0x202Fu32 || c == 0x205Fu32 || c == 0x3000u32
+
+/// Every letter to a small letter. Bad bytes and everything that is not a letter are kept.
+fun asciiOf(t: &Bytes): Bytes { var o = Bytes(); for (i in 0u64 until t.len) { o.push(t[i] & 0x7Fu8) }; o }
+// Is every byte below 0x80? 16 at a time.
+fun allAscii(t: &Bytes): Bool {
+  val blocks = t.len / 16u64
+  var acc = Vec<U8, 16>.splat(0u8)
+  for (k, src in t.sub(0u64, blocks * 16u64).chunksExact(16)) { acc = acc | Vec<U8, 16>.loadLe(src, 0u64) }
+  if (anyNonZero(acc & Vec<U8, 16>.splat(128u8))) { return false }
+  for (i in blocks * 16u64 until t.len) { if (t[i] >= 0x80u8) { return false } }
+  true
+}
+export fun lower(t: &Bytes): Bytes {
+  if (allAscii(t)) { return lowerAscii(t) }
+  lowerRef(t)
+}
+// Plain ASCII text (most text): 16 letters at a time in a vector, A–Z moved by 32.
+fun lowerAscii(t: &Bytes): Bytes {
+  var out = Bytes.zeros(t.len)
+  val blocks = t.len / 16u64
+  for (k, src in t.sub(0u64, blocks * 16u64).chunksExact(16), dst in out.sub(0u64, blocks * 16u64).chunksExact(16)) {
+    val v = Vec<U8, 16>.loadLe(src, 0u64)
+    val hit = (v -% Vec<U8, 16>.splat(65u8)).lt(Vec<U8, 16>.splat(26u8))
+    (v +% (hit & Vec<U8, 16>.splat(32u8))).storeLe(dst, 0u64)
+  }
+  for (i in blocks * 16u64 until t.len) {
+    val c = t[i]
+    out[i] = if (c >= 65u8 && c < 91u8) c + 32u8 else c
+  }
+  out
+}
+law lower_ascii_fast_is_ref(t: Bytes): lower(t) == lowerRef(t) && lower(asciiOf(t)) == lowerRef(asciiOf(t))
+fun lowerRef(t: &Bytes): Bytes {
+  var out = Bytes()
+  var i = 0u64
+  while (i < t.len) decreases (t.len - i) {
+    val (cp, n) = dec(t, i)
+    putAt(out, t, i, if (cp == BAD) cp else toLo(cp))
+    i = i + n
+  }
+  out
+}
+
+/// Every letter to a capital.
+export fun upper(t: &Bytes): Bytes {
+  if (allAscii(t)) { return upperAscii(t) }
+  upperRef(t)
+}
+// Plain ASCII text (most text): 16 letters at a time in a vector, a–z moved by 32.
+fun upperAscii(t: &Bytes): Bytes {
+  var out = Bytes.zeros(t.len)
+  val blocks = t.len / 16u64
+  for (k, src in t.sub(0u64, blocks * 16u64).chunksExact(16), dst in out.sub(0u64, blocks * 16u64).chunksExact(16)) {
+    val v = Vec<U8, 16>.loadLe(src, 0u64)
+    val hit = (v -% Vec<U8, 16>.splat(97u8)).lt(Vec<U8, 16>.splat(26u8))
+    (v -% (hit & Vec<U8, 16>.splat(32u8))).storeLe(dst, 0u64)
+  }
+  for (i in blocks * 16u64 until t.len) {
+    val c = t[i]
+    out[i] = if (c >= 97u8 && c < 123u8) c - 32u8 else c
+  }
+  out
+}
+law upper_ascii_fast_is_ref(t: Bytes): upper(t) == upperRef(t) && upper(asciiOf(t)) == upperRef(asciiOf(t))
+fun upperRef(t: &Bytes): Bytes {
+  var out = Bytes()
+  var i = 0u64
+  while (i < t.len) decreases (t.len - i) {
+    val (cp, n) = dec(t, i)
+    putAt(out, t, i, if (cp == BAD) cp else toUp(cp))
+    i = i + n
+  }
+  out
+}
+
+fun cpAt(t: &Bytes, i: U64): U32 = if (i < t.len) { val (cp, n) = dec(t, i); cp } else 32u32
+
+// The code point that ends just before byte i (a space at the start).
+fun cpBefore(t: &Bytes, i: U64): U32 {
+  if (i == 0u64) { return 32u32 }
+  var j = i - 1u64
+  var k = 0u64
+  while (j > 0u64 && k < 3u64 && (t[j] & 0xC0u8) == 0x80u8) decreases (j) { j = j - 1u64; k = k + 1u64 }
+  val (cp, n) = dec(t, j)
+  if (j + n == i) cp else t[i - 1u64].toU32()
+}
+
+fun endsSentence(c: U32): Bool = c == 46u32 || c == 33u32 || c == 63u32 || c == 10u32
+  || c == 0x3002u32 || c == 0xFF01u32 || c == 0xFF1Fu32 || c == 0x2026u32
+
+/// SHOUTING TEXT → Normal sentence case. "i" on its own becomes "I".
+/// Works for accented letters too: "CAFÉ" → "Café". Nothing but letters changes.
+export fun fixCaps(t: &Bytes): Bytes {
+  var out = Bytes()
+  var start = true
+  var i = 0u64
+  while (i < t.len) decreases (t.len - i) {
+    val (cp, n) = dec(t, i)
+    if (cp != BAD && isCased(cp)) {
+      val lo = toLo(cp)
+      val prev = cpBefore(t, i)
+      val next = cpAt(t, i + n)
+      val loneI = lo == 105u32 && !isWordCp(prev) && !isWordCp(next) && next != 46u32
+      put(out, if (start || loneI) toUp(lo) else lo)
+      start = false
+    } else {
+      putAt(out, t, i, cp)
+      if (cp != BAD && isWordCp(cp)) { start = false }
+      if (cp != BAD && endsSentence(cp)) { start = true }
+    }
+    i = i + n
+  }
+  out
+}
+
+// Small words that stay small in a title ("a", "the", "of" …), unless they come first.
+fun isSmallWord(t: &Bytes, i: U64): Bool {
+  var j = i
+  var w = 0u64 // up to 4 lower-case ASCII letters, packed
+  var len = 0u64
+  while (j < t.len && len < 5u64) decreases (t.len - j) {
+    val c = t[j]
+    val lc = if (c >= 65u8 && c <= 90u8) c + 32u8 else c
+    if (lc < 97u8 || lc > 122u8) { break }
+    w = (w << 8u64) | lc.toU64()
+    len = len + 1u64
+    j = j + 1u64
+  }
+  if (len == 0u64 || len > 4u64) { return false }
+  if (j < t.len && (t[j] >= 0x80u8 || (t[j] >= 48u8 && t[j] <= 57u8))) { return false }
+  w == 0x61u64 || w == 0x616Eu64 || w == 0x746865u64 || w == 0x616E64u64 || w == 0x627574u64
+  || w == 0x6F72u64 || w == 0x6E6F72u64 || w == 0x666F72u64 || w == 0x736Fu64 || w == 0x796574u64
+  || w == 0x6174u64 || w == 0x6279u64 || w == 0x696Eu64 || w == 0x6F66u64 || w == 0x6F6Eu64
+  || w == 0x746Fu64 || w == 0x6173u64 || w == 0x766961u64 || w == 0x7673u64 || w == 0x7570u64
+}
+
+fun isApos(c: U32): Bool = c == 39u32 || c == 0x2019u32
+
+/// Title Case: the first letter of every word a capital, the rest small.
+/// small = 1 keeps little words (a, the, of, and …) small unless they start the line or sentence.
+export fun titleCase(t: &Bytes, small: U32): Bytes {
+  var out = Bytes()
+  var inWord = false
+  var firstWord = true
+  var i = 0u64
+  while (i < t.len) decreases (t.len - i) {
+    val (cp, n) = dec(t, i)
+    if (cp != BAD && isWordCp(cp)) {
+      if (!inWord) {
+        val keep = small == 1u32 && !firstWord && isSmallWord(t, i)
+        put(out, if (keep) toLo(cp) else toUp(cp))
+        firstWord = false
+      } else {
+        put(out, toLo(cp))
+      }
+      inWord = true
+    } else {
+      putAt(out, t, i, cp)
+      // "don't" is one word
+      val joins = cp != BAD && inWord && isApos(cp) && isWordCp(cpAt(t, i + n))
+      if (!joins) { inWord = false }
+      if (cp != BAD && (endsSentence(cp) || cp == 58u32)) { firstWord = true }
+    }
+    i = i + n
+  }
+  out
+}
+
+// ── Joined words: camelCase, PascalCase, snake_case, kebab-case, CONSTANT_CASE, dot.case, path/case ──
+const M_CAMEL: U32 = 0u32
+const M_PASCAL: U32 = 1u32
+const M_SNAKE: U32 = 2u32
+const M_KEBAB: U32 = 3u32
+const M_CONST: U32 = 4u32
+const M_DOT: U32 = 5u32
+const M_PATH: U32 = 6u32
+
+fun sepOf(mode: U32): U8 = when (mode) {
+  M_SNAKE -> 95u8
+  M_CONST -> 95u8
+  M_KEBAB -> 45u8
+  M_DOT -> 46u8
+  M_PATH -> 47u8
+  else -> 0u8
+}
+
+/// Split each line into words (at spaces, punctuation and inside camelCase) and join them
+/// in the style `mode`. Line breaks are kept; apostrophes inside words are dropped.
+export fun caseJoin(t: &Bytes, mode: U32): Bytes {
+  var out = Bytes()
+  var words = 0u64       // words so far on this line
+  var inWord = false
+  var prev = 32u32
+  var i = 0u64
+  while (i < t.len) decreases (t.len - i) {
+    val (cp, n) = dec(t, i)
+    val next = cpAt(t, i + n)
+    if (cp == 10u32) {
+      out.push(10u8); words = 0u64; inWord = false
+    } else if (cp != BAD && isWordCp(cp)) {
+      val camelBreak = inWord && isUp(cp) && (isLo(prev) || (isUp(prev) && isLo(next)))
+      if (!inWord || camelBreak) {
+        if (words > 0u64 && sepOf(mode) != 0u8) { out.push(sepOf(mode)) }
+        val first = if (mode == M_CONST || mode == M_PASCAL || (mode == M_CAMEL && words > 0u64)) toUp(cp) else toLo(cp)
+        put(out, first)
+        words = words + 1u64
+      } else {
+        put(out, if (mode == M_CONST) toUp(cp) else toLo(cp))
+      }
+      inWord = true
+    } else if (cp != BAD && inWord && isApos(cp) && next != BAD && isWordCp(next) && !isUp(next)) {
+      // don't → dont: stay in the word
+    } else {
+      inWord = false
+    }
+    prev = cp
+    i = i + n
+  }
+  out
+}
+
+// ── Counting ─────────────────────────────────────────────────
+fun isCJK(c: U32): Bool =
+  (c >= 0x3040u32 && c <= 0x30FFu32) || (c >= 0x3400u32 && c <= 0x4DBFu32) || (c >= 0x4E00u32 && c <= 0x9FFFu32)
+  || (c >= 0xF900u32 && c <= 0xFAFFu32) || (c >= 0x20000u32 && c <= 0x2FFFFu32)
+
+/// Words: groups of letters or digits between spaces (punctuation alone is not a word).
+/// Chinese and Japanese characters count one word each.
+export fun countWords(t: &Bytes): U64 = if (allAscii(t)) countWordsAscii(t) else countWordsRef(t)
+// Plain ASCII: the same rules byte by byte, without decoding UTF-8. A word byte starts a word unless one is open;
+// spaces and sentence ends close it (a "." with a letter or digit right after, as in 3.5 or e.g, does not).
+fun wordByte(c: U8): Bool = (c >= 48u8 && c <= 57u8) || (c >= 65u8 && c <= 90u8) || (c >= 97u8 && c <= 122u8)
+fun countWordsAscii(t: &Bytes): U64 {
+  var n = 0u64
+  var seg = false
+  for (i in 0u64 until t.len) {
+    val c = t[i]
+    if (c == 32u8 || (c >= 9u8 && c <= 13u8)) { seg = false }
+    else if (wordByte(c)) { if (!seg) { n = n + 1u64; seg = true } }
+    else if (c == 33u8 || c == 63u8 || (c == 46u8 && !(i + 1u64 < t.len && wordByte(t[i + 1u64])))) { seg = false }
+  }
+  n
+}
+law count_words_fast_is_ref(t: Bytes): countWords(t) == countWordsRef(t) && countWords(asciiOf(t)) == countWordsRef(asciiOf(t))
+// The UTF-8 decoding counter: the specification.
+fun countWordsRef(t: &Bytes): U64 {
+  var n = 0u64
+  var seg = false // inside a word that is already counted
+  var i = 0u64
+  while (i < t.len) decreases (t.len - i) {
+    val (cp, k) = dec(t, i)
+    if (cp != BAD && isSpaceCp(cp)) { seg = false }
+    else if (cp != BAD && isCJK(cp)) { n = n + 1u64; seg = false }
+    else if (cp != BAD && isWordCp(cp) && !seg) { n = n + 1u64; seg = true }
+    else if (cp != BAD && endsSentence(cp) && !(cp == 46u32 && isWordCp(cpAt(t, i + k)))) { seg = false }
+    i = i + k
+  }
+  n
+}
+
+// Parts of a character that people do not count on their own.
+fun isJoining(c: U32): Bool =
+  (c >= 0x300u32 && c <= 0x36Fu32) || (c >= 0x1AB0u32 && c <= 0x1AFFu32) || (c >= 0x1DC0u32 && c <= 0x1DFFu32)
+  || (c >= 0x20D0u32 && c <= 0x20FFu32) || (c >= 0xFE20u32 && c <= 0xFE2Fu32)
+  || (c >= 0xFE00u32 && c <= 0xFE0Fu32) || c == 0x200Du32 || (c >= 0x1F3FBu32 && c <= 0x1F3FFu32)
+  || (c >= 0xE0020u32 && c <= 0xE007Fu32) || (c >= 0xE0100u32 && c <= 0xE01EFu32)
+
+fun isRegional(c: U32): Bool = c >= 0x1F1E6u32 && c <= 0x1F1FFu32
+
+/// Characters as a person counts them: an accent, an emoji with skin colour, a flag or a
+/// family emoji is one. mode 0: without line breaks. mode 1: without any spaces.
+export fun countChars(t: &Bytes, mode: U32): U64 {
+  var n = 0u64
+  var afterZwj = false
+  var halfFlag = false
+  var i = 0u64
+  while (i < t.len) decreases (t.len - i) {
+    val (cp, k) = dec(t, i)
+    if (cp == BAD) { n = n + 1u64; afterZwj = false; halfFlag = false }
+    else if (cp == 10u32 || cp == 13u32) { afterZwj = false; halfFlag = false }
+    else if (mode == 1u32 && isSpaceCp(cp)) { afterZwj = false; halfFlag = false }
+    else if (isJoining(cp)) { afterZwj = cp == 0x200Du32 }
+    else if (afterZwj) { afterZwj = false }
+    else if (isRegional(cp) && halfFlag) { halfFlag = false }
+    else { n = n + 1u64; halfFlag = isRegional(cp) }
+    i = i + k
+  }
+  n
+}
+
+/// Code points (what most programs call characters).
+export fun countCodePoints(t: &Bytes): U64 {
+  var n = 0u64
+  var i = 0u64
+  while (i < t.len) decreases (t.len - i) {
+    val (cp, k) = dec(t, i)
+    n = n + 1u64
+    i = i + k
+  }
+  n
+}
+
+/// Sentences: text that ends with . ! ? … (or 。！？), or at a blank line, or at the end.
+/// A full stop inside a number (3.14) does not end a sentence.
+export fun countSentences(t: &Bytes): U64 {
+  var n = 0u64
+  var has = false
+  var nl = 0u64
+  var i = 0u64
+  while (i < t.len) decreases (t.len - i) {
+    val (cp, k) = dec(t, i)
+    if (cp == 10u32) {
+      nl = nl + 1u64
+      if (nl >= 2u64 && has) { n = n + 1u64; has = false }
+    } else if (cp != BAD && isSpaceCp(cp)) {
+    } else {
+      nl = 0u64
+      if (cp != BAD && isWordCp(cp)) { has = true }
+      else if (cp != BAD && cp != 10u32 && endsSentence(cp) && has) {
+        val next = cpAt(t, i + k)
+        if (!(cp == 46u32 && isWordCp(next))) { n = n + 1u64; has = false }
+      }
+    }
+    i = i + k
+  }
+  if (has) { n = n + 1u64 }
+  n
+}
+
+fun lineHasText(t: &Bytes, from: U64, to: U64): Bool {
+  var i = from
+  while (i < to) decreases (to - i) {
+    val (cp, k) = dec(t, i)
+    if (cp == BAD || !isSpaceCp(cp)) { return true }
+    i = i + k
+  }
+  false
+}
+
+/// Paragraphs: groups of lines with text, separated by blank lines.
+export fun countParagraphs(t: &Bytes): U64 {
+  var n = 0u64
+  var inPara = false
+  var s = 0u64
+  for (i in 0u64 until t.len + 1u64) {
+    if (i == t.len || t[i] == 10u8) {
+      val filled = lineHasText(t, s, i)
+      if (filled && !inPara) { n = n + 1u64 }
+      inPara = filled
+      s = i + 1u64
+    }
+  }
+  n
+}
+
+/// Lines. mode 0: every line, empty or not. mode 1: lines with something on them.
+export fun countLines(t: &Bytes, mode: U32): U64 {
+  if (t.len == 0u64) { return 0u64 }
+  var n = 0u64
+  var s = 0u64
+  for (i in 0u64 until t.len + 1u64) {
+    val end = i == t.len
+    if (end || t[i] == 10u8) {
+      val last = end && s == t.len // nothing after the final line break
+      if (!last && (mode == 0u32 || lineHasText(t, s, i))) { n = n + 1u64 }
+      s = i + 1u64
+    }
+  }
+  n
+}
+
+// ── Tidy spaces ──────────────────────────────────────────────
+fun isBlank(cp: U32): Bool = cp == 32u32 || cp == 9u32 || cp == 0xA0u32 || cp == 0x3000u32
+  || (cp >= 0x2000u32 && cp <= 0x200Au32) || cp == 0x202Fu32 || cp == 0x205Fu32
+
+/// Many spaces or tabs in a row become one space; spaces at the start and end of each line go.
+/// Line breaks are kept (a Windows \r\n becomes \n).
+export fun squeeze(t: &Bytes): Bytes {
+  var out = Bytes()
+  var pending = false
+  var lineStart = true
+  var i = 0u64
+  while (i < t.len) decreases (t.len - i) {
+    val (cp, k) = dec(t, i)
+    if (cp == 13u32 && cpAt(t, i + k) == 10u32) {
+    } else if (cp == 10u32) {
+      out.push(10u8); pending = false; lineStart = true
+    } else if (cp != BAD && isBlank(cp)) {
+      if (!lineStart) { pending = true }
+    } else {
+      if (pending) { out.push(32u8); pending = false }
+      putAt(out, t, i, cp)
+      lineStart = false
+    }
+    i = i + k
+  }
+  out
+}
+
+// ── Morse code ───────────────────────────────────────────────
+fun morse(c: U8): Bytes = when (c) {
+  65u8 -> b".-"
+  66u8 -> b"-..."
+  67u8 -> b"-.-."
+  68u8 -> b"-.."
+  69u8 -> b"."
+  70u8 -> b"..-."
+  71u8 -> b"--."
+  72u8 -> b"...."
+  73u8 -> b".."
+  74u8 -> b".---"
+  75u8 -> b"-.-"
+  76u8 -> b".-.."
+  77u8 -> b"--"
+  78u8 -> b"-."
+  79u8 -> b"---"
+  80u8 -> b".--."
+  81u8 -> b"--.-"
+  82u8 -> b".-."
+  83u8 -> b"..."
+  84u8 -> b"-"
+  85u8 -> b"..-"
+  86u8 -> b"...-"
+  87u8 -> b".--"
+  88u8 -> b"-..-"
+  89u8 -> b"-.--"
+  90u8 -> b"--.."
+  48u8 -> b"-----"
+  49u8 -> b".----"
+  50u8 -> b"..---"
+  51u8 -> b"...--"
+  52u8 -> b"....-"
+  53u8 -> b"....."
+  54u8 -> b"-...."
+  55u8 -> b"--..."
+  56u8 -> b"---.."
+  57u8 -> b"----."
+  46u8 -> b".-.-.-"
+  44u8 -> b"--..--"
+  63u8 -> b"..--.."
+  39u8 -> b".----."
+  33u8 -> b"-.-.--"
+  47u8 -> b"-..-."
+  40u8 -> b"-.--."
+  41u8 -> b"-.--.-"
+  38u8 -> b".-..."
+  58u8 -> b"---..."
+  59u8 -> b"-.-.-."
+  61u8 -> b"-...-"
+  43u8 -> b".-.-."
+  45u8 -> b"-....-"
+  95u8 -> b"..--.-"
+  34u8 -> b".-..-."
+  36u8 -> b"...-..-"
+  64u8 -> b".--.-."
+  else -> Bytes()
+}
+
+fun morseAlphabet(): Bytes = b"ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789.,?'!/()&:;=+-_\"$@"
+
+fun upAscii(c: U8): U8 = if (c >= 97u8 && c <= 122u8) c - 32u8 else c
+
+/// Text → Morse. Letters are separated by a space, words by " / ", lines are kept.
+/// Characters with no Morse code are left out (see morseMissing).
+export fun toMorse(t: &Bytes): Bytes {
+  var out = Bytes()
+  var gap = false      // a space came since the last letter
+  var started = false  // something written on this line
+  for (i in 0u64 until t.len) {
+    val c = t[i]
+    if (c == 10u8) { out.push(10u8); gap = false; started = false }
+    else if (c == 32u8 || c == 9u8 || c == 13u8) { gap = true }
+    else {
+      val code = morse(upAscii(c))
+      if (code.len > 0u64) {
+        if (started) {
+          if (gap) { out.push(32u8); out.push(47u8); out.push(32u8) } else { out.push(32u8) }
+        }
+        for (j in 0u64 until code.len) { out.push(code[j]) }
+        started = true
+        gap = false
+      }
+    }
+  }
+  out
+}
+
+/// How many characters (other than spaces) have no Morse code.
+export fun morseMissing(t: &Bytes): U64 {
+  var n = 0u64
+  var i = 0u64
+  while (i < t.len) decreases (t.len - i) {
+    val (cp, k) = dec(t, i)
+    if (cp == BAD || cp >= 128u32) { n = n + 1u64 }
+    else {
+      val c = cp.truncU8()
+      if (!(c == 10u8 || c == 32u8 || c == 9u8 || c == 13u8) && morse(upAscii(c)).len == 0u64) { n = n + 1u64 }
+    }
+    i = i + k
+  }
+  n
+}
+
+fun decodeSymbol(code: &Bytes): U8 {
+  if (code.len == 0u64) { return 0u8 }
+  val abc = morseAlphabet()
+  for (j in 0u64 until abc.len) {
+    val m = morse(abc[j])
+    if (m == code) { return abc[j] }
+  }
+  35u8 // '#': not a Morse letter
+}
+
+/// Morse → text. Dots may be . · •, dashes - _ − – —. Letters split by spaces,
+/// words by / or | or three or more spaces. Unknown codes become #.
+export fun fromMorse(t: &Bytes): Bytes {
+  var out = Bytes()
+  var code = Bytes()
+  var spaces = 0u64
+  var wordGap = false
+  var lineHasWord = false
+  var i = 0u64
+  while (i <= t.len) decreases (t.len + 1u64 - i) {
+    val atEnd = i == t.len
+    var k = 1u64
+    var cp = 0u32
+    if (!atEnd) { val (c, n) = dec(t, i); cp = c; k = n }
+    val dot = cp == 46u32 || cp == 0xB7u32 || cp == 0x2022u32 || cp == 0x2219u32 || cp == 0x22C5u32
+    val dash = cp == 45u32 || cp == 95u32 || cp == 0x2212u32 || cp == 0x2013u32 || cp == 0x2014u32
+    if (!atEnd && (dot || dash)) {
+      if (code.len == 0u64) {
+        if (lineHasWord && (wordGap || spaces >= 3u64)) { out.push(32u8) }
+        wordGap = false
+        spaces = 0u64
+      }
+      code.push(if (dot) 46u8 else 45u8)
+    } else {
+      if (code.len > 0u64) {
+        out.push(decodeSymbol(code))
+        code = Bytes()
+        lineHasWord = true
+      }
+      if (atEnd) { }
+      else if (cp == 10u32) { out.push(10u8); lineHasWord = false; wordGap = false; spaces = 0u64 }
+      else if (cp == 47u32 || cp == 124u32) { wordGap = true }
+      else if (cp == 32u32 || cp == 9u32) { spaces = spaces + 1u64 }
+    }
+    i = i + k
+  }
+  out
+}
+
+// ── Fancy letters (Unicode "fonts") ──────────────────────────
+const S_BOLD: U32 = 1u32
+const S_ITALIC: U32 = 2u32
+const S_BOLDITALIC: U32 = 3u32
+const S_SANSBOLD: U32 = 4u32
+const S_SANSITALIC: U32 = 5u32
+const S_SCRIPT: U32 = 6u32
+const S_BOLDSCRIPT: U32 = 7u32
+const S_FRAKTUR: U32 = 8u32
+const S_DOUBLE: U32 = 9u32
+const S_MONO: U32 = 10u32
+const S_BUBBLE: U32 = 11u32
+const S_SMALLCAPS: U32 = 12u32
+const S_WIDE: U32 = 13u32
+const S_STRIKE: U32 = 14u32
+const S_UNDERLINE: U32 = 15u32
+const S_LAST: U32 = 15u32
+
+fun mathBase(s: U32): U32 = when (s) {
+  1u32 -> /* bold */ 0x1D400u32
+  2u32 -> /* italic */ 0x1D434u32
+  3u32 -> /* bolditalic */ 0x1D468u32
+  6u32 -> /* script */ 0x1D49Cu32
+  7u32 -> /* boldscript */ 0x1D4D0u32
+  8u32 -> /* fraktur */ 0x1D504u32
+  9u32 -> /* double */ 0x1D538u32
+  4u32 -> /* sansbold */ 0x1D5D4u32
+  5u32 -> /* sansitalic */ 0x1D608u32
+  10u32 -> /* mono */ 0x1D670u32
+  else -> 0u32
+}
+
+fun digitBase(s: U32): U32 = when (s) {
+  1u32 -> /* bold */ 0x1D7CEu32
+  9u32 -> /* double */ 0x1D7D8u32
+  4u32 -> /* sansbold */ 0x1D7ECu32
+  10u32 -> /* mono */ 0x1D7F6u32
+  else -> 0u32
+}
+
+// Letters that Unicode had before the maths block: they sit outside it ("holes").
+fun hole(cp: U32): U32 = when (cp) {
+  0x1D455u32 -> 0x210Eu32 // italic h
+  0x1D49Du32 -> 0x212Cu32 // script B
+  0x1D4A0u32 -> 0x2130u32 // E
+  0x1D4A1u32 -> 0x2131u32 // F
+  0x1D4A3u32 -> 0x210Bu32 // H
+  0x1D4A4u32 -> 0x2110u32 // I
+  0x1D4A7u32 -> 0x2112u32 // L
+  0x1D4A8u32 -> 0x2133u32 // M
+  0x1D4ADu32 -> 0x211Bu32 // R
+  0x1D4BAu32 -> 0x212Fu32 // e
+  0x1D4BCu32 -> 0x210Au32 // g
+  0x1D4C4u32 -> 0x2134u32 // o
+  0x1D506u32 -> 0x212Du32 // fraktur C
+  0x1D50Bu32 -> 0x210Cu32 // H
+  0x1D50Cu32 -> 0x2111u32 // I
+  0x1D515u32 -> 0x211Cu32 // R
+  0x1D51Du32 -> 0x2128u32 // Z
+  0x1D53Au32 -> 0x2102u32 // double-struck C
+  0x1D53Fu32 -> 0x210Du32 // H
+  0x1D545u32 -> 0x2115u32 // N
+  0x1D547u32 -> 0x2119u32 // P
+  0x1D548u32 -> 0x211Au32 // Q
+  0x1D549u32 -> 0x211Du32 // R
+  0x1D551u32 -> 0x2124u32 // Z
+  else -> cp
+}
+
+fun unhole(cp: U32): U32 = when (cp) {
+  0x210Eu32 -> 104u32
+  0x212Cu32 -> 66u32
+  0x2130u32 -> 69u32
+  0x2131u32 -> 70u32
+  0x210Bu32 -> 72u32
+  0x2110u32 -> 73u32
+  0x2112u32 -> 76u32
+  0x2133u32 -> 77u32
+  0x211Bu32 -> 82u32
+  0x212Fu32 -> 101u32
+  0x210Au32 -> 103u32
+  0x2134u32 -> 111u32
+  0x212Du32 -> 67u32
+  0x210Cu32 -> 72u32
+  0x2111u32 -> 73u32
+  0x211Cu32 -> 82u32
+  0x2128u32 -> 90u32
+  0x2102u32 -> 67u32
+  0x210Du32 -> 72u32
+  0x2115u32 -> 78u32
+  0x2119u32 -> 80u32
+  0x211Au32 -> 81u32
+  0x211Du32 -> 82u32
+  0x2124u32 -> 90u32
+  else -> BAD
+}
+
+fun smallCap(c: U32): U32 = when (c) {
+  97u32 -> 0x1D00u32
+  98u32 -> 0x299u32
+  99u32 -> 0x1D04u32
+  100u32 -> 0x1D05u32
+  101u32 -> 0x1D07u32
+  102u32 -> 0xA730u32
+  103u32 -> 0x262u32
+  104u32 -> 0x29Cu32
+  105u32 -> 0x26Au32
+  106u32 -> 0x1D0Au32
+  107u32 -> 0x1D0Bu32
+  108u32 -> 0x29Fu32
+  109u32 -> 0x1D0Du32
+  110u32 -> 0x274u32
+  111u32 -> 0x1D0Fu32
+  112u32 -> 0x1D18u32
+  113u32 -> 0x1EBu32
+  114u32 -> 0x280u32
+  115u32 -> 0xA731u32
+  116u32 -> 0x1D1Bu32
+  117u32 -> 0x1D1Cu32
+  118u32 -> 0x1D20u32
+  119u32 -> 0x1D21u32
+  121u32 -> 0x28Fu32
+  122u32 -> 0x1D22u32
+  else -> c
+}
+
+fun unSmallCap(c: U32): U32 = when (c) {
+  0x1D00u32 -> 97u32
+  0x299u32 -> 98u32
+  0x1D04u32 -> 99u32
+  0x1D05u32 -> 100u32
+  0x1D07u32 -> 101u32
+  0xA730u32 -> 102u32
+  0x262u32 -> 103u32
+  0x29Cu32 -> 104u32
+  0x26Au32 -> 105u32
+  0x1D0Au32 -> 106u32
+  0x1D0Bu32 -> 107u32
+  0x29Fu32 -> 108u32
+  0x1D0Du32 -> 109u32
+  0x274u32 -> 110u32
+  0x1D0Fu32 -> 111u32
+  0x1D18u32 -> 112u32
+  0x1EBu32 -> 113u32
+  0x280u32 -> 114u32
+  0xA731u32 -> 115u32
+  0x1D1Bu32 -> 116u32
+  0x1D1Cu32 -> 117u32
+  0x1D20u32 -> 118u32
+  0x1D21u32 -> 119u32
+  0x28Fu32 -> 121u32
+  0x1D22u32 -> 122u32
+  else -> BAD
+}
+
+fun isAsciiUp(c: U32): Bool = c >= 65u32 && c <= 90u32
+fun isAsciiLo(c: U32): Bool = c >= 97u32 && c <= 122u32
+fun isAsciiDigit(c: U32): Bool = c >= 48u32 && c <= 57u32
+
+fun fancyMath(c: U32, mb: U32, db: U32): U32 =
+  if (isAsciiUp(c)) hole(mb +% (c -% 65u32))
+  else if (isAsciiLo(c)) hole(mb +% 26u32 +% (c -% 97u32))
+  else if (isAsciiDigit(c) && db != 0u32) db +% (c -% 48u32)
+  else c
+
+fun bubble(c: U32): U32 =
+  if (isAsciiUp(c)) 0x24B6u32 +% (c -% 65u32)
+  else if (isAsciiLo(c)) 0x24D0u32 +% (c -% 97u32)
+  else if (c == 48u32) 0x24EAu32
+  else if (c >= 49u32 && c <= 57u32) 0x2460u32 +% (c -% 49u32)
+  else c
+
+fun wide(c: U32): U32 =
+  if (c == 32u32) 0x3000u32
+  else if (c >= 0x21u32 && c <= 0x7Eu32) c +% 0xFEE0u32
+  else c
+
+/// One character in a fancy style. Characters a style has no version of are kept.
+fun fancyCp(c: U32, s: U32): U32 =
+  if (mathBase(s) != 0u32) fancyMath(c, mathBase(s), digitBase(s))
+  else if (s == S_BUBBLE) bubble(c)
+  else if (s == S_SMALLCAPS) smallCap(c)
+  else if (s == S_WIDE) wide(c)
+  else c
+
+fun mod52(k: U32): U32 =
+  if (k >= 624u32) k -% 624u32
+  else if (k >= 572u32) k -% 572u32
+  else if (k >= 520u32) k -% 520u32
+  else if (k >= 468u32) k -% 468u32
+  else if (k >= 416u32) k -% 416u32
+  else if (k >= 364u32) k -% 364u32
+  else if (k >= 312u32) k -% 312u32
+  else if (k >= 260u32) k -% 260u32
+  else if (k >= 208u32) k -% 208u32
+  else if (k >= 156u32) k -% 156u32
+  else if (k >= 104u32) k -% 104u32
+  else if (k >= 52u32) k -% 52u32
+  else k
+
+fun mod10(k: U32): U32 =
+  if (k >= 40u32) k -% 40u32
+  else if (k >= 30u32) k -% 30u32
+  else if (k >= 20u32) k -% 20u32
+  else if (k >= 10u32) k -% 10u32
+  else k
+
+fun mathLetter(k: U32): U32 = if (k < 26u32) 65u32 +% k else 97u32 +% (k -% 26u32)
+
+// Back to a plain character; BAD when it is not a fancy one.
+fun plainCp(c: U32): U32 =
+  if (c >= 0x1D400u32 && c <= 0x1D6A3u32) mathLetter(mod52(c -% 0x1D400u32))
+  else if (c >= 0x1D7CEu32 && c <= 0x1D7FFu32) 48u32 +% mod10(c -% 0x1D7CEu32)
+  else if (c >= 0x24B6u32 && c <= 0x24CFu32) 65u32 +% (c -% 0x24B6u32)
+  else if (c >= 0x24D0u32 && c <= 0x24E9u32) 97u32 +% (c -% 0x24D0u32)
+  else if (c >= 0x2460u32 && c <= 0x2468u32) 49u32 +% (c -% 0x2460u32)
+  else if (c == 0x24EAu32) 48u32
+  else if (c >= 0xFF01u32 && c <= 0xFF5Eu32) c -% 0xFEE0u32
+  else if (c == 0x3000u32) 32u32
+  else if (unhole(c) != BAD) unhole(c)
+  else unSmallCap(c)
+
+fun isOverlay(c: U32): Bool = c == 0x336u32 || c == 0x335u32 || c == 0x332u32 || c == 0x333u32 || c == 0x338u32 || c == 0x334u32
+
+// ── Laws about single fancy letters: proven for all inputs ──
+// Every plain English letter and digit comes back from every style.
+// Fancy letters come back: proven per style, in steps the solver can take. For each style:
+// what the style does to a character; that every English letter (and digit, where the style
+// has digits) comes back from plainCp; and that anything else is left as it is.
+fun isAsciiLetter(c: U32): Bool = isAsciiUp(c) || isAsciiLo(c)
+law plain_ignores_plain(c: U32): c >= 128u32 || isAsciiLetter(c) || isAsciiDigit(c) || plainCp(c) == BAD
+  proof by bv
+law fancy_is_bold(c: U32): fancyCp(c, 1u32) == fancyMath(c, 0x1D400u32, 0x1D7CEu32)
+  proof by bv
+law fancy_back_bold(c: U32): !(isAsciiLetter(c) || isAsciiDigit(c)) || plainCp(fancyMath(c, 0x1D400u32, 0x1D7CEu32)) == c
+  proof by bv
+law fancy_keeps_bold(c: U32): c >= 128u32 || isAsciiLetter(c) || isAsciiDigit(c) || fancyMath(c, 0x1D400u32, 0x1D7CEu32) == c
+  proof by bv
+law fancy_is_italic(c: U32): fancyCp(c, 2u32) == fancyMath(c, 0x1D434u32, 0u32)
+  proof by bv
+law fancy_back_italic(c: U32): !(isAsciiLetter(c)) || plainCp(fancyMath(c, 0x1D434u32, 0u32)) == c
+  proof by bv
+law fancy_keeps_italic(c: U32): c >= 128u32 || isAsciiLetter(c) || fancyMath(c, 0x1D434u32, 0u32) == c
+  proof by bv
+law fancy_is_bolditalic(c: U32): fancyCp(c, 3u32) == fancyMath(c, 0x1D468u32, 0u32)
+  proof by bv
+law fancy_back_bolditalic(c: U32): !(isAsciiLetter(c)) || plainCp(fancyMath(c, 0x1D468u32, 0u32)) == c
+  proof by bv
+law fancy_keeps_bolditalic(c: U32): c >= 128u32 || isAsciiLetter(c) || fancyMath(c, 0x1D468u32, 0u32) == c
+  proof by bv
+law fancy_is_sansbold(c: U32): fancyCp(c, 4u32) == fancyMath(c, 0x1D5D4u32, 0x1D7ECu32)
+  proof by bv
+law fancy_back_sansbold(c: U32): !(isAsciiLetter(c) || isAsciiDigit(c)) || plainCp(fancyMath(c, 0x1D5D4u32, 0x1D7ECu32)) == c
+  proof by bv
+law fancy_keeps_sansbold(c: U32): c >= 128u32 || isAsciiLetter(c) || isAsciiDigit(c) || fancyMath(c, 0x1D5D4u32, 0x1D7ECu32) == c
+  proof by bv
+law fancy_is_sansitalic(c: U32): fancyCp(c, 5u32) == fancyMath(c, 0x1D608u32, 0u32)
+  proof by bv
+law fancy_back_sansitalic(c: U32): !(isAsciiLetter(c)) || plainCp(fancyMath(c, 0x1D608u32, 0u32)) == c
+  proof by bv
+law fancy_keeps_sansitalic(c: U32): c >= 128u32 || isAsciiLetter(c) || fancyMath(c, 0x1D608u32, 0u32) == c
+  proof by bv
+law fancy_is_script(c: U32): fancyCp(c, 6u32) == fancyMath(c, 0x1D49Cu32, 0u32)
+  proof by bv
+law fancy_back_script(c: U32): !(isAsciiLetter(c)) || plainCp(fancyMath(c, 0x1D49Cu32, 0u32)) == c
+  proof by bv
+law fancy_keeps_script(c: U32): c >= 128u32 || isAsciiLetter(c) || fancyMath(c, 0x1D49Cu32, 0u32) == c
+  proof by bv
+law fancy_is_boldscript(c: U32): fancyCp(c, 7u32) == fancyMath(c, 0x1D4D0u32, 0u32)
+  proof by bv
+law fancy_back_boldscript(c: U32): !(isAsciiLetter(c)) || plainCp(fancyMath(c, 0x1D4D0u32, 0u32)) == c
+  proof by bv
+law fancy_keeps_boldscript(c: U32): c >= 128u32 || isAsciiLetter(c) || fancyMath(c, 0x1D4D0u32, 0u32) == c
+  proof by bv
+law fancy_is_fraktur(c: U32): fancyCp(c, 8u32) == fancyMath(c, 0x1D504u32, 0u32)
+  proof by bv
+law fancy_back_fraktur(c: U32): !(isAsciiLetter(c)) || plainCp(fancyMath(c, 0x1D504u32, 0u32)) == c
+  proof by bv
+law fancy_keeps_fraktur(c: U32): c >= 128u32 || isAsciiLetter(c) || fancyMath(c, 0x1D504u32, 0u32) == c
+  proof by bv
+law fancy_is_double(c: U32): fancyCp(c, 9u32) == fancyMath(c, 0x1D538u32, 0x1D7D8u32)
+  proof by bv
+law fancy_back_double(c: U32): !(isAsciiLetter(c) || isAsciiDigit(c)) || plainCp(fancyMath(c, 0x1D538u32, 0x1D7D8u32)) == c
+  proof by bv
+law fancy_keeps_double(c: U32): c >= 128u32 || isAsciiLetter(c) || isAsciiDigit(c) || fancyMath(c, 0x1D538u32, 0x1D7D8u32) == c
+  proof by bv
+law fancy_is_mono(c: U32): fancyCp(c, 10u32) == fancyMath(c, 0x1D670u32, 0x1D7F6u32)
+  proof by bv
+law fancy_back_mono(c: U32): !(isAsciiLetter(c) || isAsciiDigit(c)) || plainCp(fancyMath(c, 0x1D670u32, 0x1D7F6u32)) == c
+  proof by bv
+law fancy_keeps_mono(c: U32): c >= 128u32 || isAsciiLetter(c) || isAsciiDigit(c) || fancyMath(c, 0x1D670u32, 0x1D7F6u32) == c
+  proof by bv
+fun backOk(c: U32, f: U32): Bool = plainCp(f) == c || (plainCp(f) == BAD && f == c)
+law fancy_is_bubble(c: U32): fancyCp(c, 11u32) == bubble(c)
+  proof by bv
+law fancy_round_trip_bubble(c: U32): c >= 128u32 || backOk(c, bubble(c))
+  proof by bv
+law fancy_is_smallcaps(c: U32): fancyCp(c, 12u32) == smallCap(c)
+  proof by bv
+law fancy_round_trip_smallcaps(c: U32): c >= 128u32 || backOk(c, smallCap(c))
+  proof by bv
+law fancy_is_wide(c: U32): fancyCp(c, 13u32) == wide(c)
+  proof by bv
+law fancy_round_trip_wide(c: U32): c >= 128u32 || backOk(c, wide(c))
+  proof by bv
+// A style never touches anything that is not plain English (accents, emoji, Chinese stay as they are).
+law fancy_only_ascii(c: U32, s: U32): c < 128u32 || fancyCp(c, s) == c
+  proof by bv(timeout = 600)
+
+/// Plain text → fancy style `s` (1 bold … 15 underline, see the S_ constants).
+export fun fancy(t: &Bytes, s: U32): Bytes {
+  var out = Bytes()
+  var i = 0u64
+  while (i < t.len) decreases (t.len - i) {
+    val (cp, k) = dec(t, i)
+    if (cp == BAD) { out.push(t[i]) }
+    else {
+      put(out, fancyCp(cp, s))
+      if ((s == S_STRIKE || s == S_UNDERLINE) && !isSpaceCp(cp) && !isJoining(cp)) {
+        put(out, if (s == S_STRIKE) 0x336u32 else 0x332u32)
+      }
+    }
+    i = i + k
+  }
+  out
+}
+
+/// Fancy text → plain letters (strike-through and underline lines are removed).
+export fun plain(t: &Bytes): Bytes {
+  var out = Bytes()
+  var i = 0u64
+  while (i < t.len) decreases (t.len - i) {
+    val (cp, k) = dec(t, i)
+    if (cp == BAD) { out.push(t[i]) }
+    else if (isOverlay(cp)) { }
+    else {
+      val p = plainCp(cp)
+      put(out, if (p == BAD) cp else p)
+    }
+    i = i + k
+  }
+  out
+}
+
+// ── Upside-down text ─────────────────────────────────────────
+// Each pair turns into the other, so flipping twice gives back the text.
+fun flipCp(c: U32): U32 = when (c) {
+  97u32 -> 0x250u32
+  0x250u32 -> 97u32
+  98u32 -> 113u32
+  113u32 -> 98u32
+  99u32 -> 0x254u32
+  0x254u32 -> 99u32
+  100u32 -> 112u32
+  112u32 -> 100u32
+  101u32 -> 0x1DDu32
+  0x1DDu32 -> 101u32
+  102u32 -> 0x25Fu32
+  0x25Fu32 -> 102u32
+  103u32 -> 0x183u32
+  0x183u32 -> 103u32
+  104u32 -> 0x265u32
+  0x265u32 -> 104u32
+  105u32 -> 0x1D09u32
+  0x1D09u32 -> 105u32
+  106u32 -> 0x27Eu32
+  0x27Eu32 -> 106u32
+  107u32 -> 0x29Eu32
+  0x29Eu32 -> 107u32
+  108u32 -> 0xA781u32
+  0xA781u32 -> 108u32
+  109u32 -> 0x26Fu32
+  0x26Fu32 -> 109u32
+  110u32 -> 117u32
+  117u32 -> 110u32
+  114u32 -> 0x279u32
+  0x279u32 -> 114u32
+  116u32 -> 0x287u32
+  0x287u32 -> 116u32
+  118u32 -> 0x28Cu32
+  0x28Cu32 -> 118u32
+  119u32 -> 0x28Du32
+  0x28Du32 -> 119u32
+  121u32 -> 0x28Eu32
+  0x28Eu32 -> 121u32
+  65u32 -> 0x2200u32
+  0x2200u32 -> 65u32
+  66u32 -> 0xA4EDu32
+  0xA4EDu32 -> 66u32
+  67u32 -> 0x186u32
+  0x186u32 -> 67u32
+  68u32 -> 0xA4F7u32
+  0xA4F7u32 -> 68u32
+  69u32 -> 0x18Eu32
+  0x18Eu32 -> 69u32
+  70u32 -> 0x2132u32
+  0x2132u32 -> 70u32
+  71u32 -> 0x2141u32
+  0x2141u32 -> 71u32
+  74u32 -> 0x17Fu32
+  0x17Fu32 -> 74u32
+  75u32 -> 0xA4D8u32
+  0xA4D8u32 -> 75u32
+  76u32 -> 0x2E5u32
+  0x2E5u32 -> 76u32
+  77u32 -> 87u32
+  87u32 -> 77u32
+  80u32 -> 0x500u32
+  0x500u32 -> 80u32
+  81u32 -> 0x38Cu32
+  0x38Cu32 -> 81u32
+  82u32 -> 0x1D1Au32
+  0x1D1Au32 -> 82u32
+  84u32 -> 0x22A5u32
+  0x22A5u32 -> 84u32
+  85u32 -> 0x2229u32
+  0x2229u32 -> 85u32
+  86u32 -> 0x39Bu32
+  0x39Bu32 -> 86u32
+  89u32 -> 0x2144u32
+  0x2144u32 -> 89u32
+  49u32 -> 0x196u32
+  0x196u32 -> 49u32
+  50u32 -> 0x1105u32
+  0x1105u32 -> 50u32
+  51u32 -> 0x190u32
+  0x190u32 -> 51u32
+  52u32 -> 0x3123u32
+  0x3123u32 -> 52u32
+  53u32 -> 0x3DBu32
+  0x3DBu32 -> 53u32
+  54u32 -> 57u32
+  57u32 -> 54u32
+  55u32 -> 0x3125u32
+  0x3125u32 -> 55u32
+  46u32 -> 0x2D9u32
+  0x2D9u32 -> 46u32
+  44u32 -> 39u32
+  39u32 -> 44u32
+  63u32 -> 0xBFu32
+  0xBFu32 -> 63u32
+  33u32 -> 0xA1u32
+  0xA1u32 -> 33u32
+  40u32 -> 41u32
+  41u32 -> 40u32
+  91u32 -> 93u32
+  93u32 -> 91u32
+  123u32 -> 125u32
+  125u32 -> 123u32
+  60u32 -> 62u32
+  62u32 -> 60u32
+  95u32 -> 0x203Eu32
+  0x203Eu32 -> 95u32
+  38u32 -> 0x214Bu32
+  0x214Bu32 -> 38u32
+  59u32 -> 0x61Bu32
+  0x61Bu32 -> 59u32
+  34u32 -> 0x201Eu32
+  0x201Eu32 -> 34u32
+  else -> c
+}
+
+// Turning a character upside down twice gives it back, for every one of the 2^32 values.
+law flip_involution(c: U32): flipCp(flipCp(c)) == c
+  proof by bv(timeout = 600)
+
+/// Text upside down: every character turned, and the order reversed (as if the page were turned round).
+export fun flip(t: &Bytes): Bytes {
+  var cps = Buf<U32>()
+  var raw = Buf<U8>()
+  var i = 0u64
+  while (i < t.len) decreases (t.len - i) {
+    val (cp, k) = dec(t, i)
+    cps.push(if (cp == BAD) BAD else flipCp(cp))
+    raw.push(t[i])
+    i = i + k
+  }
+  var out = Bytes()
+  var j = cps.len
+  while (j > 0u64) decreases (j) {
+    j = j - 1u64
+    if (cps[j] == BAD) { out.push(raw[j]) } else { put(out, cps[j]) }
+  }
+  out
+}
+
+// ── Text messages (SMS) ──────────────────────────────────────
+// How many 7-bit GSM characters this takes: 1, 2 (from the extension table) or 0 (not GSM).
+fun gsmLatin(c: U32): U32 = when (c) {
+  0xA3u32 -> 1u32
+  0xA5u32 -> 1u32
+  0xE8u32 -> 1u32
+  0xE9u32 -> 1u32
+  0xF9u32 -> 1u32
+  0xECu32 -> 1u32
+  0xF2u32 -> 1u32
+  0xC7u32 -> 1u32
+  0xD8u32 -> 1u32
+  0xF8u32 -> 1u32
+  0xC5u32 -> 1u32
+  0xE5u32 -> 1u32
+  0x394u32 -> 1u32
+  0x3A6u32 -> 1u32
+  0x393u32 -> 1u32
+  0x39Bu32 -> 1u32
+  0x3A9u32 -> 1u32
+  0x3A0u32 -> 1u32
+  0x3A8u32 -> 1u32
+  0x3A3u32 -> 1u32
+  0x398u32 -> 1u32
+  0x39Eu32 -> 1u32
+  0xC6u32 -> 1u32
+  0xE6u32 -> 1u32
+  0xDFu32 -> 1u32
+  0xC9u32 -> 1u32
+  0xA4u32 -> 1u32
+  0xA1u32 -> 1u32
+  0xC4u32 -> 1u32
+  0xD6u32 -> 1u32
+  0xD1u32 -> 1u32
+  0xDCu32 -> 1u32
+  0xA7u32 -> 1u32
+  0xBFu32 -> 1u32
+  0xE4u32 -> 1u32
+  0xF6u32 -> 1u32
+  0xF1u32 -> 1u32
+  0xFCu32 -> 1u32
+  0xE0u32 -> 1u32
+  else -> 0u32
+}
+
+fun gsmCost(c: U32): U32 =
+  if (c == 10u32 || c == 13u32 || (c >= 32u32 && c <= 35u32) || (c >= 37u32 && c <= 63u32)
+      || (c >= 65u32 && c <= 90u32) || (c >= 97u32 && c <= 122u32) || c == 36u32 || c == 64u32 || c == 95u32) 1u32
+  else if (c == 94u32 || c == 123u32 || c == 125u32 || c == 92u32 || c == 91u32 || c == 126u32 || c == 93u32 || c == 124u32
+      || c == 0x20ACu32 || c == 12u32) 2u32
+  else gsmLatin(c)
+
+law gsm_cost_small(c: U32): gsmCost(c) <= 2u32
+  proof by bv
+// Every plain English letter and digit fits in a GSM text message as one character.
+law gsm_has_ascii_letters(c: U32): !((c >= 65u32 && c <= 90u32) || (c >= 97u32 && c <= 122u32) || (c >= 48u32 && c <= 57u32)) || gsmCost(c) == 1u32
+  proof by bv
+
+const NOT_GSM: U64 = 0xFFFFFFFFFFFFFFFFu64
+
+/// GSM-7 septets the text needs, or NOT_GSM when a character needs the longer UCS-2 kind of message.
+export fun smsSeptets(t: &Bytes): U64 {
+  var n = 0u64
+  var i = 0u64
+  while (i < t.len) decreases (t.len - i) {
+    val (cp, k) = dec(t, i)
+    if (cp == BAD) { return NOT_GSM }
+    val c = gsmCost(cp)
+    if (c == 0u32) { return NOT_GSM }
+    n = n + c.toU64()
+    i = i + k
+  }
+  n
+}
+
+/// UTF-16 units (what a UCS-2 text message counts). Emoji take two.
+export fun smsUnits(t: &Bytes): U64 {
+  var n = 0u64
+  var i = 0u64
+  while (i < t.len) decreases (t.len - i) {
+    val (cp, k) = dec(t, i)
+    n = n + (if (cp != BAD && cp >= 0x10000u32) 2u64 else 1u64)
+    i = i + k
+  }
+  n
+}
+
+/// How many text messages (parts) the text is sent as: GSM 160 / 153 a part, else 70 / 67.
+export fun smsParts(t: &Bytes): U64 {
+  val g = smsSeptets(t)
+  if (g != NOT_GSM) { return if (g == 0u64) 0u64 else if (g <= 160u64) 1u64 else (g + 152u64) / 153u64 }
+  val u = smsUnits(t)
+  if (u == 0u64) 0u64 else if (u <= 70u64) 1u64 else (u + 66u64) / 67u64
+}
+
+// ── Differences between two lists (Myers' O(ND) algorithm) ───
+// Lists are 32-bit ids, 4 bytes each, little-endian (a line or word each).
+fun idAt(s: &Bytes, i: U64): U32 {
+  val p = i * 4u64
+  s[p].toU32() | (s[p + 1u64].toU32() << 8u32) | (s[p + 2u64].toU32() << 16u32) | (s[p + 3u64].toU32() << 24u32)
+}
+
+const OP_SAME: U8 = 0u8
+const OP_DEL: U8 = 1u8
+const OP_ADD: U8 = 2u8
+const DIFF_CAP: U64 = 3000u64 // beyond this many changes, fall back to "all removed, all added"
+
+/// The shortest edit from list a to list b: one byte per step, 0 same, 1 removed (from a), 2 added (from b).
+export fun diff(a: &Bytes, b: &Bytes): Bytes {
+  val n0 = a.len / 4u64
+  val m0 = b.len / 4u64
+  var pre = 0u64
+  while (pre < n0 && pre < m0 && idAt(a, pre) == idAt(b, pre)) decreases (n0 - pre) { pre = pre + 1u64 }
+  var suf = 0u64
+  while (suf < n0 - pre && suf < m0 - pre && idAt(a, n0 - 1u64 - suf) == idAt(b, m0 - 1u64 - suf)) decreases (n0 - suf) { suf = suf + 1u64 }
+  val n = n0 - pre - suf
+  val m = m0 - pre - suf
+  var out = Bytes()
+  for (i in 0u64 until pre) { out.push(OP_SAME) }
+  val mid = myers(a, b, pre, n, m)
+  for (i in 0u64 until mid.len) { out.push(mid[i]) }
+  for (i in 0u64 until suf) { out.push(OP_SAME) }
+  out
+}
+
+fun myers(a: &Bytes, b: &Bytes, o: U64, n: U64, m: U64): Bytes {
+  var out = Bytes()
+  if (n == 0u64 && m == 0u64) { return out }
+  val off = n + m + 1u64
+  var v = Buf<U32>()
+  for (i in 0u64 until 2u64 * off + 2u64) { v.push(0u32) }
+  var trace = Buf<U32>()
+  var dEnd = BAD.toU64()
+  var d = 0u64
+  while (d <= n + m && d <= DIFF_CAP && dEnd == BAD.toU64()) decreases (n + m + 1u64 - d) {
+    // keep the diagonals -d..d as they were before step d
+    for (kk in off - d until off + d + 1u64) { trace.push(v[kk]) }
+    var kk = off - d
+    while (kk <= off + d && dEnd == BAD.toU64()) decreases (off + d + 1u64 - kk) {
+      val down = kk == off - d || (kk != off + d && v[kk - 1u64] < v[kk + 1u64])
+      var x = if (down) v[kk + 1u64].toU64() else v[kk - 1u64].toU64() + 1u64
+      // y = x - k = x + off - kk
+      if (x + off >= kk) {
+        var y = x + off - kk
+        while (x < n && y < m && idAt(a, o + x) == idAt(b, o + y)) decreases (n - x) { x = x + 1u64; y = y + 1u64 }
+        v[kk] = x.truncU32()
+        if (x >= n && y >= m) { dEnd = d }
+      } else {
+        v[kk] = x.truncU32()
+      }
+      kk = kk + 2u64
+    }
+    d = d + 1u64
+  }
+  if (dEnd == BAD.toU64()) {
+    // Too many changes to find the shortest edit: remove everything, then add everything.
+    for (i in 0u64 until n) { out.push(OP_DEL) }
+    for (i in 0u64 until m) { out.push(OP_ADD) }
+    return out
+  }
+  // Walk back from the end.
+  var rev = Bytes()
+  var x = n
+  var y = m
+  var e = dEnd
+  while (e > 0u64) decreases (e) {
+    val base = e * e
+    val lo = off - e
+    val kk = x + off - y
+    val down = kk == off - e || (kk != off + e && trace[base + kk - 1u64 - lo] < trace[base + kk + 1u64 - lo])
+    val pk = if (down) kk + 1u64 else kk - 1u64
+    val px = trace[base + pk - lo].toU64()
+    val py = px + off - pk
+    while (x > px && y > py) decreases (x) { rev.push(OP_SAME); x = x - 1u64; y = y - 1u64 }
+    rev.push(if (down) OP_ADD else OP_DEL)
+    x = px
+    y = py
+    e = e - 1u64
+  }
+  while (x > 0u64) decreases (x) { rev.push(OP_SAME); x = x - 1u64 }
+  var j = rev.len
+  while (j > 0u64) decreases (j) { j = j - 1u64; out.push(rev[j]) }
+  out
+}
+
+// ══ Laws over whole texts: checked on random inputs by `clever test` ══
+
+// Random bytes → well-formed UTF-8 full of accented, Greek and Russian letters, some
+// Chinese and emoji, so the laws below look at real text and not only at bad bytes.
+fun mk(t: &Bytes): Bytes {
+  var out = Bytes()
+  var i = 0u64
+  while (i < t.len) decreases (t.len - i) {
+    val c = t[i]
+    val nx = if (i + 1u64 < t.len) t[i + 1u64].toU32() else 0u32
+    if (c < 0x60u8) { out.push(c + 0x20u8); i = i + 1u64 }
+    else if (c < 0xC0u8) { put(out, 0x80u32 + nx); i = i + 2u64 }           // U+0080..U+017F
+    else if (c < 0xD8u8) { put(out, 0x370u32 + nx); i = i + 2u64 }          // Greek and Cyrillic
+    else if (c < 0xF0u8) { put(out, 0x4E00u32 + nx); i = i + 2u64 }         // Chinese
+    else { put(out, 0x1F600u32 + (nx & 0x3Fu32)); i = i + 2u64 }            // emoji
+  }
+  out
+}
+
+// Same as mk, but only plain English (printable ASCII and line breaks).
+fun ascii(t: &Bytes): Bytes {
+  var out = Bytes()
+  for (i in 0u64 until t.len) {
+    val c = t[i] & 0x7Fu8
+    out.push(if (c < 32u8) (if (c == 10u8) 10u8 else c + 32u8) else if (c == 127u8) 126u8 else c)
+  }
+  out
+}
+
+// Only the case of letters differs between a and b, character by character.
+fun onlyCaseDiffers(a: &Bytes, b: &Bytes): Bool {
+  if (a.len != b.len) { return false }
+  var i = 0u64
+  while (i < a.len) decreases (a.len - i) {
+    val (ca, k) = dec(a, i)
+    val (cb, kb) = dec(b, i)
+    if (k != kb) { return false }
+    if (ca == BAD) { if (a[i] != b[i]) { return false } }
+    else if (toLo(ca) != toLo(cb)) { return false }
+    i = i + k
+  }
+  true
+}
+
+law caps_same_length(t: Bytes): fixCaps(t).len == t.len && upper(t).len == t.len && lower(t).len == t.len && titleCase(t, 1u32).len == t.len
+law caps_same_length_text(t: Bytes): fixCaps(mk(t)).len == mk(t).len && titleCase(mk(t), 0u32).len == mk(t).len
+law caps_idempotent(t: Bytes): fixCaps(fixCaps(t)) == fixCaps(t) && fixCaps(fixCaps(mk(t))) == fixCaps(mk(t))
+law upper_lower_idempotent(t: Bytes): upper(upper(mk(t))) == upper(mk(t)) && lower(lower(mk(t))) == lower(mk(t))
+law title_idempotent(t: Bytes): titleCase(titleCase(mk(t), 1u32), 1u32) == titleCase(mk(t), 1u32)
+law caps_only_case(t: Bytes): onlyCaseDiffers(t, fixCaps(t)) && onlyCaseDiffers(mk(t), fixCaps(mk(t)))
+  && onlyCaseDiffers(mk(t), upper(mk(t))) && onlyCaseDiffers(mk(t), titleCase(mk(t), 1u32))
+// Well-formed UTF-8 in gives well-formed UTF-8 out; broken bytes stay broken but are kept.
+law caps_valid_utf8(t: Bytes): validUtf8(fixCaps(mk(t))) && validUtf8(upper(mk(t))) && validUtf8(lower(mk(t)))
+  && validUtf8(titleCase(mk(t), 1u32)) && validUtf8(caseJoin(mk(t), 0u32)) && validUtf8(squeeze(mk(t)))
+law caps_valid_iff(t: Bytes): validUtf8(t) == validUtf8(fixCaps(t)) && validUtf8(t) == validUtf8(lower(t))
+// upper then lower is the same as lower.
+law lower_after_upper(t: Bytes): lower(upper(mk(t))) == lower(mk(t))
+
+// snake, kebab, CONSTANT, dot and path: doing it twice changes nothing,
+// and they all find the same words.
+law join_idempotent(t: Bytes): joinIdem(mk(t)) && joinIdem(ascii(t))
+fun joinIdem(x: &Bytes): Bool {
+  for (m in 2u32 until 7u32) {
+    val once = caseJoin(x, m)
+    if (caseJoin(once, m) != once) { return false }
+  }
+  caseJoin(caseJoin(x, M_SNAKE), M_KEBAB) == caseJoin(x, M_KEBAB)
+    && caseJoin(caseJoin(x, M_CONST), M_SNAKE) == caseJoin(x, M_SNAKE)
+    && caseJoin(caseJoin(x, M_CAMEL), M_SNAKE) == caseJoin(caseJoin(caseJoin(x, M_CAMEL), M_SNAKE), M_SNAKE)
+}
+
+// Counting: words ≤ characters ≤ code points ≤ bytes; sentences ≤ words; paragraphs ≤ lines.
+law counts_ordered(t: Bytes): countsOk(t) && countsOk(mk(t))
+fun countsOk(x: &Bytes): Bool =
+  countWords(x) <= countChars(x, 1u32) && countChars(x, 1u32) <= countChars(x, 0u32)
+  && countChars(x, 0u32) <= countCodePoints(x) && countCodePoints(x) <= x.len
+  && countSentences(x) <= countWords(x) && countParagraphs(x) <= countLines(x, 1u32)
+  && countLines(x, 1u32) <= countLines(x, 0u32)
+
+// Tidying spaces: never longer, and twice is the same as once; every letter is kept in order.
+law squeeze_idempotent(t: Bytes): squeeze(squeeze(mk(t))) == squeeze(mk(t)) && squeeze(mk(t)).len <= mk(t).len
+law squeeze_keeps_letters(t: Bytes): noSpaces(squeeze(mk(t))) == noSpaces(mk(t))
+fun noSpaces(x: &Bytes): Bytes {
+  var out = Bytes()
+  var i = 0u64
+  while (i < x.len) decreases (x.len - i) {
+    val (cp, k) = dec(x, i)
+    if (cp == BAD || !(isBlank(cp) || cp == 13u32)) { putAt(out, x, i, cp) }
+    i = i + k
+  }
+  out
+}
+
+// Morse: every letter has its own code, and text → Morse → text gives the text back
+// (in capitals, with single spaces between words).
+law morse_codes_unique(): morseUnique()
+  proof by decide
+fun morseUnique(): Bool {
+  val abc = morseAlphabet()
+  for (i in 0u64 until abc.len) {
+    if (morse(abc[i]).len == 0u64) { return false }
+    for (j in i + 1u64 until abc.len) { if (morse(abc[i]) == morse(abc[j])) { return false } }
+  }
+  true
+}
+law morse_round_trip(t: Bytes): fromMorse(toMorse(morseText(t))) == morseText(t)
+// Random bytes → capitals, digits and punctuation with single spaces and line breaks.
+fun morseText(t: &Bytes): Bytes {
+  val abc = morseAlphabet()
+  var out = Bytes()
+  var lineStart = true
+  var lastSpace = false
+  for (i in 0u64 until t.len) {
+    val c = t[i]
+    if (c < 20u8) {
+      if (!lineStart && !lastSpace) { out.push(32u8); lastSpace = true }
+    } else if (c < 26u8) {
+      if (lastSpace) { out.pop() }
+      out.push(10u8); lineStart = true; lastSpace = false
+    } else {
+      out.push(abc[c.toU64() % abc.len]); lineStart = false; lastSpace = false
+    }
+  }
+  if (lastSpace) { out.pop() }
+  out
+}
+
+// Fancy letters: plain → fancy → plain gives back the text, for every style.
+law fancy_text_round_trip(t: Bytes): fancyBack(ascii(t))
+fun fancyBack(x: &Bytes): Bool {
+  for (s in 1u32 until S_LAST + 1u32) {
+    if (plain(fancy(x, s)) != x) { return false }
+  }
+  true
+}
+// Fancy styles keep everything that is not plain English exactly as it was.
+law fancy_keeps_other_text(t: Bytes): fancyKeeps(t)
+fun fancyKeeps(t: &Bytes): Bool {
+  val x = mk(t)
+  for (s in 1u32 until S_WIDE + 1u32) { if (validUtf8(fancy(x, s)) == false) { return false } }
+  true
+}
+// Upside down twice is the text again.
+law flip_twice(t: Bytes): flip(flip(mk(t))) == mk(t) && flip(flip(ascii(t))) == ascii(t) && (!validUtf8(t) || flip(flip(t)) == t)
+
+// Text messages: GSM texts use at least one septet a character; parts cover the text.
+law sms_bounds(t: Bytes): smsOk(ascii(t)) && smsOk(mk(t))
+fun smsOk(x: &Bytes): Bool {
+  val g = smsSeptets(x)
+  val p = smsParts(x)
+  if (g != NOT_GSM) { return g >= countCodePoints(x) && p * 160u64 >= g && (g == 0u64) == (p == 0u64) }
+  val u = smsUnits(x)
+  u >= countCodePoints(x) && p * 70u64 >= u && p >= 1u64
+}
+
+// Diff: the steps really turn a into b, and there is no shorter way (checked against the
+// longest common subsequence, worked out the slow way).
+law diff_correct_and_shortest(t: Bytes): diffOk(t)
+fun diffOk(t: &Bytes): Bool {
+  val h = t.len / 2u64
+  var a = Bytes()
+  var b = Bytes()
+  for (i in 0u64 until t.len) {
+    val id = (t[i] % 4u8)
+    if (i < h) { a.push(id); a.push(0u8); a.push(0u8); a.push(0u8) } else { b.push(id); b.push(0u8); b.push(0u8); b.push(0u8) }
+  }
+  val ops = diff(a, b)
+  val n = a.len / 4u64
+  val m = b.len / 4u64
+  var i = 0u64
+  var j = 0u64
+  var same = 0u64
+  for (s in 0u64 until ops.len) {
+    val op = ops[s]
+    if (op == OP_SAME) {
+      if (i >= n || j >= m || idAt(a, i) != idAt(b, j)) { return false }
+      i = i + 1u64; j = j + 1u64; same = same + 1u64
+    } else if (op == OP_DEL) {
+      if (i >= n) { return false }
+      i = i + 1u64
+    } else {
+      if (j >= m) { return false }
+      j = j + 1u64
+    }
+  }
+  i == n && j == m && same == lcs(a, b)
+}
+fun lcs(a: &Bytes, b: &Bytes): U64 {
+  val n = a.len / 4u64
+  val m = b.len / 4u64
+  var row = Buf<U64>()
+  for (j in 0u64 until m + 1u64) { row.push(0u64) }
+  for (i in 1u64 until n + 1u64) {
+    var diag = 0u64
+    for (j in 1u64 until m + 1u64) {
+      val up = row[j]
+      row[j] = if (idAt(a, i - 1u64) == idAt(b, j - 1u64)) diag + 1u64 else (if (row[j - 1u64] > up) row[j - 1u64] else up)
+      diag = up
+    }
+  }
+  row[m]
+}

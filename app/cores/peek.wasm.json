@@ -1,0 +1,1 @@
+{"wasm":true,"route":"llvm","sigs":{"imageSize":[[["b","bytes"]],"u64"],"jpegOrientation":[[["head","bytes"]],"u32"],"exifThumb":[[["head","bytes"]],"u64"],"exifThumbBytes":[[["head","bytes"]],"bytes"]}}

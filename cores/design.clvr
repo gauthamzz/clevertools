@@ -1,0 +1,342 @@
+@limits(heap = 1024 MiB)  // big files: up to 1 GiB of working memory (the default is 64 MiB)
+// CleverHub design core: colour maths, in whole numbers (fixed point). No floats.
+// Compiled with `clever js` to app/cores/design.mjs (see cores/build.sh). Pure: numbers and bytes in, numbers and bytes out.
+//
+// Scales used everywhere in this file:
+//   hue        0..35999  = hundredths of a degree
+//   saturation, lightness, value  0..10000 = hundredths of a percent
+//   linear light, luminance       0..100000 (1.0 = 100000)
+//   contrast ratio                ×1000 (4.5:1 = 4500)
+
+// ── Hex: one 4-bit number ↔ one character ────────────────────────
+fun hexChar(n: U8): U8 = if (n < 10u8) 48u8 + n else if (n < 16u8) 87u8 + n else 63u8
+// '0'-'9', 'a'-'f', 'A'-'F' → 0..15; anything else → 255
+fun hexVal(c: U8): U8 =
+  if (c >= 48u8 && c <= 57u8) c - 48u8
+  else if (c >= 97u8 && c <= 102u8) c - 87u8
+  else if (c >= 65u8 && c <= 70u8) c - 55u8
+  else 255u8
+fun asciiLower(c: U8): U8 = if (c >= 65u8 && c <= 90u8) c + 32u8 else c
+
+// Every 4-bit number survives the trip to a character and back.
+law hex_digit_round_trip(n: U8): n >= 16u8 || hexVal(hexChar(n)) == n
+  proof by bv
+// Every hex character survives the trip to a number and back (as lower case); nothing else is read as hex.
+law hex_char_round_trip(c: U8): hexVal(c) == 255u8 || hexChar(hexVal(c)) == asciiLower(c)
+  proof by bv
+// A whole byte survives being written as two hex characters and read back.
+law hex_byte_round_trip(b: U8): hexVal(hexChar(b >> 4u8)) * 16u8 + hexVal(hexChar(b & 15u8)) == b
+  proof by bv
+// Only the 22 hex characters are accepted.
+law hex_only_hex(c: U8): (hexVal(c) != 255u8) == ((c >= 48u8 && c <= 57u8) || (c >= 97u8 && c <= 102u8) || (c >= 65u8 && c <= 70u8))
+  proof by bv
+
+/// "#rrggbb" for a colour.
+export fun hexOf(r: U8, g: U8, b: U8): Bytes {
+  var out = Bytes()
+  out.push(35u8)
+  out.push(hexChar(r >> 4u8)); out.push(hexChar(r & 15u8))
+  out.push(hexChar(g >> 4u8)); out.push(hexChar(g & 15u8))
+  out.push(hexChar(b >> 4u8)); out.push(hexChar(b & 15u8))
+  out
+}
+
+/// Read "#rgb", "#rgba", "#rrggbb" or "#rrggbbaa" (the # and spaces are optional).
+/// Returns 0x1_RRGGBBAA when it is a colour, 0 when it is not.
+export fun parseHex(t: &Bytes): U64 {
+  var d = Bytes()
+  for (i in 0u64 until t.len) {
+    val c = t[i]
+    if (!(c == 35u8 || c == 32u8 || c == 9u8 || c == 10u8 || c == 13u8)) {
+      val v = hexVal(c)
+      if (v == 255u8) { return 0u64 }
+      d.push(v)
+    }
+  }
+  val n = d.len
+  if (n != 3u64 && n != 4u64 && n != 6u64 && n != 8u64) { return 0u64 }
+  var acc = 0u64
+  if (n == 3u64 || n == 4u64) {
+    for (i in 0u64 until n) { acc = (acc << 8u64) | (d[i].toU64() * 17u64) }
+    if (n == 3u64) { acc = (acc << 8u64) | 255u64 }
+  } else {
+    for (i in 0u64 until n) { acc = (acc << 4u64) | d[i].toU64() }
+    if (n == 6u64) { acc = (acc << 8u64) | 255u64 }
+  }
+  acc | 0x1_0000_0000u64
+}
+
+// ── RGB ↔ HSL / HSV (hue in 1/100 degree, the rest in 1/100 percent) ──
+fun max3(a: U64, b: U64, c: U64): U64 = if (a >= b && a >= c) a else if (b >= c) b else c
+fun min3(a: U64, b: U64, c: U64): U64 = if (a <= b && a <= c) a else if (b <= c) b else c
+fun divRound(a: U64, b: U64): U64 = (a * 2u64 + b) / (b * 2u64)
+
+fun hueOf(r: U64, g: U64, b: U64): U64 {
+  val mx = max3(r, g, b)
+  val d = mx - min3(r, g, b)
+  if (d == 0u64) { return 0u64 }
+  val h = if (mx == r) {
+      if (g >= b) divRound(6000u64 * (g - b), d) else 36000u64 - divRound(6000u64 * (b - g), d)
+    } else if (mx == g) {
+      if (b >= r) 12000u64 + divRound(6000u64 * (b - r), d) else 12000u64 - divRound(6000u64 * (r - b), d)
+    } else {
+      if (r >= g) 24000u64 + divRound(6000u64 * (r - g), d) else 24000u64 - divRound(6000u64 * (g - r), d)
+    }
+  if (h >= 36000u64) h - 36000u64 else h
+}
+
+/// RGB → HSL, packed as h << 32 | s << 16 | l.
+export fun rgbToHsl(r8: U8, g8: U8, b8: U8): U64 {
+  val r = r8.toU64(); val g = g8.toU64(); val b = b8.toU64()
+  val mx = max3(r, g, b); val mn = min3(r, g, b)
+  val sum = mx + mn
+  val l = divRound(sum * 10000u64, 510u64)
+  val d = mx - mn
+  val den = if (sum <= 255u64) sum else 510u64 - sum
+  val s = if (d == 0u64) 0u64 else divRound(d * 10000u64, den)
+  (hueOf(r, g, b) << 32u64) | (s << 16u64) | l
+}
+
+/// RGB → HSV, packed as h << 32 | s << 16 | v.
+export fun rgbToHsv(r8: U8, g8: U8, b8: U8): U64 {
+  val r = r8.toU64(); val g = g8.toU64(); val b = b8.toU64()
+  val mx = max3(r, g, b); val mn = min3(r, g, b)
+  val v = divRound(mx * 10000u64, 255u64)
+  val s = if (mx == 0u64) 0u64 else divRound((mx - mn) * 10000u64, mx)
+  (hueOf(r, g, b) << 32u64) | (s << 16u64) | v
+}
+
+// A byte from a value scaled by 10^8, rounded and kept in 0..255.
+fun byteOf8(v: U64): U64 { val x = (v + 50_000_000u64) / 100_000_000u64; if (x > 255u64) 255u64 else x }
+
+// Chroma model shared by HSL and HSV: the top and bottom channel (×10^8) and the hue.
+fun fromChroma(h0: U64, top: U64, bot: U64): U64 {
+  val h = h0 % 36000u64
+  val k = h / 6000u64
+  val f = h % 6000u64
+  val d = top - bot
+  val up = bot + d * f / 6000u64
+  val down = bot + d * (6000u64 - f) / 6000u64
+  val (r, g, b) = when (k) {
+    0u64 -> (top, up, bot)
+    1u64 -> (down, top, bot)
+    2u64 -> (bot, top, up)
+    3u64 -> (bot, down, top)
+    4u64 -> (up, bot, top)
+    else -> (top, bot, down)
+  }
+  (byteOf8(r) << 16u64) | (byteOf8(g) << 8u64) | byteOf8(b)
+}
+
+/// HSL → RGB, packed as 0xRRGGBB.
+export fun hslToRgb(h: U32, s0: U32, l0: U32): U32 {
+  val s = if (s0 > 10000u32) 10000u64 else s0.toU64()
+  val l = if (l0 > 10000u32) 10000u64 else l0.toU64()
+  val x = l * 510u64                       // max + min, ×10^4
+  val den = if (x <= 2_550_000u64) x else 5_100_000u64 - x
+  val d = s * den                          // max − min, ×10^8
+  val x8 = x * 10000u64
+  fromChroma(h.toU64(), (x8 + d) / 2u64, (x8 - d) / 2u64).truncU32()
+}
+
+/// HSV → RGB, packed as 0xRRGGBB.
+export fun hsvToRgb(h: U32, s0: U32, v0: U32): U32 {
+  val s = if (s0 > 10000u32) 10000u64 else s0.toU64()
+  val v = if (v0 > 10000u32) 10000u64 else v0.toU64()
+  val top = v * 255u64 * 10000u64
+  val d = s * v * 255u64
+  fromChroma(h.toU64(), top, top - d).truncU32()
+}
+
+fun near(a: U64, b: U64): Bool = if (a >= b) a - b <= 1u64 else b - a <= 1u64
+fun hslTrip(r: U8, g: U8, b: U8): Bool {
+  val p = rgbToHsl(r, g, b)
+  val back = hslToRgb((p >> 32u64).truncU32(), ((p >> 16u64) & 0xFFFFu64).truncU32(), (p & 0xFFFFu64).truncU32()).toU64()
+  near(back >> 16u64, r.toU64()) && near((back >> 8u64) & 255u64, g.toU64()) && near(back & 255u64, b.toU64())
+}
+fun hsvTrip(r: U8, g: U8, b: U8): Bool {
+  val p = rgbToHsv(r, g, b)
+  val back = hsvToRgb((p >> 32u64).truncU32(), ((p >> 16u64) & 0xFFFFu64).truncU32(), (p & 0xFFFFu64).truncU32()).toU64()
+  near(back >> 16u64, r.toU64()) && near((back >> 8u64) & 255u64, g.toU64()) && near(back & 255u64, b.toU64())
+}
+// Any colour → HSL → back is within 1 per channel. Same for HSV. (Tested on random colours.)
+law hsl_round_trip(r: U8, g: U8, b: U8): hslTrip(r, g, b)
+law hsv_round_trip(r: U8, g: U8, b: U8): hsvTrip(r, g, b)
+// HSL and HSV numbers always stay in range.
+law hsl_in_range(r: U8, g: U8, b: U8): hslRange(r, g, b)
+fun hslRange(r: U8, g: U8, b: U8): Bool {
+  val p = rgbToHsl(r, g, b)
+  (p >> 32u64) < 36000u64 && ((p >> 16u64) & 0xFFFFu64) <= 10000u64 && (p & 0xFFFFu64) <= 10000u64
+}
+
+// ── WCAG 2.2 relative luminance and contrast ────────────────────
+// sRGB byte → linear light ×100000 (WCAG formula, precomputed).
+const LIN: Array<U32, 256> = [0, 30, 61, 91, 121, 152, 182, 212, 243, 273, 304, 335, 368, 402, 439, 478, 518, 561, 605, 651, 700, 750, 802, 857, 913, 972, 1033, 1096, 1161, 1229, 1298, 1370, 1444, 1521, 1600, 1681, 1764, 1850, 1938, 2029, 2122, 2217, 2315, 2416, 2519, 2624, 2732, 2843, 2956, 3071, 3190, 3310, 3434, 3560, 3689, 3820, 3955, 4092, 4231, 4374, 4519, 4667, 4817, 4971, 5127, 5286, 5448, 5613, 5781, 5951, 6125, 6301, 6480, 6663, 6848, 7036, 7227, 7421, 7619, 7819, 8022, 8228, 8438, 8650, 8866, 9084, 9306, 9531, 9759, 9990, 10224, 10462, 10702, 10946, 11193, 11444, 11697, 11954, 12214, 12477, 12744, 13014, 13287, 13563, 13843, 14126, 14413, 14703, 14996, 15293, 15593, 15896, 16203, 16513, 16827, 17144, 17465, 17789, 18116, 18447, 18782, 19120, 19462, 19807, 20156, 20508, 20864, 21223, 21586, 21953, 22323, 22697, 23074, 23455, 23840, 24228, 24620, 25016, 25415, 25818, 26225, 26636, 27050, 27468, 27889, 28315, 28744, 29177, 29614, 30054, 30499, 30947, 31399, 31855, 32314, 32778, 33245, 33716, 34191, 34670, 35153, 35640, 36131, 36625, 37124, 37626, 38133, 38643, 39157, 39676, 40198, 40724, 41254, 41789, 42327, 42869, 43415, 43966, 44520, 45079, 45641, 46208, 46778, 47353, 47932, 48515, 49102, 49693, 50289, 50888, 51492, 52100, 52712, 53328, 53948, 54572, 55201, 55834, 56471, 57112, 57758, 58408, 59062, 59720, 60383, 61050, 61721, 62396, 63076, 63760, 64448, 65141, 65837, 66539, 67244, 67954, 68669, 69387, 70110, 70838, 71569, 72306, 73046, 73791, 74540, 75294, 76052, 76815, 77582, 78354, 79130, 79910, 80695, 81485, 82279, 83077, 83880, 84687, 85499, 86316, 87137, 87962, 88792, 89627, 90466, 91310, 92158, 93011, 93869, 94731, 95597, 96469, 97345, 98225, 99110, 100000]
+
+fun lin(c: U8): U32 = LIN[c.toU32()]
+
+/// Relative luminance ×100000 (WCAG 2.2: 0.2126 R + 0.7152 G + 0.0722 B on linear light).
+export fun luminance(r: U8, g: U8, b: U8): U32 =
+  (2126u32 * lin(r) + 7152u32 * lin(g) + 722u32 * lin(b) + 5000u32) / 10000u32
+
+/// Contrast ratio ×1000 from two luminances ×100000 (WCAG: (lighter + 0.05) / (darker + 0.05)).
+export fun ratioOf(a: U32, b: U32): U32 = (hiOf(a, b) + 5000u32) * 1000u32 / (loOf(a, b) + 5000u32)
+fun hiOf(a: U32, b: U32): U32 = if (a >= b) a else b
+fun loOf(a: U32, b: U32): U32 = if (a >= b) b else a
+
+/// Contrast ratio ×1000 of two colours.
+export fun contrast(r1: U8, g1: U8, b1: U8, r2: U8, g2: U8, b2: U8): U32 =
+  ratioOf(luminance(r1, g1, b1), luminance(r2, g2, b2))
+
+// Proven: the lighter and the darker colour are picked out the same way whichever one is in front,
+// so the ratio cannot depend on the order.
+law lighter_symmetric(a: U32, b: U32): hiOf(a, b) == hiOf(b, a) && loOf(a, b) == loOf(b, a) && hiOf(a, b) >= loOf(a, b)
+  proof by bv
+// The ratio itself is symmetric (tested on random values; the SAT solver times out on the 32-bit division).
+law ratio_symmetric(a: U32, b: U32): a > 100000u32 || b > 100000u32 || ratioOf(a, b) == ratioOf(b, a)
+// Proven: the ratio is never below 1:1.
+law ratio_at_least_one(a: U32, b: U32): a > 100000u32 || b > 100000u32 || ratioOf(a, b) >= 1000u32
+  proof by bv
+// Proven: a colour against itself is exactly 1:1.
+law ratio_self_is_one(a: U32): a > 100000u32 || ratioOf(a, a) == 1000u32
+  proof by bv
+// Proven: black on white is exactly 21:1, and luminance never goes past white.
+law black_on_white: ratioOf(luminance(0u8, 0u8, 0u8), luminance(255u8, 255u8, 255u8)) == 21000u32
+  proof by decide
+law white_is_one: luminance(255u8, 255u8, 255u8) == 100000u32 && luminance(0u8, 0u8, 0u8) == 0u32
+  proof by decide
+law luminance_bounded(r: U8, g: U8, b: U8): luminance(r, g, b) <= 100000u32
+// The whole colour pipeline is symmetric too (tested on random pairs).
+law contrast_symmetric(r1: U8, g1: U8, b1: U8, r2: U8, g2: U8, b2: U8): contrast(r1, g1, b1, r2, g2, b2) == contrast(r2, g2, b2, r1, g1, b1)
+
+// ── Colour-blindness simulation over RGBA pixels ────────────────
+// Machado, Oliveira & Fernandes (2009), severity 1.0, applied to linear light. Coefficients ×10000,
+// split into the parts that add (P) and the parts that take away (N), so every sum stays unsigned.
+// mode: 1 protanopia (no red cones), 2 deuteranopia (no green cones), 3 tritanopia (no blue cones), 4 achromatopsia (no colour).
+fun coefP(mode: U8, i: U64): U64 = when (mode) {
+  1u8 -> when (i) { 0u64 -> 1523u64  1u64 -> 10526u64 2u64 -> 0u64
+                    3u64 -> 1145u64  4u64 -> 7863u64  5u64 -> 992u64
+                    6u64 -> 0u64     7u64 -> 0u64     else -> 10520u64 }
+  2u8 -> when (i) { 0u64 -> 3673u64  1u64 -> 8606u64  2u64 -> 0u64
+                    3u64 -> 2801u64  4u64 -> 6725u64  5u64 -> 474u64
+                    6u64 -> 0u64     7u64 -> 429u64   else -> 9689u64 }
+  3u8 -> when (i) { 0u64 -> 12555u64 1u64 -> 0u64     2u64 -> 0u64
+                    3u64 -> 0u64     4u64 -> 9308u64  5u64 -> 1476u64
+                    6u64 -> 47u64    7u64 -> 6914u64  else -> 3039u64 }
+  else -> when (i % 3u64) { 0u64 -> 2126u64 1u64 -> 7152u64 else -> 722u64 }
+}
+fun coefN(mode: U8, i: U64): U64 = when (mode) {
+  1u8 -> when (i) { 2u64 -> 2049u64 6u64 -> 39u64 7u64 -> 481u64 else -> 0u64 }
+  2u8 -> when (i) { 2u64 -> 2280u64 6u64 -> 118u64 else -> 0u64 }
+  3u8 -> when (i) { 1u64 -> 767u64 2u64 -> 1788u64 3u64 -> 784u64 else -> 0u64 }
+  else -> 0u64
+}
+
+// Linear light ×100000 → nearest sRGB byte (binary search in the table).
+fun toByte(v: U64): U8 {
+  if (v >= 100000u64) { return 255u8 }
+  var lo = 0u32
+  var hi = 255u32
+  for (step in 0u32 until 9u32) {
+    if (lo < hi) {
+      val mid = (lo + hi) / 2u32
+      if (LIN[mid].toU64() < v) { lo = mid + 1u32 } else { hi = mid }
+    }
+  }
+  // lo is the first entry ≥ v; the one below may be nearer
+  if (lo > 0u32 && v - LIN[lo - 1u32].toU64() < LIN[lo].toU64() - v) (lo - 1u32).truncU8() else lo.truncU8()
+}
+law to_byte_inverts_lin(c: U8): toByte(lin(c).toU64()) == c
+fun toByteInvertsAll(): Bool {
+  for (i in 0u64 until 256u64) { if (toByte(lin(i.truncU8()).toU64()) != i.truncU8()) { return false } }
+  true
+}
+// Proven for all 256 values (the kernel checks each): linear light and back gives the same byte.
+law to_byte_inverts_lin_all(): toByteInvertsAll()
+  proof by decide
+
+fun mixRow(mode: U8, row: U64, r: U64, g: U64, b: U64): U8 {
+  val p = coefP(mode, row * 3u64) * r + coefP(mode, row * 3u64 + 1u64) * g + coefP(mode, row * 3u64 + 2u64) * b
+  val n = coefN(mode, row * 3u64) * r + coefN(mode, row * 3u64 + 1u64) * g + coefN(mode, row * 3u64 + 2u64) * b
+  if (n >= p) 0u8 else toByte((p - n + 5000u64) / 10000u64)
+}
+
+/// How RGBA pixels look to someone with this kind of colour blindness. Alpha is copied as it is.
+export fun simulate(px: &Bytes, mode: U8): Bytes {
+  var out = Bytes()
+  for (q in 0u64 until px.len / 4u64) {
+    val i = q * 4u64
+    val r = lin(px[i]).toU64(); val g = lin(px[i + 1u64]).toU64(); val b = lin(px[i + 2u64]).toU64()
+    out.push(mixRow(mode, 0u64, r, g, b))
+    out.push(mixRow(mode, 1u64, r, g, b))
+    out.push(mixRow(mode, 2u64, r, g, b))
+    out.push(px[i + 3u64])
+  }
+  out
+}
+
+fun alphaKept(px: Bytes, mode: U8): Bool {
+  val s = simulate(px, mode)
+  if (s.len != px.len / 4u64 * 4u64) { return false }
+  for (q in 0u64 until s.len / 4u64) { if (s[q * 4u64 + 3u64] != px[q * 4u64 + 3u64]) { return false } }
+  true
+}
+fun allGrey(px: Bytes): Bool {
+  val s = simulate(px, 4u8)
+  for (q in 0u64 until s.len / 4u64) {
+    val i = q * 4u64
+    if (s[i] != s[i + 1u64] || s[i] != s[i + 2u64]) { return false }
+  }
+  true
+}
+// Alpha (see-through-ness) is never changed, for every mode. (Tested on random pixels.)
+law simulate_keeps_alpha(px: Bytes, mode: U8): alphaKept(px, mode)
+// With no colour vision every pixel comes out grey.
+law achromatopsia_is_grey(px: Bytes): allGrey(px)
+// White stays white and black stays black for every kind.
+law simulate_keeps_black(mode: U8): mode < 1u8 || mode > 4u8 || simulateOne(mode, 0u8) == 0u8
+law simulate_keeps_white(mode: U8): mode < 1u8 || mode > 4u8 || simulateOne(mode, 255u8) >= 254u8
+fun simulateEndsAll(): Bool {
+  for (m in 1u64 until 5u64) { if (simulateOne(m.truncU8(), 0u8) != 0u8 || simulateOne(m.truncU8(), 255u8) < 254u8) { return false } }
+  true
+}
+// Proven for every mode: black stays black and white stays (almost) white.
+law simulate_keeps_ends_all(): simulateEndsAll()
+  proof by decide
+fun simulateOne(mode: U8, c: U8): U8 {
+  var p = Bytes(); p.push(c); p.push(c); p.push(c); p.push(255u8)
+  val s = simulate(p, mode)
+  if (s[0] < s[1]) s[0] else s[1]
+}
+
+// ── Responsive font size: CSS clamp(min, b + m·vw, max) ──────────
+// Sizes in 1/100 px, screen widths in px. Returns the slope in vw ×10000.
+/// The vw part of the clamp() middle value, ×10000.
+export fun clampVw(minPx: U32, maxPx: U32, minW: U32, maxW: U32): I64 {
+  if (maxW <= minW) { return 0i64 }
+  val dy = maxPx.toI64() - minPx.toI64()
+  val dx = (maxW - minW).toI64()
+  // (dy/100 px) / dx px × 100 vw × 10000 = dy × 10000 / dx
+  val num = dy * 10000i64
+  if (num >= 0i64) (num * 2i64 + dx) / (dx * 2i64) else -((-num * 2i64 + dx) / (dx * 2i64))
+}
+/// The px part of the clamp() middle value, ×10000 px (can be below zero).
+export fun clampBase(minPx: U32, maxPx: U32, minW: U32, maxW: U32): I64 =
+  minPx.toI64() * 100i64 - clampVw(minPx, maxPx, minW, maxW) * minW.toI64() / 100i64
+
+// The size the browser works out at screen width w, ×10000 px.
+fun clampAt(minPx: U32, maxPx: U32, minW: U32, maxW: U32, w: U32): I64 =
+  clampBase(minPx, maxPx, minW, maxW) + clampVw(minPx, maxPx, minW, maxW) * w.toI64() / 100i64
+fun absI(x: I64): I64 = if (x < 0i64) -x else x
+// At the smallest screen the text is the smallest size, and at the largest screen the largest size,
+// to within 1/100 of a pixel per 10,000 px of screen. (Tested on random sizes 1–400 px and screens 1–10000 px.)
+law clamp_hits_ends(a: U16, b: U16, w1: U16, w2: U16): clampEnds(a, b, w1, w2)
+fun clampEnds(a: U16, b: U16, w1: U16, w2: U16): Bool {
+  val minPx = (a % 40000u16).toU32() + 100u32
+  val maxPx = (b % 40000u16).toU32() + 100u32
+  val minW = (w1 % 5000u16).toU32() + 1u32
+  val maxW = minW + (w2 % 5000u16).toU32() + 1u32
+  val slack = (maxW / 100u32).toI64() + 2i64
+  absI(clampAt(minPx, maxPx, minW, maxW, minW) - minPx.toI64() * 100i64) <= slack
+    && absI(clampAt(minPx, maxPx, minW, maxW, maxW) - maxPx.toI64() * 100i64) <= slack
+}

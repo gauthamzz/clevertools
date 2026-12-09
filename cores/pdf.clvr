@@ -1,0 +1,279 @@
+@limits(heap = 1024 MiB)  // big files: up to 1 GiB of working memory (the default is 64 MiB)
+// CleverHub PDF core: the page arithmetic behind the PDF tools.
+// Compiled with `clever js` to app/cores/pdf.mjs (see cores/build.sh).
+// Pure: bytes and numbers in, bytes and numbers out. The PDFs themselves are handled by pdf-lib in app/jobs/pdf.js.
+//
+// A "page list" is a run of page indexes counted from 0, two bytes each, little-endian (up to 65,535 pages).
+
+// ── Reading the pages a person types: "1-3, 5, 9-" ───────────────────
+
+fun isDigit(c: U8): Bool = c >= 48u8 && c <= 57u8
+fun isSep(c: U8): Bool = c == 32u8 || c == 44u8 || c == 59u8 || (c >= 9u8 && c <= 13u8)
+const BIG: U32 = 100000u32
+
+fun push16(out: &mut Buf<U8>, v: U32) {
+  out.push(v.truncU8())
+  out.push((v >> 8u32).truncU8())
+}
+
+fun get16(b: &Bytes, k: U64): U32 = b[2u64 * k].toU32() | (b[2u64 * k + 1u64].toU32() << 8u32)
+
+// Add pages a..b (counted from 1). False when a page is outside 1..count, or the range runs backwards and that is not allowed.
+fun addRange(out: &mut Buf<U8>, a: U32, b: U32, count: U32, backwards: Bool): Bool {
+  if (a < 1u32 || b < 1u32 || a > count || b > count) { return false }
+  if (a <= b) {
+    for (p in a until b + 1u32) { push16(out, p - 1u32) }
+    return true
+  }
+  if (!backwards) { return false }
+  for (k in 0u32 until a - b + 1u32) { push16(out, a - 1u32 - k) }
+  true
+}
+
+/// The pages typed in `spec`, in the order typed, as a page list. "3-" means "3 to the end".
+/// Backwards ranges ("5-1") count down only when `backwards` is true.
+/// An empty result means the text could not be read, or a page is outside 1..count.
+export fun pageList(spec: &Bytes, count: U32, backwards: Bool): Bytes {
+  var out = Bytes()
+  var state = 0u32 // 0 between, 1 in first number, 2 spaces after it, 3 after the dash, 4 in second number
+  var a = 0u32
+  var b = 0u32
+  var ok = true
+  for (i in 0u64 until spec.len) {
+    if (!ok) { break }
+    val c = spec[i]
+    if (isDigit(c)) {
+      val d = (c - 48u8).toU32()
+      if (state == 0u32) { a = d; state = 1u32 }
+      else if (state == 1u32) { if (a < BIG) { a = a * 10u32 + d } }
+      else if (state == 2u32) { ok = addRange(out, a, a, count, backwards); a = d; state = 1u32 }
+      else if (state == 3u32) { b = d; state = 4u32 }
+      else { if (b < BIG) { b = b * 10u32 + d } }
+    } else if (c == 45u8) {
+      if (state == 1u32 || state == 2u32) { state = 3u32 } else { ok = false }
+    } else if (isSep(c)) {
+      if (state == 1u32) { if (c == 32u8 || c == 9u8) { state = 2u32 } else { ok = addRange(out, a, a, count, backwards); state = 0u32 } }
+      else if (state == 2u32) { if (c != 32u8 && c != 9u8) { ok = addRange(out, a, a, count, backwards); state = 0u32 } }
+      else if (state == 3u32) { if (c != 32u8 && c != 9u8) { ok = addRange(out, a, count, count, backwards); state = 0u32 } }
+      else if (state == 4u32) { ok = addRange(out, a, b, count, backwards); state = 0u32 }
+    } else { ok = false }
+  }
+  if (ok) {
+    if (state == 1u32 || state == 2u32) { ok = addRange(out, a, a, count, backwards) }
+    else if (state == 3u32) { ok = addRange(out, a, count, count, backwards) }
+    else if (state == 4u32) { ok = addRange(out, a, b, count, backwards) }
+  }
+  if (!ok) { return Bytes() }
+  out
+}
+
+/// One byte per page (1 = chosen, 0 = not), for the pages typed in `spec`. Empty when the text can't be read.
+export fun pageMarks(spec: &Bytes, count: U32): Bytes {
+  val list = pageList(spec, count, false)
+  var marks = Bytes()
+  if (list.len == 0u64) { return marks }
+  for (p in 0u32 until count) { marks.push(0u8) }
+  for (k in 0u64 until list.len / 2u64) { marks[get16(list, k).toU64()] = 1u8 }
+  marks
+}
+
+fun pushNum(out: &mut Buf<U8>, n: U32) {
+  var digits = Bytes()
+  var v = n
+  for (k in 0u32 until 10u32) {
+    digits.push(48u8 + (v % 10u32).truncU8())
+    v = v / 10u32
+    if (v == 0u32) { break }
+  }
+  for (k in 0u64 until digits.len) { out.push(digits[digits.len - 1u64 - k]) }
+}
+
+/// The chosen pages written back the short way: marks [1,1,1,0,1] → "1-3, 5".
+export fun pageRanges(marks: &Bytes): Bytes {
+  var out = Bytes()
+  var start = 0u64
+  var inRun = false
+  for (i in 0u64 until marks.len + 1u64) {
+    val on = i < marks.len && marks[i] != 0u8
+    if (on && !inRun) { start = i; inRun = true }
+    if (!on && inRun) {
+      if (out.len > 0u64) { out.push(44u8); out.push(32u8) }
+      pushNum(out, (start + 1u64).truncU32())
+      if (i - 1u64 > start) { out.push(45u8); pushNum(out, i.truncU32()) }
+      inRun = false
+    }
+  }
+  out
+}
+
+/// Every page exactly once: the pages typed first (in that order, repeats dropped), then the rest in their usual order.
+export fun fullOrder(spec: &Bytes, count: U32): Bytes {
+  val list = pageList(spec, count, true)
+  var out = Bytes()
+  if (list.len == 0u64) { return out }
+  var seen = Bytes()
+  for (p in 0u32 until count) { seen.push(0u8) }
+  for (k in 0u64 until list.len / 2u64) {
+    val p = get16(list, k)
+    if (seen[p.toU64()] == 0u8) { seen[p.toU64()] = 1u8; push16(out, p) }
+  }
+  for (p in 0u32 until count) { if (seen[p.toU64()] == 0u8) { push16(out, p) } }
+  out
+}
+
+// ── Putting pages in a new order ──────────────────────────────
+
+/// Front and back scans: fronts are pages 0..n-1, backs are pages n..2n-1 scanned in reverse.
+/// Position i of the result takes front i/2 (even i) or back n-1-i/2 (odd i).
+fun interleaveAt(i: U32, n: U32): U32 = if ((i & 1u32) == 0u32) i >> 1u32 else n + (n - 1u32 - (i >> 1u32))
+
+/// Saddle-stitch booklet of p pages (p a multiple of 4; pages ≥ the real count are blank).
+/// Sheet s holds, in print order: p-1-2s, 2s (front) then 2s+1, p-2-2s (back).
+fun bookletAt(i: U32, p: U32): U32 {
+  val s = i >> 2u32
+  val r = i & 3u32
+  if (r == 0u32) p - 1u32 - 2u32 * s
+  else if (r == 1u32) 2u32 * s
+  else if (r == 2u32) 2u32 * s + 1u32
+  else p - 2u32 - 2u32 * s
+}
+
+/// Front-and-back merge order for two scans of n pages each.
+export fun interleaveOrder(n: U32): Bytes {
+  var out = Bytes()
+  for (i in 0u32 until 2u32 * n) { push16(out, interleaveAt(i, n)) }
+  out
+}
+
+/// Booklet print order for `count` pages; indexes ≥ count are blank pages.
+export fun bookletOrder(count: U32): Bytes {
+  val p = (count + 3u32) / 4u32 * 4u32
+  var out = Bytes()
+  for (i in 0u32 until p) { push16(out, bookletAt(i, p)) }
+  out
+}
+
+/// Last page first.
+export fun reverseOrder(count: U32): Bytes {
+  var out = Bytes()
+  for (i in 0u32 until count) { push16(out, count - 1u32 - i) }
+  out
+}
+
+// ── Several pages on one sheet ────────────────────────────────
+
+/// Column and row of the k-th page on its sheet, for a grid of cols × rows (left to right, top to bottom).
+export fun nupCol(k: U32, cols: U32, rows: U32): U32 = (k % (cols * rows)) % cols
+export fun nupRow(k: U32, cols: U32, rows: U32): U32 = (k % (cols * rows)) / cols
+
+// ── Paper names ───────────────────────────────────────────────
+
+fun near(a: U32, b: U32): Bool = if (a > b) a - b <= 2u32 else b - a <= 2u32
+fun isSize(w: U32, h: U32, sw: U32, sh: U32): Bool = (near(w, sw) && near(h, sh)) || (near(w, sh) && near(h, sw))
+
+/// Paper size from its sides in millimetres (either way round), 2 mm either side.
+/// 0 other, 1 A4, 2 Letter, 3 Legal, 4 A3, 5 A5, 6 Tabloid, 7 B5, 8 A6.
+export fun paperName(w: U32, h: U32): U32 =
+  if (isSize(w, h, 210u32, 297u32)) 1u32
+  else if (isSize(w, h, 216u32, 279u32)) 2u32
+  else if (isSize(w, h, 216u32, 356u32)) 3u32
+  else if (isSize(w, h, 297u32, 420u32)) 4u32
+  else if (isSize(w, h, 148u32, 210u32)) 5u32
+  else if (isSize(w, h, 279u32, 432u32)) 6u32
+  else if (isSize(w, h, 176u32, 250u32)) 7u32
+  else if (isSize(w, h, 105u32, 148u32)) 8u32
+  else 0u32
+
+// ── Bates numbers: ABC000123 ──────────────────────────────────
+
+/// `prefix` then n with zeros in front to make `width` digits (more digits if n needs them). Width is at most 12.
+export fun bates(prefix: &Bytes, n: U32, width: U32): Bytes {
+  var out = Bytes()
+  for (i in 0u64 until prefix.len) { out.push(prefix[i]) }
+  var num = Bytes()
+  pushNum(num, n)
+  val w = if (width > 12u32) 12u64 else width.toU64()
+  if (num.len < w) { for (k in 0u64 until w - num.len) { out.push(48u8) } }
+  for (i in 0u64 until num.len) { out.push(num[i]) }
+  out
+}
+
+// ══ Laws ══════════════════════════════════════════════════════
+// Proven for every input by Clever's kernel (proof by bv):
+
+// Front-and-back merge: every position takes a real page, and no two positions take the same page.
+// Together: the result is a rearrangement of all 2n pages, so no page is lost or repeated.
+law interleave_in_range(i: U16, n: U16): !(i.toU32() < 2u32 * n.toU32()) || interleaveAt(i.toU32(), n.toU32()) < 2u32 * n.toU32()
+  proof by bv
+law interleave_no_repeats(i: U16, j: U16, n: U16):
+  !(i.toU32() < 2u32 * n.toU32() && j.toU32() < 2u32 * n.toU32() && i != j) || interleaveAt(i.toU32(), n.toU32()) != interleaveAt(j.toU32(), n.toU32())
+  proof by bv
+
+// Booklet: the same, for every padded page count (a multiple of 4).
+law booklet_in_range(i: U16, q: U16): !(i.toU32() < 4u32 * q.toU32()) || bookletAt(i.toU32(), 4u32 * q.toU32()) < 4u32 * q.toU32()
+  proof by bv
+law booklet_no_repeats(i: U16, j: U16, q: U16):
+  !(i.toU32() < 4u32 * q.toU32() && j.toU32() < 4u32 * q.toU32() && i != j) || bookletAt(i.toU32(), 4u32 * q.toU32()) != bookletAt(j.toU32(), 4u32 * q.toU32())
+  proof by bv
+
+// Several pages on a sheet: every page lands inside the grid, and two pages on one sheet never share a spot.
+law nup_inside(k: U8, cols: U8, rows: U8): cols == 0u8 || rows == 0u8 ||
+  (nupCol(k.toU32(), cols.toU32(), rows.toU32()) < cols.toU32() && nupRow(k.toU32(), cols.toU32(), rows.toU32()) < rows.toU32())
+  proof by bv
+
+// Paper names don't depend on which way round the page is.
+law paper_either_way(w: U16, h: U16): paperName(w.toU32(), h.toU32()) == paperName(h.toU32(), w.toU32())
+  proof by bv
+
+// Checked on random inputs by `clever test`:
+
+// Turn random bytes into text made of digits, dashes, commas and spaces, so most of it reads as pages.
+fun pageText(raw: &Bytes): Bytes {
+  var out = Bytes()
+  val alphabet = b"0123456789-, 12"
+  for (i in 0u64 until raw.len) { out.push(alphabet[(raw[i] % 15u8).toU64()]) }
+  out
+}
+fun allBelow(list: &Bytes, n: U32): Bool {
+  for (k in 0u64 until list.len / 2u64) { if (get16(list, k) >= n) { return false } }
+  true
+}
+fun onesOf(raw: &Bytes): Bytes {
+  var out = Bytes()
+  for (i in 0u64 until raw.len) { out.push(raw[i] & 1u8) }
+  out
+}
+fun anyOne(m: &Bytes): Bool {
+  for (i in 0u64 until m.len) { if (m[i] != 0u8) { return true } }
+  false
+}
+// Is `list` every page 0..n-1 exactly once?
+fun isPermutation(list: &Bytes, n: U32): Bool {
+  if (list.len != 2u64 * n.toU64()) { return false }
+  var seen = Bytes()
+  for (p in 0u32 until n) { seen.push(0u8) }
+  for (k in 0u64 until list.len / 2u64) {
+    val p = get16(list, k)
+    if (p >= n) { return false }
+    if (seen[p.toU64()] != 0u8) { return false }
+    seen[p.toU64()] = 1u8
+  }
+  true
+}
+
+// Every page we read is a real page of the PDF (1..count), whatever was typed.
+law pages_in_range(raw: Bytes, n: U8): allBelow(pageList(pageText(raw), n.toU32(), true), n.toU32())
+// Page marks are one per page, or nothing at all when the text can't be read.
+law marks_length(raw: Bytes, n: U8): pageMarks(pageText(raw), n.toU32()).len == 0u64 || pageMarks(pageText(raw), n.toU32()).len == n.toU64()
+// Writing the chosen pages the short way and reading them again gives the same pages.
+law ranges_round_trip(raw: Bytes): !anyOne(onesOf(raw)) || pageMarks(pageRanges(onesOf(raw)), onesOf(raw).len.truncU32()) == onesOf(raw)
+// Reading is idempotent: read, write the short way, read again = read once.
+law marks_idempotent(raw: Bytes, n: U8): pageMarks(pageText(raw), n.toU32()).len == 0u64 ||
+  pageMarks(pageRanges(pageMarks(pageText(raw), n.toU32())), n.toU32()) == pageMarks(pageText(raw), n.toU32())
+// A new order never loses or repeats a page.
+law full_order_is_permutation(raw: Bytes, n: U8): fullOrder(pageText(raw), n.toU32()).len == 0u64 || isPermutation(fullOrder(pageText(raw), n.toU32()), n.toU32())
+law booklet_is_permutation(n: U8): isPermutation(bookletOrder(n.toU32()), (n.toU32() + 3u32) / 4u32 * 4u32)
+law interleave_is_permutation(n: U8): isPermutation(interleaveOrder(n.toU32()), 2u32 * n.toU32())
+law reverse_is_permutation(n: U8): isPermutation(reverseOrder(n.toU32()), n.toU32())
+// Bates numbers always have the same length while the number fits.
+law bates_fixed_length(p: Bytes, n: U16, w: U8): !(w >= 5u8 && w <= 12u8) || bates(p, n.toU32(), w.toU32()).len == p.len + w.toU64()

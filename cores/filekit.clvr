@@ -1,0 +1,221 @@
+@limits(heap = 1024 MiB)  // big files: up to 1 GiB of working memory (the default is 64 MiB)
+// CleverHub file kit: the byte-level cores the browser app calls.
+// Compiled with `clever js` to app/cores/filekit.mjs (see cores/build.sh).
+// Everything here is pure: bytes in, numbers or bytes out. No I/O.
+
+// ── What kind of file is this? ───────────────────────────────
+// Kinds (keep in sync with app/engine.js):
+const K_UNKNOWN: U32 = 0u32
+const K_PDF: U32 = 1u32
+const K_JPEG: U32 = 2u32
+const K_PNG: U32 = 3u32
+const K_HEIC: U32 = 4u32
+const K_GIF: U32 = 5u32
+const K_WEBP: U32 = 6u32
+const K_TEXT: U32 = 7u32
+const K_ZIP: U32 = 8u32
+const K_VIDEO: U32 = 9u32
+const K_AUDIO: U32 = 10u32
+const K_DOCX: U32 = 11u32
+const K_XLSX: U32 = 12u32
+const K_PPTX: U32 = 13u32
+const K_BMP: U32 = 14u32
+const K_AVIF: U32 = 15u32
+const K_TIFF: U32 = 16u32
+const K_ICO: U32 = 17u32
+const K_SVG: U32 = 18u32
+const K_JSON: U32 = 19u32
+const K_RAR: U32 = 20u32
+const K_7Z: U32 = 21u32
+const K_GZ: U32 = 22u32
+const K_EPUB: U32 = 23u32
+const K_HTML: U32 = 24u32
+
+fun at(b: &Bytes, i: U64): U8 = if (i < b.len) b[i] else 0u8
+
+// Do the bytes at `off` spell `lit`?
+fun has(b: &Bytes, off: U64, lit: &Bytes): Bool {
+  if (off + lit.len > b.len) { return false }
+  for (i in 0u64 until lit.len) {
+    if (b[off + i] != lit[i]) { return false }
+  }
+  true
+}
+
+// Does `lit` appear anywhere in the first `limit` bytes?
+fun contains(b: &Bytes, lit: &Bytes, limit: U64): Bool {
+  val end = if (b.len < limit) b.len else limit
+  if (lit.len == 0u64 || lit.len > end) { return false }
+  for (i in 0u64 until end - lit.len + 1u64) {
+    if (has(b, i, lit)) { return true }
+  }
+  false
+}
+
+// Text: no NUL and almost no other control bytes in the head.
+fun looksLikeText(b: &Bytes): Bool {
+  if (b.len == 0u64) { return false }
+  var bad = 0u64
+  for (i in 0u64 until b.len) {
+    val c = b[i]
+    if (c == 0u8) { return false }
+    if (c < 9u8 || (c > 13u8 && c < 32u8 && c != 27u8)) { bad = bad + 1u64 }
+  }
+  bad * 100u64 < b.len
+}
+
+fun firstNonSpace(b: &Bytes): U8 {
+  for (i in 0u64 until b.len) {
+    val c = b[i]
+    // skip a UTF-8 byte-order mark too
+    if (!(c == 32u8 || (c >= 9u8 && c <= 13u8) || c == 0xEFu8 || c == 0xBBu8 || c == 0xBFu8)) { return c }
+  }
+  0u8
+}
+
+/// Kind of file, from its first bytes (pass the first 64 KiB or less).
+export fun sniff(head: &Bytes): U32 {
+  if (has(head, 0u64, b"%PDF-")) { return K_PDF }
+  if (at(head, 0u64) == 0xFFu8 && at(head, 1u64) == 0xD8u8 && at(head, 2u64) == 0xFFu8) { return K_JPEG }
+  if (has(head, 0u64, x"89504e470d0a1a0a")) { return K_PNG }
+  if (has(head, 0u64, b"GIF87a") || has(head, 0u64, b"GIF89a")) { return K_GIF }
+  if (has(head, 0u64, b"RIFF") && has(head, 8u64, b"WEBP")) { return K_WEBP }
+  if (has(head, 0u64, b"RIFF") && has(head, 8u64, b"WAVE")) { return K_AUDIO }
+  if (has(head, 0u64, b"ID3") || (at(head, 0u64) == 0xFFu8 && (at(head, 1u64) & 0xE0u8) == 0xE0u8)) { return K_AUDIO }
+  if (has(head, 0u64, b"OggS") || has(head, 0u64, b"fLaC")) { return K_AUDIO }
+  // ISO media: size, "ftyp", brand
+  if (has(head, 4u64, b"ftyp")) {
+    if (has(head, 8u64, b"heic") || has(head, 8u64, b"heix") || has(head, 8u64, b"hevc")
+        || has(head, 8u64, b"mif1") || has(head, 8u64, b"msf1") || has(head, 8u64, b"heim")
+        || has(head, 8u64, b"heis")) { return K_HEIC }
+    if (has(head, 8u64, b"avif") || has(head, 8u64, b"avis")) { return K_AVIF }
+    if (has(head, 8u64, b"M4A ")) { return K_AUDIO }
+    return K_VIDEO
+  }
+  if (has(head, 0u64, x"1a45dfa3")) { return K_VIDEO } // WebM / MKV
+  if (has(head, 0u64, b"BM") && head.len > 26u64 && at(head, 14u64) >= 12u8 && at(head, 15u64) == 0u8) { return K_BMP }
+  if (has(head, 0u64, x"49492a00") || has(head, 0u64, x"4d4d002a")) { return K_TIFF }
+  if (has(head, 0u64, x"00000100") && head.len > 6u64 && at(head, 4u64) > 0u8) { return K_ICO }
+  if (has(head, 0u64, b"Rar!")) { return K_RAR }
+  if (has(head, 0u64, x"377abcaf271c")) { return K_7Z }
+  if (has(head, 0u64, x"1f8b")) { return K_GZ }
+  if (has(head, 0u64, x"504b0304")) {
+    if (has(head, 30u64, b"mimetypeapplication/epub+zip")) { return K_EPUB }
+    if (contains(head, b"word/", 65536u64)) { return K_DOCX }
+    if (contains(head, b"xl/", 65536u64)) { return K_XLSX }
+    if (contains(head, b"ppt/", 65536u64)) { return K_PPTX }
+    return K_ZIP
+  }
+  if (looksLikeText(head)) {
+    val first = firstNonSpace(head)
+    if (contains(head, b"<svg", 4096u64)) { return K_SVG }
+    if (first == 60u8 && (contains(head, b"<html", 2048u64) || contains(head, b"<!DOCTYPE html", 2048u64) || contains(head, b"<!doctype html", 2048u64))) { return K_HTML }
+    if (first == 123u8 || first == 91u8) { return K_JSON }
+    return K_TEXT
+  }
+  K_UNKNOWN
+}
+
+/// 1 if this PDF is password-protected (pass the last 64 KiB of the file).
+export fun pdfLocked(tail: &Bytes): U32 =
+  if (contains(tail, b"/Encrypt", tail.len)) 1u32 else 0u32
+
+// ── Text tools ───────────────────────────────────────────────
+
+fun isSpace(c: U8): Bool = c == 32u8 || (c >= 9u8 && c <= 13u8)
+
+/// Words: runs of non-space bytes.
+export fun countWords(t: &Bytes): U64 {
+  var n = 0u64
+  var inWord = false
+  for (i in 0u64 until t.len) {
+    if (isSpace(t[i])) { inWord = false }
+    else if (!inWord) { inWord = true; n = n + 1u64 }
+  }
+  n
+}
+
+/// Lines with something on them.
+export fun countLines(t: &Bytes): U64 {
+  var n = 0u64
+  var filled = false
+  for (i in 0u64 until t.len) {
+    val c = t[i]
+    if (c == 10u8) { if (filled) { n = n + 1u64 }; filled = false }
+    else if (!isSpace(c)) { filled = true }
+  }
+  if (filled) { n = n + 1u64 }
+  n
+}
+
+/// Letters and symbols as a person counts them (UTF-8 characters, not bytes), without line breaks.
+export fun countChars(t: &Bytes): U64 {
+  var n = 0u64
+  for (i in 0u64 until t.len) {
+    val c = t[i]
+    if ((c & 0xC0u8) != 0x80u8 && c != 10u8 && c != 13u8) { n = n + 1u64 }
+  }
+  n
+}
+
+fun isUpper(c: U8): Bool = c >= 65u8 && c <= 90u8
+fun isLower(c: U8): Bool = c >= 97u8 && c <= 122u8
+fun isLetter(c: U8): Bool = isUpper(c) || isLower(c)
+fun toLower(c: U8): U8 = if (isUpper(c)) c + 32u8 else c
+fun toUpper(c: U8): U8 = if (isLower(c)) c - 32u8 else c
+
+// ── Laws: proven for all 256 byte values by Clever's kernel ──
+// Changing case never turns a non-letter into something else (digits, punctuation, UTF-8 bytes are safe).
+law lower_keeps_nonletters(c: U8): isLetter(c) || toLower(c) == c
+  proof by bv
+law upper_keeps_nonletters(c: U8): isLetter(c) || toUpper(c) == c
+  proof by bv
+// A letter stays the same letter: lower then upper gives back the capital, and the reverse.
+law case_round_trip(c: U8): !isLetter(c) || (toUpper(toLower(c)) == toUpper(c) && toLower(toUpper(c)) == toLower(c))
+  proof by bv
+// Bytes of UTF-8 characters (≥ 128) are never changed, so accents and emoji survive.
+law utf8_untouched(c: U8): c < 128u8 || (toLower(c) == c && toUpper(c) == c)
+  proof by bv
+// The count of "letters and spaces" skips exactly the UTF-8 continuation bytes and line breaks.
+law char_counted(c: U8): ((c & 0xC0u8) != 0x80u8 && c != 10u8 && c != 13u8) == (c < 128u8 && c != 10u8 && c != 13u8 || c >= 0xC0u8)
+  proof by bv
+
+/// SHOUTING TEXT → Normal sentence case. "i" on its own becomes "I".
+/// Only English letters change; everything else is kept as it is.
+export fun fixCaps(t: &Bytes): Bytes {
+  var out = Bytes()
+  var startOfSentence = true
+  for (i in 0u64 until t.len) {
+    val c = t[i]
+    if (isLetter(c)) {
+      val lower = toLower(c)
+      val prev = if (i == 0u64) 32u8 else t[i - 1u64]
+      val next = if (i + 1u64 < t.len) t[i + 1u64] else 32u8
+      val loneI = lower == 105u8 && !isLetter(prev) && !isLetter(next) && next != 46u8
+      if (startOfSentence || loneI) { out.push(toUpper(lower)) } else { out.push(lower) }
+      startOfSentence = false
+    } else {
+      out.push(c)
+      if (c == 46u8 || c == 33u8 || c == 63u8 || c == 10u8) { startOfSentence = true }
+    }
+  }
+  out
+}
+
+// ── Laws over whole texts: checked on random inputs by `clever test` ──
+// Fixing capitals never adds or drops a byte.
+law fixcaps_same_length(t: Bytes): fixCaps(t).len == t.len
+// Fixing capitals twice is the same as once.
+law fixcaps_idempotent(t: Bytes): fixCaps(fixCaps(t)) == fixCaps(t)
+// Nothing but letters changes.
+law fixcaps_only_letters(t: Bytes): fixcapsOnlyLetters(t)
+fun fixcapsOnlyLetters(t: Bytes): Bool {
+  val f = fixCaps(t)
+  for (i in 0u64 until t.len) {
+    if (!isLetter(t[i]) && f[i] != t[i]) { return false }
+    if (isLetter(t[i]) && toLower(f[i]) != toLower(t[i])) { return false }
+  }
+  true
+}
+// There are never more words than bytes, and never more lines than words.
+law words_bounded(t: Bytes): countWords(t) <= t.len && countLines(t) <= countWords(t)

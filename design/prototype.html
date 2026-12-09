@@ -1,0 +1,344 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>CleverHub directions</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Next:wght@400..800&family=Source+Serif+4:opsz,wght@8..60,400..800&display=swap">
+<style>
+/* ============ Shared ============ */
+*, *::before, *::after { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; -webkit-tap-highlight-color: transparent; }
+body { margin: 0; font-family: "Atkinson Hyperlegible Next", system-ui, sans-serif; font-size: 1.375rem; line-height: 1.5; -webkit-font-smoothing: antialiased; background: #fff; color: #111; padding-bottom: 9rem; }
+h1, h2, h3, p { margin: 0; }
+h1, h2 { text-wrap: balance; }
+a { color: inherit; }
+button { font: inherit; color: inherit; }
+img, svg { display: block; flex-shrink: 0; }
+[hidden] { display: none !important; }
+.vh { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.wrap { max-width: 68rem; margin-inline: auto; padding-inline: 1.5rem; }
+@media (max-width: 640px) { .wrap { padding-inline: 1rem; } }
+
+.dir { display: none; min-height: 100dvh; }
+[data-dir="a"] .dir-a, [data-dir="b"] .dir-b, [data-dir="c"] .dir-c { display: block; }
+.scr-done { display: none; }
+[data-screen="done"] .scr-home { display: none; }
+[data-screen="done"] .scr-done { display: block; }
+
+/* Pressable things shrink a touch on press (Emil: 0.97, ease-out) */
+.press { transition: transform 140ms cubic-bezier(0.23, 1, 0.32, 1); touch-action: manipulation; user-select: none; }
+.press:active { transform: scale(0.97); }
+@media (prefers-reduced-motion: reduce) { .press:active { transform: none; } }
+
+/* YouTube-style thumbnail: a picture of what the tool does + how long it takes */
+.thumb { position: relative; aspect-ratio: 16 / 9; border-radius: 12px; overflow: hidden; display: grid; place-items: center; background: var(--tc); color: var(--tfg, #fff); }
+.thumb svg { width: 88%; height: 88%; fill: var(--tpaper, rgb(255 255 255 / 0.2)); stroke: currentColor; stroke-width: 3.5; stroke-linecap: round; stroke-linejoin: round; }
+.thumb__time { position: absolute; right: 6px; bottom: 6px; padding: 1px 8px; border-radius: 6px; background: rgb(0 0 0 / 0.78); color: #fff; font-size: 1rem; font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1.5; }
+
+/* Switcher */
+.picker { position: fixed; left: 50%; bottom: max(1rem, env(safe-area-inset-bottom)); translate: -50% 0; z-index: 10; display: flex; flex-wrap: wrap; justify-content: center; gap: 0.5rem 1rem; align-items: center; padding: 0.5rem 0.75rem; width: max-content; max-width: calc(100vw - 1rem); background: rgb(20 20 20 / 0.92); color: #fff; border-radius: 18px; box-shadow: 0 8px 30px rgb(0 0 0 / 0.3); font-family: system-ui, sans-serif; font-size: 0.95rem; backdrop-filter: blur(12px); }
+.picker__group { display: flex; gap: 4px; align-items: center; }
+.picker__label { opacity: 0.65; margin-right: 4px; }
+.picker button { border: 0; background: transparent; color: #fff; padding: 0.5rem 0.75rem; border-radius: 10px; cursor: pointer; font-weight: 600; }
+.picker button[aria-pressed="true"] { background: #fff; color: #111; }
+.picker kbd { opacity: 0.5; font-family: inherit; font-size: 0.8em; margin-left: 4px; }
+@media (max-width: 640px) { .picker kbd { display: none; } }
+
+/* ============ A · Plain (GOV.UK × YouTube) ============ */
+.dir-a { --ink: #0b0c0c; --muted: #4a4b4b; --line: #c4c6c7; --link: #1d4fb8; --ok: #00703c; --focus: #ffdd00; background: #fff; color: var(--ink); }
+.dir-a :focus-visible { outline: 4px solid var(--focus); outline-offset: 0; box-shadow: 0 4px 0 var(--ink); }
+.a-head { border-bottom: 10px solid var(--ink); }
+.a-head .wrap { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 1.5rem; min-height: 5rem; padding-block: 0.75rem; }
+@media (max-width: 640px) { .a-search button { padding: 0 1.25rem; } .a-search input { font-size: 1.25rem; padding: 0 1rem; } }
+.a-logo { font-weight: 800; font-size: 1.75rem; letter-spacing: -0.02em; text-decoration: none; }
+.a-note { font-size: 1.125rem; color: var(--muted); }
+.a-main { padding-block: 3rem 4rem; }
+.a-h1 { font-size: clamp(2.5rem, 2rem + 2.5vw, 3.5rem); line-height: 1.1; font-weight: 800; letter-spacing: -0.02em; margin-bottom: 1.5rem; }
+.a-search { display: flex; max-width: 44rem; margin-bottom: 3rem; }
+.a-search input { flex: 1; min-width: 0; height: 5rem; padding: 0 1.25rem; font: inherit; font-size: 1.5rem; border: 3px solid var(--ink); border-right: 0; border-radius: 0; background: #fff; color: var(--ink); }
+.a-search input:focus-visible { outline: 4px solid var(--focus); outline-offset: 0; box-shadow: inset 0 0 0 2px var(--ink); }
+.a-search button { height: 5rem; padding: 0 1.75rem; border: 0; background: var(--ink); color: #fff; font-weight: 700; cursor: pointer; }
+.a-h2 { font-size: 2rem; font-weight: 800; letter-spacing: -0.01em; margin-bottom: 0.75rem; }
+.a-recent { display: flex; flex-wrap: wrap; gap: 0.5rem 2rem; margin-bottom: 3rem; padding: 0; list-style: none; }
+.a-recent a { display: inline-flex; align-items: center; min-height: 4rem; font-weight: 700; color: var(--link); text-decoration-thickness: 2px; text-underline-offset: 0.2em; }
+.a-recent span { color: var(--muted); font-weight: 400; margin-left: 0.5rem; }
+.a-list { padding: 0; margin: 0; list-style: none; border-top: 1px solid var(--line); }
+.a-row { display: grid; grid-template-columns: 13rem 1fr; gap: 1.5rem; align-items: center; padding-block: 1.25rem; border-bottom: 1px solid var(--line); text-decoration: none; }
+.a-row .thumb { background: #f0efed; --tfg: var(--ink); --tpaper: #fff; border-radius: 4px; }
+.a-row__name { font-size: 1.75rem; font-weight: 700; color: var(--link); text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 0.2em; line-height: 1.2; }
+.a-row__help { color: var(--muted); }
+@media (hover: hover) and (pointer: fine) { .a-row:hover .a-row__name { text-decoration-thickness: 4px; } }
+@media (max-width: 640px) { .a-row { grid-template-columns: 8.5rem 1fr; gap: 1rem; } .a-row__name { font-size: 1.375rem; } .a-row__help { font-size: 1.125rem; } }
+.a-done { border-left: 10px solid var(--ok); padding: 0.5rem 0 0.5rem 1.5rem; margin-bottom: 2rem; }
+.a-done h1 { font-size: clamp(2.5rem, 2rem + 2.5vw, 3.5rem); font-weight: 800; letter-spacing: -0.02em; line-height: 1.1; }
+.a-done p { font-size: 1.75rem; margin-top: 0.5rem; font-variant-numeric: tabular-nums; }
+.a-btn { display: inline-flex; align-items: center; justify-content: center; gap: 0.75rem; min-height: 5rem; padding: 0 2rem; border: 0; border-radius: 0; background: var(--ok); color: #fff; font-size: 1.5rem; font-weight: 700; cursor: pointer; box-shadow: 0 4px 0 #002d18; margin-bottom: 1.5rem; text-decoration: none; }
+.a-btn svg { width: 1.5rem; height: 1.5rem; stroke: currentColor; fill: none; stroke-width: 2.5; }
+.a-again { display: inline-flex; align-items: center; min-height: 4rem; color: var(--link); font-weight: 700; text-decoration-thickness: 2px; text-underline-offset: 0.2em; margin-bottom: 3rem; }
+@media (max-width: 640px) { .a-btn { width: 100%; } }
+
+/* ============ B · Paper (NYT × YouTube) ============ */
+.dir-b { --ink: #121212; --muted: #555; --line: #e2e2e2; --paper: #fff; background: var(--paper); color: var(--ink); }
+.dir-b :focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; border-radius: 8px; }
+.serif { font-family: "Source Serif 4", Georgia, serif; font-optical-sizing: auto; }
+.b-mast { text-align: center; padding-block: 2rem 1.25rem; border-bottom: 1px solid var(--ink); }
+.b-mast__name { font-size: clamp(2.5rem, 2rem + 2vw, 3.25rem); font-weight: 800; letter-spacing: -0.025em; line-height: 1; }
+.b-mast__date { margin-top: 0.75rem; font-size: 1.125rem; color: var(--muted); }
+.b-sub { display: flex; justify-content: center; gap: 0.5rem; padding-block: 0.75rem; border-bottom: 1px solid var(--line); font-size: 1.125rem; font-weight: 600; color: var(--muted); }
+.b-main { padding-block: 2.5rem 4rem; }
+.b-search { display: flex; align-items: center; gap: 0.75rem; max-width: 40rem; margin: 0 auto 3.5rem; height: 5rem; padding: 0 0.5rem 0 1.5rem; border: 2px solid var(--ink); border-radius: 999px; }
+.b-search svg { width: 1.75rem; height: 1.75rem; stroke: currentColor; fill: none; stroke-width: 2.25; }
+.b-search input { flex: 1; min-width: 0; height: 100%; border: 0; background: none; font: inherit; font-size: 1.5rem; color: var(--ink); }
+.b-search input:focus-visible { outline: none; }
+.b-search:focus-within { box-shadow: 0 0 0 4px rgb(0 0 0 / 0.12); }
+.b-h2 { font-size: 2rem; font-weight: 700; letter-spacing: -0.015em; margin-bottom: 1.25rem; display: flex; align-items: baseline; gap: 1rem; }
+.b-h2 small { font-family: "Atkinson Hyperlegible Next", sans-serif; font-size: 1.125rem; font-weight: 400; color: var(--muted); }
+.b-shelf { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 18rem), 1fr)); gap: 2rem 1.5rem; padding: 0; margin: 0 0 3.5rem; list-style: none; }
+.b-card { display: grid; gap: 0.75rem; text-decoration: none; }
+.b-card__name { font-size: 1.625rem; font-weight: 700; line-height: 1.2; letter-spacing: -0.01em; }
+.b-card__meta { font-size: 1.125rem; color: var(--muted); margin-top: -0.4rem; }
+@media (hover: hover) and (pointer: fine) { .b-card:hover .b-card__name { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 0.15em; } }
+.b-rule { border: 0; border-top: 1px solid var(--line); margin: 0 0 2.5rem; }
+.b-done { text-align: center; max-width: 40rem; margin: 0 auto 4rem; }
+.b-done__check { width: 4.5rem; height: 4.5rem; margin: 0 auto 1.25rem; border-radius: 50%; background: #2e7d4f; color: #fff; display: grid; place-items: center; }
+.b-done__check svg { width: 2.25rem; height: 2.25rem; stroke: currentColor; fill: none; stroke-width: 3; }
+.b-done h1 { font-size: clamp(2.5rem, 2rem + 2.5vw, 3.5rem); font-weight: 700; letter-spacing: -0.025em; line-height: 1.1; }
+.b-done p { margin-top: 0.75rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+.b-btn { display: inline-flex; align-items: center; justify-content: center; gap: 0.75rem; min-height: 5rem; padding: 0 2.5rem; margin-top: 2rem; border: 0; border-radius: 999px; background: var(--ink); color: #fff; font-size: 1.5rem; font-weight: 700; cursor: pointer; text-decoration: none; }
+.b-btn svg { width: 1.5rem; height: 1.5rem; stroke: currentColor; fill: none; stroke-width: 2.5; }
+.b-again { display: block; width: max-content; margin: 1rem auto 0; min-height: 4rem; padding: 0 1rem; border: 0; background: none; font-weight: 700; text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 0.2em; cursor: pointer; }
+@media (max-width: 640px) { .b-btn { width: 100%; padding: 0 1rem; } }
+
+/* ============ C · Big rows (Assistive Access × YouTube) ============ */
+.dir-c { --bg: #000; --row: #1c1c1e; --row-2: #2c2c2e; --ink: #fff; --muted: #b8b8bd; --ok: #30d158; background: var(--bg); color: var(--ink); }
+.dir-c :focus-visible { outline: 4px solid #fff; outline-offset: 4px; }
+.c-main { max-width: 52rem; margin-inline: auto; padding: 2rem 1.25rem 4rem; }
+.c-hello { font-size: 1.375rem; color: var(--muted); font-weight: 600; }
+.c-h1 { font-size: clamp(2.5rem, 2rem + 2.5vw, 3.25rem); font-weight: 800; line-height: 1.1; letter-spacing: -0.02em; margin: 0.25rem 0 1.5rem; }
+.c-search { display: flex; align-items: center; gap: 1rem; height: 5rem; padding: 0 1.5rem; margin-bottom: 2.5rem; background: var(--row); border-radius: 24px; }
+.c-search svg { width: 2rem; height: 2rem; stroke: var(--muted); fill: none; stroke-width: 2.25; }
+.c-search input { flex: 1; min-width: 0; height: 100%; border: 0; background: none; font: inherit; font-size: 1.625rem; color: var(--ink); }
+.c-search input::placeholder { color: var(--muted); opacity: 1; }
+.c-search input:focus-visible { outline: none; }
+.c-search:focus-within { box-shadow: 0 0 0 4px #fff; }
+.c-label { font-size: 1.375rem; font-weight: 700; color: var(--muted); margin: 0 0 0.75rem 0.5rem; }
+.c-list { display: grid; gap: 0.75rem; padding: 0; margin: 0 0 2.5rem; list-style: none; }
+.c-row { display: grid; grid-template-columns: 11rem 1fr auto; gap: 1.25rem; align-items: center; padding: 0.875rem; padding-right: 1.25rem; background: var(--row); border-radius: 28px; text-decoration: none; }
+.c-row .thumb { border-radius: 18px; }
+.c-row__name { font-size: 1.875rem; font-weight: 700; line-height: 1.15; }
+.c-row__help { font-size: 1.25rem; color: var(--muted); }
+.c-row__go { width: 2rem; height: 2rem; stroke: var(--muted); fill: none; stroke-width: 2.5; }
+.c-row--hero { background: var(--row-2); }
+@media (max-width: 640px) { .c-row { grid-template-columns: 7.5rem 1fr; gap: 1rem; } .c-row__go, .c-row .thumb__time { display: none; } .c-row__name { font-size: 1.5rem; } .c-row__help { font-size: 1.125rem; } }
+.c-done { text-align: center; padding-block: 1rem 2.5rem; }
+.c-done__check { width: 7rem; height: 7rem; margin: 0 auto 1.5rem; border-radius: 50%; background: var(--ok); color: #000; display: grid; place-items: center; }
+.c-done__check svg { width: 3.5rem; height: 3.5rem; stroke: currentColor; fill: none; stroke-width: 3.5; }
+.c-done h1 { font-size: clamp(3rem, 2.5rem + 3vw, 4.5rem); font-weight: 800; letter-spacing: -0.02em; line-height: 1; }
+.c-done p { font-size: 1.625rem; color: var(--muted); margin-top: 0.75rem; font-variant-numeric: tabular-nums; }
+.c-btn { display: flex; align-items: center; justify-content: center; gap: 1rem; width: 100%; min-height: 6rem; margin-top: 2rem; border: 0; border-radius: 28px; background: var(--ok); color: #000; font-size: 1.875rem; font-weight: 800; cursor: pointer; text-decoration: none; }
+.c-btn svg { width: 2rem; height: 2rem; stroke: currentColor; fill: none; stroke-width: 3; }
+.c-again { width: 100%; min-height: 5rem; margin-top: 0.75rem; border: 0; border-radius: 28px; background: var(--row); color: var(--ink); font-size: 1.5rem; font-weight: 700; cursor: pointer; }
+</style>
+</head>
+<body data-dir="a" data-screen="home">
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <!-- UI icons -->
+  <symbol id="u-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></symbol>
+  <symbol id="u-save" viewBox="0 0 24 24"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></symbol>
+  <symbol id="u-check" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></symbol>
+  <symbol id="u-go" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></symbol>
+  <!-- Thumbnails: a picture of what happens (160×90). Pages take the inherited fill; strokes use currentColor. -->
+  <symbol id="t-shrink" viewBox="0 0 160 90"><rect x="22" y="12" width="48" height="66" rx="4"/><path fill="none" d="M32 28h28M32 38h28M32 48h20"/><path fill="none" d="M82 45h22m-8-8 8 8-8 8"/><rect x="116" y="32" width="22" height="30" rx="3"/></symbol>
+  <symbol id="t-photos" viewBox="0 0 160 90"><rect x="14" y="16" width="42" height="32" rx="3"/><path fill="none" d="m18 44 12-12 10 9 6-5 8 8"/><rect x="28" y="38" width="42" height="32" rx="3"/><path fill="none" d="m32 66 12-12 10 9 6-5 8 8"/><path fill="none" d="M82 45h22m-8-8 8 8-8 8"/><rect x="114" y="14" width="34" height="62" rx="3"/><path fill="none" d="m119 50 8-8 7 6 4-3 6 6"/></symbol>
+  <symbol id="t-join" viewBox="0 0 160 90"><rect x="16" y="14" width="34" height="46" rx="3"/><rect x="36" y="30" width="34" height="46" rx="3"/><path fill="none" d="M82 45h22m-8-8 8 8-8 8"/><rect x="120" y="20" width="30" height="58" rx="3"/><rect x="114" y="14" width="30" height="58" rx="3"/></symbol>
+  <symbol id="t-photo-small" viewBox="0 0 160 90"><rect x="14" y="14" width="62" height="62" rx="4"/><circle cx="58" cy="32" r="6" fill="none"/><path fill="none" d="m18 70 20-22 14 14 8-6 14 14"/><path fill="none" d="M86 45h20m-8-8 8 8-8 8"/><rect x="116" y="32" width="28" height="28" rx="3"/><path fill="none" d="m118 57 8-9 6 6 3-3 7 6"/></symbol>
+  <symbol id="t-sign" viewBox="0 0 160 90"><rect x="48" y="8" width="64" height="76" rx="4"/><path fill="none" d="M58 22h44M58 32h44M58 42h30"/><path fill="none" d="M58 68c5-12 9-14 11-6s5 9 9-1 7-8 9 0 6 6 14-2"/><path fill="none" d="M58 74h44" stroke-dasharray="3 4"/></symbol>
+  <symbol id="t-rotate" viewBox="0 0 160 90"><rect x="12" y="24" width="62" height="44" rx="4"/><path fill="none" d="M24 34v24M34 34v24M44 34v14"/><path fill="none" d="M84 32c10-10 22-8 26 2m0-10v10h-10"/><rect x="116" y="12" width="34" height="66" rx="4"/><path fill="none" d="M124 26h18M124 36h18M124 46h12"/></symbol>
+</svg>
+
+<!-- ================= A · Plain ================= -->
+<div class="dir dir-a">
+  <header class="a-head"><div class="wrap"><a class="a-logo" href="#">CleverHub</a><span class="a-note">Free · nothing is uploaded</span></div></header>
+  <main class="wrap a-main">
+    <div class="scr-home">
+      <h1 class="a-h1">What do you need to do?</h1>
+      <form class="a-search" role="search" onsubmit="return false">
+        <label class="vh" for="a-q">What do you need to do?</label>
+        <input id="a-q" data-search="a" type="search" placeholder="For example: make a PDF smaller" autocomplete="off" enterkeyhint="search">
+        <button type="submit">Search</button>
+      </form>
+      <div data-recent-block="a">
+        <h2 class="a-h2">You used recently</h2>
+        <ul class="a-recent" data-recent="a"></ul>
+      </div>
+      <h2 class="a-h2">All tools</h2>
+      <ul class="a-list" data-list="a"></ul>
+    </div>
+    <div class="scr-done">
+      <div class="a-done"><h1>Your PDF is ready</h1><p>4.2 MB → 1.1 MB. It's 74% smaller.</p></div>
+      <a class="a-btn press" href="#" data-save><svg><use href="#u-save"/></svg>Save the smaller PDF</a><br>
+      <a class="a-again" href="#" data-home>Make another PDF smaller</a>
+      <h2 class="a-h2">Up next</h2>
+      <ul class="a-list" data-next="a"></ul>
+    </div>
+  </main>
+</div>
+
+<!-- ================= B · Paper ================= -->
+<div class="dir dir-b">
+  <header class="b-mast">
+    <div class="b-mast__name serif">CleverHub</div>
+    <div class="b-mast__date" data-date></div>
+  </header>
+  <div class="b-sub">Free tools. Your files never leave this computer.</div>
+  <main class="wrap b-main">
+    <div class="scr-home">
+      <label class="vh" for="b-q">What do you need to do?</label>
+      <div class="b-search"><svg><use href="#u-search"/></svg><input id="b-q" data-search="b" type="search" placeholder="What do you need to do?" autocomplete="off" enterkeyhint="search"></div>
+      <div data-recent-block="b">
+        <h2 class="b-h2 serif">Pick up where you left off</h2>
+        <ul class="b-shelf" data-recent="b"></ul>
+        <hr class="b-rule">
+      </div>
+      <h2 class="b-h2 serif">Everything <small>6 tools</small></h2>
+      <ul class="b-shelf" data-list="b"></ul>
+    </div>
+    <div class="scr-done">
+      <div class="b-done">
+        <div class="b-done__check"><svg><use href="#u-check"/></svg></div>
+        <h1 class="serif">Your PDF is 74% smaller.</h1>
+        <p>tax-return-2026.pdf · 4.2 MB → 1.1 MB</p>
+        <a class="b-btn press" href="#" data-save><svg><use href="#u-save"/></svg>Save the smaller PDF</a>
+        <button class="b-again" data-home>Make another one smaller</button>
+      </div>
+      <hr class="b-rule">
+      <h2 class="b-h2 serif">Up next</h2>
+      <ul class="b-shelf" data-next="b"></ul>
+    </div>
+  </main>
+</div>
+
+<!-- ================= C · Big rows ================= -->
+<div class="dir dir-c">
+  <main class="c-main">
+    <div class="scr-home">
+      <p class="c-hello" data-greet></p>
+      <h1 class="c-h1">What would you like to do?</h1>
+      <label class="vh" for="c-q">Search</label>
+      <div class="c-search"><svg><use href="#u-search"/></svg><input id="c-q" data-search="c" type="search" placeholder="Search" autocomplete="off" enterkeyhint="search"></div>
+      <div data-recent-block="c">
+        <p class="c-label">Last time</p>
+        <ul class="c-list" data-recent="c"></ul>
+      </div>
+      <p class="c-label">Everything</p>
+      <ul class="c-list" data-list="c"></ul>
+    </div>
+    <div class="scr-done">
+      <div class="c-done">
+        <div class="c-done__check"><svg><use href="#u-check"/></svg></div>
+        <h1>Done</h1>
+        <p>Your PDF is 74% smaller.</p>
+        <a class="c-btn press" href="#" data-save><svg><use href="#u-save"/></svg>Save it</a>
+        <button class="c-again press" data-home>Do another one</button>
+      </div>
+      <p class="c-label">Up next</p>
+      <ul class="c-list" data-next="c"></ul>
+    </div>
+  </main>
+</div>
+
+<!-- ================= Switcher ================= -->
+<nav class="picker" aria-label="Prototype switcher">
+  <div class="picker__group"><span class="picker__label">Look</span>
+    <button data-set-dir="a">Plain<kbd>1</kbd></button>
+    <button data-set-dir="b">Paper<kbd>2</kbd></button>
+    <button data-set-dir="c">Big rows<kbd>3</kbd></button>
+  </div>
+  <div class="picker__group"><span class="picker__label">Screen</span>
+    <button data-set-screen="home">Home<kbd>H</kbd></button>
+    <button data-set-screen="done">Done<kbd>D</kbd></button>
+  </div>
+</nav>
+
+<script>
+const TOOLS = [
+  { id: 'pdf-small',   name: 'Make a PDF smaller',     help: 'So it fits in an email',        time: '5 sec',  sym: 't-shrink',      color: '#2F5E9E', words: 'pdf compress reduce shrink smaller size email' },
+  { id: 'photos-pdf',  name: 'Turn photos into a PDF', help: 'One page for each photo',       time: '10 sec', sym: 't-photos',      color: '#A86418', words: 'photo picture image jpg png scan convert pdf' },
+  { id: 'join',        name: 'Join PDFs into one',     help: 'Put several files together',    time: '5 sec',  sym: 't-join',        color: '#2E7550', words: 'merge combine join together pdf' },
+  { id: 'photo-small', name: 'Make a photo smaller',   help: 'Faster to send and share',      time: '2 sec',  sym: 't-photo-small', color: '#A44A38', words: 'photo picture image compress resize shrink smaller' },
+  { id: 'sign',        name: 'Sign a PDF',             help: 'Draw or type your name',        time: '1 min',  sym: 't-sign',        color: '#1F6D74', words: 'sign signature form pdf' },
+  { id: 'rotate',      name: 'Turn a sideways page',   help: 'For PDFs and photos',           time: '2 sec',  sym: 't-rotate',      color: '#5C584D', words: 'rotate turn sideways upside pdf photo' },
+];
+const RECENT = [['pdf-small', 'Yesterday'], ['photos-pdf', 'Last week']];
+const NEXT = ['sign', 'join', 'photos-pdf'];
+const byId = id => TOOLS.find(t => t.id === id);
+
+const thumb = t => `<div class="thumb" style="--tc:${t.color}"><svg viewBox="0 0 160 90" aria-hidden="true"><use href="#${t.sym}"/></svg><span class="thumb__time">${t.time}</span></div>`;
+
+const R = {
+  a: {
+    row: t => `<li data-words="${t.name} ${t.words}"><a class="a-row" href="#" data-open>${thumb(t)}<span><span class="a-row__name">${t.name}</span><br><span class="a-row__help">${t.help} · takes about ${t.time}</span></span></a></li>`,
+    recent: (t, when) => `<li><a href="#" data-open>${t.name}</a><span>${when}</span></li>`,
+  },
+  b: {
+    row: t => `<li data-words="${t.name} ${t.words}"><a class="b-card press" href="#" data-open>${thumb(t)}<span class="b-card__name serif">${t.name}</span><span class="b-card__meta">${t.help}</span></a></li>`,
+    recent: (t, when) => `<li><a class="b-card press" href="#" data-open>${thumb(t)}<span class="b-card__name serif">${t.name}</span><span class="b-card__meta">You used this ${when.toLowerCase()}</span></a></li>`,
+  },
+  c: {
+    row: (t, hero) => `<li data-words="${t.name} ${t.words}"><a class="c-row press${hero ? ' c-row--hero' : ''}" href="#" data-open>${thumb(t)}<span><span class="c-row__name">${t.name}</span><br><span class="c-row__help">${t.help}</span></span><svg class="c-row__go"><use href="#u-go"/></svg></a></li>`,
+    recent: (t, when) => R.c.row({ ...t, help: when }, true),
+  },
+};
+
+for (const d of ['a', 'b', 'c']) {
+  document.querySelector(`[data-list="${d}"]`).innerHTML = TOOLS.map(t => R[d].row(t)).join('');
+  document.querySelector(`[data-recent="${d}"]`).innerHTML = (d === 'c' ? RECENT.slice(0, 1) : RECENT).map(([id, w]) => R[d].recent(byId(id), w)).join('');
+  document.querySelector(`[data-next="${d}"]`).innerHTML = NEXT.map(id => R[d].row(byId(id))).join('');
+}
+
+// Search: instant, matches plain and technical words; hides "recent" while searching
+document.querySelectorAll('[data-search]').forEach(input => input.addEventListener('input', () => {
+  const d = input.dataset.search;
+  const words = input.value.toLowerCase().split(/\s+/).filter(w => w.length > 1 && !['a','an','the','to','my','into','make','i','want'].includes(w));
+  document.querySelectorAll(`[data-list="${d}"] li`).forEach(li => { li.hidden = !words.every(w => li.dataset.words.toLowerCase().includes(w)); });
+  document.querySelector(`[data-recent-block="${d}"]`).hidden = words.length > 0;
+}));
+
+// Date + greeting
+const now = new Date();
+document.querySelector('[data-date]').textContent = now.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' });
+const h = now.getHours();
+document.querySelector('[data-greet]').textContent = h < 12 ? 'Good morning' : h < 18 ? 'Good afternoon' : 'Good evening';
+
+// Switcher state
+const body = document.body;
+const store = { get: k => { try { return localStorage.getItem(k); } catch { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch {} } };
+function set(key, val) {
+  body.dataset[key] = val; store.set('proto-' + key, val);
+  document.querySelectorAll(`[data-set-${key}]`).forEach(b => b.setAttribute('aria-pressed', b.getAttribute(`data-set-${key}`) === val));
+  if (key === 'screen' || key === 'dir') scrollTo(0, 0);
+}
+set('dir', store.get('proto-dir') || 'a');
+set('screen', store.get('proto-screen') || 'home');
+document.addEventListener('click', e => {
+  const t = e.target.closest('[data-set-dir],[data-set-screen],[data-open],[data-home],[data-save]');
+  if (!t) return;
+  e.preventDefault();
+  if (t.dataset.setDir) set('dir', t.dataset.setDir);
+  else if (t.dataset.setScreen) set('screen', t.dataset.setScreen);
+  else if ('open' in t.dataset) set('screen', 'done');
+  else if ('home' in t.dataset) set('screen', 'home');
+});
+document.addEventListener('keydown', e => {
+  if (e.target.matches('input') || e.metaKey || e.ctrlKey) return;
+  const k = e.key.toLowerCase();
+  if (k === '1' || k === '2' || k === '3') set('dir', 'abc'[k - 1]);
+  if (k === 'h') set('screen', 'home');
+  if (k === 'd') set('screen', 'done');
+});
+</script>
+</body>
+</html>

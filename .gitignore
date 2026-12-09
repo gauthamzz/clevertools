@@ -1,0 +1,12 @@
+.fixtures/
+.proofs/
+proof-cache
+out/
+.omc/
+.DS_Store
+node_modules/
+design/brand/poses/src/
+design/brand/poses-src/
+.claude/settings.local.json
+dist/
+.wrangler/

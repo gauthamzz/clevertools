@@ -1,0 +1,22 @@
+{
+  "name": "cleverhub-thumbs",
+  "version": "1.0.0",
+  "main": "index.js",
+  "scripts": {
+    "poses": "node poses.mjs",
+    "manifest": "node make-manifest.mjs",
+    "build": "node build.mjs",
+    "all": "node poses.mjs && node make-manifest.mjs && node build.mjs"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "description": "",
+  "dependencies": {
+    "@napi-rs/canvas": "^1.2.1",
+    "public-sans": "^0.1.7-1",
+    "sharp": "^0.35.6"
+  },
+  "private": true,
+  "type": "module"
+}

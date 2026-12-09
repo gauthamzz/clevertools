@@ -1,0 +1,365 @@
+{
+  "about": "CleverHub sprout pose library. Generated with Codex image generation from design/brand/mascot-hero.webp + moods/idle.png, cleaned by design/thumbs/poses.mjs. Every pose holds its prop on the viewer's right (\"facing\": \"right\"); mirror it for the other side.",
+  "poses": [
+    {
+      "pose": "broom",
+      "file": "design/brand/poses/broom.png",
+      "width": 749,
+      "height": 841,
+      "facing": "right",
+      "action": "sweeping with a small broom, tidying up a few dust bits",
+      "useFor": "tidy, clean up"
+    },
+    {
+      "pose": "calculator",
+      "file": "design/brand/poses/calculator.png",
+      "width": 836,
+      "height": 819,
+      "facing": "right",
+      "action": "hugging a big chunky cream calculator with blank buttons and a blank screen",
+      "useFor": "numbers, maths, money"
+    },
+    {
+      "pose": "calendar",
+      "file": "design/brand/poses/calendar.png",
+      "width": 653,
+      "height": 579,
+      "facing": "right",
+      "action": "holding up a big tear-off calendar page: plain grid with one day circled in red, no numbers or letters",
+      "useFor": "dates, days"
+    },
+    {
+      "pose": "camera",
+      "file": "design/brand/poses/camera.png",
+      "width": 817,
+      "height": 843,
+      "facing": "right",
+      "action": "holding a chunky retro camera up near its eyes, about to take a photo",
+      "useFor": "photos, take a picture"
+    },
+    {
+      "pose": "chart",
+      "file": "design/brand/poses/chart.png",
+      "width": 876,
+      "height": 754,
+      "facing": "right",
+      "action": "holding up a small board showing a simple bar chart with three rising bars, no numbers",
+      "useFor": "stats, charts, data"
+    },
+    {
+      "pose": "cheer",
+      "file": "design/brand/poses/cheer.png",
+      "width": 598,
+      "height": 593,
+      "facing": "right",
+      "action": "cheering with one nub raised high in a thumbs up, eyes in happy arcs",
+      "useFor": "done, success, good"
+    },
+    {
+      "pose": "clapper",
+      "file": "design/brand/poses/clapper.png",
+      "width": 885,
+      "height": 801,
+      "facing": "right",
+      "action": "holding a black-and-white film clapperboard open, plain blank stripes, no writing",
+      "useFor": "video"
+    },
+    {
+      "pose": "coins",
+      "file": "design/brand/poses/coins.png",
+      "width": 833,
+      "height": 829,
+      "facing": "right",
+      "action": "holding a small stack of shiny gold coins, one coin in the other nub",
+      "useFor": "money, prices"
+    },
+    {
+      "pose": "cut-page",
+      "file": "design/brand/poses/cut-page.png",
+      "width": 652,
+      "height": 717,
+      "facing": "right",
+      "action": "cutting a white sheet of paper in two with scissors, the cut half drifting down",
+      "useFor": "split pages, remove pages"
+    },
+    {
+      "pose": "dice",
+      "file": "design/brand/poses/dice.png",
+      "width": 900,
+      "height": 728,
+      "facing": "right",
+      "action": "tossing two big white dice with black dots into the air",
+      "useFor": "random, games"
+    },
+    {
+      "pose": "eraser",
+      "file": "design/brand/poses/eraser.png",
+      "width": 677,
+      "height": 711,
+      "facing": "right",
+      "action": "rubbing something out with a big pink eraser, a few eraser crumbs",
+      "useFor": "remove, clean, delete"
+    },
+    {
+      "pose": "folder",
+      "file": "design/brand/poses/folder.png",
+      "width": 799,
+      "height": 812,
+      "facing": "right",
+      "action": "hugging a manila file folder stuffed with papers",
+      "useFor": "files, folders"
+    },
+    {
+      "pose": "globe",
+      "file": "design/brand/poses/globe.png",
+      "width": 843,
+      "height": 689,
+      "facing": "right",
+      "action": "holding a small desk globe with blue oceans and green land, spinning it",
+      "useFor": "language, time zones, web"
+    },
+    {
+      "pose": "headphones",
+      "file": "design/brand/poses/headphones.png",
+      "width": 879,
+      "height": 810,
+      "facing": "right",
+      "action": "wearing big round over-ear headphones, eyes closed in happy arcs, swaying, one simple music note shape floating nearby",
+      "useFor": "sound, music, audio"
+    },
+    {
+      "pose": "join",
+      "file": "design/brand/poses/join.png",
+      "width": 682,
+      "height": 716,
+      "facing": "right",
+      "action": "pressing two white paper sheets together edge to edge, one sheet in each nub, pleased",
+      "useFor": "join, combine, merge"
+    },
+    {
+      "pose": "key",
+      "file": "design/brand/poses/key.png",
+      "width": 818,
+      "height": 789,
+      "facing": "right",
+      "action": "holding up a big golden key proudly with both nubs",
+      "useFor": "unlock, passwords, keys"
+    },
+    {
+      "pose": "laptop",
+      "file": "design/brand/poses/laptop.png",
+      "width": 674,
+      "height": 648,
+      "facing": "right",
+      "action": "sitting and typing on a small silver laptop, focused",
+      "useFor": "code, text, web"
+    },
+    {
+      "pose": "magnifier",
+      "file": "design/brand/poses/magnifier.png",
+      "width": 735,
+      "height": 716,
+      "facing": "right",
+      "action": "holding a big magnifying glass up in front of one eye, that eye looks huge through the lens",
+      "useFor": "inspect, find, check, view info"
+    },
+    {
+      "pose": "megaphone",
+      "file": "design/brand/poses/megaphone.png",
+      "width": 638,
+      "height": 561,
+      "facing": "right",
+      "action": "cheerfully speaking into a red-and-white megaphone held in its nubs",
+      "useFor": "social media, share"
+    },
+    {
+      "pose": "microphone",
+      "file": "design/brand/poses/microphone.png",
+      "width": 807,
+      "height": 876,
+      "facing": "right",
+      "action": "singing into a small vintage microphone on a short stand",
+      "useFor": "record, voice"
+    },
+    {
+      "pose": "padlock",
+      "file": "design/brand/poses/padlock.png",
+      "width": 818,
+      "height": 815,
+      "facing": "right",
+      "action": "hugging a big shiny brass padlock, protective and calm",
+      "useFor": "lock, protect, password"
+    },
+    {
+      "pose": "paint",
+      "file": "design/brand/poses/paint.png",
+      "width": 830,
+      "height": 802,
+      "facing": "right",
+      "action": "holding a paintbrush in one nub and a wooden palette with colourful paint blobs in the other",
+      "useFor": "design, edit colours, draw"
+    },
+    {
+      "pose": "pencil",
+      "file": "design/brand/poses/pencil.png",
+      "width": 710,
+      "height": 711,
+      "facing": "right",
+      "action": "writing with a big yellow pencil on a sheet of paper (only scribbly lines, no letters)",
+      "useFor": "write, text"
+    },
+    {
+      "pose": "photo-frame",
+      "file": "design/brand/poses/photo-frame.png",
+      "width": 815,
+      "height": 807,
+      "facing": "right",
+      "action": "holding up a wooden picture frame showing a tiny landscape photo (green hill, blue sky, sun)",
+      "useFor": "photos, pictures"
+    },
+    {
+      "pose": "point",
+      "file": "design/brand/poses/point.png",
+      "width": 731,
+      "height": 710,
+      "facing": "right",
+      "action": "pointing with one nub to the viewer's right side, looking that way, helpful",
+      "useFor": "look here, generic"
+    },
+    {
+      "pose": "qr",
+      "file": "design/brand/poses/qr.png",
+      "width": 618,
+      "height": 558,
+      "facing": "right",
+      "action": "holding up a white card printed with a QR-code-like black square pattern",
+      "useFor": "QR codes, barcodes"
+    },
+    {
+      "pose": "ruler",
+      "file": "design/brand/poses/ruler.png",
+      "width": 603,
+      "height": 619,
+      "facing": "right",
+      "action": "stretching out a yellow tape measure between both nubs",
+      "useFor": "measure, units, size"
+    },
+    {
+      "pose": "scissors",
+      "file": "design/brand/poses/scissors.png",
+      "width": 783,
+      "height": 717,
+      "facing": "right",
+      "action": "holding up a large pair of scissors with rounded coral-red handles, blades open, looking proud",
+      "useFor": "split, cut, trim"
+    },
+    {
+      "pose": "sign",
+      "file": "design/brand/poses/sign.png",
+      "width": 676,
+      "height": 716,
+      "facing": "right",
+      "action": "holding a large black fountain pen and drawing a single loopy signature squiggle on a sheet of paper (a wavy line, no letters)",
+      "useFor": "sign, fill in"
+    },
+    {
+      "pose": "squeeze",
+      "file": "design/brand/poses/squeeze.png",
+      "width": 804,
+      "height": 716,
+      "facing": "right",
+      "action": "hugging a big puffy white paper document (one folded corner) with both nubs and squeezing it so it squashes and bulges, eyes squinting with effort, leaves bent back",
+      "useFor": "make smaller, compress"
+    },
+    {
+      "pose": "stack",
+      "file": "design/brand/poses/stack.png",
+      "width": 728,
+      "height": 717,
+      "facing": "right",
+      "action": "carrying a tall slightly wobbly stack of white paper sheets, peeking around it",
+      "useFor": "many pages, batch, merge"
+    },
+    {
+      "pose": "stamp",
+      "file": "design/brand/poses/stamp.png",
+      "width": 621,
+      "height": 711,
+      "facing": "right",
+      "action": "pressing down a big wooden rubber stamp with a red base onto a sheet of paper",
+      "useFor": "watermark, stamp, page numbers"
+    },
+    {
+      "pose": "stopwatch",
+      "file": "design/brand/poses/stopwatch.png",
+      "width": 751,
+      "height": 712,
+      "facing": "right",
+      "action": "holding up a big silver stopwatch",
+      "useFor": "time, timers"
+    },
+    {
+      "pose": "surprised",
+      "file": "design/brand/poses/surprised.png",
+      "width": 440,
+      "height": 673,
+      "facing": "right",
+      "action": "surprised: eyes wide open and round, leaves standing straight up, both nubs raised",
+      "useFor": "did you know, check"
+    },
+    {
+      "pose": "swatches",
+      "file": "design/brand/poses/swatches.png",
+      "width": 854,
+      "height": 821,
+      "facing": "right",
+      "action": "fanning out a set of colour swatch cards (red, orange, yellow, green, blue, purple)",
+      "useFor": "colours, palettes"
+    },
+    {
+      "pose": "table",
+      "file": "design/brand/poses/table.png",
+      "width": 811,
+      "height": 832,
+      "facing": "right",
+      "action": "holding up a sheet with a simple spreadsheet grid, a green header row, no text",
+      "useFor": "spreadsheets, tables, CSV"
+    },
+    {
+      "pose": "thinking",
+      "file": "design/brand/poses/thinking.png",
+      "width": 601,
+      "height": 504,
+      "facing": "right",
+      "action": "thinking: looking up and to the side, one nub raised to where a chin would be",
+      "useFor": "decide, random, which"
+    },
+    {
+      "pose": "turn-page",
+      "file": "design/brand/poses/turn-page.png",
+      "width": 734,
+      "height": 717,
+      "facing": "right",
+      "action": "turning a page of a big open book, the page mid-turn, curious",
+      "useFor": "reorder, read, pages"
+    },
+    {
+      "pose": "wrench",
+      "file": "design/brand/poses/wrench.png",
+      "width": 685,
+      "height": 628,
+      "facing": "right",
+      "action": "holding a big steel wrench resting on its shoulder, confident",
+      "useFor": "developer tools, fix"
+    },
+    {
+      "pose": "zip",
+      "file": "design/brand/poses/zip.png",
+      "width": 685,
+      "height": 612,
+      "facing": "right",
+      "action": "pulling the big zipper of a puffy zipped document pouch closed",
+      "useFor": "ZIP, archive"
+    }
+  ]
+}

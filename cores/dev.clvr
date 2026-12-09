@@ -1,0 +1,1032 @@
+@limits(heap = 1024 MiB)  // big files: up to 1 GiB of working memory (the default is 64 MiB)
+// CleverHub "For programmers" core: encoders and decoders, IPv4/CIDR arithmetic, MD5 and SHA-256.
+// Compiled with `clever js` to app/cores/dev.mjs (cores/build.sh dev).
+// Everything here is pure: bytes in, numbers or bytes out. No I/O.
+//
+// Laws with `proof by bv` are proven for all inputs by Clever's kernel; laws over Bytes are
+// checked on random inputs by `clever test` (and the build refuses to finish if one fails).
+
+// ════════════════════════════════════════════════════════════════════════
+// Encoders and decoders. Every decoder gives back exactly what its encoder
+// was given (round-trip laws, tested on random bytes); every per-symbol
+// alphabet mapping is proven for all inputs by Clever's kernel.
+// ════════════════════════════════════════════════════════════════════════
+
+fun isWs(c: U8): Bool = c == 32u8 || (c >= 9u8 && c <= 13u8)
+fun isDigit(c: U8): Bool = c >= 48u8 && c <= 57u8
+
+// ── Base64 (RFC 4648 §4 standard, §5 URL-safe) ──────────────────────────
+// A six-bit value → its character. `url` picks '-' and '_' for 62 and 63.
+fun b64Char(v: U8, url: Bool): U8 =
+  if (v < 26u8) { 65u8 + v }
+  else if (v < 52u8) { 71u8 + v }
+  else if (v < 62u8) { v - 4u8 }
+  else if (v == 62u8) { if (url) 45u8 else 43u8 }
+  else { if (url) 95u8 else 47u8 }
+
+// A character → its six-bit value, or 255 when it is not in either alphabet.
+fun b64Val(c: U8): U8 =
+  if (c >= 65u8 && c <= 90u8) { c - 65u8 }
+  else if (c >= 97u8 && c <= 122u8) { c - 71u8 }
+  else if (c >= 48u8 && c <= 57u8) { c + 4u8 }
+  else if (c == 43u8 || c == 45u8) { 62u8 }
+  else if (c == 47u8 || c == 95u8) { 63u8 }
+  else { 255u8 }
+
+// Every one of the 64 values comes back from its character, in both alphabets.
+law b64_symbol_roundtrip(v: U8): v >= 64u8 || (b64Val(b64Char(v, false)) == v && b64Val(b64Char(v, true)) == v)
+  proof by bv
+// Only alphabet characters decode, and each decodes to the value that spells it.
+law b64_symbol_exact(c: U8): b64Val(c) == 255u8 || (b64Val(c) < 64u8 && b64Char(b64Val(c), c == 45u8 || c == 95u8) == c)
+  proof by bv
+// The two alphabets differ only at 62 and 63.
+law b64_alphabets_agree(v: U8): v >= 62u8 || b64Char(v, false) == b64Char(v, true)
+  proof by bv
+
+fun b64Enc(b: &Bytes, url: Bool, pad: Bool): Bytes {
+  var out = Bytes()
+  val whole = b.len / 3u64
+  for (k in 0u64 until whole) {
+    val i = k * 3u64
+    val x = (b[i].toU32() << 16) | (b[i + 1u64].toU32() << 8) | b[i + 2u64].toU32()
+    out.push(b64Char(((x >> 18) & 63u32).truncU8(), url))
+    out.push(b64Char(((x >> 12) & 63u32).truncU8(), url))
+    out.push(b64Char(((x >> 6) & 63u32).truncU8(), url))
+    out.push(b64Char((x & 63u32).truncU8(), url))
+  }
+  val rest = b.len - whole * 3u64
+  if (rest == 1u64) {
+    val x = b[whole * 3u64].toU32() << 16
+    out.push(b64Char(((x >> 18) & 63u32).truncU8(), url))
+    out.push(b64Char(((x >> 12) & 63u32).truncU8(), url))
+    if (pad) { out.push(61u8); out.push(61u8) }
+  } else if (rest == 2u64) {
+    val x = (b[whole * 3u64].toU32() << 16) | (b[whole * 3u64 + 1u64].toU32() << 8)
+    out.push(b64Char(((x >> 18) & 63u32).truncU8(), url))
+    out.push(b64Char(((x >> 12) & 63u32).truncU8(), url))
+    out.push(b64Char(((x >> 6) & 63u32).truncU8(), url))
+    if (pad) { out.push(61u8) }
+  }
+  out
+}
+
+/// Base64 with the standard alphabet and `=` padding.
+// Standard Base64, 48 bytes at a time in vectors; the law below checks it
+// gives exactly what b64Enc, the bit-by-bit one, gives.
+export fun b64Encode(b: &Bytes): Bytes {
+  val blocks = b.len / 48u64
+  var out = Bytes.zeros(blocks * 64u64)
+  for (k, src in b.sub(0u64, blocks * 48u64).chunksExact(48), dst in out.sub(0u64, blocks * 64u64).chunksExact(64)) { b64Vec48(dst, src) }
+  out.append(b64Enc(b.sub(blocks * 48u64, b.len - blocks * 48u64), false, true)) // 48 is a multiple of 3: the rest encodes on its own
+  out
+}
+// 48 bytes → 64 characters in vectors (the standard library's method): the three bytes of 16 groups as three
+// vectors, their four 6-bit values, looked up in the alphabet, interleaved again.
+// The alphabet by arithmetic, not a table (a 64-entry table lookup has no wasm vector instruction):
+// 'A' + v, then +6 from 26 ('a'), −75 from 52 ('0'), −15 at 62 ('+'), +3 more at 63 ('/'). Proven for all 64 values below.
+fun b64VecChars(v: Vec<U8, 16>): Vec<U8, 16> {
+  val ge26 = v.lt(Vec<U8, 16>.splat(26u8)) ^ Vec<U8, 16>.splat(255u8)
+  val ge52 = v.lt(Vec<U8, 16>.splat(52u8)) ^ Vec<U8, 16>.splat(255u8)
+  val ge62 = v.lt(Vec<U8, 16>.splat(62u8)) ^ Vec<U8, 16>.splat(255u8)
+  val ge63 = v.lt(Vec<U8, 16>.splat(63u8)) ^ Vec<U8, 16>.splat(255u8)
+  v +% Vec<U8, 16>.splat(65u8) +% (ge26 & Vec<U8, 16>.splat(6u8)) +% (ge52 & Vec<U8, 16>.splat(181u8)) +%
+    (ge62 & Vec<U8, 16>.splat(241u8)) +% (ge63 & Vec<U8, 16>.splat(3u8))
+}
+fun b64CharScalar(v: U8): U8 = v +% 65u8 +% (if (v >= 26u8) 6u8 else 0u8) +% (if (v >= 52u8) 181u8 else 0u8) +% (if (v >= 62u8) 241u8 else 0u8) +% (if (v >= 63u8) 3u8 else 0u8)
+fun b64CharsOk(): Bool {
+  val alpha = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/"
+  for (v in 0u64 until 64u64) { if (b64CharScalar(v.truncU8()) != alpha[v]) { return false } }
+  true
+}
+law b64_alphabet_by_arithmetic(): b64CharsOk()
+  proof by decide
+fun b64Vec48(out: &mut Array<U8, 64>, inp: &Array<U8, 48>) {
+  val (a, b, c) = deinterleave3(Vec<U8, 48>.loadLe(inp, 0))
+  val mask = Vec<U8, 16>.splat(63)
+  interleave4(
+    b64VecChars(a >> 2),
+    b64VecChars(((a << 4) | (b >> 4)) & mask),
+    b64VecChars(((b << 2) | (c >> 6)) & mask),
+    b64VecChars(c & mask)).storeLe(out, 0)
+}
+law b64_std_is_ours(b: Bytes): b64Encode(b) == b64Enc(b, false, true)
+/// URL-safe Base64 (`-` and `_`, no padding), as in JWTs.
+export fun b64UrlEncode(b: &Bytes): Bytes {
+  // the vector encoder, then − for +, _ for /, and no = at the end
+  var e = b64Encode(b)
+  var n = e.len
+  while (n > 0u64 && e[n - 1u64] == 61u8) decreases (n) { n = n - 1u64 }
+  e.resize(n, 0u8)
+  for (i in 0u64 until n) { if (e[i] == 43u8) { e[i] = 45u8 } else if (e[i] == 47u8) { e[i] = 95u8 } }
+  e
+}
+law b64_url_fast_is_ref(b: Bytes): b64UrlEncode(b) == b64Enc(b, true, false)
+
+/// Base64 (either alphabet, padding optional) → bytes. Spaces and line breaks are skipped.
+export fun b64Decode(t: &Bytes): Bytes {
+  var out = Bytes()
+  var acc = 0u32
+  var bits = 0u32
+  for (i in 0u64 until t.len) {
+    val v = b64Val(t[i])
+    if (v != 255u8) {
+      acc = ((acc << 6) | v.toU32()) & 0xFFFFFFu32
+      bits = bits + 6u32
+      if (bits >= 8u32) {
+        bits = bits - 8u32
+        out.push(((acc >> bits) & 255u32).truncU8())
+      }
+    }
+  }
+  out
+}
+
+/// 0 when the text is clean Base64; otherwise 1 + the position of the first character that is not.
+/// A length that cannot be Base64 (one character left over) is reported at the end.
+export fun b64Check(t: &Bytes): U64 {
+  var n = 0u64
+  var padSeen = false
+  for (i in 0u64 until t.len) {
+    val c = t[i]
+    if (c == 61u8) { padSeen = true }
+    else if (!isWs(c)) {
+      if (padSeen || b64Val(c) == 255u8) { return i + 1u64 }
+      n = n + 1u64
+    }
+  }
+  if (n % 4u64 == 1u64) { return t.len + 1u64 }
+  0u64
+}
+
+law b64_roundtrip(x: Bytes): b64Decode(b64Encode(x)) == x
+law b64url_roundtrip(x: Bytes): b64Decode(b64UrlEncode(x)) == x
+law b64_is_clean(x: Bytes): b64Check(b64Encode(x)) == 0u64 && b64Check(b64UrlEncode(x)) == 0u64
+law b64_length(x: Bytes): b64Encode(x).len == (x.len + 2u64) / 3u64 * 4u64
+
+// ── Base32 (RFC 4648 §6) ────────────────────────────────────────────────
+fun b32Char(v: U8): U8 = if (v < 26u8) { 65u8 + v } else { 24u8 + v }
+fun b32Val(c: U8): U8 =
+  if (c >= 65u8 && c <= 90u8) { c - 65u8 }
+  else if (c >= 97u8 && c <= 122u8) { c - 97u8 }
+  else if (c >= 50u8 && c <= 55u8) { c - 24u8 }
+  else { 255u8 }
+
+law b32_symbol_roundtrip(v: U8): v >= 32u8 || b32Val(b32Char(v)) == v
+  proof by bv
+// Upper and lower case letters mean the same; nothing else decodes.
+law b32_symbol_exact(c: U8): b32Val(c) == 255u8 || (b32Val(c) < 32u8 && (b32Char(b32Val(c)) == c || b32Char(b32Val(c)) + 32u8 == c))
+  proof by bv
+
+/// Base32 with `=` padding.
+export fun b32Encode(b: &Bytes): Bytes {
+  var out = Bytes()
+  var acc = 0u32
+  var bits = 0u32
+  for (i in 0u64 until b.len) {
+    acc = ((acc << 8) | b[i].toU32()) & 0xFFFFu32
+    bits = bits + 8u32
+    while (bits >= 5u32) decreases (bits) {
+      bits = bits - 5u32
+      out.push(b32Char(((acc >> bits) & 31u32).truncU8()))
+    }
+  }
+  if (bits > 0u32) { out.push(b32Char(((acc << (5u32 - bits)) & 31u32).truncU8())) }
+  while (out.len % 8u64 != 0u64) decreases (8u64 - out.len % 8u64) { out.push(61u8) }
+  out
+}
+
+/// Base32 (any case, padding optional) → bytes.
+export fun b32Decode(t: &Bytes): Bytes {
+  var out = Bytes()
+  var acc = 0u32
+  var bits = 0u32
+  for (i in 0u64 until t.len) {
+    val v = b32Val(t[i])
+    if (v != 255u8) {
+      acc = ((acc << 5) | v.toU32()) & 0xFFFFu32
+      bits = bits + 5u32
+      if (bits >= 8u32) {
+        bits = bits - 8u32
+        out.push(((acc >> bits) & 255u32).truncU8())
+      }
+    }
+  }
+  out
+}
+
+/// 0 when clean Base32, else 1 + the position of the first bad character.
+export fun b32Check(t: &Bytes): U64 {
+  var padSeen = false
+  for (i in 0u64 until t.len) {
+    val c = t[i]
+    if (c == 61u8) { padSeen = true }
+    else if (!isWs(c)) {
+      if (padSeen || b32Val(c) == 255u8) { return i + 1u64 }
+    }
+  }
+  0u64
+}
+
+law b32_roundtrip(x: Bytes): b32Decode(b32Encode(x)) == x
+law b32_is_clean(x: Bytes): b32Check(b32Encode(x)) == 0u64 && b32Encode(x).len % 8u64 == 0u64
+
+// ── Hex ─────────────────────────────────────────────────────────────────
+fun hexChar(v: U8): U8 = if (v < 10u8) { 48u8 + v } else { 87u8 + v }
+fun hexVal(c: U8): U8 =
+  if (c >= 48u8 && c <= 57u8) { c - 48u8 }
+  else if (c >= 97u8 && c <= 102u8) { c - 87u8 }
+  else if (c >= 65u8 && c <= 70u8) { c - 55u8 }
+  else { 255u8 }
+
+law hex_symbol_roundtrip(v: U8): v >= 16u8 || hexVal(hexChar(v)) == v
+  proof by bv
+law hex_symbol_exact(c: U8): hexVal(c) == 255u8 || (hexVal(c) < 16u8 && (hexChar(hexVal(c)) == c || hexChar(hexVal(c)) == c + 32u8))
+  proof by bv
+// A byte is its two hex digits.
+law hex_byte_roundtrip(b: U8): (hexVal(hexChar(b >> 4)) << 4) | hexVal(hexChar(b & 15u8)) == b
+  proof by bv
+
+/// Bytes → lowercase hex, two digits per byte. `sep` 0 means none.
+export fun hexEncode(b: &Bytes, sep: U32): Bytes {
+  // written by index into a buffer of the exact size
+  val step = if (sep != 0u32) 3u64 else 2u64
+  if (b.len == 0u64) { return Bytes() }
+  var out = Bytes.zeros(b.len * step - (step - 2u64))
+  var j = 0u64
+  for (i in 0u64 until b.len) {
+    if (i > 0u64 && sep != 0u32) { out[j] = sep.truncU8(); j = j + 1u64 }
+    out[j] = hexChar(b[i] >> 4); out[j + 1u64] = hexChar(b[i] & 15u8)
+    j = j + 2u64
+  }
+  out
+}
+law hex_encode_fast_is_ref(b: Bytes, sep: U32): hexEncode(b, sep) == hexEncodeRef(b, sep) && hexEncode(b, 0u32) == hexEncodeRef(b, 0u32)
+fun hexEncodeRef(b: &Bytes, sep: U32): Bytes {
+  var out = Bytes()
+  for (i in 0u64 until b.len) {
+    if (i > 0u64 && sep != 0u32) { out.push(sep.truncU8()) }
+    out.push(hexChar(b[i] >> 4))
+    out.push(hexChar(b[i] & 15u8))
+  }
+  out
+}
+
+/// Hex digits → bytes. Anything that is not a hex digit is skipped; an odd last digit is dropped.
+export fun hexDecode(t: &Bytes): Bytes {
+  var out = Bytes()
+  var hi = 0u8
+  var half = false
+  for (i in 0u64 until t.len) {
+    val v = hexVal(t[i])
+    if (v != 255u8) {
+      if (half) { out.push((hi << 4) | v); half = false } else { hi = v; half = true }
+    }
+  }
+  out
+}
+
+/// 0 when clean hex (digits, spaces, `:` or `-` between bytes) with an even count, else 1 + the position of the problem.
+export fun hexCheck(t: &Bytes): U64 {
+  var n = 0u64
+  for (i in 0u64 until t.len) {
+    val c = t[i]
+    if (hexVal(c) != 255u8) { n = n + 1u64 }
+    else if (!(isWs(c) || c == 58u8 || c == 45u8 || c == 44u8)) { return i + 1u64 }
+  }
+  if (n % 2u64 == 1u64) { return t.len + 1u64 }
+  0u64
+}
+
+law hex_roundtrip(x: Bytes): hexDecode(hexEncode(x, 0u32)) == x && hexDecode(hexEncode(x, 32u32)) == x
+law hex_is_clean(x: Bytes): hexCheck(hexEncode(x, 0u32)) == 0u64 && hexEncode(x, 0u32).len == 2u64 * x.len
+
+// ── URL encoding (percent-encoding, as encodeURIComponent) ──────────────
+// Unreserved: A-Z a-z 0-9 - _ . ! ~ * ' ( )
+fun urlSafe(c: U8): Bool =
+  (c >= 65u8 && c <= 90u8) || (c >= 97u8 && c <= 122u8) || isDigit(c) ||
+  c == 45u8 || c == 95u8 || c == 46u8 || c == 33u8 || c == 126u8 || c == 42u8 || c == 39u8 || c == 40u8 || c == 41u8
+fun upHex(v: U8): U8 = if (v < 10u8) { 48u8 + v } else { 55u8 + v }
+
+law url_hex_upper(v: U8): v >= 16u8 || hexVal(upHex(v)) == v
+  proof by bv
+// The characters left alone never include the escape characters `%` and `+`.
+law url_safe_excludes_escapes(c: U8): !urlSafe(c) || (c != 37u8 && c != 43u8 && c != 32u8)
+  proof by bv
+
+fun urlEnc(b: &Bytes, form: Bool): Bytes {
+  var out = Bytes()
+  for (i in 0u64 until b.len) {
+    val c = b[i]
+    if (urlSafe(c)) { out.push(c) }
+    else if (form && c == 32u8) { out.push(43u8) }
+    else { out.push(37u8); out.push(upHex(c >> 4)); out.push(upHex(c & 15u8)) }
+  }
+  out
+}
+
+fun urlDec(t: &Bytes, form: Bool): Bytes {
+  var out = Bytes()
+  var i = 0u64
+  while (i < t.len) decreases (t.len - i) {
+    val c = t[i]
+    if (c == 37u8 && i + 2u64 < t.len + 0u64 && hexVal(t[i + 1u64]) != 255u8 && hexVal(t[i + 2u64]) != 255u8) {
+      out.push((hexVal(t[i + 1u64]) << 4) | hexVal(t[i + 2u64]))
+      i = i + 3u64
+    } else {
+      if (form && c == 43u8) { out.push(32u8) } else { out.push(c) }
+      i = i + 1u64
+    }
+  }
+  out
+}
+
+/// Percent-encode everything but A-Z a-z 0-9 - _ . ! ~ * ' ( ) (like encodeURIComponent).
+export fun urlEncode(b: &Bytes): Bytes = urlEnc(b, false)
+/// The same, with spaces as `+` (HTML forms, query strings).
+export fun formEncode(b: &Bytes): Bytes = urlEnc(b, true)
+/// %XX → byte. A `%` not followed by two hex digits is kept as it is.
+export fun urlDecode(t: &Bytes): Bytes = urlDec(t, false)
+/// The same, and `+` → space.
+export fun formDecode(t: &Bytes): Bytes = urlDec(t, true)
+
+law url_roundtrip(x: Bytes): urlDecode(urlEncode(x)) == x
+law form_roundtrip(x: Bytes): formDecode(formEncode(x)) == x
+// Encoded text only ever holds safe characters and `%` (and `+` for forms).
+law url_output_safe(x: Bytes): urlOutputSafe(urlEncode(x))
+fun urlOutputSafe(t: &Bytes): Bool {
+  for (i in 0u64 until t.len) { if (!(urlSafe(t[i]) || t[i] == 37u8)) { return false } }
+  true
+}
+
+// ── HTML entities ───────────────────────────────────────────────────────
+/// & < > " ' → &amp; &lt; &gt; &quot; &#39;
+export fun htmlEscape(b: &Bytes): Bytes {
+  var out = Bytes()
+  for (i in 0u64 until b.len) {
+    val c = b[i]
+    if (c == 38u8) { out.append(b"&amp;") }
+    else if (c == 60u8) { out.append(b"&lt;") }
+    else if (c == 62u8) { out.append(b"&gt;") }
+    else if (c == 34u8) { out.append(b"&quot;") }
+    else if (c == 39u8) { out.append(b"&#39;") }
+    else { out.push(c) }
+  }
+  out
+}
+
+fun has(b: &Bytes, off: U64, lit: &Bytes): Bool {
+  if (off + lit.len > b.len) { return false }
+  for (i in 0u64 until lit.len) {
+    if (b[off + i] != lit[i]) { return false }
+  }
+  true
+}
+
+// A code point as UTF-8.
+fun pushUtf8(out: &mut Buf<U8>, cp: U32) {
+  if (cp < 0x80u32) { out.push(cp.truncU8()) }
+  else if (cp < 0x800u32) {
+    out.push((0xC0u32 | (cp >> 6)).truncU8())
+    out.push((0x80u32 | (cp & 63u32)).truncU8())
+  } else if (cp < 0x10000u32) {
+    out.push((0xE0u32 | (cp >> 12)).truncU8())
+    out.push((0x80u32 | ((cp >> 6) & 63u32)).truncU8())
+    out.push((0x80u32 | (cp & 63u32)).truncU8())
+  } else {
+    out.push((0xF0u32 | ((cp >> 18) & 7u32)).truncU8())
+    out.push((0x80u32 | ((cp >> 12) & 63u32)).truncU8())
+    out.push((0x80u32 | ((cp >> 6) & 63u32)).truncU8())
+    out.push((0x80u32 | (cp & 63u32)).truncU8())
+  }
+}
+
+// The number in a numeric entity body t[from..to) (decimal, or hex after x), or 0x110000 if it is not one.
+fun entityNumber(t: &Bytes, from: U64, to: U64): U32 {
+  if (from >= to) { return 0x110000u32 }
+  val hexForm = t[from] == 120u8 || t[from] == 88u8
+  val start = if (hexForm) from + 1u64 else from
+  if (start >= to || to - start > 7u64) { return 0x110000u32 }
+  var v = 0u32
+  for (i in start until to) {
+    val c = t[i]
+    if (hexForm) {
+      val h = hexVal(c)
+      if (h == 255u8) { return 0x110000u32 }
+      v = v * 16u32 + h.toU32()
+    } else {
+      if (!isDigit(c)) { return 0x110000u32 }
+      v = v * 10u32 + (c - 48u8).toU32()
+    }
+  }
+  if (v == 0u32 || v > 0x10FFFFu32 || (v >= 0xD800u32 && v <= 0xDFFFu32)) { return 0x110000u32 }
+  v
+}
+
+/// Entities → characters: &amp; &lt; &gt; &quot; &apos; &nbsp; &copy; &reg; &trade; &hellip; &mdash; &ndash;
+/// &euro; &pound; and every numeric &#65; / &#x41;. Anything else is kept as it is.
+export fun htmlUnescape(t: &Bytes): Bytes {
+  var out = Bytes()
+  var i = 0u64
+  while (i < t.len) decreases (t.len - i) {
+    val c = t[i]
+    var used = 0u64
+    if (c == 38u8) {
+      // find the ';' within 10 bytes
+      var semi = 0u64
+      var j = i + 1u64
+      while (j < t.len && j <= i + 10u64 && semi == 0u64) decreases (t.len - j) {
+        if (t[j] == 59u8) { semi = j }
+        j = j + 1u64
+      }
+      if (semi > i + 1u64) {
+        val n = semi - i + 1u64
+        if (t[i + 1u64] == 35u8) {
+          val cp = entityNumber(t, i + 2u64, semi)
+          if (cp != 0x110000u32) { pushUtf8(out, cp); used = n }
+        }
+        else if (has(t, i, b"&amp;")) { out.push(38u8); used = n }
+        else if (has(t, i, b"&lt;")) { out.push(60u8); used = n }
+        else if (has(t, i, b"&gt;")) { out.push(62u8); used = n }
+        else if (has(t, i, b"&quot;")) { out.push(34u8); used = n }
+        else if (has(t, i, b"&apos;")) { out.push(39u8); used = n }
+        else if (has(t, i, b"&nbsp;")) { pushUtf8(out, 0xA0u32); used = n }
+        else if (has(t, i, b"&copy;")) { pushUtf8(out, 0xA9u32); used = n }
+        else if (has(t, i, b"&reg;")) { pushUtf8(out, 0xAEu32); used = n }
+        else if (has(t, i, b"&trade;")) { pushUtf8(out, 0x2122u32); used = n }
+        else if (has(t, i, b"&hellip;")) { pushUtf8(out, 0x2026u32); used = n }
+        else if (has(t, i, b"&mdash;")) { pushUtf8(out, 0x2014u32); used = n }
+        else if (has(t, i, b"&ndash;")) { pushUtf8(out, 0x2013u32); used = n }
+        else if (has(t, i, b"&euro;")) { pushUtf8(out, 0x20ACu32); used = n }
+        else if (has(t, i, b"&pound;")) { pushUtf8(out, 0xA3u32); used = n }
+      }
+    }
+    if (used == 0u64) { out.push(c); i = i + 1u64 } else { i = i + used }
+  }
+  out
+}
+
+law html_roundtrip(x: Bytes): htmlUnescape(htmlEscape(x)) == x
+// Escaped text never holds a raw < > " or ' (safe inside HTML and attributes).
+law html_escaped_is_inert(x: Bytes): htmlInert(htmlEscape(x))
+fun htmlInert(t: &Bytes): Bool {
+  for (i in 0u64 until t.len) { val c = t[i]; if (c == 60u8 || c == 62u8 || c == 34u8 || c == 39u8) { return false } }
+  true
+}
+
+// ── ROT13 ───────────────────────────────────────────────────────────────
+fun rot13c(c: U8): U8 =
+  if (c >= 65u8 && c <= 90u8) { if (c <= 77u8) c + 13u8 else c - 13u8 }
+  else if (c >= 97u8 && c <= 122u8) { if (c <= 109u8) c + 13u8 else c - 13u8 }
+  else { c }
+
+// For every one of the 256 byte values: ROT13 twice is the identity, letters stay letters
+// of the same case, and nothing else changes.
+law rot13_involution(c: U8): rot13c(rot13c(c)) == c
+  proof by bv
+law rot13_keeps_case(c: U8): ((c >= 65u8 && c <= 90u8) == (rot13c(c) >= 65u8 && rot13c(c) <= 90u8)) &&
+  ((c >= 97u8 && c <= 122u8) == (rot13c(c) >= 97u8 && rot13c(c) <= 122u8))
+  proof by bv
+law rot13_only_letters(c: U8): (c >= 65u8 && c <= 90u8) || (c >= 97u8 && c <= 122u8) || rot13c(c) == c
+  proof by bv
+
+/// ROT13: each English letter moves 13 places; running it again gives back the original.
+export fun rot13(b: &Bytes): Bytes {
+  // 16 bytes at a time: letters are found by range (c | 32 folds case) and moved by +13 or −13
+  var out = Bytes.zeros(b.len)
+  var i = 0u64
+  while (b.len - i >= 16u64) decreases (b.len - i) {
+    val v = Vec<U8, 16>.loadLe(b, i)
+    val low = v | Vec<U8, 16>.splat(32u8)
+    val letter = (low -% Vec<U8, 16>.splat(97u8)).lt(Vec<U8, 16>.splat(26u8))
+    val first = (low -% Vec<U8, 16>.splat(97u8)).lt(Vec<U8, 16>.splat(13u8))
+    // +13 for a–m, −13 (= +243) for n–z
+    val add = (first & Vec<U8, 16>.splat(13u8)) | ((letter ^ first) & Vec<U8, 16>.splat(243u8))
+    (v +% add).storeLe(out, i)
+    i = i + 16u64
+  }
+  while (i < b.len) decreases (b.len - i) { out[i] = rot13c(b[i]); i = i + 1u64 }
+  out
+}
+fun rot13Ref(b: &Bytes): Bytes {
+  var out = Bytes()
+  for (i in 0u64 until b.len) { out.push(rot13c(b[i])) }
+  out
+}
+law rot13_fast_is_ref(b: Bytes): rot13(b) == rot13Ref(b)
+law rot13_twice(x: Bytes): rot13(rot13(x)) == x
+
+// ── Bytes as binary and octal digits ────────────────────────────────────
+/// Each byte as 8 binary digits, separated by spaces.
+export fun toBinary(b: &Bytes): Bytes {
+  var out = Bytes()
+  for (i in 0u64 until b.len) {
+    if (i > 0u64) { out.push(32u8) }
+    for (k in 0u32 until 8u32) { out.push(48u8 + ((b[i] >> (7u32 - k).truncU8()) & 1u8)) }
+  }
+  out
+}
+
+/// Binary digits → bytes. Groups end at any other character, or after 8 digits.
+export fun fromBinary(t: &Bytes): Bytes {
+  var out = Bytes()
+  var v = 0u8
+  var n = 0u32
+  for (i in 0u64 until t.len) {
+    val c = t[i]
+    if (c == 48u8 || c == 49u8) {
+      v = (v << 1) | (c - 48u8)
+      n = n + 1u32
+      if (n == 8u32) { out.push(v); v = 0u8; n = 0u32 }
+    } else if (n > 0u32) { out.push(v); v = 0u8; n = 0u32 }
+  }
+  if (n > 0u32) { out.push(v) }
+  out
+}
+
+/// Each byte as 3 octal digits, separated by spaces.
+export fun toOctal(b: &Bytes): Bytes {
+  var out = Bytes()
+  for (i in 0u64 until b.len) {
+    if (i > 0u64) { out.push(32u8) }
+    val c = b[i]
+    out.push(48u8 + (c >> 6))
+    out.push(48u8 + ((c >> 3) & 7u8))
+    out.push(48u8 + (c & 7u8))
+  }
+  out
+}
+
+/// Octal numbers (separated by anything else, at most 3 digits each, up to 377) → bytes.
+export fun fromOctal(t: &Bytes): Bytes {
+  var out = Bytes()
+  var v = 0u32
+  var n = 0u32
+  for (i in 0u64 until t.len) {
+    val c = t[i]
+    if (c >= 48u8 && c <= 55u8) {
+      v = v * 8u32 + (c - 48u8).toU32()
+      n = n + 1u32
+      if (n == 3u32) { out.push((v & 255u32).truncU8()); v = 0u32; n = 0u32 }
+    } else if (n > 0u32) { out.push((v & 255u32).truncU8()); v = 0u32; n = 0u32 }
+  }
+  if (n > 0u32) { out.push((v & 255u32).truncU8()) }
+  out
+}
+
+// A byte is its three octal digits.
+law octal_byte(c: U8): ((c >> 6) << 6) | (((c >> 3) & 7u8) << 3) | (c & 7u8) == c
+  proof by bv
+law binary_roundtrip(x: Bytes): fromBinary(toBinary(x)) == x
+law octal_roundtrip(x: Bytes): fromOctal(toOctal(x)) == x
+
+// ════════════════════════════════════════════════════════════════════════
+// IPv4 addresses and CIDR blocks. The mask arithmetic is proven for every
+// address and every prefix length by bit-blasting all 2^32 × 33 cases.
+// ════════════════════════════════════════════════════════════════════════
+
+/// The subnet mask of a prefix length (0..32), e.g. 24 → 255.255.255.0.
+export fun cidrMask(p: U32): U32 = if (p == 0u32) { 0u32 } else if (p >= 32u32) { 0xFFFFFFFFu32 } else { 0xFFFFFFFFu32 << (32u32 - p) }
+/// The first address of the block.
+export fun cidrNetwork(ip: U32, p: U32): U32 = ip & cidrMask(p)
+/// The last address of the block (the broadcast address).
+export fun cidrBroadcast(ip: U32, p: U32): U32 = ip | ~cidrMask(p)
+
+// The network address has every host bit clear, the broadcast address every host bit set.
+law cidr_network_host_bits_clear(ip: U32, p: U32): (cidrNetwork(ip, p) & ~cidrMask(p)) == 0u32
+  proof by bv
+law cidr_broadcast_host_bits_set(ip: U32, p: U32): (cidrBroadcast(ip, p) & ~cidrMask(p)) == ~cidrMask(p)
+  proof by bv
+// Every address lies between its network and broadcast addresses.
+law cidr_contains(ip: U32, p: U32): cidrNetwork(ip, p) <= ip && ip <= cidrBroadcast(ip, p)
+  proof by bv
+// broadcast − network = (block size − 1) = the inverted mask.
+law cidr_size(ip: U32, p: U32): cidrBroadcast(ip, p) - cidrNetwork(ip, p) == ~cidrMask(p)
+  proof by bv
+// The mask is a run of ones followed by a run of zeros, with exactly p ones.
+law cidr_mask_contiguous(p: U32): ((~cidrMask(p)) & ((~cidrMask(p)) +% 1u32)) == 0u32
+  proof by bv
+// Exactly the top p bits are ones.
+law cidr_mask_top_bits(p: U32): p == 0u32 || p >= 32u32 ||
+  ((cidrMask(p) >> (32u32 - p)) == (0xFFFFFFFFu32 >> (32u32 - p)) && (cidrMask(p) << p) == 0u32)
+  proof by bv
+// Every address of the block has the same network and broadcast address.
+law cidr_same_block(ip: U32, p: U32): cidrNetwork(cidrBroadcast(ip, p), p) == cidrNetwork(ip, p) &&
+  cidrBroadcast(cidrNetwork(ip, p), p) == cidrBroadcast(ip, p)
+  proof by bv
+// A longer prefix gives a smaller block inside the shorter one.
+law cidr_nested(ip: U32, p: U32, q: U32): p > q || q > 32u32 ||
+  (cidrNetwork(ip, p) <= cidrNetwork(ip, q) && cidrBroadcast(ip, q) <= cidrBroadcast(ip, p))
+  proof by bv
+
+fun pushDec(out: &mut Buf<U8>, v: U32) {
+  if (v >= 100u32) { out.push((48u32 + v / 100u32).truncU8()) }
+  if (v >= 10u32) { out.push((48u32 + (v / 10u32) % 10u32).truncU8()) }
+  out.push((48u32 + v % 10u32).truncU8())
+}
+
+/// 1.2.3.4 from a 32-bit number.
+export fun ipv4Format(x: U32): Bytes {
+  var out = Bytes()
+  pushDec(out, x >> 24)
+  out.push(46u8)
+  pushDec(out, (x >> 16) & 255u32)
+  out.push(46u8)
+  pushDec(out, (x >> 8) & 255u32)
+  out.push(46u8)
+  pushDec(out, x & 255u32)
+  out
+}
+
+/// "1.2.3.4" → its 32-bit number; 2^32 when it is not a plain dotted IPv4 address
+/// (four numbers 0..255, no leading zeros, nothing else).
+export fun ipv4Parse(t: &Bytes): U64 {
+  val bad = 0x100000000u64
+  var v = 0u64
+  var part = 0u64
+  var digits = 0u64
+  var parts = 0u64
+  var lead0 = false
+  for (i in 0u64 until t.len) {
+    val c = t[i]
+    if (isDigit(c)) {
+      if (digits == 1u64 && lead0) { return bad }
+      if (digits == 0u64) { lead0 = c == 48u8 }
+      part = part * 10u64 + (c - 48u8).toU64()
+      digits = digits + 1u64
+      if (digits > 3u64 || part > 255u64) { return bad }
+    } else if (c == 46u8) {
+      if (digits == 0u64 || parts == 3u64) { return bad }
+      v = (v << 8) | part
+      parts = parts + 1u64
+      part = 0u64
+      digits = 0u64
+    } else { return bad }
+  }
+  if (digits == 0u64 || parts != 3u64) { return bad }
+  (v << 8) | part
+}
+
+law ipv4_roundtrip(x: U32): ipv4Parse(ipv4Format(x)) == x.toU64()
+law ipv4_rejects_junk(t: Bytes): ipv4Parse(t) == 0x100000000u64 || ipv4Format(ipv4Parse(t).truncU32()) == t
+
+// ── MD5 (RFC 1321) ──────────────────────────────────────────────────────
+// Not safe for passwords or signatures any more; still used for file checksums.
+const MD5_K: Array<U32, 64> = [
+  0xd76aa478, 0xe8c7b756, 0x242070db, 0xc1bdceee, 0xf57c0faf, 0x4787c62a, 0xa8304613, 0xfd469501,
+  0x698098d8, 0x8b44f7af, 0xffff5bb1, 0x895cd7be, 0x6b901122, 0xfd987193, 0xa679438e, 0x49b40821,
+  0xf61e2562, 0xc040b340, 0x265e5a51, 0xe9b6c7aa, 0xd62f105d, 0x02441453, 0xd8a1e681, 0xe7d3fbc8,
+  0x21e1cde6, 0xc33707d6, 0xf4d50d87, 0x455a14ed, 0xa9e3e905, 0xfcefa3f8, 0x676f02d9, 0x8d2a4c8a,
+  0xfffa3942, 0x8771f681, 0x6d9d6122, 0xfde5380c, 0xa4beea44, 0x4bdecfa9, 0xf6bb4b60, 0xbebfbc70,
+  0x289b7ec6, 0xeaa127fa, 0xd4ef3085, 0x04881d05, 0xd9d4d039, 0xe6db99e5, 0x1fa27cf8, 0xc4ac5665,
+  0xf4292244, 0x432aff97, 0xab9423a7, 0xfc93a039, 0x655b59c3, 0x8f0ccc92, 0xffeff47d, 0x85845dd1,
+  0x6fa87e4f, 0xfe2ce6e0, 0xa3014314, 0x4e0811a1, 0xf7537e82, 0xbd3af235, 0x2ad7d2bb, 0xeb86d391
+]
+const MD5_S: Array<U32, 16> = [7, 12, 17, 22, 5, 9, 14, 20, 4, 11, 16, 23, 6, 10, 15, 21]
+
+// RFC 1321 §3.4, as printed
+fun md5F(x: U32, y: U32, z: U32): U32 = (x & y) | (~x & z)
+fun md5G(x: U32, y: U32, z: U32): U32 = (x & z) | (y & ~z)
+fun md5H(x: U32, y: U32, z: U32): U32 = x ^ y ^ z
+fun md5I(x: U32, y: U32, z: U32): U32 = y ^ (x | ~z)
+// the cheaper forms used in the loop
+fun md5Ff(x: U32, y: U32, z: U32): U32 = z ^ (x & (y ^ z))
+fun md5Gf(x: U32, y: U32, z: U32): U32 = y ^ (z & (x ^ y))
+law md5_f_spec(x: U32, y: U32, z: U32): md5Ff(x, y, z) == md5F(x, y, z)
+  proof by bv
+law md5_g_spec(x: U32, y: U32, z: U32): md5Gf(x, y, z) == md5G(x, y, z)
+  proof by bv
+
+fun md5Block(st: &mut Array<U32, 4>, m: &Bytes, off: U64) {
+  var x: Array<U32, 16> = [0; 16]
+  for (i in 0u64 until 16) { x[i] = m.loadLe32(off + 4 * i) }
+  var a = st[0]
+  var b = st[1]
+  var c = st[2]
+  var d = st[3]
+  for (i in 0u64 until 64) {
+    var f = 0u32
+    var g = 0u64
+    if (i < 16) { f = md5Ff(b, c, d); g = i }
+    else if (i < 32) { f = md5Gf(b, c, d); g = (5 * i + 1) % 16 }
+    else if (i < 48) { f = md5H(b, c, d); g = (3 * i + 5) % 16 }
+    else { f = md5I(b, c, d); g = (7 * i) % 16 }
+    val s = MD5_S[(i / 16) * 4 + i % 4]
+    val t = a +% f +% MD5_K[i] +% x[g]
+    a = d
+    d = c
+    c = b
+    b = b +% rotl(t, s)
+  }
+  st[0] = st[0] +% a
+  st[1] = st[1] +% b
+  st[2] = st[2] +% c
+  st[3] = st[3] +% d
+}
+
+/// MD5 of the bytes (16 bytes out).
+export fun md5(msg: &Bytes): Bytes {
+  var st: Array<U32, 4> = [0x67452301, 0xefcdab89, 0x98badcfe, 0x10325476]
+  val whole = msg.len / 64
+  for (k in 0u64 until whole) { md5Block(st, msg, k * 64) }
+  // padding: 0x80, zeros, then the bit length (little-endian, mod 2^64)
+  var last = Bytes()
+  for (i in whole * 64 until msg.len) { last.push(msg[i]) }
+  last.push(0x80u8)
+  while (last.len % 64 != 56) decreases (128 - last.len) { last.push(0u8) }
+  val bits = msg.len *% 8
+  for (i in 0u64 until 8) { last.push(((bits >> (8 * i)) & 255).truncU8()) }
+  for (k in 0u64 until last.len / 64) { md5Block(st, last, k * 64) }
+  var out = Bytes()
+  for (i in 0u64 until 4) {
+    for (j in 0u64 until 4) { out.push(((st[i] >> (8 * j).truncU32()) & 255u32).truncU8()) }
+  }
+  out
+}
+
+// RFC 1321 appendix A.5 test suite
+law md5_vector_empty(): md5(b"") == x"d41d8cd98f00b204e9800998ecf8427e"
+  proof by decide
+law md5_vector_abc(): md5(b"abc") == x"900150983cd24fb0d6963f7d28e17f72"
+  proof by decide
+law md5_vector_digits(): md5(b"12345678901234567890123456789012345678901234567890123456789012345678901234567890") == x"57edf4a22be3c955ac49da2e2107b67a"
+  proof by decide
+law md5_len(m: Bytes): md5(m).len == 16u64
+
+// ════════════════════════════════════════════════════════════════════════
+// SHA-256 (FIPS 180-4), from the CleverLang crypto library
+// (lib/crypto/src/hash/sha256.clvr). The specification functions, the shipped
+// compression function and the bit-level laws are copied unchanged, except:
+//   - `Secret<..>` types are plain words here (constant-time is not needed for hashing text);
+//   - the hardware-intrinsic path is left out; this file ships the portable `compress`;
+//   - the Lean proofs (round's `ensures`, compress_spec) need Lean, which this build does not
+//     run. Round is restated as t1_spec / t2_spec, proven here by the Clever kernel, and the
+//     whole function is checked against the line-by-line FIPS 180-4 version on random
+//     messages and on the NIST vectors.
+// ════════════════════════════════════════════════════════════════════════
+// First 32 bits of the fractional parts of the cube roots of the first 64 primes (§4.2.2).
+const K: Array<U32, 64> = [
+  0x428a2f98, 0x71374491, 0xb5c0fbcf, 0xe9b5dba5, 0x3956c25b, 0x59f111f1, 0x923f82a4, 0xab1c5ed5,
+  0xd807aa98, 0x12835b01, 0x243185be, 0x550c7dc3, 0x72be5d74, 0x80deb1fe, 0x9bdc06a7, 0xc19bf174,
+  0xe49b69c1, 0xefbe4786, 0x0fc19dc6, 0x240ca1cc, 0x2de92c6f, 0x4a7484aa, 0x5cb0a9dc, 0x76f988da,
+  0x983e5152, 0xa831c66d, 0xb00327c8, 0xbf597fc7, 0xc6e00bf3, 0xd5a79147, 0x06ca6351, 0x14292967,
+  0x27b70a85, 0x2e1b2138, 0x4d2c6dfc, 0x53380d13, 0x650a7354, 0x766a0abb, 0x81c2c92e, 0x92722c85,
+  0xa2bfe8a1, 0xa81a664b, 0xc24b8b70, 0xc76c51a3, 0xd192e819, 0xd6990624, 0xf40e3585, 0x106aa070,
+  0x19a4c116, 0x1e376c08, 0x2748774c, 0x34b0bcb5, 0x391c0cb3, 0x4ed8aa4a, 0x5b9cca4f, 0x682e6ff3,
+  0x748f82ee, 0x78a5636f, 0x84c87814, 0x8cc70208, 0x90befffa, 0xa4506ceb, 0xbef9a3f7, 0xc67178f2
+]
+
+// First 32 bits of the fractional parts of the square roots of the first 8 primes (§5.3.3).
+const IV: Array<U32, 8> = [
+  0x6a09e667, 0xbb67ae85, 0x3c6ef372, 0xa54ff53a, 0x510e527f, 0x9b05688c, 0x1f83d9ab, 0x5be0cd19
+]
+
+// ---- FIPS 180-4, as printed ----------------------------------------------------------
+
+// §3.2: ROTR^n(x) = (x >> n) | (x << (w - n)), written out for each n the standard uses.
+fun specCh(x: U32, y: U32, z: U32): U32 = (x & y) ^ (~x & z)                 // (4.2)
+fun specMaj(x: U32, y: U32, z: U32): U32 =
+  (x & y) ^ (x & z) ^ (y & z)                                                                                        // (4.3)
+fun specBigSigma0(x: U32): U32 =                                             // (4.4)
+  ((x >> 2) | (x << 30)) ^ ((x >> 13) | (x << 19)) ^ ((x >> 22) | (x << 10))
+fun specBigSigma1(x: U32): U32 =                                             // (4.5)
+  ((x >> 6) | (x << 26)) ^ ((x >> 11) | (x << 21)) ^ ((x >> 25) | (x << 7))
+fun specSmallSigma0(x: U32): U32 =                                           // (4.6)
+  ((x >> 7) | (x << 25)) ^ ((x >> 18) | (x << 14)) ^ (x >> 3)
+fun specSmallSigma1(x: U32): U32 =                                           // (4.7)
+  ((x >> 17) | (x << 15)) ^ ((x >> 19) | (x << 13)) ^ (x >> 10)
+
+// §6.2.2 step 3: T1 and T2 of one round, from the working variables and K[t] + W[t].
+fun specT1(e: U32, f: U32, g: U32, h: U32,
+  kw: U32): U32 =
+  h +% specBigSigma1(e) +% specCh(e, f, g) +% kw
+fun specT2(a: U32, b: U32, c: U32): U32 =
+  specBigSigma0(a) +% specMaj(a, b, c)
+
+// §6.2.2 step 1, t >= 16: W[t] = σ1(W[t-2]) + W[t-7] + σ0(W[t-15]) + W[t-16].
+fun specSchedule(w2: U32, w7: U32, w15: U32,
+  w16: U32): U32 =
+  specSmallSigma1(w2) +% w7 +% specSmallSigma0(w15) +% w16
+
+// §6.2.2: one block. `st` is H(i-1) on entry and H(i) on return.
+fun specCompress(st: &mut Array<U32, 8>, blk: &Array<U8, 64>) {
+  var w: Array<U32, 64> = [0; 64]
+  for (t in 0u64 until 16) { w[t] = blk.loadBe32(4 * t) }
+  for (t in 16u64 until 64) {
+    w[t] = specSchedule(w[t - 2], w[t - 7], w[t - 15], w[t - 16])
+  }
+  var a = st[0]
+  var b = st[1]
+  var c = st[2]
+  var d = st[3]
+  var e = st[4]
+  var f = st[5]
+  var g = st[6]
+  var h = st[7]
+  for (t in 0u64 until 64) {
+    val t1 = specT1(e, f, g, h, K[t] +% w[t])
+    val t2 = specT2(a, b, c)
+    h = g
+    g = f
+    f = e
+    e = d +% t1
+    d = c
+    c = b
+    b = a
+    a = t1 +% t2
+  }
+  st[0] = st[0] +% a
+  st[1] = st[1] +% b
+  st[2] = st[2] +% c
+  st[3] = st[3] +% d
+  st[4] = st[4] +% e
+  st[5] = st[5] +% f
+  st[6] = st[6] +% g
+  st[7] = st[7] +% h
+}
+
+// ---- the implementation that ships ---------------------------------------------------
+
+inline fun ch(x: U32, y: U32, z: U32): U32 =
+  z ^ (x & (y ^ z))
+inline fun maj(x: U32, y: U32, z: U32): U32 =
+  (x & y) | (z & (x | y))
+inline fun bigSigma0(x: U32): U32 = rotr(x, 2) ^ rotr(x, 13) ^ rotr(x, 22)
+inline fun bigSigma1(x: U32): U32 = rotr(x, 6) ^ rotr(x, 11) ^ rotr(x, 25)
+inline fun smallSigma0(x: U32): U32 = rotr(x, 7) ^ rotr(x, 18) ^ (x >> 3)
+inline fun smallSigma1(x: U32): U32 = rotr(x, 17) ^ rotr(x, 19) ^ (x >> 10)
+
+// One round with the working variables left in place: only two of the eight change.
+// Returns (d + T1, T1 + T2), the values the standard assigns to e and a; the caller
+// renames instead of shifting the other six.
+inline fun round(
+  a: U32,
+  b: U32,
+  c: U32,
+  d: U32,
+  e: U32,
+  f: U32,
+  g: U32,
+  h: U32,
+  kw: U32
+): (U32, U32)
+{
+  val t1 = fastT1(e, f, g, h, kw)
+  val t2 = fastT2(a, b, c)
+  (d +% t1, t1 +% t2)
+}
+
+inline fun fastT1(e: U32, f: U32, g: U32, h: U32, kw: U32): U32 = h +% bigSigma1(e) +% ch(e, f, g) +% kw
+inline fun fastT2(a: U32, b: U32, c: U32): U32 = bigSigma0(a) +% maj(a, b, c)
+
+// The schedule word for round t >= 16 from the 16-word window.
+inline fun schedule(w2: U32, w7: U32, w15: U32,
+  w16: U32): U32 =
+  w16 +% smallSigma0(w15) +% w7 +% smallSigma1(w2)
+
+fun compress(st: &mut Array<U32, 8>, blk: &Array<U8, 64>) {
+  var w: Array<U32, 16> = [0; 16]
+  for (t in 0u64 until 16) { w[t] = blk.loadBe32(4 * t) }
+  var a = st[0]
+  var b = st[1]
+  var c = st[2]
+  var d = st[3]
+  var e = st[4]
+  var f = st[5]
+  var g = st[6]
+  var h = st[7]
+  // Eight rounds per pass; after eight renamings the variables are back in place.
+  for (i in 0u64 until 8) {
+    val t = 8 * i
+    if (i >= 2) {
+      // W[t .. t+7] replace W[t-16 .. t-9] in the window (index mod 16).
+      for (j in 0u64 until 8) {
+        val s = t + j
+        w[s & 15] = schedule(w[(s + 14) & 15], w[(s + 9) & 15], w[(s + 1) & 15], w[s & 15])
+      }
+    }
+    val (d1, h1) = round(a, b, c, d, e, f, g, h, K[t] +% w[t & 15])
+    val (c1, g1) = round(h1, a, b, c, d1, e, f, g, K[t + 1] +% w[(t + 1) & 15])
+    val (b1, f1) = round(g1, h1, a, b, c1, d1, e, f, K[t + 2] +% w[(t + 2) & 15])
+    val (a1, e1) = round(f1, g1, h1, a, b1, c1, d1, e, K[t + 3] +% w[(t + 3) & 15])
+    val (h2, d2) = round(e1, f1, g1, h1, a1, b1, c1, d1, K[t + 4] +% w[(t + 4) & 15])
+    val (g2, c2) = round(d2, e1, f1, g1, h2, a1, b1, c1, K[t + 5] +% w[(t + 5) & 15])
+    val (f2, b2) = round(c2, d2, e1, f1, g2, h2, a1, b1, K[t + 6] +% w[(t + 6) & 15])
+    val (e2, a2) = round(b2, c2, d2, e1, f2, g2, h2, a1, K[t + 7] +% w[(t + 7) & 15])
+    a = a2
+    b = b2
+    c = c2
+    d = d2
+    e = e2
+    f = f2
+    g = g2
+    h = h2
+  }
+  st[0] = st[0] +% a
+  st[1] = st[1] +% b
+  st[2] = st[2] +% c
+  st[3] = st[3] +% d
+  st[4] = st[4] +% e
+  st[5] = st[5] +% f
+  st[6] = st[6] +% g
+  st[7] = st[7] +% h
+}
+
+fun pad(last: &mut Array<U8, 128>, tail: &Bytes, total: U64): U64 {
+  val n = tail.len % 64
+  last.sub(0, n).copyFrom(tail.sub(0, n))
+  last[n] = 0x80
+  val bits = total * 8                       // traps if the bit length needs more than 64 bits
+  if (n < 56) {
+    last.storeBe64(56, bits)
+    1
+  } else {
+    last.storeBe64(120, bits)
+    2
+  }
+}
+
+// The last one or two blocks.
+fun finish(st: &mut Array<U32, 8>, tail: &Bytes, total: U64) {
+  var last: Array<U8, 128> = [0; 128]
+  val blocks = pad(last, tail, total)
+  compress(st, last.sub(0, 64))
+  if (blocks == 2) { compress(st, last.sub(64, 64)) }
+}
+
+inline fun writeDigest(out: &mut Array<U8, 32>, st: &Array<U32, 8>) {
+  for (i in 0u64 until 8) { out.storeBe32(4 * i, st[i]) }
+}
+
+law ch_spec(x: U32, y: U32, z: U32): ch(x, y, z) == specCh(x, y, z)
+  proof by bv
+
+law maj_spec(x: U32, y: U32, z: U32): maj(x, y, z) == specMaj(x, y, z)
+  proof by bv
+
+law bigSigma0_spec(x: U32): bigSigma0(x) == specBigSigma0(x)
+  proof by bv
+
+law bigSigma1_spec(x: U32): bigSigma1(x) == specBigSigma1(x)
+  proof by bv
+
+law smallSigma0_spec(x: U32): smallSigma0(x) == specSmallSigma0(x)
+  proof by bv
+
+law smallSigma1_spec(x: U32): smallSigma1(x) == specSmallSigma1(x)
+  proof by bv
+
+law schedule_spec(w2: U32, w7: U32, w15: U32, w16: U32): schedule(w2, w7, w15, w16) ==
+  specSchedule(w2, w7, w15, w16)
+  proof by bv
+
+// The whole compression function, one output word at a time (laws compare scalars).
+// Proven by Lean against the model (the loop structure: renaming for shifting, the
+// 16-word window for the 64-word schedule); also tested on every vector through
+
+// One round of the shipped code is exactly one round of FIPS 180-4 §6.2.2 step 3.
+// (Upstream this is round's `ensures`, proven in Lean; here the Clever kernel proves T1 and T2 by bit-blasting.)
+law t1_spec(e: U32, f: U32, g: U32, h: U32, kw: U32): fastT1(e, f, g, h, kw) == specT1(e, f, g, h, kw)
+  proof by bv
+law t2_spec(a: U32, b: U32, c: U32): fastT2(a, b, c) == specT2(a, b, c)
+  proof by bv
+
+/// SHA-256 of the bytes (32 bytes out), through the portable compression function.
+export fun sha256(msg: &Bytes): Bytes {
+  var st: Array<U32, 8> = IV
+  for (i, blk in msg.chunksExact(64)) { compress(st, blk) }
+  val n = msg.len % 64
+  var last: Array<U8, 128> = [0; 128]
+  val blocks = pad(last, msg.sub(msg.len - n, n), msg.len)
+  compress(st, last.sub(0, 64))
+  if (blocks == 2) { compress(st, last.sub(64, 64)) }
+  var out: Array<U8, 32> = [0; 32]
+  writeDigest(out, st)
+  var r = Bytes()
+  for (i in 0u64 until 32) { r.push(out[i]) }
+  r
+}
+
+/// The same through the specification-style compression function (for the laws).
+fun sha256Spec(msg: &Bytes): Bytes {
+  var st: Array<U32, 8> = IV
+  for (i, blk in msg.chunksExact(64)) { specCompress(st, blk) }
+  val n = msg.len % 64
+  var last: Array<U8, 128> = [0; 128]
+  val blocks = pad(last, msg.sub(msg.len - n, n), msg.len)
+  specCompress(st, last.sub(0, 64))
+  if (blocks == 2) { specCompress(st, last.sub(64, 64)) }
+  var out: Array<U8, 32> = [0; 32]
+  writeDigest(out, st)
+  var r = Bytes()
+  for (i in 0u64 until 32) { r.push(out[i]) }
+  r
+}
+// The shipped SHA-256 equals the line-by-line FIPS 180-4 version (tested on random messages).
+law sha256_matches_spec(m: Bytes): sha256(m) == sha256Spec(m)
+law sha256_len(m: Bytes): sha256(m).len == 32u64
+
+// NIST FIPS 180-4 example vectors (csrc.nist.gov SHA256.pdf, SHA256_2.pdf)
+law sha256_vector_empty(): sha256(b"") == x"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+law sha256_vector_abc(): sha256(b"abc") == x"ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"
+law sha256_vector_448(): sha256(b"abcdbcdecdefdefgefghfghighijhijkijkljklmklmnlmnomnopnopq") == x"248d6a61d20638b8e5c026930c3e6039a33ce45964ff2167f6ecedd419db06c1"
+law sha256_vector_896(): sha256(b"abcdefghbcdefghicdefghijdefghijkefghijklfghijklmghijklmnhijklmnoijklmnopjklmnopqklmnopqrlmnopqrsmnopqrstnopqrstu") == x"cf5b16a778af8380036ce59e7b0492370b249b11e8f07a51afac45037afee9d1"

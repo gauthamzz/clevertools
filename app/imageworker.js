@@ -1,0 +1,63 @@
+// Picture decode and encode off the page's thread (used by lib.imagePixels and lib.encodeImage).
+// {id, op:'pixels', src: File|Blob|ImageBitmap, maxPixels}      → {id, w, h, px (transferred), scaled}
+// {id, op:'encode', px, w, h, type, quality, background}         → {id, blob}
+// {id, op:'bitmap', src, maxEdge}                                 → {id, bmp (transferred)}
+// The same browser decoder and encoder as a page canvas, so the pixels and files are the same; only the thread differs.
+const fit = (w, h, maxPixels, maxEdge) => {
+  let k = 1;
+  if (maxPixels) k = Math.min(k, Math.sqrt(maxPixels / (w * h)));
+  if (maxEdge) k = Math.min(k, maxEdge / Math.max(w, h));
+  return k;
+};
+const canvas = (w, h) => new OffscreenCanvas(Math.max(1, Math.round(w)), Math.max(1, Math.round(h)));
+async function bitmapOf(src) { return src instanceof ImageBitmap ? src : createImageBitmap(src); }
+
+async function pixels({ src, maxPixels = 0, maxEdge = 0 }) {
+  const bmp = await bitmapOf(src);
+  const k = fit(bmp.width, bmp.height, maxPixels, maxEdge);
+  // a GPU-backed canvas: one readback is 3–4× faster than drawing on a CPU canvas (willReadFrequently)
+  const c = canvas(bmp.width * k, bmp.height * k), g = c.getContext('2d');
+  g.imageSmoothingQuality = 'high';
+  g.drawImage(bmp, 0, 0, c.width, c.height);
+  bmp.close?.();
+  const d = g.getImageData(0, 0, c.width, c.height);
+  return { v: { w: c.width, h: c.height, px: new Uint8Array(d.data.buffer), scaled: k < 1 }, t: [d.data.buffer] };
+}
+
+async function encode({ px, w, h, type = 'image/jpeg', quality = 0.9, background }) {
+  let c = canvas(w, h);
+  c.getContext('2d').putImageData(new ImageData(new Uint8ClampedArray(px.buffer, px.byteOffset, w * h * 4), w, h), 0, 0);
+  const bg = background ?? (type === 'image/jpeg' ? '#fff' : null); // JPG can't be see-through: put it on white, as the page does
+  if (bg) {
+    const b = canvas(w, h), g = b.getContext('2d');
+    g.fillStyle = bg; g.fillRect(0, 0, w, h); g.drawImage(c, 0, 0);
+    c = b;
+  }
+  const blob = await c.convertToBlob({ type, quality });
+  return { v: { blob }, t: [] };
+}
+
+async function bitmap({ src, maxPixels = 0, maxEdge = 0 }) {
+  const bmp = await bitmapOf(src);
+  const k = fit(bmp.width, bmp.height, maxPixels, maxEdge);
+  if (k >= 1) return { v: { bmp }, t: [bmp] };
+  const out = await createImageBitmap(bmp, { resizeWidth: Math.max(1, Math.round(bmp.width * k)), resizeHeight: Math.max(1, Math.round(bmp.height * k)), resizeQuality: 'high' });
+  bmp.close?.();
+  return { v: { bmp: out }, t: [out] };
+}
+
+// A small picture of a big one (result previews, thumbnails): decode, shrink and encode, all here.
+async function thumb({ src, maxEdge = 900, type = 'image/png', quality = 0.85 }) {
+  const { v } = await pixels({ src, maxEdge });
+  return encode({ px: v.px, w: v.w, h: v.h, type, quality, background: type === 'image/jpeg' ? '#fff' : null });
+}
+
+const OPS = { pixels, encode, bitmap, thumb };
+self.onmessage = async ({ data }) => {
+  try {
+    const { v, t } = await OPS[data.op](data);
+    self.postMessage({ id: data.id, ...v }, t);
+  } catch (e) {
+    self.postMessage({ id: data.id, err: String(e?.message || e) });
+  }
+};

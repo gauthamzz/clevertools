@@ -1,0 +1,162 @@
+{
+ "squeeze": {
+  "action": "hugging a big puffy white paper document (one folded corner) with both nubs and squeezing it so it squashes and bulges, eyes squinting with effort, leaves bent back",
+  "useFor": "make smaller, compress"
+ },
+ "scissors": {
+  "action": "holding up a large pair of scissors with rounded coral-red handles, blades open, looking proud",
+  "useFor": "split, cut, trim"
+ },
+ "cut-page": {
+  "action": "cutting a white sheet of paper in two with scissors, the cut half drifting down",
+  "useFor": "split pages, remove pages"
+ },
+ "stack": {
+  "action": "carrying a tall slightly wobbly stack of white paper sheets, peeking around it",
+  "useFor": "many pages, batch, merge"
+ },
+ "join": {
+  "action": "pressing two white paper sheets together edge to edge, one sheet in each nub, pleased",
+  "useFor": "join, combine, merge"
+ },
+ "turn-page": {
+  "action": "turning a page of a big open book, the page mid-turn, curious",
+  "useFor": "reorder, read, pages"
+ },
+ "sign": {
+  "action": "holding a large black fountain pen and drawing a single loopy signature squiggle on a sheet of paper (a wavy line, no letters)",
+  "useFor": "sign, fill in"
+ },
+ "magnifier": {
+  "action": "holding a big magnifying glass up in front of one eye, that eye looks huge through the lens",
+  "useFor": "inspect, find, check, view info"
+ },
+ "padlock": {
+  "action": "hugging a big shiny brass padlock, protective and calm",
+  "useFor": "lock, protect, password"
+ },
+ "key": {
+  "action": "holding up a big golden key proudly with both nubs",
+  "useFor": "unlock, passwords, keys"
+ },
+ "photo-frame": {
+  "action": "holding up a wooden picture frame showing a tiny landscape photo (green hill, blue sky, sun)",
+  "useFor": "photos, pictures"
+ },
+ "paint": {
+  "action": "holding a paintbrush in one nub and a wooden palette with colourful paint blobs in the other",
+  "useFor": "design, edit colours, draw"
+ },
+ "camera": {
+  "action": "holding a chunky retro camera up near its eyes, about to take a photo",
+  "useFor": "photos, take a picture"
+ },
+ "headphones": {
+  "action": "wearing big round over-ear headphones, eyes closed in happy arcs, swaying, one simple music note shape floating nearby",
+  "useFor": "sound, music, audio"
+ },
+ "clapper": {
+  "action": "holding a black-and-white film clapperboard open, plain blank stripes, no writing",
+  "useFor": "video"
+ },
+ "calculator": {
+  "action": "hugging a big chunky cream calculator with blank buttons and a blank screen",
+  "useFor": "numbers, maths, money"
+ },
+ "calendar": {
+  "action": "holding up a big tear-off calendar page: plain grid with one day circled in red, no numbers or letters",
+  "useFor": "dates, days"
+ },
+ "qr": {
+  "action": "holding up a white card printed with a QR-code-like black square pattern",
+  "useFor": "QR codes, barcodes"
+ },
+ "megaphone": {
+  "action": "cheerfully speaking into a red-and-white megaphone held in its nubs",
+  "useFor": "social media, share"
+ },
+ "zip": {
+  "action": "pulling the big zipper of a puffy zipped document pouch closed",
+  "useFor": "ZIP, archive"
+ },
+ "laptop": {
+  "action": "sitting and typing on a small silver laptop, focused",
+  "useFor": "code, text, web"
+ },
+ "wrench": {
+  "action": "holding a big steel wrench resting on its shoulder, confident",
+  "useFor": "developer tools, fix"
+ },
+ "ruler": {
+  "action": "stretching out a yellow tape measure between both nubs",
+  "useFor": "measure, units, size"
+ },
+ "cheer": {
+  "action": "cheering with one nub raised high in a thumbs up, eyes in happy arcs",
+  "useFor": "done, success, good"
+ },
+ "surprised": {
+  "action": "surprised: eyes wide open and round, leaves standing straight up, both nubs raised",
+  "useFor": "did you know, check"
+ },
+ "thinking": {
+  "action": "thinking: looking up and to the side, one nub raised to where a chin would be",
+  "useFor": "decide, random, which"
+ },
+ "point": {
+  "action": "pointing with one nub to the viewer's right side, looking that way, helpful",
+  "useFor": "look here, generic"
+ },
+ "eraser": {
+  "action": "rubbing something out with a big pink eraser, a few eraser crumbs",
+  "useFor": "remove, clean, delete"
+ },
+ "stamp": {
+  "action": "pressing down a big wooden rubber stamp with a red base onto a sheet of paper",
+  "useFor": "watermark, stamp, page numbers"
+ },
+ "pencil": {
+  "action": "writing with a big yellow pencil on a sheet of paper (only scribbly lines, no letters)",
+  "useFor": "write, text"
+ },
+ "globe": {
+  "action": "holding a small desk globe with blue oceans and green land, spinning it",
+  "useFor": "language, time zones, web"
+ },
+ "stopwatch": {
+  "action": "holding up a big silver stopwatch",
+  "useFor": "time, timers"
+ },
+ "swatches": {
+  "action": "fanning out a set of colour swatch cards (red, orange, yellow, green, blue, purple)",
+  "useFor": "colours, palettes"
+ },
+ "chart": {
+  "action": "holding up a small board showing a simple bar chart with three rising bars, no numbers",
+  "useFor": "stats, charts, data"
+ },
+ "dice": {
+  "action": "tossing two big white dice with black dots into the air",
+  "useFor": "random, games"
+ },
+ "coins": {
+  "action": "holding a small stack of shiny gold coins, one coin in the other nub",
+  "useFor": "money, prices"
+ },
+ "folder": {
+  "action": "hugging a manila file folder stuffed with papers",
+  "useFor": "files, folders"
+ },
+ "table": {
+  "action": "holding up a sheet with a simple spreadsheet grid, a green header row, no text",
+  "useFor": "spreadsheets, tables, CSV"
+ },
+ "microphone": {
+  "action": "singing into a small vintage microphone on a short stand",
+  "useFor": "record, voice"
+ },
+ "broom": {
+  "action": "sweeping with a small broom, tidying up a few dust bits",
+  "useFor": "tidy, clean up"
+ }
+}

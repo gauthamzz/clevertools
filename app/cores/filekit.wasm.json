@@ -1,0 +1,1 @@
+{"wasm":true,"route":"llvm","sigs":{"sniff":[[["head","bytes"]],"u32"],"pdfLocked":[[["tail","bytes"]],"u32"],"countWords":[[["t","bytes"]],"u64"],"countLines":[[["t","bytes"]],"u64"],"countChars":[[["t","bytes"]],"u64"],"fixCaps":[[["t","bytes"]],"bytes"]}}

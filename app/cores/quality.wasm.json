@@ -1,0 +1,1 @@
+{"wasm":true,"route":"llvm","sigs":{"ssimStats":[[["a","bytes"],["b","bytes"],["w","u32"],["h","u32"],["ch","u32"]],"bytes"],"ssim":[[["a","bytes"],["b","bytes"],["w","u32"],["h","u32"]],"u32"],"ssimCombine":[[["tiles","bytes"],["w","u32"],["h","u32"]],"bytes"]}}

@@ -1,0 +1,129 @@
+@limits(heap = 1024 MiB)
+// CleverHub stretch: the search at the heart of WSOLA (change the speed of a recording, keep the pitch).
+// For every 50 ms window of the output, find where in the input the next window best continues the
+// sound, by cross-correlation. This is the hot loop of “Change the speed” and “Change the pitch”
+// (about a billion multiply-adds for a 3-minute song); the overlap-add stays in app/jobs/media.js.
+// Input: mono 16-bit little-endian PCM. Output: one U32 (little-endian) input position per window.
+// Integer maths only, so the answer is the same on every computer.
+
+// A 16-bit little-endian sample, shifted up by 32768 (offset binary: 0 is the most negative, 65535 the most positive)
+fun off16(lo: U8, hi: U8): U32 = (lo.toU32() | (hi.toU32() << 8u32)) ^ 0x8000u32
+// …and as a signed number
+fun s16(lo: U8, hi: U8): I64 = off16(lo, hi).toI64() - 32768i64
+fun sample(b: &Bytes, i: U64): I64 = if (2u64 * i + 1u64 < b.len) s16(b[2u64 * i], b[2u64 * i + 1u64]) else 0i64
+
+// Where window k should start in the input if nothing were matched: k × Ha, with Ha in 1/65536ths, rounded
+fun target(k: U64, haQ16: U64): U64 = (k * haQ16 + 32768u64) >> 16u64
+
+law off16_in_range(lo: U8, hi: U8): off16(lo, hi) <= 65535u32
+  proof by bv
+// negative samples (top bit set) land below the middle, positive ones at or above it
+law off16_sign(lo: U8, hi: U8): (hi >= 128u8) == (off16(lo, hi) < 32768u32)
+  proof by bv
+// silence (0) is exactly the middle, and the order of samples is kept
+law off16_zero(lo: U8, hi: U8): (off16(lo, hi) == 32768u32) == (lo == 0u8 && hi == 0u8)
+  proof by bv
+law off16_order(a: U8, b: U8, x: U8, y: U8): ((a ^ 128u8) < (b ^ 128u8)) == (off16(x, a) < off16(y, b)) || a == b
+  proof by bv
+// tested on random inputs: later windows never aim earlier
+law target_monotone(k: U32, h: U32): target(k.toU64(), h.toU64()) <= target(k.toU64() + 1u64, h.toU64())
+law s16_in_range(lo: U8, hi: U8): s16(lo, hi) >= -32768i64 && s16(lo, hi) <= 32767i64
+
+// The recording split into 4 planes (every 4th sample, starting at 0, 1, 2, 3), each as offset-binary U16 → I32 values
+// stored little-endian in 4 bytes, so the every-4th-sample correlation reads memory straight through.
+fun planes(m: &Bytes, len: U64): Bytes {
+  val p = (len + 3u64) / 4u64
+  var o = Bytes.zeros(16u64 * p)
+  for (i in 0u64 until len) {
+    val v = (m.loadLe16(2u64 * i) ^ 0x8000u16).toU32() -% 32768u32
+    val at = 4u64 * ((i % 4u64) * p + i / 4u64)
+    o[at] = (v & 255u32).truncU8()
+    o[at + 1u64] = ((v >> 8u32) & 255u32).truncU8()
+    o[at + 2u64] = ((v >> 16u32) & 255u32).truncU8()
+    o[at + 3u64] = ((v >> 24u32) & 255u32).truncU8()
+  }
+  o
+}
+// Correlation of the window at `a` with the window at `d`, every 4th sample, from the planes.
+// Products of two 16-bit samples fit in 31 bits, and a window has at most a few thousand of them, so the
+// I64 sum is exact; wrapping maths (`+%`, `*%`) needs no overflow checks. The caller keeps both windows inside.
+fun corr(pl: &Bytes, p: U64, a: U64, d: U64, lim: U64): I64 {
+  val pa = 4u64 * ((a % 4u64) * p + a / 4u64)
+  val pd = 4u64 * ((d % 4u64) * p + d / 4u64)
+  val n = (lim + 3u64) / 4u64
+  if (pa + 4u64 * n > pl.len || pd + 4u64 * n > pl.len) { return 0i64 }
+  var c = 0i64
+  for (j in 0u64 until n) {
+    c = c +% pl.loadLe32(pa + 4u64 * j).truncI32().toI64() *% pl.loadLe32(pd + 4u64 * j).truncI32().toI64()
+  }
+  c
+}
+
+/// Window start positions for WSOLA. mono: 16-bit PCM; n: window length; hs: output hop (n / 2);
+/// haQ16: input hop × 65536 (hs × tempo); tol: how far to search either side; frames: how many windows.
+export fun wsolaPositions(mono: &Bytes, n: U32, hs: U32, haQ16: U64, tol: U32, frames: U32): Bytes {
+  val len = mono.len / 2u64
+  val nn = n.toU64()
+  val h = hs.toU64()
+  val t = tol.toU64()
+  var out = Bytes.zeros(frames.toU64() * 4u64)
+  var prev = 0u64
+  val pn = (len + 3u64) / 4u64
+  val pl = planes(mono, len)
+  for (k in 0u64 until frames.toU64()) {
+    var pos = 0u64
+    if (k > 0u64 && len > nn) {
+      val nat = prev + h
+      val tg = target(k, haQ16)
+      val lo = if (tg > t) tg - t else 0u64
+      val top = len - nn
+      val hi = if (tg + t < top) tg + t else top
+      if (hi < lo) { pos = if (tg < top) tg else top }
+      else {
+        val lim = if (nat >= len) 0u64 else if (h < len - nat) h else len - nat
+        var best = lo
+        var bestC = 0i64
+        var first = true
+        for (s in 0u64 until (hi - lo) / 2u64 + 1u64) {
+          val d = lo + 2u64 * s
+          val c = corr(pl, pn, nat, d, lim)
+          if (first || c > bestC) { bestC = c; best = d; first = false }
+        }
+        pos = best
+      }
+    }
+    val p = if (pos > 0xFFFFFFFFu64) 0xFFFFFFFFu64 else pos
+    out[4u64 * k] = (p & 255u64).truncU8()
+    out[4u64 * k + 1u64] = ((p >> 8u64) & 255u64).truncU8()
+    out[4u64 * k + 2u64] = ((p >> 16u64) & 255u64).truncU8()
+    out[4u64 * k + 3u64] = ((p >> 24u64) & 255u64).truncU8()
+    prev = pos
+  }
+  out
+}
+
+// ── Laws over bytes (checked on random inputs by `clever test`) ──
+fun posAt(b: &Bytes, k: U64): U64 =
+  b[4u64 * k].toU64() | (b[4u64 * k + 1u64].toU64() << 8u64) | (b[4u64 * k + 2u64].toU64() << 16u64) | (b[4u64 * k + 3u64].toU64() << 24u64)
+fun allInside(m: &Bytes, n: U32, f: U32): Bool {
+  val ps = wsolaPositions(m, n, n / 2u32, 98304u64, 7u32, f)
+  for (k in 0u64 until f.toU64()) {
+    if (m.len / 2u64 > n.toU64() && posAt(ps, k) + n.toU64() > m.len / 2u64) { return false }
+  }
+  true
+}
+// One position per window, and the first window always starts at the start
+law one_position_per_window(m: Bytes, f: U8): wsolaPositions(m, 16u32, 8u32, 65536u64, 4u32, f.toU32()).len == f.toU64() * 4u64
+law first_window_at_start(m: Bytes, f: U8): f == 0u8 || posAt(wsolaPositions(m, 16u32, 8u32, 65536u64, 4u32, f.toU32()), 0u64) == 0u64
+// Every window lies wholly inside the recording (never reads past its end)
+law windows_inside(m: Bytes, f: U8, n: U8): allInside(m, (n % 32u8).toU32() + 2u32, (f % 64u8).toU32())
+// Silence matches everywhere equally: the search keeps the first (lowest) place, so positions never run backwards
+law silence_positions_ascending(z: U8, f: U8): silentAscending((z % 200u8).toU64(), (f % 40u8).toU32())
+fun silentAscending(z: U64, f: U32): Bool {
+  val m = Bytes.zeros(z * 2u64 + 64u64)
+  val ps = wsolaPositions(m, 8u32, 4u32, 81920u64, 3u32, f)
+  for (k in 1u64 until f.toU64()) {
+    if (posAt(ps, k) < posAt(ps, k - 1u64)) { return false }
+  }
+  true
+}

@@ -1,0 +1,4426 @@
+{
+ "about": "One thumbnail per tool. Built by design/thumbs/build.mjs into app/thumbs/<id>.webp. Regenerate with make-manifest.mjs (keeps \"locked\": true entries). Fields: pose (design/brand/poses/<pose>.png), words (0–2 short lines), layout left|right|hero|hero-right, hand (hand-tuned).",
+ "entries": [
+  {
+   "id": "pdf-small",
+   "cat": "pdf",
+   "pose": "squeeze",
+   "words": [
+    "SMALLER"
+   ],
+   "hand": true,
+   "layout": "left"
+  },
+  {
+   "id": "pdf-join",
+   "cat": "pdf",
+   "pose": "join",
+   "words": [
+    "JOIN"
+   ],
+   "hand": true,
+   "layout": "right"
+  },
+  {
+   "id": "pdf-split",
+   "cat": "pdf",
+   "pose": "cut-page",
+   "words": [
+    "SPLIT"
+   ],
+   "hand": true,
+   "layout": "left"
+  },
+  {
+   "id": "pdf-pages",
+   "cat": "pdf",
+   "pose": "scissors",
+   "words": [
+    "KEEP",
+    "PAGES"
+   ],
+   "hand": true,
+   "layout": "right"
+  },
+  {
+   "id": "pdf-delete",
+   "cat": "pdf",
+   "pose": "eraser",
+   "words": [
+    "−PAGE"
+   ],
+   "hand": true,
+   "layout": "left"
+  },
+  {
+   "id": "pdf-order",
+   "cat": "pdf",
+   "pose": "turn-page",
+   "words": [
+    "3·1·2"
+   ],
+   "layout": "right"
+  },
+  {
+   "id": "pdf-reverse",
+   "cat": "pdf",
+   "pose": "point",
+   "words": [
+    "9→1"
+   ],
+   "layout": "left"
+  },
+  {
+   "id": "pdf-odd-even",
+   "cat": "pdf",
+   "pose": "calendar",
+   "words": [
+    "1·3·5"
+   ],
+   "layout": "right"
+  },
+  {
+   "id": "pdf-duplicate",
+   "cat": "pdf",
+   "pose": "point",
+   "words": [
+    "×2"
+   ],
+   "layout": "left"
+  },
+  {
+   "id": "pdf-rotate",
+   "cat": "pdf",
+   "pose": "turn-page",
+   "words": [],
+   "layout": "hero",
+   "hand": true
+  },
+  {
+   "id": "pdf-front-back",
+   "cat": "pdf",
+   "pose": "join",
+   "words": [
+    "FRONT",
+    "+ BACK"
+   ],
+   "layout": "left"
+  },
+  {
+   "id": "pdf-numbers",
+   "cat": "pdf",
+   "pose": "stamp",
+   "words": [
+    "1 2 3"
+   ],
+   "hand": true,
+   "layout": "right"
+  },
+  {
+   "id": "pdf-watermark",
+   "cat": "pdf",
+   "pose": "stamp",
+   "words": [
+    "COPY"
+   ],
+   "hand": true,
+   "layout": "left"
+  },
+  {
+   "id": "pdf-header-footer",
+   "cat": "pdf",
+   "pose": "sign",
+   "words": [
+    "HEADER"
+   ],
+   "layout": "right"
+  },
+  {
+   "id": "pdf-date",
+   "cat": "pdf",
+   "pose": "stamp",
+   "words": [
+    "DATE"
+   ],
+   "layout": "left"
+  },
+  {
+   "id": "pdf-bates",
+   "cat": "pdf",
+   "pose": "sign",
+   "words": [
+    "0001"
+   ],
+   "layout": "right"
+  },
+  {
+   "id": "pdf-sign",
+   "cat": "pdf",
+   "pose": "sign",
+   "words": [
+    "SIGN"
+   ],
+   "hand": true,
+   "layout": "left"
+  },
+  {
+   "id": "pdf-text",
+   "cat": "pdf",
+   "pose": "pencil",
+   "words": [
+    "COPY",
+    "WORDS"
+   ],
+   "hand": true,
+   "layout": "right"
+  },
+  {
+   "id": "pdf-word",
+   "cat": "pdf",
+   "pose": "turn-page",
+   "words": [
+    "TO WORD"
+   ],
+   "hand": true,
+   "layout": "left"
+  },
+  {
+   "id": "pdf-html",
+   "cat": "pdf",
+   "pose": "calendar",
+   "words": [
+    "HTML"
+   ],
+   "layout": "right"
+  },
+  {
+   "id": "pdf-words",
+   "cat": "pdf",
+   "pose": "magnifier",
+   "words": [],
+   "layout": "hero"
+  },
+  {
+   "id": "pdf-info",
+   "cat": "pdf",
+   "pose": "surprised",
+   "words": [],
+   "layout": "hero-right"
+  },
+  {
+   "id": "pdf-count",
+   "cat": "pdf",
+   "pose": "magnifier",
+   "words": [
+    "123"
+   ],
+   "layout": "left"
+  },
+  {
+   "id": "pdf-size",
+   "cat": "pdf",
+   "pose": "thinking",
+   "words": [
+    "A4"
+   ],
+   "layout": "right"
+  },
+  {
+   "id": "pdf-fonts",
+   "cat": "pdf",
+   "pose": "paint",
+   "words": [
+    "Aa"
+   ],
+   "layout": "left"
+  },
+  {
+   "id": "pdf-meta",
+   "cat": "pdf",
+   "pose": "magnifier",
+   "words": [
+    "META"
+   ],
+   "layout": "right"
+  },
+  {
+   "id": "pdf-meta-remove",
+   "cat": "pdf",
+   "pose": "eraser",
+   "words": [
+    "META"
+   ],
+   "layout": "left"
+  },
+  {
+   "id": "pdf-compare",
+   "cat": "pdf",
+   "pose": "magnifier",
+   "words": [
+    "A ≠ B"
+   ],
+   "layout": "right"
+  },
+  {
+   "id": "pdf-redact",
+   "cat": "pdf",
+   "pose": "eraser",
+   "words": [
+    "HIDE"
+   ],
+   "layout": "left"
+  },
+  {
+   "id": "pdf-redact-area",
+   "cat": "pdf",
+   "pose": "broom",
+   "words": [],
+   "layout": "hero-right"
+  },
+  {
+   "id": "pdf-flatten",
+   "cat": "pdf",
+   "pose": "padlock",
+   "words": [
+    "FORM"
+   ],
+   "layout": "left"
+  },
+  {
+   "id": "pdf-crop",
+   "cat": "pdf",
+   "pose": "scissors",
+   "words": [
+    "TRIM"
+   ],
+   "layout": "right"
+  },
+  {
+   "id": "pdf-margins",
+   "cat": "pdf",
+   "pose": "coins",
+   "words": [
+    "MARGINS"
+   ],
+   "layout": "left"
+  },
+  {
+   "id": "pdf-resize",
+   "cat": "pdf",
+   "pose": "ruler",
+   "words": [
+    "A4"
+   ],
+   "layout": "right"
+  },
+  {
+   "id": "pdf-nup",
+   "cat": "pdf",
+   "pose": "calendar",
+   "words": [
+    "2×2"
+   ],
+   "layout": "left"
+  },
+  {
+   "id": "pdf-booklet",
+   "cat": "pdf",
+   "pose": "stack",
+   "words": [
+    "BOOK"
+   ],
+   "layout": "right"
+  },
+  {
+   "id": "pdf-photos",
+   "cat": "pdf",
+   "pose": "turn-page",
+   "words": [
+    "TO JPG"
+   ],
+   "layout": "left"
+  },
+  {
+   "id": "pdf-images",
+   "cat": "pdf",
+   "pose": "photo-frame",
+   "words": [
+    "IMG"
+   ],
+   "layout": "right"
+  },
+  {
+   "id": "pdf-clean-scan",
+   "cat": "pdf",
+   "pose": "broom",
+   "words": [
+    "SCAN"
+   ],
+   "layout": "left"
+  },
+  {
+   "id": "pdf-from-text",
+   "cat": "pdf",
+   "pose": "pencil",
+   "words": [
+    "T→PDF"
+   ],
+   "layout": "right"
+  },
+  {
+   "id": "pdf-from-markdown",
+   "cat": "pdf",
+   "pose": "turn-page",
+   "words": [
+    "MD"
+   ],
+   "layout": "left"
+  },
+  {
+   "id": "pdf-protect",
+   "cat": "pdf",
+   "pose": "padlock",
+   "words": [
+    "LOCK"
+   ],
+   "layout": "right"
+  },
+  {
+   "id": "pdf-unlock",
+   "cat": "pdf",
+   "pose": "key",
+   "words": [
+    "OPEN"
+   ],
+   "layout": "left"
+  },
+  {
+   "id": "photo-heic",
+   "cat": "photo",
+   "pose": "photo-frame",
+   "words": [
+    "IPHONE",
+    "PHOTOS"
+   ],
+   "hand": true,
+   "layout": "left"
+  },
+  {
+   "id": "photo-convert",
+   "cat": "photo",
+   "pose": "photo-frame",
+   "words": [
+    "JPG"
+   ],
+   "hand": true,
+   "layout": "right"
+  },
+  {
+   "id": "photo-pdf",
+   "cat": "photo",
+   "pose": "stack",
+   "words": [
+    "TO PDF"
+   ],
+   "hand": true,
+   "layout": "left"
+  },
+  {
+   "id": "photo-small",
+   "cat": "photo",
+   "pose": "squeeze",
+   "words": [
+    "SMALLER"
+   ],
+   "hand": true,
+   "layout": "right"
+  },
+  {
+   "id": "photo-target",
+   "cat": "photo",
+   "pose": "ruler",
+   "words": [
+    "UNDER",
+    "1 MB"
+   ],
+   "hand": true,
+   "layout": "left"
+  },
+  {
+   "id": "photo-resize",
+   "cat": "photo",
+   "pose": "squeeze",
+   "words": [
+    "RESIZE"
+   ],
+   "layout": "right"
+  },
+  {
+   "id": "photo-crop",
+   "cat": "photo",
+   "pose": "scissors",
+   "words": [
+    "CROP"
+   ],
+   "layout": "left"
+  },
+  {
+   "id": "photo-rotate",
+   "cat": "photo",
+   "pose": "turn-page",
+   "words": [
+    "TURN"
+   ],
+   "layout": "right"
+  },
+  {
+   "id": "photo-flip",
+   "cat": "photo",
+   "pose": "point",
+   "words": [
+    "FLIP"
+   ],
+   "layout": "left"
+  },
+  {
+   "id": "photo-circle",
+   "cat": "photo",
+   "pose": "scissors",
+   "words": [
+    "CIRCLE"
+   ],
+   "layout": "right"
+  },
+  {
+   "id": "photo-corners",
+   "cat": "photo",
+   "pose": "photo-frame",
+   "words": [
+    "ROUND"
+   ],
+   "layout": "left"
+  },
+  {
+   "id": "photo-border",
+   "cat": "photo",
+   "pose": "turn-page",
+   "words": [
+    "FRAME"
+   ],
+   "layout": "right"
+  },
+  {
+   "id": "photo-grid",
+   "cat": "photo",
+   "pose": "scissors",
+   "words": [
+    "2×2"
+   ],
+   "layout": "left"
+  },
+  {
+   "id": "photo-join",
+   "cat": "photo",
+   "pose": "join",
+   "words": [
+    "A + B"
+   ],
+   "layout": "right"
+  },
+  {
+   "id": "photo-sheet",
+   "cat": "photo",
+   "pose": "scissors",
+   "words": [],
+   "layout": "hero"
+  },
+  {
+   "id": "photo-compare",
+   "cat": "photo",
+   "pose": "photo-frame",
+   "words": [
+    "A ↔ B"
+   ],
+   "layout": "right"
+  },
+  {
+   "id": "photo-gray",
+   "cat": "photo",
+   "pose": "paint",
+   "words": [
+    "B&W"
+   ],
+   "layout": "left"
+  },
+  {
+   "id": "photo-sepia",
+   "cat": "photo",
+   "pose": "photo-frame",
+   "words": [
+    "OLD"
+   ],
+   "layout": "right"
+  },
+  {
+   "id": "photo-invert",
+   "cat": "photo",
+   "pose": "paint",
+   "words": [
+    "NEGATIVE"
+   ],
+   "layout": "left"
+  },
+  {
+   "id": "photo-bright",
+   "cat": "photo",
+   "pose": "camera",
+   "words": [
+    "BRIGHTER"
+   ],
+   "layout": "right"
+  },
+  {
+   "id": "photo-sharpen",
+   "cat": "photo",
+   "pose": "paint",
+   "words": [
+    "SHARPER"
+   ],
+   "layout": "left"
+  },
+  {
+   "id": "photo-blur",
+   "cat": "photo",
+   "pose": "swatches",
+   "words": [
+    "BLUR"
+   ],
+   "layout": "right"
+  },
+  {
+   "id": "photo-pixelate",
+   "cat": "photo",
+   "pose": "paint",
+   "words": [
+    "PIXELS"
+   ],
+   "layout": "left"
+  },
+  {
+   "id": "photo-posterize",
+   "cat": "photo",
+   "pose": "photo-frame",
+   "words": [
+    "POSTER"
+   ],
+   "layout": "right"
+  },
+  {
+   "id": "photo-bw",
+   "cat": "photo",
+   "pose": "paint",
+   "words": [
+    "B&W"
+   ],
+   "layout": "left"
+  },
+  {
+   "id": "photo-duotone",
+   "cat": "photo",
+   "pose": "camera",
+   "words": [
+    "DUOTONE"
+   ],
+   "layout": "right"
+  },
+  {
+   "id": "photo-colorize",
+   "cat": "photo",
+   "pose": "paint",
+   "words": [
+    "TINT"
+   ],
+   "layout": "left"
+  },
+  {
+   "id": "photo-vignette",
+   "cat": "photo",
+   "pose": "swatches",
+   "words": [
+    "VIGNETTE"
+   ],
+   "layout": "right"
+  },
+  {
+   "id": "photo-grain",
+   "cat": "photo",
+   "pose": "paint",
+   "words": [
+    "GRAIN"
+   ],
+   "layout": "left"
+  },
+  {
+   "id": "photo-emboss",
+   "cat": "photo",
+   "pose": "photo-frame",
+   "words": [
+    "EMBOSS"
+   ],
+   "layout": "right"
+  },
+  {
+   "id": "photo-edges",
+   "cat": "photo",
+   "pose": "paint",
+   "words": [
+    "OUTLINE"
+   ],
+   "layout": "left"
+  },
+  {
+   "id": "photo-sketch",
+   "cat": "photo",
+   "pose": "turn-page",
+   "words": [
+    "SKETCH"
+   ],
+   "layout": "right"
+  },
+  {
+   "id": "photo-halftone",
+   "cat": "photo",
+   "pose": "paint",
+   "words": [
+    "DOTS"
+   ],
+   "layout": "left"
+  },
+  {
+   "id": "photo-solarize",
+   "cat": "photo",
+   "pose": "swatches",
+   "words": [
+    "SOLAR"
+   ],
+   "layout": "right"
+  },
+  {
+   "id": "photo-hue",
+   "cat": "photo",
+   "pose": "paint",
+   "words": [
+    "HUE"
+   ],
+   "layout": "left"
+  },
+  {
+   "id": "photo-gamma",
+   "cat": "photo",
+   "pose": "photo-frame",
+   "words": [
+    "SHADOWS"
+   ],
+   "layout": "right"
+  },
+  {
+   "id": "photo-fixdark",
+   "cat": "photo",
+   "pose": "paint",
+   "words": [
+    "FIX IT"
+   ],
+   "layout": "left"
+  },
+  {
+   "id": "photo-watermark",
+   "cat": "photo",
+   "pose": "stamp",
+   "words": [
+    "YOUR",
+    "NAME"
+   ],
+   "layout": "right"
+  },
+  {
+   "id": "photo-caption",
+   "cat": "photo",
+   "pose": "megaphone",
+   "words": [
+    "Aa"
+   ],
+   "layout": "left"
+  },
+  {
+   "id": "photo-hide",
+   "cat": "photo",
+   "pose": "eraser",
+   "words": [
+    "HIDE"
+   ],
+   "layout": "right"
+  },
+  {
+   "id": "photo-colours",
+   "cat": "photo",
+   "pose": "paint",
+   "words": [
+    "COLOURS"
+   ],
+   "layout": "left"
+  },
+  {
+   "id": "photo-info",
+   "cat": "photo",
+   "pose": "squeeze",
+   "words": [
+    "SIZE?"
+   ],
+   "layout": "right"
+  },
+  {
+   "id": "photo-exif",
+   "cat": "photo",
+   "pose": "magnifier",
+   "words": [
+    "EXIF"
+   ],
+   "layout": "left"
+  },
+  {
+   "id": "photo-clean",
+   "cat": "photo",
+   "pose": "point",
+   "words": [
+    "GPS"
+   ],
+   "layout": "right"
+  },
+  {
+   "id": "photo-nowhite",
+   "cat": "photo",
+   "pose": "eraser",
+   "words": [
+    "PNG"
+   ],
+   "layout": "left"
+  },
+  {
+   "id": "photo-nobg",
+   "cat": "photo",
+   "pose": "paint",
+   "words": [
+    "BG"
+   ],
+   "layout": "right"
+  },
+  {
+   "id": "photo-signature",
+   "cat": "photo",
+   "pose": "scissors",
+   "words": [
+    "SIGN"
+   ],
+   "layout": "left"
+  },
+  {
+   "id": "photo-favicon",
+   "cat": "photo",
+   "pose": "paint",
+   "words": [
+    "ICO"
+   ],
+   "layout": "right"
+  },
+  {
+   "id": "photo-appicons",
+   "cat": "photo",
+   "pose": "squeeze",
+   "words": [
+    "APP"
+   ],
+   "layout": "left"
+  },
+  {
+   "id": "photo-gif",
+   "cat": "photo",
+   "pose": "clapper",
+   "words": [
+    "GIF"
+   ],
+   "layout": "right"
+  },
+  {
+   "id": "photo-base64",
+   "cat": "photo",
+   "pose": "turn-page",
+   "words": [
+    "B64"
+   ],
+   "layout": "left"
+  },
+  {
+   "id": "photo-ascii",
+   "cat": "photo",
+   "pose": "stack",
+   "words": [
+    "ABC"
+   ],
+   "layout": "right"
+  },
+  {
+   "id": "photo-sprite",
+   "cat": "photo",
+   "pose": "join",
+   "words": [
+    "CSS"
+   ],
+   "layout": "left"
+  },
+  {
+   "id": "photo-placeholder",
+   "cat": "photo",
+   "pose": "photo-frame",
+   "words": [
+    "600×400"
+   ],
+   "layout": "right"
+  },
+  {
+   "id": "photo-passport",
+   "cat": "photo",
+   "pose": "camera",
+   "words": [
+    "ID"
+   ],
+   "layout": "left"
+  },
+  {
+   "id": "photo-print",
+   "cat": "photo",
+   "pose": "camera",
+   "words": [
+    "DPI"
+   ],
+   "layout": "right"
+  },
+  {
+   "id": "text-count",
+   "cat": "text",
+   "pose": "calculator",
+   "words": [
+    "123"
+   ],
+   "hand": true,
+   "layout": "left"
+  },
+  {
+   "id": "text-chars",
+   "cat": "text",
+   "pose": "pencil",
+   "words": [
+    "ABC"
+   ],
+   "hand": true,
+   "layout": "right"
+  },
+  {
+   "id": "text-sentences",
+   "cat": "text",
+   "pose": "pencil",
+   "words": [],
+   "layout": "hero",
+   "hand": true
+  },
+  {
+   "id": "text-paragraphs",
+   "cat": "text",
+   "pose": "turn-page",
+   "words": [
+    "¶"
+   ],
+   "hand": true,
+   "layout": "right"
+  },
+  {
+   "id": "text-lines",
+   "cat": "text",
+   "pose": "stack",
+   "words": [
+    "LINES"
+   ],
+   "hand": true,
+   "layout": "left"
+  },
+  {
+   "id": "text-reading-time",
+   "cat": "text",
+   "pose": "magnifier",
+   "words": [
+    "5 MIN"
+   ],
+   "layout": "right"
+  },
+  {
+   "id": "text-analyze",
+   "cat": "text",
+   "pose": "surprised",
+   "words": [
+    "TOP",
+    "WORDS"
+   ],
+   "layout": "left"
+  },
+  {
+   "id": "text-caps",
+   "cat": "text",
+   "pose": "pencil",
+   "words": [
+    "CAPS"
+   ],
+   "layout": "right"
+  },
+  {
+   "id": "text-upper",
+   "cat": "text",
+   "pose": "laptop",
+   "words": [
+    "ABC"
+   ],
+   "layout": "left"
+  },
+  {
+   "id": "text-lower",
+   "cat": "text",
+   "pose": "pencil",
+   "words": [
+    "ABC"
+   ],
+   "layout": "right"
+  },
+  {
+   "id": "text-title",
+   "cat": "text",
+   "pose": "turn-page",
+   "words": [
+    "Aa"
+   ],
+   "layout": "left"
+  },
+  {
+   "id": "text-case",
+   "cat": "text",
+   "pose": "pencil",
+   "words": [
+    "Aa"
+   ],
+   "layout": "right"
+  },
+  {
+   "id": "text-slug",
+   "cat": "text",
+   "pose": "cheer",
+   "words": [
+    "a-b-c"
+   ],
+   "layout": "left"
+  },
+  {
+   "id": "text-spaces",
+   "cat": "text",
+   "pose": "eraser",
+   "words": [
+    "SPACES"
+   ],
+   "layout": "right"
+  },
+  {
+   "id": "text-trim",
+   "cat": "text",
+   "pose": "scissors",
+   "words": [
+    "TRIM"
+   ],
+   "layout": "left"
+  },
+  {
+   "id": "text-empty-lines",
+   "cat": "text",
+   "pose": "eraser",
+   "words": [
+    "−LINES"
+   ],
+   "layout": "right"
+  },
+  {
+   "id": "text-dedupe",
+   "cat": "text",
+   "pose": "broom",
+   "words": [
+    "×2"
+   ],
+   "layout": "left"
+  },
+  {
+   "id": "text-sort",
+   "cat": "text",
+   "pose": "turn-page",
+   "words": [
+    "A→Z"
+   ],
+   "layout": "right"
+  },
+  {
+   "id": "text-reverse-lines",
+   "cat": "text",
+   "pose": "point",
+   "words": [
+    "Z→A"
+   ],
+   "layout": "left"
+  },
+  {
+   "id": "text-shuffle",
+   "cat": "text",
+   "pose": "turn-page",
+   "words": [
+    "SHUFFLE"
+   ],
+   "layout": "right"
+  },
+  {
+   "id": "text-number-lines",
+   "cat": "text",
+   "pose": "calculator",
+   "words": [
+    "1."
+   ],
+   "layout": "left"
+  },
+  {
+   "id": "text-quotes",
+   "cat": "text",
+   "pose": "globe",
+   "words": [
+    "STRAIGHT",
+    "QUOTES"
+   ],
+   "layout": "right"
+  },
+  {
+   "id": "text-strip-html",
+   "cat": "text",
+   "pose": "eraser",
+   "words": [
+    "</>"
+   ],
+   "layout": "left"
+  },
+  {
+   "id": "text-whitespace",
+   "cat": "text",
+   "pose": "broom",
+   "words": [],
+   "layout": "hero-right"
+  },
+  {
+   "id": "text-replace",
+   "cat": "text",
+   "pose": "magnifier",
+   "words": [
+    "REPLACE"
+   ],
+   "layout": "left"
+  },
+  {
+   "id": "text-unwrap",
+   "cat": "text",
+   "pose": "broom",
+   "words": [
+    "TIDY"
+   ],
+   "layout": "right"
+  },
+  {
+   "id": "text-urls",
+   "cat": "text",
+   "pose": "magnifier",
+   "words": [
+    "WWW"
+   ],
+   "layout": "left"
+  },
+  {
+   "id": "text-emails",
+   "cat": "text",
+   "pose": "surprised",
+   "words": [
+    "@"
+   ],
+   "layout": "right"
+  },
+  {
+   "id": "text-phones",
+   "cat": "text",
+   "pose": "magnifier",
+   "words": [
+    "PHONE"
+   ],
+   "layout": "left"
+  },
+  {
+   "id": "text-hashtags",
+   "cat": "text",
+   "pose": "key",
+   "words": [
+    "#"
+   ],
+   "layout": "right"
+  },
+  {
+   "id": "text-mentions",
+   "cat": "text",
+   "pose": "magnifier",
+   "words": [
+    "@"
+   ],
+   "layout": "left"
+  },
+  {
+   "id": "text-numbers",
+   "cat": "text",
+   "pose": "point",
+   "words": [
+    "SUM"
+   ],
+   "layout": "right"
+  },
+  {
+   "id": "text-diff",
+   "cat": "text",
+   "pose": "magnifier",
+   "words": [
+    "A ≠ B"
+   ],
+   "layout": "left"
+  },
+  {
+   "id": "text-diff-files",
+   "cat": "text",
+   "pose": "surprised",
+   "words": [],
+   "layout": "hero-right"
+  },
+  {
+   "id": "text-dup-words",
+   "cat": "text",
+   "pose": "magnifier",
+   "words": [
+    "the the"
+   ],
+   "layout": "left"
+  },
+  {
+   "id": "text-phrases",
+   "cat": "text",
+   "pose": "thinking",
+   "words": [
+    "AGAIN?"
+   ],
+   "layout": "right"
+  },
+  {
+   "id": "text-md-preview",
+   "cat": "text",
+   "pose": "magnifier",
+   "words": [],
+   "layout": "hero"
+  },
+  {
+   "id": "text-md-html",
+   "cat": "text",
+   "pose": "globe",
+   "words": [
+    "MD",
+    "→ HTML"
+   ],
+   "layout": "right"
+  },
+  {
+   "id": "text-html-md",
+   "cat": "text",
+   "pose": "laptop",
+   "words": [
+    "HTML",
+    "→ MD"
+   ],
+   "layout": "left"
+  },
+  {
+   "id": "text-md-toc",
+   "cat": "text",
+   "pose": "table",
+   "words": [
+    "TOC"
+   ],
+   "layout": "right"
+  },
+  {
+   "id": "text-md-links",
+   "cat": "text",
+   "pose": "pencil",
+   "words": [
+    "LINKS"
+   ],
+   "layout": "left"
+  },
+  {
+   "id": "text-md-format",
+   "cat": "text",
+   "pose": "broom",
+   "words": [],
+   "layout": "hero-right"
+  },
+  {
+   "id": "text-lorem",
+   "cat": "text",
+   "pose": "pencil",
+   "words": [
+    "Lor"
+   ],
+   "layout": "left"
+  },
+  {
+   "id": "text-fancy",
+   "cat": "text",
+   "pose": "turn-page",
+   "words": [
+    "FANCY"
+   ],
+   "layout": "right"
+  },
+  {
+   "id": "text-bold",
+   "cat": "text",
+   "pose": "pencil",
+   "words": [
+    "BOLD"
+   ],
+   "layout": "left"
+  },
+  {
+   "id": "text-italic",
+   "cat": "text",
+   "pose": "cheer",
+   "words": [
+    "ITALIC"
+   ],
+   "layout": "right"
+  },
+  {
+   "id": "text-cursive",
+   "cat": "text",
+   "pose": "pencil",
+   "words": [
+    "CURSIVE"
+   ],
+   "layout": "left"
+  },
+  {
+   "id": "text-strike",
+   "cat": "text",
+   "pose": "laptop",
+   "words": [
+    "STRIKE"
+   ],
+   "layout": "right"
+  },
+  {
+   "id": "text-upside-down",
+   "cat": "text",
+   "pose": "pencil",
+   "words": [
+    "ɐq"
+   ],
+   "layout": "left"
+  },
+  {
+   "id": "text-small-caps",
+   "cat": "text",
+   "pose": "turn-page",
+   "words": [
+    "Sᴍᴀʟʟ"
+   ],
+   "layout": "right"
+  },
+  {
+   "id": "text-bubble",
+   "cat": "text",
+   "pose": "pencil",
+   "words": [
+    "BUBBLE"
+   ],
+   "layout": "left"
+  },
+  {
+   "id": "text-fancy-plain",
+   "cat": "text",
+   "pose": "cheer",
+   "words": [
+    "PLAIN"
+   ],
+   "layout": "right"
+  },
+  {
+   "id": "text-redact",
+   "cat": "text",
+   "pose": "eraser",
+   "words": [
+    "HIDE"
+   ],
+   "layout": "left"
+  },
+  {
+   "id": "text-morse",
+   "cat": "text",
+   "pose": "megaphone",
+   "words": [
+    "·−·"
+   ],
+   "layout": "right"
+  },
+  {
+   "id": "text-morse-read",
+   "cat": "text",
+   "pose": "cheer",
+   "words": [
+    "SOS"
+   ],
+   "layout": "left"
+  },
+  {
+   "id": "text-big-print",
+   "cat": "text",
+   "pose": "pencil",
+   "words": [
+    "BIG"
+   ],
+   "layout": "right"
+  },
+  {
+   "id": "text-speak",
+   "cat": "text",
+   "pose": "headphones",
+   "words": [
+    "LISTEN"
+   ],
+   "layout": "left"
+  },
+  {
+   "id": "text-sms",
+   "cat": "text",
+   "pose": "magnifier",
+   "words": [
+    "160"
+   ],
+   "layout": "right"
+  },
+  {
+   "id": "text-spell",
+   "cat": "text",
+   "pose": "point",
+   "words": [
+    "SPELL"
+   ],
+   "layout": "left"
+  },
+  {
+   "id": "data-csv-view",
+   "cat": "data",
+   "pose": "table",
+   "words": [
+    "OPEN"
+   ],
+   "hand": true,
+   "layout": "left"
+  },
+  {
+   "id": "data-csv-stats",
+   "cat": "data",
+   "pose": "chart",
+   "words": [],
+   "layout": "hero",
+   "hand": true
+  },
+  {
+   "id": "data-csv-clean",
+   "cat": "data",
+   "pose": "broom",
+   "words": [
+    "TIDY"
+   ],
+   "hand": true,
+   "layout": "left"
+  },
+  {
+   "id": "data-csv-dupes",
+   "cat": "data",
+   "pose": "magnifier",
+   "words": [
+    "×2"
+   ],
+   "hand": true,
+   "layout": "right"
+  },
+  {
+   "id": "data-csv-missing",
+   "cat": "data",
+   "pose": "magnifier",
+   "words": [
+    "EMPTY?"
+   ],
+   "hand": true,
+   "layout": "left"
+  },
+  {
+   "id": "data-csv-split-col",
+   "cat": "data",
+   "pose": "scissors",
+   "words": [
+    "SPLIT"
+   ],
+   "layout": "right"
+  },
+  {
+   "id": "data-csv-merge-col",
+   "cat": "data",
+   "pose": "join",
+   "words": [
+    "JOIN"
+   ],
+   "layout": "left"
+  },
+  {
+   "id": "data-csv-sort",
+   "cat": "data",
+   "pose": "table",
+   "words": [
+    "SORT"
+   ],
+   "layout": "right"
+  },
+  {
+   "id": "data-csv-chart",
+   "cat": "data",
+   "pose": "chart",
+   "words": [
+    "CHART"
+   ],
+   "layout": "left"
+  },
+  {
+   "id": "data-csv-check",
+   "cat": "data",
+   "pose": "table",
+   "words": [
+    "CHECK"
+   ],
+   "layout": "right"
+  },
+  {
+   "id": "data-csv-format",
+   "cat": "data",
+   "pose": "broom",
+   "words": [
+    "CSV"
+   ],
+   "layout": "left"
+  },
+  {
+   "id": "data-csv-delim",
+   "cat": "data",
+   "pose": "table",
+   "words": [],
+   "layout": "hero-right"
+  },
+  {
+   "id": "data-csv-tsv",
+   "cat": "data",
+   "pose": "folder",
+   "words": [
+    "TSV"
+   ],
+   "layout": "left"
+  },
+  {
+   "id": "data-csv-json",
+   "cat": "data",
+   "pose": "table",
+   "words": [
+    "→ JSON"
+   ],
+   "layout": "right"
+  },
+  {
+   "id": "data-json-csv",
+   "cat": "data",
+   "pose": "folder",
+   "words": [
+    "→ CSV"
+   ],
+   "layout": "left"
+  },
+  {
+   "id": "data-csv-sql",
+   "cat": "data",
+   "pose": "table",
+   "words": [
+    "SQL"
+   ],
+   "layout": "right"
+  },
+  {
+   "id": "data-csv-mock",
+   "cat": "data",
+   "pose": "dice",
+   "words": [],
+   "layout": "hero"
+  },
+  {
+   "id": "data-json-pretty",
+   "cat": "data",
+   "pose": "broom",
+   "words": [
+    "{ }"
+   ],
+   "layout": "right"
+  },
+  {
+   "id": "data-json-min",
+   "cat": "data",
+   "pose": "squeeze",
+   "words": [
+    "SMALLER"
+   ],
+   "layout": "left"
+  },
+  {
+   "id": "data-json-check",
+   "cat": "data",
+   "pose": "magnifier",
+   "words": [
+    "{✓}"
+   ],
+   "layout": "right"
+  },
+  {
+   "id": "data-json-view",
+   "cat": "data",
+   "pose": "thinking",
+   "words": [],
+   "layout": "hero"
+  },
+  {
+   "id": "data-json-sort",
+   "cat": "data",
+   "pose": "laptop",
+   "words": [
+    "A→Z"
+   ],
+   "layout": "right"
+  },
+  {
+   "id": "data-json-flatten",
+   "cat": "data",
+   "pose": "point",
+   "words": [],
+   "layout": "hero"
+  },
+  {
+   "id": "data-json-escape",
+   "cat": "data",
+   "pose": "laptop",
+   "words": [],
+   "layout": "hero-right"
+  },
+  {
+   "id": "data-json-diff",
+   "cat": "data",
+   "pose": "magnifier",
+   "words": [
+    "A ≠ B"
+   ],
+   "layout": "left"
+  },
+  {
+   "id": "data-json-path",
+   "cat": "data",
+   "pose": "point",
+   "words": [],
+   "layout": "hero-right"
+  },
+  {
+   "id": "data-json-ts",
+   "cat": "data",
+   "pose": "laptop",
+   "words": [
+    "TS"
+   ],
+   "layout": "left"
+  },
+  {
+   "id": "data-json-schema",
+   "cat": "data",
+   "pose": "globe",
+   "words": [],
+   "layout": "hero-right"
+  },
+  {
+   "id": "data-json-sql",
+   "cat": "data",
+   "pose": "laptop",
+   "words": [
+    "→ SQL"
+   ],
+   "layout": "left"
+  },
+  {
+   "id": "data-json-mock",
+   "cat": "data",
+   "pose": "dice",
+   "words": [],
+   "layout": "hero-right"
+  },
+  {
+   "id": "data-yaml-json",
+   "cat": "data",
+   "pose": "laptop",
+   "words": [
+    "YML"
+   ],
+   "layout": "left"
+  },
+  {
+   "id": "data-xml-format",
+   "cat": "data",
+   "pose": "broom",
+   "words": [],
+   "layout": "hero-right"
+  },
+  {
+   "id": "data-xml-json",
+   "cat": "data",
+   "pose": "laptop",
+   "words": [
+    "XML",
+    "→ JSON"
+   ],
+   "layout": "left"
+  },
+  {
+   "id": "data-stats",
+   "cat": "data",
+   "pose": "chart",
+   "words": [
+    "AVERAGE"
+   ],
+   "layout": "right"
+  },
+  {
+   "id": "data-stdev",
+   "cat": "data",
+   "pose": "chart",
+   "words": [
+    "σ"
+   ],
+   "layout": "left"
+  },
+  {
+   "id": "data-percentile",
+   "cat": "data",
+   "pose": "chart",
+   "words": [
+    "P90"
+   ],
+   "layout": "right"
+  },
+  {
+   "id": "data-xlsx-open",
+   "cat": "data",
+   "pose": "table",
+   "words": [
+    "XLS"
+   ],
+   "layout": "left"
+  },
+  {
+   "id": "data-xlsx-csv",
+   "cat": "data",
+   "pose": "chart",
+   "words": [
+    "XLS→"
+   ],
+   "layout": "right"
+  },
+  {
+   "id": "data-xlsx-pdf",
+   "cat": "data",
+   "pose": "table",
+   "words": [
+    "XLS→"
+   ],
+   "layout": "left"
+  },
+  {
+   "id": "data-csv-pdf",
+   "cat": "data",
+   "pose": "chart",
+   "words": [
+    "CSV→"
+   ],
+   "layout": "right"
+  },
+  {
+   "id": "data-labels",
+   "cat": "data",
+   "pose": "pencil",
+   "words": [
+    "LABELS"
+   ],
+   "layout": "left"
+  },
+  {
+   "id": "dev-base64",
+   "cat": "dev",
+   "pose": "laptop",
+   "words": [
+    "B64"
+   ],
+   "hand": true,
+   "layout": "left"
+  },
+  {
+   "id": "dev-base64-file",
+   "cat": "dev",
+   "pose": "folder",
+   "words": [
+    "B64"
+   ],
+   "hand": true,
+   "layout": "right"
+  },
+  {
+   "id": "dev-base32",
+   "cat": "dev",
+   "pose": "laptop",
+   "words": [
+    "B32"
+   ],
+   "hand": true,
+   "layout": "left"
+  },
+  {
+   "id": "dev-hex",
+   "cat": "dev",
+   "pose": "wrench",
+   "words": [
+    "0x"
+   ],
+   "hand": true,
+   "layout": "right"
+  },
+  {
+   "id": "dev-url-encode",
+   "cat": "dev",
+   "pose": "globe",
+   "words": [
+    "%20"
+   ],
+   "hand": true,
+   "layout": "left"
+  },
+  {
+   "id": "dev-html-entities",
+   "cat": "dev",
+   "pose": "laptop",
+   "words": [
+    "&amp;"
+   ],
+   "layout": "right"
+  },
+  {
+   "id": "dev-unicode-escape",
+   "cat": "dev",
+   "pose": "globe",
+   "words": [],
+   "layout": "hero"
+  },
+  {
+   "id": "dev-code-points",
+   "cat": "dev",
+   "pose": "magnifier",
+   "words": [],
+   "layout": "hero-right"
+  },
+  {
+   "id": "dev-binary",
+   "cat": "dev",
+   "pose": "calculator",
+   "words": [
+    "0101"
+   ],
+   "layout": "left"
+  },
+  {
+   "id": "dev-octal",
+   "cat": "dev",
+   "pose": "pencil",
+   "words": [
+    "0o"
+   ],
+   "layout": "right"
+  },
+  {
+   "id": "dev-ascii-codes",
+   "cat": "dev",
+   "pose": "laptop",
+   "words": [
+    "65"
+   ],
+   "layout": "left"
+  },
+  {
+   "id": "dev-rot13",
+   "cat": "dev",
+   "pose": "pencil",
+   "words": [],
+   "layout": "hero-right"
+  },
+  {
+   "id": "dev-number-base",
+   "cat": "dev",
+   "pose": "ruler",
+   "words": [],
+   "layout": "hero"
+  },
+  {
+   "id": "dev-hash",
+   "cat": "dev",
+   "pose": "key",
+   "words": [
+    "SHA"
+   ],
+   "layout": "right"
+  },
+  {
+   "id": "dev-uuid",
+   "cat": "dev",
+   "pose": "dice",
+   "words": [
+    "UUID"
+   ],
+   "layout": "left"
+  },
+  {
+   "id": "dev-nanoid",
+   "cat": "dev",
+   "pose": "cheer",
+   "words": [
+    "NANO"
+   ],
+   "layout": "right"
+  },
+  {
+   "id": "dev-random-string",
+   "cat": "dev",
+   "pose": "dice",
+   "words": [
+    "a7Q"
+   ],
+   "layout": "left"
+  },
+  {
+   "id": "dev-timestamp",
+   "cat": "dev",
+   "pose": "stamp",
+   "words": [
+    "1970"
+   ],
+   "layout": "right"
+  },
+  {
+   "id": "dev-jwt-decode",
+   "cat": "dev",
+   "pose": "key",
+   "words": [
+    "JWT"
+   ],
+   "layout": "left"
+  },
+  {
+   "id": "dev-jwt-make",
+   "cat": "dev",
+   "pose": "padlock",
+   "words": [
+    "JWT"
+   ],
+   "layout": "right"
+  },
+  {
+   "id": "dev-regex-test",
+   "cat": "dev",
+   "pose": "laptop",
+   "words": [
+    ".*"
+   ],
+   "layout": "left"
+  },
+  {
+   "id": "dev-regex-escape",
+   "cat": "dev",
+   "pose": "globe",
+   "words": [],
+   "layout": "hero-right"
+  },
+  {
+   "id": "dev-regex-split",
+   "cat": "dev",
+   "pose": "scissors",
+   "words": [],
+   "layout": "hero"
+  },
+  {
+   "id": "dev-regex-extract",
+   "cat": "dev",
+   "pose": "laptop",
+   "words": [],
+   "layout": "hero-right"
+  },
+  {
+   "id": "dev-regex-patterns",
+   "cat": "dev",
+   "pose": "magnifier",
+   "words": [],
+   "layout": "hero"
+  },
+  {
+   "id": "dev-url-parse",
+   "cat": "dev",
+   "pose": "globe",
+   "words": [
+    "URL"
+   ],
+   "layout": "right"
+  },
+  {
+   "id": "dev-query-string",
+   "cat": "dev",
+   "pose": "magnifier",
+   "words": [],
+   "layout": "hero"
+  },
+  {
+   "id": "dev-utm",
+   "cat": "dev",
+   "pose": "globe",
+   "words": [
+    "UTM"
+   ],
+   "layout": "right"
+  },
+  {
+   "id": "dev-url-clean",
+   "cat": "dev",
+   "pose": "eraser",
+   "words": [
+    "CLEAN"
+   ],
+   "layout": "left"
+  },
+  {
+   "id": "dev-github-url",
+   "cat": "dev",
+   "pose": "globe",
+   "words": [
+    "GIT"
+   ],
+   "layout": "right"
+  },
+  {
+   "id": "dev-curl-convert",
+   "cat": "dev",
+   "pose": "ruler",
+   "words": [
+    "CURL"
+   ],
+   "layout": "left"
+  },
+  {
+   "id": "dev-request-code",
+   "cat": "dev",
+   "pose": "laptop",
+   "words": [
+    "GET"
+   ],
+   "layout": "right"
+  },
+  {
+   "id": "dev-http-client",
+   "cat": "dev",
+   "pose": "magnifier",
+   "words": [
+    "API"
+   ],
+   "layout": "left"
+  },
+  {
+   "id": "dev-format-js",
+   "cat": "dev",
+   "pose": "broom",
+   "words": [
+    "JS"
+   ],
+   "layout": "right"
+  },
+  {
+   "id": "dev-format-css",
+   "cat": "dev",
+   "pose": "cheer",
+   "words": [
+    "CSS"
+   ],
+   "layout": "left"
+  },
+  {
+   "id": "dev-format-html",
+   "cat": "dev",
+   "pose": "broom",
+   "words": [
+    "HTML"
+   ],
+   "layout": "right"
+  },
+  {
+   "id": "dev-format-xml",
+   "cat": "dev",
+   "pose": "cheer",
+   "words": [
+    "XML"
+   ],
+   "layout": "left"
+  },
+  {
+   "id": "dev-format-sql",
+   "cat": "dev",
+   "pose": "broom",
+   "words": [
+    "SQL"
+   ],
+   "layout": "right"
+  },
+  {
+   "id": "dev-cron",
+   "cat": "dev",
+   "pose": "laptop",
+   "words": [
+    "* * *"
+   ],
+   "layout": "left"
+  },
+  {
+   "id": "dev-http-status",
+   "cat": "dev",
+   "pose": "magnifier",
+   "words": [
+    "404"
+   ],
+   "layout": "right"
+  },
+  {
+   "id": "dev-mime",
+   "cat": "dev",
+   "pose": "point",
+   "words": [
+    "MIME"
+   ],
+   "layout": "left"
+  },
+  {
+   "id": "dev-http-headers",
+   "cat": "dev",
+   "pose": "stamp",
+   "words": [],
+   "layout": "hero-right"
+  },
+  {
+   "id": "dev-git-commands",
+   "cat": "dev",
+   "pose": "magnifier",
+   "words": [
+    "GIT"
+   ],
+   "layout": "left"
+  },
+  {
+   "id": "dev-ascii-table",
+   "cat": "dev",
+   "pose": "table",
+   "words": [
+    "ASCII"
+   ],
+   "layout": "right"
+  },
+  {
+   "id": "dev-chmod",
+   "cat": "dev",
+   "pose": "folder",
+   "words": [
+    "755"
+   ],
+   "layout": "left"
+  },
+  {
+   "id": "dev-gitignore",
+   "cat": "dev",
+   "pose": "laptop",
+   "words": [
+    ".git"
+   ],
+   "layout": "right"
+  },
+  {
+   "id": "dev-commit-message",
+   "cat": "dev",
+   "pose": "calendar",
+   "words": [
+    "FEAT"
+   ],
+   "layout": "left"
+  },
+  {
+   "id": "dev-branch-name",
+   "cat": "dev",
+   "pose": "laptop",
+   "words": [
+    "br/"
+   ],
+   "layout": "right"
+  },
+  {
+   "id": "dev-semver",
+   "cat": "dev",
+   "pose": "magnifier",
+   "words": [
+    "1.2.3"
+   ],
+   "layout": "left"
+  },
+  {
+   "id": "dev-subnet",
+   "cat": "dev",
+   "pose": "globe",
+   "words": [
+    "/24"
+   ],
+   "layout": "right"
+  },
+  {
+   "id": "dev-subnet-split",
+   "cat": "dev",
+   "pose": "squeeze",
+   "words": [],
+   "layout": "hero"
+  },
+  {
+   "id": "dev-ip-range-cidr",
+   "cat": "dev",
+   "pose": "padlock",
+   "words": [],
+   "layout": "hero-right"
+  },
+  {
+   "id": "dev-ipv6",
+   "cat": "dev",
+   "pose": "squeeze",
+   "words": [
+    "v6"
+   ],
+   "layout": "left"
+  },
+  {
+   "id": "dev-ip-convert",
+   "cat": "dev",
+   "pose": "ruler",
+   "words": [
+    "IP#"
+   ],
+   "layout": "right"
+  },
+  {
+   "id": "dev-px-rem",
+   "cat": "dev",
+   "pose": "thinking",
+   "words": [
+    "REM"
+   ],
+   "layout": "left"
+  },
+  {
+   "id": "dev-user-agent",
+   "cat": "dev",
+   "pose": "calendar",
+   "words": [
+    "UA"
+   ],
+   "layout": "right"
+  },
+  {
+   "id": "dev-browser-info",
+   "cat": "dev",
+   "pose": "table",
+   "words": [],
+   "layout": "hero"
+  },
+  {
+   "id": "dev-keyboard",
+   "cat": "dev",
+   "pose": "key",
+   "words": [
+    "KEY"
+   ],
+   "layout": "right"
+  },
+  {
+   "id": "dev-hex-viewer",
+   "cat": "dev",
+   "pose": "magnifier",
+   "words": [
+    "HEX"
+   ],
+   "layout": "left"
+  },
+  {
+   "id": "dev-code-image",
+   "cat": "dev",
+   "pose": "photo-frame",
+   "words": [
+    "</>"
+   ],
+   "layout": "right"
+  },
+  {
+   "id": "dev-playground",
+   "cat": "dev",
+   "pose": "paint",
+   "words": [
+    "HTML"
+   ],
+   "layout": "left"
+  },
+  {
+   "id": "design-colour",
+   "cat": "design",
+   "pose": "swatches",
+   "words": [
+    "#HEX"
+   ],
+   "hand": true,
+   "layout": "left"
+  },
+  {
+   "id": "design-contrast",
+   "cat": "design",
+   "pose": "magnifier",
+   "words": [
+    "Aa"
+   ],
+   "hand": true,
+   "layout": "right"
+  },
+  {
+   "id": "design-readable",
+   "cat": "design",
+   "pose": "thinking",
+   "words": [
+    "EASY?"
+   ],
+   "hand": true,
+   "layout": "left"
+  },
+  {
+   "id": "design-palette",
+   "cat": "design",
+   "pose": "paint",
+   "words": [],
+   "layout": "hero",
+   "hand": true
+  },
+  {
+   "id": "design-gradient",
+   "cat": "design",
+   "pose": "swatches",
+   "words": [],
+   "layout": "hero-right",
+   "hand": true
+  },
+  {
+   "id": "design-mesh",
+   "cat": "design",
+   "pose": "swatches",
+   "words": [
+    "MESH"
+   ],
+   "layout": "right"
+  },
+  {
+   "id": "design-shadow",
+   "cat": "design",
+   "pose": "paint",
+   "words": [
+    "SHADOW"
+   ],
+   "layout": "left"
+  },
+  {
+   "id": "design-text-shadow",
+   "cat": "design",
+   "pose": "camera",
+   "words": [
+    "Sh"
+   ],
+   "layout": "right"
+  },
+  {
+   "id": "design-radius",
+   "cat": "design",
+   "pose": "ruler",
+   "words": [
+    "ROUND"
+   ],
+   "layout": "left"
+  },
+  {
+   "id": "design-glass",
+   "cat": "design",
+   "pose": "paint",
+   "words": [
+    "GLASS"
+   ],
+   "layout": "right"
+  },
+  {
+   "id": "design-neumorph",
+   "cat": "design",
+   "pose": "camera",
+   "words": [],
+   "layout": "hero"
+  },
+  {
+   "id": "design-brutal",
+   "cat": "design",
+   "pose": "paint",
+   "words": [],
+   "layout": "hero-right"
+  },
+  {
+   "id": "design-button",
+   "cat": "design",
+   "pose": "swatches",
+   "words": [
+    "BTN"
+   ],
+   "layout": "left"
+  },
+  {
+   "id": "design-blob",
+   "cat": "design",
+   "pose": "ruler",
+   "words": [
+    "BLOB"
+   ],
+   "layout": "right"
+  },
+  {
+   "id": "design-css-noise",
+   "cat": "design",
+   "pose": "paint",
+   "words": [],
+   "layout": "hero"
+  },
+  {
+   "id": "design-css-pattern",
+   "cat": "design",
+   "pose": "swatches",
+   "words": [],
+   "layout": "hero-right"
+  },
+  {
+   "id": "design-pattern",
+   "cat": "design",
+   "pose": "paint",
+   "words": [
+    "PATTERN"
+   ],
+   "layout": "left"
+  },
+  {
+   "id": "design-noise",
+   "cat": "design",
+   "pose": "photo-frame",
+   "words": [],
+   "layout": "hero-right"
+  },
+  {
+   "id": "design-background",
+   "cat": "design",
+   "pose": "paint",
+   "words": [],
+   "layout": "hero"
+  },
+  {
+   "id": "design-type-scale",
+   "cat": "design",
+   "pose": "ruler",
+   "words": [
+    "Tt"
+   ],
+   "layout": "right"
+  },
+  {
+   "id": "design-font-pair",
+   "cat": "design",
+   "pose": "join",
+   "words": [
+    "Aa"
+   ],
+   "layout": "left"
+  },
+  {
+   "id": "design-font-preview",
+   "cat": "design",
+   "pose": "paint",
+   "words": [
+    "Ff"
+   ],
+   "layout": "right"
+  },
+  {
+   "id": "design-spacing",
+   "cat": "design",
+   "pose": "ruler",
+   "words": [],
+   "layout": "hero"
+  },
+  {
+   "id": "design-clamp",
+   "cat": "design",
+   "pose": "calculator",
+   "words": [],
+   "layout": "hero-right"
+  },
+  {
+   "id": "design-svg-view",
+   "cat": "design",
+   "pose": "paint",
+   "words": [
+    "SVG"
+   ],
+   "layout": "left"
+  },
+  {
+   "id": "design-svg-inspect",
+   "cat": "design",
+   "pose": "photo-frame",
+   "words": [],
+   "layout": "hero-right"
+  },
+  {
+   "id": "design-svg-optimize",
+   "cat": "design",
+   "pose": "squeeze",
+   "words": [
+    "SVG"
+   ],
+   "layout": "left"
+  },
+  {
+   "id": "design-svg-png",
+   "cat": "design",
+   "pose": "photo-frame",
+   "words": [
+    "PNG"
+   ],
+   "layout": "right"
+  },
+  {
+   "id": "design-colourblind",
+   "cat": "design",
+   "pose": "swatches",
+   "words": [
+    "SEE IT"
+   ],
+   "layout": "left"
+  },
+  {
+   "id": "design-eyedropper",
+   "cat": "design",
+   "pose": "swatches",
+   "words": [
+    "PICK"
+   ],
+   "layout": "right"
+  },
+  {
+   "id": "design-px-rem",
+   "cat": "design",
+   "pose": "ruler",
+   "words": [
+    "REM"
+   ],
+   "layout": "left"
+  },
+  {
+   "id": "design-viewport",
+   "cat": "design",
+   "pose": "calculator",
+   "words": [
+    "vw"
+   ],
+   "layout": "right"
+  },
+  {
+   "id": "design-grid",
+   "cat": "design",
+   "pose": "ruler",
+   "words": [
+    "#8"
+   ],
+   "layout": "left"
+  },
+  {
+   "id": "design-golden",
+   "cat": "design",
+   "pose": "calculator",
+   "words": [
+    "1.618"
+   ],
+   "layout": "right"
+  },
+  {
+   "id": "design-aspect",
+   "cat": "design",
+   "pose": "ruler",
+   "words": [
+    "16:9"
+   ],
+   "layout": "left"
+  },
+  {
+   "id": "design-dpi",
+   "cat": "design",
+   "pose": "calculator",
+   "words": [
+    "DPI"
+   ],
+   "layout": "right"
+  },
+  {
+   "id": "calc-length",
+   "cat": "calc",
+   "pose": "ruler",
+   "words": [
+    "MI → KM"
+   ],
+   "hand": true,
+   "layout": "left"
+  },
+  {
+   "id": "calc-weight",
+   "cat": "calc",
+   "pose": "calculator",
+   "words": [
+    "LB → KG"
+   ],
+   "hand": true,
+   "layout": "right"
+  },
+  {
+   "id": "calc-temp",
+   "cat": "calc",
+   "pose": "thinking",
+   "words": [
+    "°F → °C"
+   ],
+   "hand": true,
+   "layout": "left"
+  },
+  {
+   "id": "calc-speed",
+   "cat": "calc",
+   "pose": "stopwatch",
+   "words": [
+    "MPH"
+   ],
+   "hand": true,
+   "layout": "right"
+  },
+  {
+   "id": "calc-area",
+   "cat": "calc",
+   "pose": "ruler",
+   "words": [
+    "M²"
+   ],
+   "hand": true,
+   "layout": "left"
+  },
+  {
+   "id": "calc-volume",
+   "cat": "calc",
+   "pose": "calculator",
+   "words": [
+    "PT → L"
+   ],
+   "layout": "right"
+  },
+  {
+   "id": "calc-bytes",
+   "cat": "calc",
+   "pose": "ruler",
+   "words": [
+    "GB"
+   ],
+   "layout": "left"
+  },
+  {
+   "id": "calc-units",
+   "cat": "calc",
+   "pose": "calculator",
+   "words": [],
+   "layout": "hero-right"
+  },
+  {
+   "id": "calc-cooking",
+   "cat": "calc",
+   "pose": "ruler",
+   "words": [
+    "CUP"
+   ],
+   "layout": "left"
+  },
+  {
+   "id": "calc-sizes",
+   "cat": "calc",
+   "pose": "calculator",
+   "words": [
+    "EU"
+   ],
+   "layout": "right"
+  },
+  {
+   "id": "calc-timezone",
+   "cat": "calc",
+   "pose": "dice",
+   "words": [
+    "3pm"
+   ],
+   "layout": "left"
+  },
+  {
+   "id": "calc-percent",
+   "cat": "calc",
+   "pose": "calendar",
+   "words": [
+    "%"
+   ],
+   "layout": "right"
+  },
+  {
+   "id": "calc-ratio",
+   "cat": "calc",
+   "pose": "calculator",
+   "words": [
+    "2:3"
+   ],
+   "layout": "left"
+  },
+  {
+   "id": "calc-average",
+   "cat": "calc",
+   "pose": "calendar",
+   "words": [
+    "AVG"
+   ],
+   "layout": "right"
+  },
+  {
+   "id": "calc-fraction",
+   "cat": "calc",
+   "pose": "coins",
+   "words": [
+    "½"
+   ],
+   "layout": "left"
+  },
+  {
+   "id": "calc-scientific",
+   "cat": "calc",
+   "pose": "calculator",
+   "words": [
+    "sin"
+   ],
+   "layout": "right"
+  },
+  {
+   "id": "calc-power",
+   "cat": "calc",
+   "pose": "point",
+   "words": [
+    "x²"
+   ],
+   "layout": "left"
+  },
+  {
+   "id": "calc-log",
+   "cat": "calc",
+   "pose": "calculator",
+   "words": [
+    "LOG"
+   ],
+   "layout": "right"
+  },
+  {
+   "id": "calc-mod",
+   "cat": "calc",
+   "pose": "point",
+   "words": [
+    "MOD"
+   ],
+   "layout": "left"
+  },
+  {
+   "id": "calc-gcd",
+   "cat": "calc",
+   "pose": "coins",
+   "words": [
+    "HCF"
+   ],
+   "layout": "right"
+  },
+  {
+   "id": "calc-prime",
+   "cat": "calc",
+   "pose": "calculator",
+   "words": [
+    "PRIME?"
+   ],
+   "layout": "left"
+  },
+  {
+   "id": "calc-factorial",
+   "cat": "calc",
+   "pose": "chart",
+   "words": [],
+   "layout": "hero-right"
+  },
+  {
+   "id": "calc-quadratic",
+   "cat": "calc",
+   "pose": "calculator",
+   "words": [
+    "x = ?"
+   ],
+   "layout": "left"
+  },
+  {
+   "id": "calc-roman",
+   "cat": "calc",
+   "pose": "chart",
+   "words": [
+    "XIV"
+   ],
+   "layout": "right"
+  },
+  {
+   "id": "calc-words",
+   "cat": "calc",
+   "pose": "calculator",
+   "words": [
+    "ONE"
+   ],
+   "layout": "left"
+  },
+  {
+   "id": "calc-cheque",
+   "cat": "calc",
+   "pose": "chart",
+   "words": [
+    "IN",
+    "WORDS"
+   ],
+   "layout": "right"
+  },
+  {
+   "id": "calc-date-diff",
+   "cat": "calc",
+   "pose": "calendar",
+   "words": [
+    "DAYS"
+   ],
+   "layout": "left"
+  },
+  {
+   "id": "calc-date-add",
+   "cat": "calc",
+   "pose": "stopwatch",
+   "words": [
+    "+30"
+   ],
+   "layout": "right"
+  },
+  {
+   "id": "calc-age",
+   "cat": "calc",
+   "pose": "calendar",
+   "words": [
+    "AGE"
+   ],
+   "layout": "left"
+  },
+  {
+   "id": "calc-weekday",
+   "cat": "calc",
+   "pose": "stopwatch",
+   "words": [
+    "Mon"
+   ],
+   "layout": "right"
+  },
+  {
+   "id": "calc-week-number",
+   "cat": "calc",
+   "pose": "calendar",
+   "words": [
+    "W50"
+   ],
+   "layout": "left"
+  },
+  {
+   "id": "calc-iso-date",
+   "cat": "calc",
+   "pose": "stopwatch",
+   "words": [
+    "ISO"
+   ],
+   "layout": "right"
+  },
+  {
+   "id": "calc-relative-time",
+   "cat": "calc",
+   "pose": "thinking",
+   "words": [
+    "AGO"
+   ],
+   "layout": "left"
+  },
+  {
+   "id": "calc-duration",
+   "cat": "calc",
+   "pose": "calculator",
+   "words": [
+    "HOURS"
+   ],
+   "layout": "right"
+  },
+  {
+   "id": "calc-time-add",
+   "cat": "calc",
+   "pose": "stopwatch",
+   "words": [],
+   "layout": "hero"
+  },
+  {
+   "id": "calc-working-days",
+   "cat": "calc",
+   "pose": "calendar",
+   "words": [
+    "MON–FRI"
+   ],
+   "layout": "right"
+  },
+  {
+   "id": "calc-stopwatch",
+   "cat": "calc",
+   "pose": "stopwatch",
+   "words": [
+    "0:00"
+   ],
+   "layout": "left"
+  },
+  {
+   "id": "calc-timer",
+   "cat": "calc",
+   "pose": "calendar",
+   "words": [
+    "5:00"
+   ],
+   "layout": "right"
+  },
+  {
+   "id": "calc-pomodoro",
+   "cat": "calc",
+   "pose": "stopwatch",
+   "words": [
+    "25"
+   ],
+   "layout": "left"
+  },
+  {
+   "id": "calc-countdown",
+   "cat": "calc",
+   "pose": "calendar",
+   "words": [
+    "DAYS",
+    "LEFT"
+   ],
+   "layout": "right"
+  },
+  {
+   "id": "calc-world-clock",
+   "cat": "calc",
+   "pose": "stopwatch",
+   "words": [
+    "TZ"
+   ],
+   "layout": "left"
+  },
+  {
+   "id": "calc-medicine",
+   "cat": "calc",
+   "pose": "cheer",
+   "words": [
+    "Rx"
+   ],
+   "layout": "right"
+  },
+  {
+   "id": "calc-bmi",
+   "cat": "calc",
+   "pose": "cheer",
+   "words": [
+    "BMI"
+   ],
+   "layout": "left"
+  },
+  {
+   "id": "calc-calories",
+   "cat": "calc",
+   "pose": "cheer",
+   "words": [
+    "KCAL"
+   ],
+   "layout": "right"
+  },
+  {
+   "id": "calc-pace",
+   "cat": "calc",
+   "pose": "cheer",
+   "words": [
+    "PACE"
+   ],
+   "layout": "left"
+  },
+  {
+   "id": "calc-water",
+   "cat": "calc",
+   "pose": "cheer",
+   "words": [],
+   "layout": "hero-right"
+  },
+  {
+   "id": "calc-blood-pressure",
+   "cat": "calc",
+   "pose": "cheer",
+   "words": [
+    "BP"
+   ],
+   "layout": "left"
+  },
+  {
+   "id": "calc-steps",
+   "cat": "calc",
+   "pose": "ruler",
+   "words": [
+    "STEPS"
+   ],
+   "layout": "right"
+  },
+  {
+   "id": "calc-fuel",
+   "cat": "calc",
+   "pose": "coins",
+   "words": [
+    "MPG"
+   ],
+   "layout": "left"
+  },
+  {
+   "id": "calc-electricity",
+   "cat": "calc",
+   "pose": "dice",
+   "words": [
+    "kWh"
+   ],
+   "layout": "right"
+  },
+  {
+   "id": "calc-split-bill",
+   "cat": "calc",
+   "pose": "stamp",
+   "words": [
+    "÷ 4"
+   ],
+   "layout": "left"
+  },
+  {
+   "id": "calc-tip",
+   "cat": "calc",
+   "pose": "coins",
+   "words": [
+    "TIP"
+   ],
+   "layout": "right"
+  },
+  {
+   "id": "calc-unit-price",
+   "cat": "calc",
+   "pose": "thinking",
+   "words": [
+    "BEST",
+    "BUY?"
+   ],
+   "layout": "left"
+  },
+  {
+   "id": "calc-paint",
+   "cat": "calc",
+   "pose": "paint",
+   "words": [
+    "TIN"
+   ],
+   "layout": "right"
+  },
+  {
+   "id": "calc-random-number",
+   "cat": "calc",
+   "pose": "dice",
+   "words": [
+    "7?"
+   ],
+   "layout": "left"
+  },
+  {
+   "id": "calc-dice",
+   "cat": "calc",
+   "pose": "cheer",
+   "words": [
+    "ROLL"
+   ],
+   "layout": "right"
+  },
+  {
+   "id": "calc-pick",
+   "cat": "calc",
+   "pose": "dice",
+   "words": [
+    "HAT"
+   ],
+   "layout": "left"
+  },
+  {
+   "id": "calc-random-name",
+   "cat": "calc",
+   "pose": "cheer",
+   "words": [
+    "Ann"
+   ],
+   "layout": "right"
+  },
+  {
+   "id": "calc-random-colour",
+   "cat": "calc",
+   "pose": "dice",
+   "words": [],
+   "layout": "hero"
+  },
+  {
+   "id": "calc-coin",
+   "cat": "calc",
+   "pose": "cheer",
+   "words": [
+    "FLIP"
+   ],
+   "layout": "right"
+  },
+  {
+   "id": "calc-tone",
+   "cat": "calc",
+   "pose": "headphones",
+   "words": [],
+   "layout": "hero"
+  },
+  {
+   "id": "calc-noise",
+   "cat": "calc",
+   "pose": "microphone",
+   "words": [],
+   "layout": "hero-right"
+  },
+  {
+   "id": "calc-metronome",
+   "cat": "calc",
+   "pose": "headphones",
+   "words": [],
+   "layout": "hero"
+  },
+  {
+   "id": "calc-qr",
+   "cat": "calc",
+   "pose": "qr",
+   "words": [
+    "QR"
+   ],
+   "layout": "right"
+  },
+  {
+   "id": "calc-qr-wifi",
+   "cat": "calc",
+   "pose": "camera",
+   "words": [
+    "WiFi"
+   ],
+   "layout": "left"
+  },
+  {
+   "id": "calc-qr-contact",
+   "cat": "calc",
+   "pose": "qr",
+   "words": [
+    "vCrd"
+   ],
+   "layout": "right"
+  },
+  {
+   "id": "calc-qr-scan",
+   "cat": "calc",
+   "pose": "camera",
+   "words": [
+    "SCAN"
+   ],
+   "layout": "left"
+  },
+  {
+   "id": "calc-qr-camera",
+   "cat": "calc",
+   "pose": "qr",
+   "words": [
+    "CAM"
+   ],
+   "layout": "right"
+  },
+  {
+   "id": "calc-barcode",
+   "cat": "calc",
+   "pose": "camera",
+   "words": [],
+   "layout": "hero"
+  },
+  {
+   "id": "calc-ean13",
+   "cat": "calc",
+   "pose": "qr",
+   "words": [
+    "EAN"
+   ],
+   "layout": "right"
+  },
+  {
+   "id": "calc-upca",
+   "cat": "calc",
+   "pose": "camera",
+   "words": [
+    "UPC"
+   ],
+   "layout": "left"
+  },
+  {
+   "id": "calc-loan",
+   "cat": "calc",
+   "pose": "coins",
+   "words": [
+    "EMI"
+   ],
+   "layout": "right"
+  },
+  {
+   "id": "calc-mortgage",
+   "cat": "calc",
+   "pose": "calendar",
+   "words": [
+    "HOME"
+   ],
+   "layout": "left"
+  },
+  {
+   "id": "calc-simple-interest",
+   "cat": "calc",
+   "pose": "coins",
+   "words": [
+    "SI"
+   ],
+   "layout": "right"
+  },
+  {
+   "id": "calc-compound-interest",
+   "cat": "calc",
+   "pose": "calculator",
+   "words": [
+    "CI"
+   ],
+   "layout": "left"
+  },
+  {
+   "id": "calc-savings-goal",
+   "cat": "calc",
+   "pose": "calendar",
+   "words": [
+    "GOAL"
+   ],
+   "layout": "right"
+  },
+  {
+   "id": "calc-sip",
+   "cat": "calc",
+   "pose": "dice",
+   "words": [
+    "SIP"
+   ],
+   "layout": "left"
+  },
+  {
+   "id": "calc-cagr",
+   "cat": "calc",
+   "pose": "calendar",
+   "words": [
+    "CAGR"
+   ],
+   "layout": "right"
+  },
+  {
+   "id": "calc-inflation",
+   "cat": "calc",
+   "pose": "dice",
+   "words": [
+    "WORTH",
+    "THEN?"
+   ],
+   "layout": "left"
+  },
+  {
+   "id": "calc-rule-72",
+   "cat": "calc",
+   "pose": "coins",
+   "words": [
+    "×2"
+   ],
+   "layout": "right"
+  },
+  {
+   "id": "calc-sale-discount",
+   "cat": "calc",
+   "pose": "calculator",
+   "words": [
+    "−20%"
+   ],
+   "layout": "left"
+  },
+  {
+   "id": "calc-vat",
+   "cat": "calc",
+   "pose": "coins",
+   "words": [
+    "VAT"
+   ],
+   "layout": "right"
+  },
+  {
+   "id": "calc-profit-margin",
+   "cat": "calc",
+   "pose": "thinking",
+   "words": [
+    "GM%"
+   ],
+   "layout": "left"
+  },
+  {
+   "id": "calc-markup",
+   "cat": "calc",
+   "pose": "coins",
+   "words": [
+    "+%"
+   ],
+   "layout": "right"
+  },
+  {
+   "id": "calc-break-even",
+   "cat": "calc",
+   "pose": "chart",
+   "words": [
+    "BREAK",
+    "EVEN"
+   ],
+   "layout": "left"
+  },
+  {
+   "id": "calc-roi",
+   "cat": "calc",
+   "pose": "coins",
+   "words": [
+    "ROI"
+   ],
+   "layout": "right"
+  },
+  {
+   "id": "calc-roas",
+   "cat": "calc",
+   "pose": "calculator",
+   "words": [
+    "ROAS"
+   ],
+   "layout": "left"
+  },
+  {
+   "id": "calc-conversion-rate",
+   "cat": "calc",
+   "pose": "coins",
+   "words": [
+    "CVR"
+   ],
+   "layout": "right"
+  },
+  {
+   "id": "calc-ctr",
+   "cat": "calc",
+   "pose": "thinking",
+   "words": [
+    "CTR"
+   ],
+   "layout": "left"
+  },
+  {
+   "id": "calc-cpm",
+   "cat": "calc",
+   "pose": "coins",
+   "words": [
+    "CPM"
+   ],
+   "layout": "right"
+  },
+  {
+   "id": "calc-cpc",
+   "cat": "calc",
+   "pose": "chart",
+   "words": [
+    "CPC"
+   ],
+   "layout": "left"
+  },
+  {
+   "id": "calc-commission",
+   "cat": "calc",
+   "pose": "coins",
+   "words": [
+    "COM"
+   ],
+   "layout": "right"
+  },
+  {
+   "id": "calc-revenue",
+   "cat": "calc",
+   "pose": "calculator",
+   "words": [
+    "REV"
+   ],
+   "layout": "left"
+  },
+  {
+   "id": "calc-pay-convert",
+   "cat": "calc",
+   "pose": "calendar",
+   "words": [
+    "£/YEAR"
+   ],
+   "layout": "right"
+  },
+  {
+   "id": "calc-freelance-rate",
+   "cat": "calc",
+   "pose": "coins",
+   "words": [
+    "RATE"
+   ],
+   "layout": "left"
+  },
+  {
+   "id": "calc-pension-drawdown",
+   "cat": "calc",
+   "pose": "calculator",
+   "words": [
+    "POT"
+   ],
+   "layout": "right"
+  },
+  {
+   "id": "calc-invoice",
+   "cat": "calc",
+   "pose": "stamp",
+   "words": [
+    "INV"
+   ],
+   "layout": "left"
+  },
+  {
+   "id": "calc-receipt",
+   "cat": "calc",
+   "pose": "sign",
+   "words": [
+    "RCPT"
+   ],
+   "layout": "right"
+  },
+  {
+   "id": "calc-quote",
+   "cat": "calc",
+   "pose": "stamp",
+   "words": [
+    "QTE"
+   ],
+   "layout": "left"
+  },
+  {
+   "id": "calc-bill",
+   "cat": "calc",
+   "pose": "sign",
+   "words": [
+    "BILL"
+   ],
+   "layout": "right"
+  },
+  {
+   "id": "calc-credit-note",
+   "cat": "calc",
+   "pose": "stamp",
+   "words": [
+    "CRN"
+   ],
+   "layout": "left"
+  },
+  {
+   "id": "calc-proforma",
+   "cat": "calc",
+   "pose": "sign",
+   "words": [
+    "PRO"
+   ],
+   "layout": "right"
+  },
+  {
+   "id": "calc-purchase-order",
+   "cat": "calc",
+   "pose": "stamp",
+   "words": [
+    "PO"
+   ],
+   "layout": "left"
+  },
+  {
+   "id": "calc-packing-slip",
+   "cat": "calc",
+   "pose": "sign",
+   "words": [
+    "PACK"
+   ],
+   "layout": "right"
+  },
+  {
+   "id": "calc-expense-report",
+   "cat": "calc",
+   "pose": "stamp",
+   "words": [
+    "EXP"
+   ],
+   "layout": "left"
+  },
+  {
+   "id": "calc-timesheet",
+   "cat": "calc",
+   "pose": "sign",
+   "words": [
+    "HRS"
+   ],
+   "layout": "right"
+  },
+  {
+   "id": "files-unzip",
+   "cat": "files",
+   "pose": "zip",
+   "words": [
+    "OPEN"
+   ],
+   "hand": true,
+   "layout": "left"
+  },
+  {
+   "id": "files-peek",
+   "cat": "files",
+   "pose": "magnifier",
+   "words": [
+    "ZIP?"
+   ],
+   "hand": true,
+   "layout": "right"
+  },
+  {
+   "id": "files-zip",
+   "cat": "files",
+   "pose": "zip",
+   "words": [
+    "ZIP"
+   ],
+   "hand": true,
+   "layout": "left"
+  },
+  {
+   "id": "files-what",
+   "cat": "files",
+   "pose": "thinking",
+   "words": [
+    "WHAT",
+    "FILE?"
+   ],
+   "hand": true,
+   "layout": "right"
+  },
+  {
+   "id": "files-sizes",
+   "cat": "files",
+   "pose": "stack",
+   "words": [
+    "BIG?"
+   ],
+   "hand": true,
+   "layout": "left"
+  },
+  {
+   "id": "files-rename",
+   "cat": "files",
+   "pose": "folder",
+   "words": [
+    "A→1"
+   ],
+   "layout": "right"
+  },
+  {
+   "id": "files-dupes",
+   "cat": "files",
+   "pose": "magnifier",
+   "words": [
+    "SAME?"
+   ],
+   "layout": "left"
+  },
+  {
+   "id": "files-compare",
+   "cat": "files",
+   "pose": "point",
+   "words": [
+    "A = B?"
+   ],
+   "layout": "right"
+  },
+  {
+   "id": "files-folder",
+   "cat": "files",
+   "pose": "magnifier",
+   "words": [
+    "DIR"
+   ],
+   "layout": "left"
+  },
+  {
+   "id": "files-checksum",
+   "cat": "files",
+   "pose": "chart",
+   "words": [
+    "REAL",
+    "FILE?"
+   ],
+   "layout": "right"
+  },
+  {
+   "id": "safety-password",
+   "cat": "safety",
+   "pose": "padlock",
+   "words": [
+    "STRONG"
+   ],
+   "hand": true,
+   "layout": "left"
+  },
+  {
+   "id": "safety-passphrase",
+   "cat": "safety",
+   "pose": "key",
+   "words": [
+    "WORDS"
+   ],
+   "hand": true,
+   "layout": "right"
+  },
+  {
+   "id": "safety-pin",
+   "cat": "safety",
+   "pose": "padlock",
+   "words": [
+    "PIN"
+   ],
+   "hand": true,
+   "layout": "left"
+  },
+  {
+   "id": "safety-random-string",
+   "cat": "safety",
+   "pose": "dice",
+   "words": [
+    "aZ9"
+   ],
+   "hand": true,
+   "layout": "right"
+  },
+  {
+   "id": "safety-random-hex",
+   "cat": "safety",
+   "pose": "dice",
+   "words": [
+    "0xF"
+   ],
+   "hand": true,
+   "layout": "left"
+  },
+  {
+   "id": "safety-base64-key",
+   "cat": "safety",
+   "pose": "key",
+   "words": [
+    "B64"
+   ],
+   "layout": "right"
+  },
+  {
+   "id": "safety-secret-key",
+   "cat": "safety",
+   "pose": "padlock",
+   "words": [
+    "KEY"
+   ],
+   "layout": "left"
+  },
+  {
+   "id": "safety-strength",
+   "cat": "safety",
+   "pose": "key",
+   "words": [
+    "STRONG?"
+   ],
+   "layout": "right"
+  },
+  {
+   "id": "safety-lock-text",
+   "cat": "safety",
+   "pose": "padlock",
+   "words": [
+    "LOCK"
+   ],
+   "layout": "left"
+  },
+  {
+   "id": "safety-unlock-text",
+   "cat": "safety",
+   "pose": "key",
+   "words": [
+    "OPEN"
+   ],
+   "layout": "right"
+  },
+  {
+   "id": "safety-lock-file",
+   "cat": "safety",
+   "pose": "padlock",
+   "words": [
+    "LOCK"
+   ],
+   "layout": "left"
+  },
+  {
+   "id": "safety-unlock-file",
+   "cat": "safety",
+   "pose": "key",
+   "words": [
+    "OPEN"
+   ],
+   "layout": "right"
+  },
+  {
+   "id": "safety-2fa",
+   "cat": "safety",
+   "pose": "padlock",
+   "words": [
+    "2FA"
+   ],
+   "layout": "left"
+  },
+  {
+   "id": "safety-ssh-key",
+   "cat": "safety",
+   "pose": "key",
+   "words": [
+    "SSH"
+   ],
+   "layout": "right"
+  },
+  {
+   "id": "safety-keypair",
+   "cat": "safety",
+   "pose": "padlock",
+   "words": [
+    "PEM"
+   ],
+   "layout": "left"
+  },
+  {
+   "id": "safety-token",
+   "cat": "safety",
+   "pose": "key",
+   "words": [
+    "JWT"
+   ],
+   "layout": "right"
+  },
+  {
+   "id": "safety-link",
+   "cat": "safety",
+   "pose": "thinking",
+   "words": [
+    "URL"
+   ],
+   "layout": "left"
+  },
+  {
+   "id": "media-audio-info",
+   "cat": "media",
+   "pose": "headphones",
+   "words": [
+    "HOW",
+    "LONG?"
+   ],
+   "hand": true,
+   "layout": "left"
+  },
+  {
+   "id": "media-waveform",
+   "cat": "media",
+   "pose": "headphones",
+   "words": [],
+   "layout": "hero",
+   "hand": true
+  },
+  {
+   "id": "media-spectrogram",
+   "cat": "media",
+   "pose": "microphone",
+   "words": [
+    "PITCH"
+   ],
+   "hand": true,
+   "layout": "left"
+  },
+  {
+   "id": "media-audio-trim",
+   "cat": "media",
+   "pose": "scissors",
+   "words": [
+    "TRIM"
+   ],
+   "hand": true,
+   "layout": "right"
+  },
+  {
+   "id": "media-volume",
+   "cat": "media",
+   "pose": "megaphone",
+   "words": [
+    "LOUDER"
+   ],
+   "hand": true,
+   "layout": "left"
+  },
+  {
+   "id": "media-normalize",
+   "cat": "media",
+   "pose": "microphone",
+   "words": [
+    "MAX"
+   ],
+   "layout": "right"
+  },
+  {
+   "id": "media-fade",
+   "cat": "media",
+   "pose": "headphones",
+   "words": [
+    "FADE"
+   ],
+   "layout": "left"
+  },
+  {
+   "id": "media-audio-speed",
+   "cat": "media",
+   "pose": "microphone",
+   "words": [
+    "×2"
+   ],
+   "layout": "right"
+  },
+  {
+   "id": "media-pitch",
+   "cat": "media",
+   "pose": "headphones",
+   "words": [
+    "PITCH"
+   ],
+   "layout": "left"
+  },
+  {
+   "id": "media-audio-reverse",
+   "cat": "media",
+   "pose": "microphone",
+   "words": [
+    "BACKWARDS"
+   ],
+   "layout": "right"
+  },
+  {
+   "id": "media-silence",
+   "cat": "media",
+   "pose": "headphones",
+   "words": [
+    "−PAUSES"
+   ],
+   "layout": "left"
+  },
+  {
+   "id": "media-mono",
+   "cat": "media",
+   "pose": "microphone",
+   "words": [
+    "STEREO"
+   ],
+   "layout": "right"
+  },
+  {
+   "id": "media-to-wav",
+   "cat": "media",
+   "pose": "headphones",
+   "words": [
+    "WAV"
+   ],
+   "layout": "left"
+  },
+  {
+   "id": "media-to-mp3",
+   "cat": "media",
+   "pose": "microphone",
+   "words": [
+    "MP3"
+   ],
+   "layout": "right"
+  },
+  {
+   "id": "media-audio-join",
+   "cat": "media",
+   "pose": "headphones",
+   "words": [
+    "JOIN"
+   ],
+   "layout": "left"
+  },
+  {
+   "id": "media-voice",
+   "cat": "media",
+   "pose": "microphone",
+   "words": [
+    "REC"
+   ],
+   "layout": "right"
+  },
+  {
+   "id": "media-sweep",
+   "cat": "media",
+   "pose": "headphones",
+   "words": [
+    "/Hz"
+   ],
+   "layout": "left"
+  },
+  {
+   "id": "media-binaural",
+   "cat": "media",
+   "pose": "microphone",
+   "words": [],
+   "layout": "hero-right"
+  },
+  {
+   "id": "media-dtmf",
+   "cat": "media",
+   "pose": "headphones",
+   "words": [],
+   "layout": "hero"
+  },
+  {
+   "id": "media-video-info",
+   "cat": "media",
+   "pose": "clapper",
+   "words": [],
+   "layout": "hero-right"
+  },
+  {
+   "id": "media-video-frames",
+   "cat": "media",
+   "pose": "headphones",
+   "words": [
+    "JPG"
+   ],
+   "layout": "left"
+  },
+  {
+   "id": "media-video-gif",
+   "cat": "media",
+   "pose": "clapper",
+   "words": [
+    "GIF"
+   ],
+   "layout": "right"
+  },
+  {
+   "id": "media-images-gif",
+   "cat": "media",
+   "pose": "headphones",
+   "words": [
+    "GIF"
+   ],
+   "layout": "left"
+  },
+  {
+   "id": "media-video-trim",
+   "cat": "media",
+   "pose": "clapper",
+   "words": [
+    "TRIM"
+   ],
+   "layout": "right"
+  },
+  {
+   "id": "media-video-crop",
+   "cat": "media",
+   "pose": "headphones",
+   "words": [
+    "CROP"
+   ],
+   "layout": "left"
+  },
+  {
+   "id": "media-video-resize",
+   "cat": "media",
+   "pose": "clapper",
+   "words": [
+    "RESIZE"
+   ],
+   "layout": "right"
+  },
+  {
+   "id": "media-video-small",
+   "cat": "media",
+   "pose": "headphones",
+   "words": [
+    "SMALLER"
+   ],
+   "layout": "left"
+  },
+  {
+   "id": "media-video-rotate",
+   "cat": "media",
+   "pose": "clapper",
+   "words": [
+    "TURN"
+   ],
+   "layout": "right"
+  },
+  {
+   "id": "media-video-speed",
+   "cat": "media",
+   "pose": "headphones",
+   "words": [
+    "×2"
+   ],
+   "layout": "left"
+  },
+  {
+   "id": "media-video-mute",
+   "cat": "media",
+   "pose": "clapper",
+   "words": [
+    "MUTE"
+   ],
+   "layout": "right"
+  },
+  {
+   "id": "media-video-audio",
+   "cat": "media",
+   "pose": "headphones",
+   "words": [
+    "SOUND"
+   ],
+   "layout": "left"
+  },
+  {
+   "id": "media-video-convert",
+   "cat": "media",
+   "pose": "clapper",
+   "words": [
+    "MP4"
+   ],
+   "layout": "right"
+  },
+  {
+   "id": "media-gif-frames",
+   "cat": "media",
+   "pose": "headphones",
+   "words": [
+    "GIF"
+   ],
+   "layout": "left"
+  },
+  {
+   "id": "media-screen-rec",
+   "cat": "media",
+   "pose": "clapper",
+   "words": [
+    "REC"
+   ],
+   "layout": "right"
+  },
+  {
+   "id": "media-webcam-rec",
+   "cat": "media",
+   "pose": "headphones",
+   "words": [
+    "CAM"
+   ],
+   "layout": "left"
+  },
+  {
+   "id": "media-webcam-photo",
+   "cat": "media",
+   "pose": "clapper",
+   "words": [
+    "CAM"
+   ],
+   "layout": "right"
+  },
+  {
+   "id": "social-resize",
+   "cat": "social",
+   "pose": "photo-frame",
+   "words": [
+    "1:1"
+   ],
+   "hand": true,
+   "layout": "left"
+  },
+  {
+   "id": "social-instagram-post",
+   "cat": "social",
+   "pose": "camera",
+   "words": [
+    "POST"
+   ],
+   "hand": true,
+   "layout": "right"
+  },
+  {
+   "id": "social-instagram-story",
+   "cat": "social",
+   "pose": "camera",
+   "words": [
+    "STORY"
+   ],
+   "hand": true,
+   "layout": "left"
+  },
+  {
+   "id": "social-facebook-post",
+   "cat": "social",
+   "pose": "megaphone",
+   "words": [
+    "POST"
+   ],
+   "hand": true,
+   "layout": "right"
+  },
+  {
+   "id": "social-facebook-cover",
+   "cat": "social",
+   "pose": "photo-frame",
+   "words": [
+    "COVER"
+   ],
+   "hand": true,
+   "layout": "left"
+  },
+  {
+   "id": "social-x-post",
+   "cat": "social",
+   "pose": "camera",
+   "words": [
+    "POST"
+   ],
+   "layout": "right"
+  },
+  {
+   "id": "social-x-header",
+   "cat": "social",
+   "pose": "photo-frame",
+   "words": [
+    "HEADER"
+   ],
+   "layout": "left"
+  },
+  {
+   "id": "social-linkedin-post",
+   "cat": "social",
+   "pose": "camera",
+   "words": [
+    "in"
+   ],
+   "layout": "right"
+  },
+  {
+   "id": "social-linkedin-banner",
+   "cat": "social",
+   "pose": "photo-frame",
+   "words": [
+    "in"
+   ],
+   "layout": "left"
+  },
+  {
+   "id": "social-youtube-thumbnail",
+   "cat": "social",
+   "pose": "camera",
+   "words": [
+    "16:9"
+   ],
+   "layout": "right"
+  },
+  {
+   "id": "social-youtube-banner",
+   "cat": "social",
+   "pose": "photo-frame",
+   "words": [
+    "BANNER"
+   ],
+   "layout": "left"
+  },
+  {
+   "id": "social-whatsapp-profile",
+   "cat": "social",
+   "pose": "camera",
+   "words": [
+    "PROFILE"
+   ],
+   "layout": "right"
+  },
+  {
+   "id": "social-og-resize",
+   "cat": "social",
+   "pose": "photo-frame",
+   "words": [
+    "PREVIEW"
+   ],
+   "layout": "left"
+  },
+  {
+   "id": "social-profile-picture",
+   "cat": "social",
+   "pose": "camera",
+   "words": [
+    "PROFILE"
+   ],
+   "layout": "right"
+  },
+  {
+   "id": "social-image-maker",
+   "cat": "social",
+   "pose": "photo-frame",
+   "words": [
+    "Aa"
+   ],
+   "layout": "left"
+  },
+  {
+   "id": "social-og-image",
+   "cat": "social",
+   "pose": "camera",
+   "words": [
+    "PREVIEW"
+   ],
+   "layout": "right"
+  },
+  {
+   "id": "social-youtube-thumbnail-maker",
+   "cat": "social",
+   "pose": "photo-frame",
+   "words": [
+    "THUMB",
+    "NAIL"
+   ],
+   "layout": "left"
+  },
+  {
+   "id": "social-quote-card",
+   "cat": "social",
+   "pose": "paint",
+   "words": [
+    "QUOTE"
+   ],
+   "layout": "right"
+  },
+  {
+   "id": "social-greeting-card",
+   "cat": "social",
+   "pose": "photo-frame",
+   "words": [
+    "Card"
+   ],
+   "layout": "left"
+  },
+  {
+   "id": "social-meme",
+   "cat": "social",
+   "pose": "paint",
+   "words": [
+    "LOL"
+   ],
+   "layout": "right"
+  },
+  {
+   "id": "social-caption-image",
+   "cat": "social",
+   "pose": "photo-frame",
+   "words": [
+    "Abc"
+   ],
+   "layout": "left"
+  },
+  {
+   "id": "social-mockup-browser",
+   "cat": "social",
+   "pose": "laptop",
+   "words": [],
+   "layout": "hero-right"
+  },
+  {
+   "id": "social-mockup-mac",
+   "cat": "social",
+   "pose": "point",
+   "words": [],
+   "layout": "hero"
+  },
+  {
+   "id": "social-mockup-windows",
+   "cat": "social",
+   "pose": "laptop",
+   "words": [],
+   "layout": "hero-right"
+  },
+  {
+   "id": "social-mockup-phone",
+   "cat": "social",
+   "pose": "globe",
+   "words": [
+    "PHONE"
+   ],
+   "layout": "left"
+  },
+  {
+   "id": "social-mockup-laptop",
+   "cat": "social",
+   "pose": "laptop",
+   "words": [
+    "LAPTOP"
+   ],
+   "layout": "right"
+  },
+  {
+   "id": "social-count",
+   "cat": "social",
+   "pose": "pencil",
+   "words": [
+    "280"
+   ],
+   "layout": "left"
+  },
+  {
+   "id": "social-caption-format",
+   "cat": "social",
+   "pose": "paint",
+   "words": [],
+   "layout": "hero-right"
+  },
+  {
+   "id": "social-line-breaks",
+   "cat": "social",
+   "pose": "pencil",
+   "words": [],
+   "layout": "hero"
+  },
+  {
+   "id": "social-hashtags",
+   "cat": "social",
+   "pose": "laptop",
+   "words": [
+    "#"
+   ],
+   "layout": "right"
+  },
+  {
+   "id": "social-thread",
+   "cat": "social",
+   "pose": "pencil",
+   "words": [
+    "1/3"
+   ],
+   "layout": "left"
+  }
+ ]
+}

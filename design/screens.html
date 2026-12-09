@@ -1,0 +1,294 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#FFFFFF" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0F0F0F" media="(prefers-color-scheme: dark)">
+<title>CleverHub</title>
+<script>try{const r=document.documentElement,t=localStorage.getItem('ch-theme'),s=localStorage.getItem('ch-text');if(t)r.dataset.theme=t;if(s&&s!=='normal')r.dataset.text=s}catch{}</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Public+Sans:ital,wght@0,400..700;1,400..700&amp;family=Roboto+Mono:wght@400;500&amp;display=swap" media="print" onload="this.media='all'"><!-- not render-blocking: a size-matched fallback shows until it arrives (tokens.css) -->
+<noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Public+Sans:ital,wght@0,400..700;1,400..700&amp;family=Roboto+Mono:wght@400;500&amp;display=swap"></noscript>
+<link rel="stylesheet" href="tokens.css">
+<link rel="stylesheet" href="components.css">
+</head>
+<body>
+<div data-mast></div>
+
+<div class="app">
+
+  <main class="content" id="main" tabindex="-1">
+
+    <!-- ══ Home ══ -->
+    <div id="view-home" class="stack" hidden>
+      <div style="display:grid;gap:var(--s-5)">
+        <h1 data-home-title style="font-size:var(--t-h2)">What do you need to do?</h1>
+        <ul class="chips" aria-label="Show tools for">
+          <li><button class="chip press" data-chip="all">All</button></li>
+          <li><button class="chip press" data-chip="recent">Recently used</button></li>
+          <li><button class="chip press" data-chip="pdf">PDFs</button></li>
+          <li><button class="chip press" data-chip="photo">Photos</button></li>
+          <li><button class="chip press" data-chip="text">Writing</button></li>
+          <li><button class="chip press" data-chip="day">Everyday</button></li>
+        </ul>
+      </div>
+      <section data-shelf="recent">
+        <div class="shelf__head"><h2>Pick up where you left off</h2></div>
+        <ul class="grid" data-grid="recent"></ul>
+      </section>
+      <section data-shelf="all">
+        <div class="shelf__head"><h2 data-all-title>All tools</h2><a href="#" data-clear hidden>Show all tools</a></div>
+        <ul class="grid" data-grid="all"></ul>
+        <div class="empty" data-empty hidden>
+          <p data-empty-text></p>
+          <span class="meta">Try one of these:</span>
+          <ul class="chips">
+            <li><button class="chip press" data-try="PDF">PDF</button></li>
+            <li><button class="chip press" data-try="photo">photo</button></li>
+            <li><button class="chip press" data-try="smaller">smaller</button></li>
+          </ul>
+        </div>
+      </section>
+    </div>
+
+    <!-- ══ Tool ══ -->
+    <div id="view-tool" hidden>
+      <div class="watch">
+        <div class="watch__main">
+          <div class="stage" id="stage" data-state="waiting"></div>
+          <h1 class="watch__title" id="tool-title"></h1>
+          <div class="watch__line">
+            <div class="byline" id="byline"></div>
+            <div class="actions" id="actions"></div>
+          </div>
+          <details class="more" id="settings">
+            <summary>Change settings <svg class="icon"><use href="#i-down"/></svg></summary>
+            <div class="more__body">
+              <fieldset class="choices">
+                <legend>How small?</legend>
+                <label class="choice"><input type="radio" name="level" checked><span class="choice__title">Good for email</span><span class="choice__help">Much smaller and still easy to read. Most people pick this.</span></label>
+                <label class="choice"><input type="radio" name="level"><span class="choice__title">As small as possible</span><span class="choice__help">Pictures inside will look blurry.</span></label>
+                <label class="choice"><input type="radio" name="level"><span class="choice__title">Keep it sharp</span><span class="choice__help">For printing. Only a little smaller.</span></label>
+              </fieldset>
+            </div>
+          </details>
+          <div class="about" id="about"></div>
+        </div>
+        <aside class="next" aria-labelledby="next-title">
+          <h2 id="next-title">Up next</h2>
+          <ol id="next"></ol>
+        </aside>
+      </div>
+    </div>
+
+    <!-- ══ Help ══ -->
+    <div id="view-help" class="stack" hidden>
+      <h1>Help</h1>
+      <div style="display:grid;gap:var(--s-4);max-width:48rem">
+        <div class="notice notice--ok"><svg class="icon"><use href="#i-lock"/></svg><span><strong>Are my files safe?</strong>Yes. Your files never leave this computer. The tools run inside your web browser, and nothing is sent to us or anyone else.</span></div>
+        <div class="notice"><svg class="icon"><use href="#i-info"/></svg><span><strong>Does it cost anything?</strong>No. Every tool is free, with no account and no sign-up.</span></div>
+        <div class="notice"><svg class="icon"><use href="#i-text"/></svg><span><strong>The words are too small</strong>Press “Text size” at the top of the page and choose Large or Larger. We'll remember it next time.</span></div>
+      </div>
+    </div>
+
+  </main>
+</div>
+
+<nav class="tabbar" aria-label="Main">
+  <a href="#home" data-nav="home" class="press"><svg class="icon"><use href="#i-home"/></svg>Home</a>
+  <a href="#recent" data-nav="recent" class="press"><svg class="icon"><use href="#i-clock"/></svg>Recent</a>
+  <a href="#all" data-nav="all" class="press"><svg class="icon"><use href="#i-grid"/></svg>All tools</a>
+  <a href="#help" data-nav="help" class="press"><svg class="icon"><use href="#i-help"/></svg>Help</a>
+</nav>
+
+<script src="shell.js"></script>
+<script>
+const { TOOLS, CATS, RECENT, byId, card, esc } = CH;
+const $ = s => document.querySelector(s);
+const views = { home: $('#view-home'), tool: $('#view-tool'), help: $('#view-help') };
+const canVT = 'startViewTransition' in document && !matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+// Per-tool wording for the demo; everything else falls back to plain defaults
+const COPY = {
+  'pdf-small':   { noun: 'PDF', pick: 'Choose a PDF', doing: 'Making your PDF smaller…', save: 'Save the smaller PDF', result: '4.2 MB → 1.1 MB', sub: "It's 74% smaller. Small enough for email.", settings: true },
+  'photo-small': { noun: 'photo', pick: 'Choose a photo', doing: 'Making your photo smaller…', save: 'Save the smaller photo', result: '6.8 MB → 0.9 MB', sub: "It's 87% smaller." },
+  'heic':        { noun: 'iPhone photos', pick: 'Choose iPhone photos', doing: 'Turning them into normal photos…', save: 'Save the photos', result: '12 photos ready', sub: 'They will open on any computer now.' },
+};
+const copyFor = t => COPY[t.id] || { noun: 'file', pick: 'Choose a file', doing: 'Working on it…', save: 'Save it', result: 'Your file is ready', sub: '' };
+
+// ── Home ──
+let filter = { cat: 'all', q: '' };
+function renderHome() {
+  const words = filter.q.toLowerCase().split(/\s+/).filter(w => w.length > 1 && !['a','an','the','to','my','into','make','i','want','how','do','can'].includes(w));
+  const match = t => words.every(w => `${t.name} ${t.help} ${t.words} ${CATS[t.cat].name}`.toLowerCase().includes(w));
+  let list = TOOLS.filter(match);
+  if (filter.cat === 'recent') list = list.filter(t => RECENT[t.id]);
+  else if (filter.cat !== 'all') list = list.filter(t => t.cat === filter.cat);
+
+  const searching = words.length > 0;
+  const showRecentShelf = !searching && filter.cat === 'all';
+  $('[data-shelf="recent"]').hidden = !showRecentShelf;
+  $('[data-grid="recent"]').innerHTML = Object.keys(RECENT).map(id => `<li>${card(byId(id), { recent: true })}</li>`).join('');
+
+  const title = searching ? `Results for “${esc(filter.q.trim())}”`
+    : filter.cat === 'all' ? 'All tools' : filter.cat === 'recent' ? 'Recently used' : `Tools for ${CATS[filter.cat].name}`;
+  $('[data-all-title]').innerHTML = title;
+  $('[data-clear]').hidden = !(searching || filter.cat !== 'all');
+  $('[data-grid="all"]').innerHTML = list.map(t => `<li>${card(t, { recent: filter.cat === 'recent' })}</li>`).join('');
+  $('[data-empty]').hidden = list.length > 0;
+  $('[data-empty-text]').textContent = `Nothing matches “${filter.q.trim()}”. Try fewer words.`;
+  document.querySelectorAll('[data-chip]').forEach(c => c.setAttribute('aria-pressed', c.dataset.chip === filter.cat));
+}
+document.addEventListener('click', e => {
+  const chip = e.target.closest('[data-chip]');
+  if (chip) { filter.cat = chip.dataset.chip; renderHome(); return; }
+  const tr = e.target.closest('[data-try]');
+  if (tr) { $('#q').value = tr.dataset.try; filter = { cat: 'all', q: tr.dataset.try }; renderHome(); return; }
+  if (e.target.closest('[data-clear]')) { e.preventDefault(); $('#q').value = ''; filter = { cat: 'all', q: '' }; renderHome(); }
+});
+
+// Search: instant while typing, and on submit
+document.addEventListener('input', e => {
+  if (e.target.id !== 'q') return;
+  filter.q = e.target.value; if (location.hash !== '#home' && !location.hash.startsWith('#cat')) go('home', { keepFilter: true }); else renderHome();
+});
+document.addEventListener('submit', e => {
+  if (!e.target.matches('[data-search-form]')) return;
+  e.preventDefault(); filter.q = $('#q').value; go('home', { keepFilter: true });
+  const first = document.querySelector('[data-grid="all"] .card'); first?.focus();
+});
+
+// ── Tool page ──
+let current = null, timer = null;
+function renderTool(t) {
+  current = t; clearInterval(timer);
+  const c = CATS[t.cat], k = copyFor(t);
+  document.title = `${t.name} · CleverHub`;
+  $('#tool-title').textContent = t.name;
+  $('#byline').innerHTML = `<span class="card__dot" style="--c:${c.color}" aria-hidden="true"><svg class="icon"><use href="#${c.icon}"/></svg></span><span><strong>${c.name}</strong><span class="meta">Free · Takes about ${t.time.toLowerCase()}</span></span>`;
+  $('#settings').hidden = !k.settings; $('#settings').open = false;
+  $('#about').innerHTML = `<p class="about__top">${esc(t.help)}.</p><ul>
+    <li><svg class="icon"><use href="#i-check"/></svg>Your ${esc(k.noun)} stays on this computer. Nothing is uploaded.</li>
+    <li><svg class="icon"><use href="#i-check"/></svg>Free. No account, no sign-up.</li>
+    <li><svg class="icon"><use href="#i-check"/></svg>Your original file is not changed. You get a new copy.</li></ul>`;
+  const next = TOOLS.filter(x => x.id !== t.id).sort((a, b) => (b.cat === t.cat) - (a.cat === t.cat)).slice(0, 5);
+  $('#next').innerHTML = next.map(x => `<li>${card(x, { row: true })}</li>`).join('');
+  setStage('waiting');
+}
+
+function setStage(state, data = {}) {
+  const t = current, k = copyFor(t), stage = $('#stage');
+  stage.dataset.state = state; stage.classList.remove('is-over');
+  $('#settings').hidden = !(k.settings && state === 'waiting');
+  let html = '', actions = '';
+  if (state === 'waiting') {
+    html = `<div class="stage__view">
+      <p class="stage__msg">Put your ${esc(k.noun)} here</p>
+      <input type="file" id="file">
+      <label for="file" class="btn btn--primary btn--lg press"><svg class="icon"><use href="#i-file"/></svg>${esc(k.pick)}</label>
+      <p class="meta">or drag it into this box · <svg class="icon" style="display:inline;vertical-align:-0.2em;width:1em;height:1em"><use href="#i-lock"/></svg> stays on this computer</p></div>`;
+  } else if (state === 'working') {
+    html = `<div class="stage__view meter" role="status" aria-live="polite">
+      <span class="meter__num" id="pct">0%</span><span class="stage__msg">${esc(k.doing)}</span>
+      <div class="meter__bar"><div class="meter__fill" id="bar"></div></div>
+      <span class="meta">${esc(data.name || '')}</span></div>`;
+  } else if (state === 'done') {
+    html = `<div class="stage__view" role="status">
+      <span class="stage__icon"><svg class="icon"><use href="#i-check"/></svg></span>
+      <p class="stage__msg">Done</p><p class="stage__compare num">${esc(k.result)}</p>${k.sub ? `<p class="meta">${esc(k.sub)}</p>` : ''}</div>`;
+    actions = `<a class="btn btn--primary btn--lg press" href="#" data-save><svg class="icon"><use href="#i-save"/></svg>${esc(k.save)}</a>
+      <button class="btn btn--secondary press" data-send><svg class="icon"><use href="#i-send"/></svg>Send it</button>
+      <button class="btn btn--tonal press" data-again><svg class="icon"><use href="#i-again"/></svg>Do another one</button>`;
+  } else if (state === 'problem') {
+    html = `<div class="stage__view" role="alert">
+      <span class="stage__icon"><svg class="icon"><use href="#i-alert"/></svg></span>
+      <p class="stage__msg">That didn't work</p>
+      <p>This file isn't a ${esc(k.noun)}. Choose a different file.</p>
+      <button class="btn btn--primary btn--lg press" data-again><svg class="icon"><use href="#i-again"/></svg>Try again</button></div>`;
+  }
+  stage.innerHTML = html;
+  $('#actions').innerHTML = actions;
+  if (state === 'waiting') wireDrop();
+  if (state === 'working') run();
+}
+function wireDrop() {
+  const stage = $('#stage'), input = $('#file');
+  input.addEventListener('change', () => { const f = input.files[0]; if (f) start(f); });
+  stage.ondragover = e => { e.preventDefault(); stage.classList.add('is-over'); };
+  stage.ondragleave = () => stage.classList.remove('is-over');
+  stage.ondrop = e => { e.preventDefault(); const f = e.dataTransfer.files[0]; if (f) start(f); };
+}
+function start(f) {
+  const t = current;
+  const okType = !(t.cat === 'pdf' && f.name && !/\.pdf$/i.test(f.name) && f.type !== 'application/pdf');
+  if (!okType) return setStage('problem');
+  setStage('working', { name: f.name });
+}
+function run() {
+  let p = 0; const bar = $('#bar'), pct = $('#pct');
+  timer = setInterval(() => {
+    p = Math.min(100, p + 3 + Math.random() * 7);
+    bar.style.setProperty('--value', p + '%'); pct.textContent = Math.round(p) + '%';
+    if (p >= 100) { clearInterval(timer); setTimeout(() => setStage('done'), 250); }
+  }, 110);
+}
+document.addEventListener('click', e => {
+  if (e.target.closest('[data-again]')) setStage('waiting');
+  if (e.target.closest('[data-save]')) e.preventDefault();
+  if (e.target.closest('[data-send]')) {
+    // Real build: navigator.share({ files: [result] }) opens Mail / WhatsApp / Messages
+    const b = e.target.closest('[data-send]'); b.innerHTML = '<svg class="icon"><use href="#i-check"/></svg>Opens Mail or WhatsApp (demo)';
+  }
+});
+
+// ── Router (hash) with thumbnail → stage view transition ──
+function parse() {
+  const h = location.hash.slice(1) || 'home';
+  if (h.startsWith('tool=')) return { view: 'tool', id: h.slice(5) };
+  if (h.startsWith('cat=')) return { view: 'home', cat: h.slice(4) };
+  if (h === 'recent') return { view: 'home', cat: 'recent' };
+  if (h === 'all') return { view: 'home', cat: 'all', scroll: true };
+  if (h === 'help') return { view: 'help' };
+  return { view: 'home', cat: null };
+}
+function render({ keepFilter } = {}) {
+  const r = parse();
+  Object.entries(views).forEach(([k, el]) => el.hidden = k !== r.view);
+  if (r.view === 'home') {
+    if (!keepFilter && r.cat !== null) filter.cat = r.cat;
+    renderHome();
+  }
+  if (r.view === 'tool') { const t = byId(r.id); if (t) renderTool(t); }
+  const navKey = r.view === 'tool' ? '' : r.view === 'help' ? 'help' : filter.cat === 'recent' ? 'recent' : filter.cat !== 'all' ? `cat=${filter.cat}` : location.hash === '#all' ? 'all' : 'home';
+  document.querySelectorAll('[data-nav]').forEach(a => a.dataset.nav === navKey ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'));
+  return r;
+}
+function go(view, opts = {}) {
+  if (view === 'home' && location.hash !== '#home') history.pushState(null, '', '#home');
+  render(opts); scrollTo(0, 0);
+}
+window.addEventListener('hashchange', () => { render(); scrollTo(0, 0); });
+
+// Card click: grow the thumbnail into the stage
+document.addEventListener('click', e => {
+  const a = e.target.closest('a.card[data-tool]');
+  if (!a || e.metaKey || e.ctrlKey) return;
+  e.preventDefault();
+  const id = a.dataset.tool, thumbEl = a.querySelector('.thumb');
+  const update = () => { history.pushState(null, '', `#tool=${id}`); render(); scrollTo(0, 0); };
+  if (!canVT) return update();
+  thumbEl.style.viewTransitionName = 'stage';
+  const vt = document.startViewTransition(() => { thumbEl.style.viewTransitionName = ''; update(); $('#stage').style.viewTransitionName = 'stage'; });
+  vt.finished.finally(() => { $('#stage').style.viewTransitionName = ''; });
+});
+
+// Start: honor ?q= from other pages
+const q = new URLSearchParams(location.search).get('q');
+if (q) { $('#q').value = q; filter.q = q; }
+render({ keepFilter: !!q });
+document.addEventListener('ch:display', () => {});
+</script>
+</body>
+</html>

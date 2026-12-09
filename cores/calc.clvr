@@ -1,0 +1,477 @@
+@limits(heap = 1024 MiB)  // big files: up to 1 GiB of working memory (the default is 64 MiB)
+// CleverHub calc core: exact calendar maths, Roman numerals, numbers in words,
+// fractions, primes, GCD/LCM and exact inch/millimetre conversion.
+// Compiled with `clever js` to app/cores/calc.mjs (see cores/build.sh). Pure: numbers in, numbers or bytes out.
+
+// ── Calendar ─────────────────────────────────────────────────
+// A "day number" counts days from 1 March of year 0 (proleptic Gregorian calendar),
+// so that every date from year 1 to 9999 is a small unsigned number. 1970-01-01 is day 719468.
+// The algorithm is Howard Hinnant's days_from_civil / civil_from_days.
+
+fun isLeapY(y: U32): Bool = y % 4u32 == 0u32 && (y % 100u32 != 0u32 || y % 400u32 == 0u32)
+
+fun monthLen(y: U32, m: U32): U32 =
+  if (m == 2u32) { if (isLeapY(y)) 29u32 else 28u32 }
+  else if (m == 4u32 || m == 6u32 || m == 9u32 || m == 11u32) 30u32
+  else 31u32
+
+fun validDate(y: U32, m: U32, d: U32): Bool =
+  y >= 1u32 && y <= 9999u32 && m >= 1u32 && m <= 12u32 && d >= 1u32 && d <= monthLen(y, m)
+
+// Wrapping arithmetic (+% -% *%) is used inside these two functions only so the proofs stay small:
+// for every valid date nothing can wrap (the laws below prove the results are exact).
+fun dayNum(y: U32, m: U32, d: U32): U32 {
+  val yy = if (m <= 2u32) y -% 1u32 else y
+  val era = yy / 400u32
+  val yoe = yy -% era *% 400u32
+  val mp = if (m > 2u32) m -% 3u32 else m +% 9u32
+  val doy = (153u32 *% mp +% 2u32) / 5u32 +% d -% 1u32
+  val doe = yoe *% 365u32 +% yoe / 4u32 -% yoe / 100u32 +% doy
+  era *% 146097u32 +% doe
+}
+
+// The date of a day number, packed as y*10000 + m*100 + d.
+fun civil(n: U32): U32 {
+  val era = n / 146097u32
+  val doe = n -% era *% 146097u32
+  val yoe = (doe -% doe / 1460u32 +% doe / 36524u32 -% doe / 146096u32) / 365u32
+  val doy = doe -% (365u32 *% yoe +% yoe / 4u32 -% yoe / 100u32)
+  val mp = (5u32 *% doy +% 2u32) / 153u32
+  val d = doy -% (153u32 *% mp +% 2u32) / 5u32 +% 1u32
+  val m = if (mp < 10u32) mp +% 3u32 else mp -% 9u32
+  val y = yoe +% era *% 400u32 +% (if (m <= 2u32) 1u32 else 0u32)
+  y *% 10000u32 +% m *% 100u32 +% d
+}
+
+const LAST_DAY: U32 = 3652364u32 // 31 December 9999
+
+// ISO weekday of a day number: 1 = Monday … 7 = Sunday. (Day 0, 1 March of year 0, was a Wednesday.)
+fun isoWeekday(n: U32): U32 = (n + 2u32) % 7u32 + 1u32
+
+/// Day number of a date, or 0 when the date does not exist (like 31 April or 29 February 2023).
+export fun daysFromCivil(y: U32, m: U32, d: U32): U32 = if (validDate(y, m, d)) dayNum(y, m, d) else 0u32
+/// The date of a day number: y*10000 + m*100 + d.
+export fun civilFromDays(n: U32): U32 = if (n >= 306u32 && n <= LAST_DAY) civil(n) else 0u32
+/// 1 = Monday … 7 = Sunday.
+export fun weekday(n: U32): U32 = isoWeekday(n)
+export fun isLeap(y: U32): Bool = isLeapY(y)
+export fun daysInMonth(y: U32, m: U32): U32 = if (m >= 1u32 && m <= 12u32) monthLen(y, m) else 0u32
+
+/// Monday-to-Friday days from day a (included) to day b (not included). 0 when b <= a.
+export fun workingDays(a: U32, b: U32): U32 {
+  if (b <= a) { return 0u32 }
+  val span = b - a
+  var n = span / 7u32 * 5u32
+  val rest = span % 7u32
+  val w = isoWeekday(a)
+  for (i in 0u32 until rest) {
+    val wd = (w - 1u32 + i) % 7u32 + 1u32
+    if (wd <= 5u32) { n = n + 1u32 }
+  }
+  n
+}
+
+fun workingDaysSlow(a: U32, b: U32): U32 {
+  var n = 0u32
+  if (b <= a) { return 0u32 }
+  for (i in a until b) { if (isoWeekday(i) <= 5u32) { n = n + 1u32 } }
+  n
+}
+
+/// ISO 8601 week number and week-year of a day number, packed as weekYear*100 + week.
+export fun isoWeek(n: U32): U32 {
+  val wd = isoWeekday(n)
+  val thu = n - wd + 4u32 // the Thursday of this week decides the year
+  val y = civil(thu) / 10000u32
+  val jan1 = dayNum(y, 1u32, 1u32)
+  y * 100u32 + (thu - jan1) / 7u32 + 1u32
+}
+
+/// Day number of Easter Sunday in year y (Gregorian, 1583…9999), by the anonymous Gregorian algorithm.
+/// Wrapping ops keep the proof small; the law easter_sunday shows the answer is right for every year.
+export fun easter(y: U32): U32 {
+  if (y < 1583u32 || y > 9999u32) { return 0u32 }
+  val a = y % 19u32
+  val b = y / 100u32
+  val c = y % 100u32
+  val d = b / 4u32
+  val e = b % 4u32
+  val f = (b +% 8u32) / 25u32
+  val g = (b -% f +% 1u32) / 3u32
+  val h = (19u32 *% a +% b +% 15u32 -% d -% g) % 30u32
+  val i = c / 4u32
+  val k = c % 4u32
+  val l = (32u32 +% 2u32 *% e +% 2u32 *% i -% h -% k) % 7u32
+  val mm = (a +% 11u32 *% h +% 22u32 *% l) / 451u32
+  val month = (h +% l +% 114u32 -% 7u32 *% mm) / 31u32
+  val day = (h +% l +% 114u32 -% 7u32 *% mm) % 31u32 +% 1u32
+  dayNum(y, month, day)
+}
+
+// ── Laws about the calendar ──
+// Every real date converts to a day number and back to exactly the same date.
+law date_round_trip(y: U32, m: U32, d: U32): !validDate(y, m, d) || civil(dayNum(y, m, d)) == y *% 10000u32 +% m *% 100u32 +% d
+  proof by bv(timeout = 600)
+// Next day: the day after the last day of a month is the 1st of the next month, one day number later.
+law month_lengths(y: U32, m: U32): !(y >= 1u32 && y <= 9998u32 && m >= 1u32 && m <= 12u32)
+    || dayNum(if (m == 12u32) y + 1u32 else y, if (m == 12u32) 1u32 else m + 1u32, 1u32) == dayNum(y, m, monthLen(y, m)) + 1u32
+  proof by bv(timeout = 600)
+// A year has 366 days exactly when the leap-year rule says so (every 4 years, not every 100, but every 400).
+law leap_year_rule(y: U32): !(y >= 1u32 && y <= 9998u32)
+    || dayNum(y + 1u32, 1u32, 1u32) - dayNum(y, 1u32, 1u32) == (if (y % 4u32 == 0u32 && (y % 100u32 != 0u32 || y % 400u32 == 0u32)) 366u32 else 365u32)
+  proof by bv(timeout = 600)
+// The weekday moves on by one each day and comes back after 7.
+law weekday_cycle(n: U32): n >= 4000000u32 || (isoWeekday(n + 1u32) == isoWeekday(n) % 7u32 + 1u32 && isoWeekday(n) >= 1u32 && isoWeekday(n) <= 7u32)
+  proof by bv
+// 1 January 1970 was a Thursday.
+law epoch_thursday(): dayNum(1970u32, 1u32, 1u32) == 719468u32 && isoWeekday(719468u32) == 4u32
+  proof by bv
+// Easter is always a Sunday between 22 March and 25 April.
+law easter_sunday(y: U32): y < 1583u32 || y > 9999u32 || (isoWeekday(easter(y)) == 7u32 && easter(y) >= dayNum(y, 3u32, 22u32) && easter(y) <= dayNum(y, 4u32, 25u32))
+// Known Easter Sundays.
+law easter_known(): easter(2024u32) == dayNum(2024u32, 3u32, 31u32) && easter(2025u32) == dayNum(2025u32, 4u32, 20u32) && easter(2026u32) == dayNum(2026u32, 4u32, 5u32) && easter(2038u32) == dayNum(2038u32, 4u32, 25u32)
+  proof by decide
+// Every real date has a day number between 1 January of year 1 and 31 December 9999.
+law day_range(y: U32, m: U32, d: U32): !validDate(y, m, d) || (dayNum(y, m, d) >= 306u32 && dayNum(y, m, d) <= LAST_DAY)
+  proof by bv(timeout = 600)
+// The fast working-day count agrees with counting day by day.
+law working_days_fast(a: U16, k: U8): workingDays(a.toU32() + 700000u32, a.toU32() + 700000u32 + k.toU32()) == workingDaysSlow(a.toU32() + 700000u32, a.toU32() + 700000u32 + k.toU32())
+
+// ── Byte helpers ─────────────────────────────────────────────
+fun add(out: &mut Buf<U8>, s: &Bytes) {
+  for (i in 0u64 until s.len) { out.push(s[i]) }
+}
+
+// ── Roman numerals ───────────────────────────────────────────
+fun romanDigit(out: &mut Buf<U8>, d: U32, one: U8, five: U8, ten: U8) {
+  when {
+    d == 9u32 -> { out.push(one); out.push(ten) }
+    d == 4u32 -> { out.push(one); out.push(five) }
+    else -> {
+      if (d >= 5u32) { out.push(five) }
+      for (i in 0u32 until d % 5u32) { out.push(one) }
+    }
+  }
+}
+
+/// 1…3999 → "MMXXVI". Empty for numbers outside that range.
+export fun toRoman(n: U32): Bytes {
+  var out = Bytes()
+  if (n < 1u32 || n > 3999u32) { return out }
+  for (i in 0u32 until n / 1000u32) { out.push(77u8) }
+  romanDigit(out, n / 100u32 % 10u32, 67u8, 68u8, 77u8)
+  romanDigit(out, n / 10u32 % 10u32, 88u8, 76u8, 67u8)
+  romanDigit(out, n % 10u32, 73u8, 86u8, 88u8)
+  out
+}
+
+fun romanValue(c: U8): U32 = when {
+  c == 73u8 || c == 105u8 -> 1u32
+  c == 86u8 || c == 118u8 -> 5u32
+  c == 88u8 || c == 120u8 -> 10u32
+  c == 76u8 || c == 108u8 -> 50u32
+  c == 67u8 || c == 99u8 -> 100u32
+  c == 68u8 || c == 100u8 -> 500u32
+  c == 77u8 || c == 109u8 -> 1000u32
+  else -> 0u32
+}
+
+fun upper(c: U8): U8 = if (c >= 97u8 && c <= 122u8) c - 32u8 else c
+
+/// "mmxxvi" → 2026. 0 when it is not a correctly written Roman numeral (like "IIII" or "VX").
+export fun fromRoman(s: &Bytes): U32 {
+  if (s.len == 0u64 || s.len > 20u64) { return 0u32 }
+  var plus = 0u32
+  var minus = 0u32
+  for (i in 0u64 until s.len) {
+    val v = romanValue(s[i])
+    if (v == 0u32) { return 0u32 }
+    val next = if (i + 1u64 < s.len) romanValue(s[i + 1u64]) else 0u32
+    if (next > v) { minus = minus + v } else { plus = plus + v }
+  }
+  if (minus >= plus) { return 0u32 }
+  val total = plus - minus
+  // Only the standard spelling counts: it must write back exactly as typed.
+  if (total > 3999u32) { return 0u32 }
+  val back = toRoman(total)
+  if (back.len != s.len) { return 0u32 }
+  for (i in 0u64 until s.len) { if (back[i] != upper(s[i])) { return 0u32 } }
+  total
+}
+
+fun romanAllRoundTrip(): Bool {
+  for (n in 1u32 until 4000u32) { if (fromRoman(toRoman(n)) != n) { return false } }
+  true
+}
+// Every number from 1 to 3999 turns into Roman numerals and back to the same number (checked for all 3999).
+law roman_round_trip_all(): romanAllRoundTrip()
+  proof by decide
+// Writing never produces more than 15 letters, and the result is never empty for 1…3999.
+law roman_length(n: U16): n < 1u16 || n > 3999u16 || (toRoman(n.toU32()).len >= 1u64 && toRoman(n.toU32()).len <= 15u64)
+// Anything that reads as a number writes back as exactly that text (so there is only one way to read it).
+law roman_read_is_canonical(s: Bytes): fromRoman(s) == 0u32 || toRoman(fromRoman(s)).len == s.len
+
+// ── Numbers in words (English) ───────────────────────────────
+fun small(out: &mut Buf<U8>, n: U64) {
+  when {
+    n == 0u64 -> add(out, b"zero")
+    n == 1u64 -> add(out, b"one")
+    n == 2u64 -> add(out, b"two")
+    n == 3u64 -> add(out, b"three")
+    n == 4u64 -> add(out, b"four")
+    n == 5u64 -> add(out, b"five")
+    n == 6u64 -> add(out, b"six")
+    n == 7u64 -> add(out, b"seven")
+    n == 8u64 -> add(out, b"eight")
+    n == 9u64 -> add(out, b"nine")
+    n == 10u64 -> add(out, b"ten")
+    n == 11u64 -> add(out, b"eleven")
+    n == 12u64 -> add(out, b"twelve")
+    n == 13u64 -> add(out, b"thirteen")
+    n == 14u64 -> add(out, b"fourteen")
+    n == 15u64 -> add(out, b"fifteen")
+    n == 16u64 -> add(out, b"sixteen")
+    n == 17u64 -> add(out, b"seventeen")
+    n == 18u64 -> add(out, b"eighteen")
+    else -> add(out, b"nineteen")
+  }
+}
+
+fun tens(out: &mut Buf<U8>, t: U64) {
+  when {
+    t == 2u64 -> add(out, b"twenty")
+    t == 3u64 -> add(out, b"thirty")
+    t == 4u64 -> add(out, b"forty")
+    t == 5u64 -> add(out, b"fifty")
+    t == 6u64 -> add(out, b"sixty")
+    t == 7u64 -> add(out, b"seventy")
+    t == 8u64 -> add(out, b"eighty")
+    else -> add(out, b"ninety")
+  }
+}
+
+// 1…999, British style: "three hundred and forty-two".
+fun hundreds(out: &mut Buf<U8>, n: U64) {
+  val h = n / 100u64
+  val r = n % 100u64
+  if (h > 0u64) {
+    small(out, h)
+    add(out, b" hundred")
+    if (r > 0u64) { add(out, b" and ") }
+  }
+  if (r > 0u64) {
+    if (r < 20u64) { small(out, r) }
+    else {
+      tens(out, r / 10u64)
+      if (r % 10u64 > 0u64) { out.push(45u8); small(out, r % 10u64) }
+    }
+  }
+}
+
+fun scale(out: &mut Buf<U8>, k: U64) {
+  when {
+    k == 1u64 -> add(out, b" thousand")
+    k == 2u64 -> add(out, b" million")
+    k == 3u64 -> add(out, b" billion")
+    k == 4u64 -> add(out, b" trillion")
+    k == 5u64 -> add(out, b" quadrillion")
+    else -> add(out, b" quintillion")
+  }
+}
+
+/// 1234567 → "one million, two hundred and thirty-four thousand, five hundred and sixty-seven".
+export fun numberWords(n: U64): Bytes {
+  var out = Bytes()
+  if (n == 0u64) { add(out, b"zero"); return out }
+  // Groups of three digits, most significant first.
+  var groups = Buf<U64>()
+  var x = n
+  for (i in 0u64 until 7u64) { groups.push(x % 1000u64); x = x / 1000u64 }
+  var first = true
+  for (j in 0u64 until 7u64) {
+    val k = 6u64 - j
+    val g = groups[k]
+    if (g > 0u64) {
+      if (!first) {
+        // "one thousand and five", but "one thousand, two hundred"
+        if (k == 0u64 && g < 100u64) { add(out, b" and ") } else { add(out, b", ") }
+      }
+      hundreds(out, g)
+      if (k > 0u64) { scale(out, k) }
+      first = false
+    }
+  }
+  out
+}
+
+fun onlyWordBytes(b: &Bytes): Bool {
+  for (i in 0u64 until b.len) {
+    val c = b[i]
+    if (!((c >= 97u8 && c <= 122u8) || c == 32u8 || c == 44u8 || c == 45u8)) { return false }
+  }
+  true
+}
+// Words are only lower-case letters, spaces, commas and hyphens, never empty, and never start or end with a space.
+fun wordsClean(n: U64): Bool {
+  val w = numberWords(n)
+  w.len > 0u64 && onlyWordBytes(w) && w[0u64] != 32u8 && w[w.len - 1u64] != 32u8
+}
+law words_clean(n: U64): wordsClean(n)
+
+// ── GCD, LCM and primes ──────────────────────────────────────
+export fun gcd(a0: U64, b0: U64): U64 {
+  var a = a0
+  var b = b0
+  while (b > 0u64) decreases (b) {
+    val r = a % b
+    a = b
+    b = r
+  }
+  a
+}
+
+/// Lowest common multiple, or 0 if it is too big for 64 bits (or either number is 0).
+export fun lcm(a: U64, b: U64): U64 {
+  if (a == 0u64 || b == 0u64) { return 0u64 }
+  val q = a / gcd(a, b)
+  val w = mulWide(q, b)
+  if ((w >> 64).truncU64() != 0u64) { return 0u64 }
+  w.truncU64()
+}
+
+// The GCD divides both numbers, and the LCM is a multiple of both.
+law gcd_divides(a: U64, b: U64): (a == 0u64 && b == 0u64) || (a % gcd(a, b) == 0u64 && b % gcd(a, b) == 0u64)
+law gcd_is_greatest(a: U16, b: U16, c: U16): c == 0u16 || a % c != 0u16 || b % c != 0u16 || gcd(a.toU64(), b.toU64()) % c.toU64() == 0u64
+law lcm_multiple(a: U32, b: U32): lcm(a.toU64(), b.toU64()) == 0u64 || (lcm(a.toU64(), b.toU64()) % a.toU64() == 0u64 && lcm(a.toU64(), b.toU64()) % b.toU64() == 0u64)
+
+fun mulMod(a: U64, b: U64, m: U64): U64 = (mulWide(a, b) % m.toU128()).truncU64()
+
+fun powMod(b0: U64, e0: U64, m: U64): U64 {
+  var r = 1u64 % m
+  var b = b0 % m
+  var e = e0
+  for (i in 0u64 until 64u64) {
+    if ((e & 1u64) == 1u64) { r = mulMod(r, b, m) }
+    b = mulMod(b, b, m)
+    e = e >> 1u64
+  }
+  r
+}
+
+// One Miller-Rabin round: false means "certainly not prime".
+fun mrRound(n: U64, a: U64, d: U64, s: U64): Bool {
+  if (a % n == 0u64) { return true }
+  var x = powMod(a, d, n)
+  if (x == 1u64 || x == n - 1u64) { return true }
+  for (i in 1u64 until s) {
+    x = mulMod(x, x, n)
+    if (x == n - 1u64) { return true }
+  }
+  false
+}
+
+/// Deterministic for every 64-bit number (Miller-Rabin with the first twelve primes as bases).
+export fun isPrime(n: U64): Bool {
+  if (n < 2u64) { return false }
+  val ps = [2u64, 3u64, 5u64, 7u64, 11u64, 13u64, 17u64, 19u64, 23u64, 29u64, 31u64, 37u64]
+  for (i in 0u64 until 12u64) {
+    if (n == ps[i]) { return true }
+    if (n % ps[i] == 0u64) { return false }
+  }
+  var d = n - 1u64
+  var s = 0u64
+  while ((d & 1u64) == 0u64) decreases (d) { d = d >> 1u64; s = s + 1u64 }
+  for (i in 0u64 until 12u64) {
+    if (!mrRound(n, ps[i], d, s)) { return false }
+  }
+  true
+}
+
+/// Smallest factor above 1 (by trial division up to `limit`), or 0 if none was found that small.
+export fun smallestFactor(n: U64, limit: U64): U64 {
+  if (n < 4u64) { return 0u64 }
+  if (n % 2u64 == 0u64) { return 2u64 }
+  var f = 3u64
+  while (f <= limit && f <= n / f) decreases (limit + 2u64 - f) {
+    if (n % f == 0u64) { return f }
+    f = f + 2u64
+  }
+  0u64
+}
+
+fun slowPrime(n: U64): Bool {
+  if (n < 2u64) { return false }
+  for (f in 2u64 until n) {
+    if (f * f > n) { return true }
+    if (n % f == 0u64) { return false }
+  }
+  true
+}
+// The fast prime test agrees with plain trial division.
+law prime_matches_trial(n: U16): isPrime(n.toU64()) == slowPrime(n.toU64())
+law prime_matches_trial_big(n: U32): n < 4000000000u32 || isPrime(n.toU64()) == slowPrime(n.toU64())
+// Known large primes and a strong pseudoprime that fools simpler tests.
+law prime_known(): isPrime(18446744073709551557u64) && !isPrime(3215031751u64) && isPrime(1000000007u64) && !isPrime(18446744073709551615u64)
+  proof by decide
+
+// ── Exact fractions ──────────────────────────────────────────
+fun absU(x: I64): U64 = if (x < 0i64) (0i64 - x).checkedU64() else x.checkedU64()
+
+// a/b op c/d in lowest terms with a positive denominator. op: 0 add, 1 subtract, 2 multiply, 3 divide.
+fun fracOp(a: I64, b: I64, c: I64, d: I64, op: U32): (I64, I64) {
+  val n0 = when {
+    op == 0u32 -> a * d + c * b
+    op == 1u32 -> a * d - c * b
+    op == 2u32 -> a * c
+    else -> a * d
+  }
+  val d0 = when {
+    op == 2u32 -> b * d
+    op == 3u32 -> b * c
+    else -> b * d
+  }
+  fracReduce(n0, d0)
+}
+
+fun fracReduce(n0: I64, d0: I64): (I64, I64) {
+  val g = gcd(absU(n0), absU(d0))
+  val g1 = if (g == 0u64) 1u64 else g
+  var n = n0 / g1.checkedI64()
+  var d = d0 / g1.checkedI64()
+  if (d < 0i64) { n = 0i64 - n; d = 0i64 - d }
+  (n, d)
+}
+
+/// Top of the answer to a/b op c/d, in lowest terms. The denominators must not be 0.
+export fun fracNum(a: I64, b: I64, c: I64, d: I64, op: U32): I64 { val (n, e) = fracOp(a, b, c, d, op); n }
+/// Bottom of the answer (always positive).
+export fun fracDen(a: I64, b: I64, c: I64, d: I64, op: U32): I64 { val (n, e) = fracOp(a, b, c, d, op); e }
+/// a/b in lowest terms: top and bottom.
+export fun reduceNum(a: I64, b: I64): I64 { val (n, e) = fracReduce(a, b); n }
+export fun reduceDen(a: I64, b: I64): I64 { val (n, e) = fracReduce(a, b); e }
+
+fun lowestTerms(a: I16, b: I16, c: I16, d: I16, op: U8): Bool {
+  if (b == 0i16 || d == 0i16 || (op % 4u8 == 3u8 && c == 0i16)) { return true }
+  val (n, e) = fracOp(a.toI64(), b.toI64(), c.toI64(), d.toI64(), (op % 4u8).toU32())
+  e > 0i64 && gcd(absU(n), absU(e)) == 1u64
+}
+// Every answer is in lowest terms with a positive bottom number.
+law fraction_lowest_terms(a: I16, b: I16, c: I16, d: I16, op: U8): lowestTerms(a, b, c, d, op)
+fun sameValue(a: I16, b: I16, c: I16, d: I16): Bool {
+  if (b == 0i16 || d == 0i16) { return true }
+  val (n, e) = fracOp(a.toI64(), b.toI64(), c.toI64(), d.toI64(), 0u32)
+  // n/e == a/b + c/d  ⇔  n*b*d == e*(a*d + c*b)
+  n * b.toI64() * d.toI64() == e * (a.toI64() * d.toI64() + c.toI64() * b.toI64())
+}
+// Adding gives the same value as the unreduced sum.
+law fraction_add_exact(a: I16, b: I16, c: I16, d: I16): sameValue(a, b, c, d)
+
+// ── Exact inches and millimetres ─────────────────────────────
+// An inch is exactly 25.4 mm. Work in thousandths of an inch and tenths of a micrometre: 1/1000 in = 254 × 0.1 µm.
+/// Thousandths of an inch → tenths of a micrometre (exact).
+export fun milsToTenthMicrons(t: U64): U64 = t * 254u64
+/// Tenths of a micrometre → thousandths of an inch, rounded to the nearest.
+export fun tenthMicronsToMils(u: U64): U64 = (u + 127u64) / 254u64
+// Inches to millimetres and back gives exactly what you started with.
+law inch_mm_round_trip(t: U32): tenthMicronsToMils(milsToTenthMicrons(t.toU64())) == t.toU64()
+  proof by bv

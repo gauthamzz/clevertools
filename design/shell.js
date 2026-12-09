@@ -94,9 +94,10 @@
 
   // ── Masthead + Display panel ──
   function mast() {
+    const home = document.body?.dataset.page ? '/' : '/app/'; // pages built by seo/build.mjs live at clean addresses
     return `<header class="mast"><div class="mast__in">
-      <a class="logo" href="/app/" data-home><img class="logo__mark" src="/design/brand/app-icon.png" alt="" width="44" height="44"><span class="logo__word">Clever<span class="logo__dot" aria-hidden="true"></span>Hub</span></a>
-      <form class="search" role="search" action="/app/" data-search-form>
+      <a class="logo" href="${home}" data-home><img class="logo__mark" src="/design/brand/app-icon.png" alt="" width="44" height="44"><span class="logo__word">CleverHub</span></a>
+      <form class="search" role="search" action="${home}" data-search-form>
         <label class="vh" for="q">Search tools</label>
         <input id="q" name="q" type="search" placeholder="Find a tool" autocomplete="off" enterkeyhint="search">
         <button type="submit"><svg class="icon"><use href="#i-search"/></svg>Search</button>
@@ -112,6 +113,7 @@
           <fieldset class="seg" data-pref="theme"><legend>Screen</legend><div class="seg__group">
             <label><input type="radio" name="pref-theme" value="light">Light</label>
             <label><input type="radio" name="pref-theme" value="dark">Dark</label>
+            <label><input type="radio" name="pref-theme" value="auto">Auto</label>
           </div></fieldset>
           <button class="btn btn--secondary btn--sm press" type="button" data-close-display><svg class="icon"><use href="#i-check"/></svg>Done</button>
         </div></div>
@@ -122,20 +124,142 @@
   function mountMast(el) {
     el.outerHTML = mast();
     const d = document.querySelector('.display');
-    const sysDark = matchMedia('(prefers-color-scheme: dark)').matches;
     d.querySelector(`input[name=pref-text][value=${root.dataset.text || 'normal'}]`).checked = true;
-    d.querySelector(`input[name=pref-theme][value=${root.dataset.theme || (sysDark ? 'dark' : 'light')}]`).checked = true;
+    d.querySelector(`input[name=pref-theme][value=${root.dataset.theme || 'auto'}]`).checked = true; // Auto: follow the computer
     const instant = fn => { root.classList.add('is-switching'); fn(); requestAnimationFrame(() => requestAnimationFrame(() => root.classList.remove('is-switching'))); };
     d.addEventListener('change', e => instant(() => {
       if (e.target.name === 'pref-text') {
         e.target.value === 'normal' ? delete root.dataset.text : root.dataset.text = e.target.value;
         store.set('ch-text', e.target.value);
       } else {
-        root.dataset.theme = e.target.value; store.set('ch-theme', e.target.value);
+        if (e.target.value === 'auto') { delete root.dataset.theme; try { localStorage.removeItem('ch-theme'); } catch {} }
+        else { root.dataset.theme = e.target.value; store.set('ch-theme', e.target.value); }
       }
       document.dispatchEvent(new CustomEvent('ch:display'));
     }));
     d.querySelector('[data-close-display]').addEventListener('click', () => { d.open = false; d.querySelector('summary').focus(); });
+    // Settings at the bottom of the sidebar (wide screens): the same Display panel, moved there here (before the first paint,
+    // so it never shows up late; store.css hides it in the masthead on wide screens until then)
+    const disp = d, home = d.parentElement;
+    if (document.querySelector('.guide')) { // app pages only (not the specimen sheets)
+      document.body.insertAdjacentHTML('beforeend', '<div class="sfoot" data-sfoot></div>');
+      const sum = disp.querySelector('summary'), plain = sum.innerHTML;
+      const gear = `<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>`;
+      const wide = matchMedia('(min-width: 1100px)');
+      // (under 1100 px it is a round gear at the top right; the word stays for screen readers)
+      const place = () => { if (wide.matches) { document.querySelector('[data-sfoot]').append(disp); sum.innerHTML = `${gear}Settings`; } else { home.append(disp); sum.innerHTML = `${gear}<span class="display__word">Settings</span>`; } };
+      place(); wide.addEventListener('change', place);
+      phoneChrome(disp, wide);
+    }
+  }
+
+  // ── Phone and tablet (under 1100 px): an app-store frame, drawn by store.css "Phone and tablet" ──
+  // A compact frosted bar whose centred title fades in once the page's big title has scrolled under it (IntersectionObserver),
+  // the bottom tab bar (Discover · Kinds · All tools · Recent · Search), and bottom sheets for Settings and Kinds
+  // (grabber, tap outside or swipe down to close). Nothing here runs on wide screens' layout: the classes only matter under 1100 px.
+  function phoneChrome(disp, wide) {
+    const mastIn = document.querySelector('.mast__in'), guide = document.querySelector('.guide'), tabbar = document.querySelector('.tabbar');
+    const q = () => document.getElementById('q'), homeView = () => document.getElementById('view-home');
+    if (!mastIn || !guide) return;
+    mastIn.insertAdjacentHTML('beforeend', '<span class="mast__title" aria-hidden="true"></span>');
+    const title = mastIn.querySelector('.mast__title');
+    // Help lives in the Settings sheet on narrow screens (the tab bar has no room for it)
+    const helpHref = guide.querySelector('[data-nav="help"]')?.getAttribute('href') || '#help';
+    disp.querySelector('[data-close-display]')?.insertAdjacentHTML('beforebegin', `<a class="btn btn--secondary btn--sm press display__help" href="${helpHref}" data-nav="help"><svg class="icon"><use href="#i-help"/></svg>Help and questions</a>`);
+
+    // The big title → the compact bar title
+    const seen = new Map();
+    let io;
+    const active = () => [...document.querySelectorAll('#main h1')].find(h => h.offsetParent);
+    const update = () => {
+      const h = active(), e = h && seen.get(h);
+      const past = !!e && e.intersectionRatio < 0.5 && e.boundingClientRect.top < 0; // more than half of it gone off the top
+      const t = h ? h.textContent.trim() : '';
+      if (title.textContent !== t) title.textContent = t;
+      root.classList.toggle('ch-collapsed', past);
+    };
+    const watch = () => {
+      io ||= new IntersectionObserver(es => { for (const e of es) seen.set(e.target, e); update(); }, { threshold: [0, 0.5, 1] });
+      for (const h of document.querySelectorAll('#main h1')) if (!seen.has(h)) { seen.set(h, null); io.observe(h); }
+    };
+    watch();
+    new MutationObserver(() => { watch(); update(); }).observe(document.getElementById('main') || document.body, { childList: true, subtree: true });
+
+    // Tabs: Kinds is "on" on a kind's page, Search while searching
+    const kindsBtn = tabbar?.querySelector('[data-tab="kinds"]'), searchBtn = tabbar?.querySelector('[data-tab="search"]');
+    const syncTabs = () => {
+      if (!tabbar) return;
+      const searching = root.classList.contains('ch-search');
+      const onKind = !searching && homeView() && !homeView().hidden && !tabbar.querySelector('a[aria-current]') && !!guide.querySelector('[data-guide-cats] [aria-current], [data-guide-cats] [aria-pressed="true"]');
+      kindsBtn?.toggleAttribute('data-on', onKind || root.classList.contains('ch-kinds'));
+      searchBtn?.toggleAttribute('data-on', searching);
+    };
+    const setSearch = on => {
+      root.classList.toggle('ch-search', on);
+      if (!on && q()?.value) { q().value = ''; q().dispatchEvent(new Event('input', { bubbles: true })); }
+      syncTabs();
+    };
+    searchBtn?.addEventListener('click', () => {
+      kinds(false); disp.open = false;
+      // search on All tools, where the results show as you type (unless a search is already showing)
+      if (homeView()?.hidden || (!q()?.value.trim() && !tabbar.querySelector('a[data-nav="all"][aria-current]'))) tabbar.querySelector('a[data-nav="all"]')?.click();
+      setSearch(true);
+      scrollTo({ top: 0, behavior: 'instant' });
+      q()?.focus({ preventScroll: true });
+    });
+    // Leaving search: any other place you go to from the bars
+    document.addEventListener('click', e => { if (e.target.closest('.tabbar a, .guide a, .guide button, .logo, .display__help')) setSearch(false); }, true);
+    const afterRoute = () => requestAnimationFrame(() => {
+      if (!homeView() || homeView().hidden) root.classList.remove('ch-search');
+      else if (q()?.value.trim()) root.classList.add('ch-search');
+      syncTabs(); watch(); update();
+    });
+    for (const t of ['hashchange', 'popstate', 'ch:route', 'load']) addEventListener(t, afterRoute);
+    new MutationObserver(syncTabs).observe(document.querySelector('.app') || document.body, { attributes: true, subtree: true, attributeFilter: ['aria-current', 'aria-pressed', 'hidden'] });
+
+    // Sheets: Kinds (the sidebar's list of kinds) and Settings (the Display panel), over one scrim
+    document.body.insertAdjacentHTML('beforeend', '<div class="ch-scrim" aria-hidden="true"></div>');
+    const scrim = document.body.lastElementChild;
+    function kinds(on) {
+      if (root.classList.contains('ch-kinds') === on) return;
+      root.classList.toggle('ch-kinds', on); kindsBtn?.setAttribute('aria-expanded', String(on)); syncTabs();
+      if (on) guide.querySelector('[data-guide-cats] [aria-current], [data-guide-cats] [aria-pressed="true"], [data-guide-cats] a, [data-guide-cats] button')?.focus({ preventScroll: true });
+    }
+    kindsBtn?.addEventListener('click', () => { disp.open = false; kinds(!root.classList.contains('ch-kinds')); });
+    guide.addEventListener('click', e => { if (e.target.closest('a, button')) kinds(false); });
+    scrim.addEventListener('click', () => { kinds(false); disp.open = false; });
+    disp.addEventListener('toggle', () => { root.classList.toggle('ch-settings', disp.open && !wide.matches); if (disp.open) kinds(false); });
+    disp.querySelector('.display__help')?.addEventListener('click', () => { disp.open = false; });
+    document.addEventListener('keydown', e => { if (e.key === 'Escape' && root.classList.contains('ch-kinds')) { kinds(false); kindsBtn?.focus(); } });
+    wide.addEventListener('change', () => { kinds(false); root.classList.remove('ch-settings'); });
+
+    // Swipe a sheet down to close it (phones and tablets; the question box only where it is a sheet, under 720 px)
+    let drag = null;
+    const closeSheet = s => { if (s === guide) kinds(false); else if (s.matches('dialog')) s.dispatchEvent(new Event('cancel', { cancelable: true })); else disp.open = false; };
+    const grab = s => {
+      s.addEventListener('touchstart', e => {
+        if (wide.matches || e.touches.length > 1 || (s.matches('dialog') && !matchMedia('(max-width: 719px)').matches)) return;
+        if (s === guide && !root.classList.contains('ch-kinds')) return;
+        if (s.scrollTop > 0) return; // scrolling the sheet's own list first
+        drag = { s, y: e.touches[0].clientY, dy: 0, t: performance.now() };
+      }, { passive: true });
+      s.addEventListener('touchmove', e => {
+        if (!drag || drag.s !== s) return;
+        const dy = e.touches[0].clientY - drag.y;
+        if (dy <= 0) { if (drag.dy) { s.style.transform = ''; drag.dy = 0; } return; }
+        if (e.cancelable) e.preventDefault();
+        drag.dy = dy; s.style.transition = 'none'; s.style.transform = `translateY(${dy}px)`;
+      }, { passive: false });
+      s.addEventListener('touchend', () => {
+        if (!drag || drag.s !== s) return;
+        const { dy, t } = drag; drag = null;
+        s.style.transition = ''; s.style.transform = '';
+        if (dy > 90 || (dy > 30 && dy / (performance.now() - t) > 0.5)) closeSheet(s);
+      });
+      s.addEventListener('touchcancel', () => { if (drag?.s === s) { drag = null; s.style.transition = ''; s.style.transform = ''; } });
+    };
+    grab(guide); grab(disp.querySelector('.display__panel'));
+    new MutationObserver(ms => { for (const m of ms) for (const n of m.addedNodes) if (n.matches?.('dialog.ask')) grab(n); }).observe(document.body, { childList: true });
   }
   document.querySelectorAll('[data-mast]').forEach(mountMast);
 

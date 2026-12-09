@@ -3,7 +3,7 @@
   "poses": [
     {
       "pose": "broom",
-      "file": "design/brand/poses/broom.png",
+      "file": "design/brand/poses/broom.webp",
       "width": 749,
       "height": 841,
       "facing": "right",
@@ -12,7 +12,7 @@
     },
     {
       "pose": "calculator",
-      "file": "design/brand/poses/calculator.png",
+      "file": "design/brand/poses/calculator.webp",
       "width": 836,
       "height": 819,
       "facing": "right",
@@ -21,7 +21,7 @@
     },
     {
       "pose": "calendar",
-      "file": "design/brand/poses/calendar.png",
+      "file": "design/brand/poses/calendar.webp",
       "width": 653,
       "height": 579,
       "facing": "right",
@@ -30,7 +30,7 @@
     },
     {
       "pose": "camera",
-      "file": "design/brand/poses/camera.png",
+      "file": "design/brand/poses/camera.webp",
       "width": 817,
       "height": 843,
       "facing": "right",
@@ -39,7 +39,7 @@
     },
     {
       "pose": "chart",
-      "file": "design/brand/poses/chart.png",
+      "file": "design/brand/poses/chart.webp",
       "width": 876,
       "height": 754,
       "facing": "right",
@@ -48,7 +48,7 @@
     },
     {
       "pose": "cheer",
-      "file": "design/brand/poses/cheer.png",
+      "file": "design/brand/poses/cheer.webp",
       "width": 598,
       "height": 593,
       "facing": "right",
@@ -57,7 +57,7 @@
     },
     {
       "pose": "clapper",
-      "file": "design/brand/poses/clapper.png",
+      "file": "design/brand/poses/clapper.webp",
       "width": 885,
       "height": 801,
       "facing": "right",
@@ -66,7 +66,7 @@
     },
     {
       "pose": "coins",
-      "file": "design/brand/poses/coins.png",
+      "file": "design/brand/poses/coins.webp",
       "width": 833,
       "height": 829,
       "facing": "right",
@@ -75,7 +75,7 @@
     },
     {
       "pose": "cut-page",
-      "file": "design/brand/poses/cut-page.png",
+      "file": "design/brand/poses/cut-page.webp",
       "width": 652,
       "height": 717,
       "facing": "right",
@@ -84,7 +84,7 @@
     },
     {
       "pose": "dice",
-      "file": "design/brand/poses/dice.png",
+      "file": "design/brand/poses/dice.webp",
       "width": 900,
       "height": 728,
       "facing": "right",
@@ -93,7 +93,7 @@
     },
     {
       "pose": "eraser",
-      "file": "design/brand/poses/eraser.png",
+      "file": "design/brand/poses/eraser.webp",
       "width": 677,
       "height": 711,
       "facing": "right",
@@ -102,7 +102,7 @@
     },
     {
       "pose": "folder",
-      "file": "design/brand/poses/folder.png",
+      "file": "design/brand/poses/folder.webp",
       "width": 799,
       "height": 812,
       "facing": "right",
@@ -111,7 +111,7 @@
     },
     {
       "pose": "globe",
-      "file": "design/brand/poses/globe.png",
+      "file": "design/brand/poses/globe.webp",
       "width": 843,
       "height": 689,
       "facing": "right",
@@ -120,7 +120,7 @@
     },
     {
       "pose": "headphones",
-      "file": "design/brand/poses/headphones.png",
+      "file": "design/brand/poses/headphones.webp",
       "width": 879,
       "height": 810,
       "facing": "right",
@@ -129,7 +129,7 @@
     },
     {
       "pose": "join",
-      "file": "design/brand/poses/join.png",
+      "file": "design/brand/poses/join.webp",
       "width": 682,
       "height": 716,
       "facing": "right",
@@ -138,7 +138,7 @@
     },
     {
       "pose": "key",
-      "file": "design/brand/poses/key.png",
+      "file": "design/brand/poses/key.webp",
       "width": 818,
       "height": 789,
       "facing": "right",
@@ -147,7 +147,7 @@
     },
     {
       "pose": "laptop",
-      "file": "design/brand/poses/laptop.png",
+      "file": "design/brand/poses/laptop.webp",
       "width": 674,
       "height": 648,
       "facing": "right",
@@ -156,7 +156,7 @@
     },
     {
       "pose": "magnifier",
-      "file": "design/brand/poses/magnifier.png",
+      "file": "design/brand/poses/magnifier.webp",
       "width": 735,
       "height": 716,
       "facing": "right",
@@ -165,7 +165,7 @@
     },
     {
       "pose": "megaphone",
-      "file": "design/brand/poses/megaphone.png",
+      "file": "design/brand/poses/megaphone.webp",
       "width": 638,
       "height": 561,
       "facing": "right",
@@ -174,7 +174,7 @@
     },
     {
       "pose": "microphone",
-      "file": "design/brand/poses/microphone.png",
+      "file": "design/brand/poses/microphone.webp",
       "width": 807,
       "height": 876,
       "facing": "right",
@@ -182,8 +182,26 @@
       "useFor": "record, voice"
     },
     {
+      "pose": "mood-idle",
+      "file": "design/brand/poses/mood-idle.webp",
+      "width": 858,
+      "height": 815,
+      "facing": "right",
+      "action": "calm, curious, looking at the viewer (from design/brand/moods/idle.png)",
+      "useFor": "close-ups, generic"
+    },
+    {
+      "pose": "mood-wave",
+      "file": "design/brand/poses/mood-wave.webp",
+      "width": 768,
+      "height": 840,
+      "facing": "right",
+      "action": "waving one leaf hello (from design/brand/moods/wave.png)",
+      "useFor": "close-ups, friendly"
+    },
+    {
       "pose": "padlock",
-      "file": "design/brand/poses/padlock.png",
+      "file": "design/brand/poses/padlock.webp",
       "width": 818,
       "height": 815,
       "facing": "right",
@@ -192,7 +210,7 @@
     },
     {
       "pose": "paint",
-      "file": "design/brand/poses/paint.png",
+      "file": "design/brand/poses/paint.webp",
       "width": 830,
       "height": 802,
       "facing": "right",
@@ -201,7 +219,7 @@
     },
     {
       "pose": "pencil",
-      "file": "design/brand/poses/pencil.png",
+      "file": "design/brand/poses/pencil.webp",
       "width": 710,
       "height": 711,
       "facing": "right",
@@ -210,7 +228,7 @@
     },
     {
       "pose": "photo-frame",
-      "file": "design/brand/poses/photo-frame.png",
+      "file": "design/brand/poses/photo-frame.webp",
       "width": 815,
       "height": 807,
       "facing": "right",
@@ -219,7 +237,7 @@
     },
     {
       "pose": "point",
-      "file": "design/brand/poses/point.png",
+      "file": "design/brand/poses/point.webp",
       "width": 731,
       "height": 710,
       "facing": "right",
@@ -228,7 +246,7 @@
     },
     {
       "pose": "qr",
-      "file": "design/brand/poses/qr.png",
+      "file": "design/brand/poses/qr.webp",
       "width": 618,
       "height": 558,
       "facing": "right",
@@ -237,7 +255,7 @@
     },
     {
       "pose": "ruler",
-      "file": "design/brand/poses/ruler.png",
+      "file": "design/brand/poses/ruler.webp",
       "width": 603,
       "height": 619,
       "facing": "right",
@@ -246,7 +264,7 @@
     },
     {
       "pose": "scissors",
-      "file": "design/brand/poses/scissors.png",
+      "file": "design/brand/poses/scissors.webp",
       "width": 783,
       "height": 717,
       "facing": "right",
@@ -255,7 +273,7 @@
     },
     {
       "pose": "sign",
-      "file": "design/brand/poses/sign.png",
+      "file": "design/brand/poses/sign.webp",
       "width": 676,
       "height": 716,
       "facing": "right",
@@ -264,7 +282,7 @@
     },
     {
       "pose": "squeeze",
-      "file": "design/brand/poses/squeeze.png",
+      "file": "design/brand/poses/squeeze.webp",
       "width": 804,
       "height": 716,
       "facing": "right",
@@ -273,7 +291,7 @@
     },
     {
       "pose": "stack",
-      "file": "design/brand/poses/stack.png",
+      "file": "design/brand/poses/stack.webp",
       "width": 728,
       "height": 717,
       "facing": "right",
@@ -282,7 +300,7 @@
     },
     {
       "pose": "stamp",
-      "file": "design/brand/poses/stamp.png",
+      "file": "design/brand/poses/stamp.webp",
       "width": 621,
       "height": 711,
       "facing": "right",
@@ -291,7 +309,7 @@
     },
     {
       "pose": "stopwatch",
-      "file": "design/brand/poses/stopwatch.png",
+      "file": "design/brand/poses/stopwatch.webp",
       "width": 751,
       "height": 712,
       "facing": "right",
@@ -300,7 +318,7 @@
     },
     {
       "pose": "surprised",
-      "file": "design/brand/poses/surprised.png",
+      "file": "design/brand/poses/surprised.webp",
       "width": 440,
       "height": 673,
       "facing": "right",
@@ -309,7 +327,7 @@
     },
     {
       "pose": "swatches",
-      "file": "design/brand/poses/swatches.png",
+      "file": "design/brand/poses/swatches.webp",
       "width": 854,
       "height": 821,
       "facing": "right",
@@ -318,7 +336,7 @@
     },
     {
       "pose": "table",
-      "file": "design/brand/poses/table.png",
+      "file": "design/brand/poses/table.webp",
       "width": 811,
       "height": 832,
       "facing": "right",
@@ -327,7 +345,7 @@
     },
     {
       "pose": "thinking",
-      "file": "design/brand/poses/thinking.png",
+      "file": "design/brand/poses/thinking.webp",
       "width": 601,
       "height": 504,
       "facing": "right",
@@ -336,7 +354,7 @@
     },
     {
       "pose": "turn-page",
-      "file": "design/brand/poses/turn-page.png",
+      "file": "design/brand/poses/turn-page.webp",
       "width": 734,
       "height": 717,
       "facing": "right",
@@ -345,7 +363,7 @@
     },
     {
       "pose": "wrench",
-      "file": "design/brand/poses/wrench.png",
+      "file": "design/brand/poses/wrench.webp",
       "width": 685,
       "height": 628,
       "facing": "right",
@@ -354,7 +372,7 @@
     },
     {
       "pose": "zip",
-      "file": "design/brand/poses/zip.png",
+      "file": "design/brand/poses/zip.webp",
       "width": 685,
       "height": 612,
       "facing": "right",

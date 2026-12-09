@@ -1,0 +1,173 @@
+{
+ "tools": {
+  "data-xlsx-csv": {
+   "index": true,
+   "query": "Excel to CSV",
+   "hubLine": "one CSV file for each sheet",
+   "title": "Excel to CSV converter: XLSX to CSV, free, no upload",
+   "description": "Turn an Excel file (.xlsx, .xls or .ods) into CSV files, one for each sheet, ready for other programs. Free, and your spreadsheet never leaves your device.",
+   "answer": "This turns an Excel spreadsheet into CSV files, a plain kind of table that almost every program can open. Each sheet becomes its own CSV file.",
+   "notes": [
+    "It opens .xlsx, .xlsm, .xls and .ods files.",
+    "CSV keeps the values in each cell. Colours, formulas and charts are not kept."
+   ],
+   "related": [
+    "data-csv-view",
+    "data-xlsx-pdf",
+    "data-csv-json"
+   ]
+  },
+  "data-csv-json": {
+   "query": "CSV to JSON",
+   "hubLine": "a spreadsheet as JSON records",
+   "title": "CSV to JSON converter, free, no upload",
+   "description": "Convert CSV to JSON as a list of records or rows. Numbers and true/false stay unquoted. The separator is worked out for you. Free, nothing is uploaded.",
+   "answer": "Paste a table or choose a CSV file, and this turns it into JSON: by default a list of records that use the first row as names, like [{\"name\": \"Ann\", \"age\": 71}]. You can choose a list of rows instead.",
+   "notes": [
+    "Commas, semicolons, tabs or bars between columns are worked out for you.",
+    "Numbers and true/false are written without quotes; untick that to keep everything as text.",
+    "Tested on thousands of random files: reading never fails and never finds more cells than the file could hold."
+   ],
+   "related": [
+    "data-json-csv",
+    "data-json-pretty",
+    "data-csv-view"
+   ],
+   "index": true
+  },
+  "data-json-csv": {
+   "query": "JSON to CSV",
+   "hubLine": "JSON as a table for Excel or Sheets",
+   "title": "JSON to CSV converter: open JSON in Excel, free",
+   "description": "Convert JSON to CSV so it opens in Excel, Numbers or Google Sheets. Cells with commas, quotes or line breaks are quoted for you. Free, nothing is uploaded.",
+   "answer": "Paste JSON or choose a JSON file, and this turns it into a CSV table that opens in Excel, Numbers or Google Sheets. Each record becomes a row and each name becomes a column.",
+   "notes": [
+    "Any cell holding a comma, a quote or a line break is put in quotes, so it stays in one cell. That is proven.",
+    "Saving and reading back was tested on thousands of random tables and never changed a cell."
+   ],
+   "related": [
+    "data-csv-json",
+    "data-json-pretty",
+    "data-xlsx-csv"
+   ],
+   "index": true,
+   "steps": [
+    "Paste your JSON into the box, or choose a JSON file.",
+    "Press “Turn it into CSV”.",
+    "Look over the table it shows you.",
+    "Save the CSV and open it in Excel, Numbers or Google Sheets."
+   ]
+  },
+  "data-json-pretty": {
+   "query": "JSON formatter",
+   "hubLine": "one item per line, neatly indented",
+   "title": "JSON formatter: pretty print and indent JSON",
+   "description": "Make JSON easy to read: one item per line, indented with 2 or 4 spaces or tabs. Numbers are kept exactly as written. Free, and nothing is uploaded.",
+   "answer": "Paste JSON or choose a file, and this lays it out neatly with one item per line and indents that show what is inside what. Choose 2 spaces, 4 spaces or tabs.",
+   "notes": [
+    "Only spaces and line breaks change, so valid JSON stays valid. Numbers are kept exactly as written, even very long ones.",
+    "If the JSON has a mistake, it tells you, so you can fix it."
+   ],
+   "related": [
+    "data-json-check",
+    "data-json-csv",
+    "data-csv-json"
+   ],
+   "index": true
+  },
+  "data-xlsx-open": {
+   "query": "Open an Excel file without Excel",
+   "hubLine": "see an .xlsx as a table, then save as CSV or PDF",
+   "title": "Open an Excel file without Excel, free",
+   "description": "Open an Excel file (.xlsx, .xls or .ods) and see it as a table without Excel. Then save it as CSV or PDF. Free, and the file stays on your device.",
+   "answer": "Choose an Excel file, and this shows it as a table in your web browser, with no Excel needed. Then save it as a CSV file or a PDF to print. It opens .xlsx, .xlsm, .xls and .ods files.",
+   "notes": [
+    "If the file has several sheets, it lists them; type a sheet’s name or number to see another.",
+    "Formulas show their last saved answers. Charts and colours are not shown."
+   ],
+   "related": [
+    "data-xlsx-csv",
+    "data-xlsx-pdf",
+    "data-csv-view"
+   ],
+   "index": true
+  },
+  "data-csv-view": {
+   "query": "CSV viewer",
+   "hubLine": "see a CSV file as a table",
+   "title": "CSV viewer: open a CSV file as a table, free",
+   "description": "Open a CSV file and see it as a table with the columns lined up. Commas, semicolons or tabs are worked out for you. Free, and nothing is uploaded.",
+   "answer": "Choose a CSV file or paste one, and this shows it as a table with its columns lined up, the way a spreadsheet would. It helps when a CSV opens as a jumble of commas, or when you have no spreadsheet program.",
+   "notes": [
+    "The tool works out whether commas, semicolons, tabs or bars separate the columns; you can also choose.",
+    "Untick “The first row has the column names” if the first row is data."
+   ],
+   "related": [
+    "data-csv-pdf",
+    "data-csv-json",
+    "data-xlsx-open"
+   ],
+   "index": true
+  },
+  "data-labels": {
+   "query": "Address labels",
+   "hubLine": "print a list of addresses on label sheets",
+   "title": "Address labels from a list: print as a PDF, free",
+   "description": "Make address labels from a list or CSV as a PDF for Avery L7160 (A4, 21) or 5160 (Letter, 30) sheets. Free, and nothing is uploaded.",
+   "answer": "Paste your addresses, one person on each row with the parts separated by commas, or choose a CSV file. This lays them out on label sheets as a PDF, ready to print: A4 with 21 labels (Avery L7160 style, 3 across and 7 down) or US Letter with 30 labels (Avery 5160 style).",
+   "notes": [
+    "Print at “Actual size” or 100%, not “Fit to page”, so the labels line up.",
+    "Text size starts at 11 point and goes from 6 to 18.",
+    "The tool works out whether the first row holds column names or an address."
+   ],
+   "questions": [
+    {
+     "q": "Can I use it for Christmas card envelopes?",
+     "a": "Yes. Keep your list in a spreadsheet, save it as CSV each year, and make the labels in a minute. The addresses are not uploaded."
+    }
+   ],
+   "related": [
+    "data-csv-view",
+    "data-csv-pdf",
+    "pdf-from-text"
+   ],
+   "index": true
+  },
+  "data-xlsx-pdf": {
+   "query": "Excel to PDF",
+   "hubLine": "a printable table from a spreadsheet",
+   "title": "Excel to PDF: print a spreadsheet as a table",
+   "description": "Turn an Excel file (.xlsx, .xls or .ods) into a PDF table that is easy to print or email. Choose which sheet. Free, and nothing is uploaded.",
+   "answer": "Choose a spreadsheet and get a PDF of it as a plain table, ready to print or attach to an email. It is a quick way to send figures to someone who has no spreadsheet program.",
+   "notes": [
+    "With several sheets, the first is used unless you type another sheet’s name or its number, like 2.",
+    "Capital letters don’t matter in the sheet name: “budget” finds “Budget”.",
+    "To keep working with the numbers instead, save it as CSV with “Turn an Excel file into CSV”."
+   ],
+   "related": [
+    "data-xlsx-open",
+    "data-xlsx-csv",
+    "data-csv-pdf"
+   ],
+   "index": true
+  }
+ },
+ "hub": {
+  "title": "Free spreadsheet tools: Excel to CSV, CSV viewer",
+  "description": "{n} free tools for spreadsheets and data: open a CSV file, turn Excel into CSV or PDF, tidy a table, find repeated rows. Nothing is uploaded.",
+  "lede": "{n} free tools for spreadsheets and tables: open CSV and Excel files, change one kind into another and tidy them up, with nothing uploaded.",
+  "question": "Which spreadsheet tool do I need?",
+  "intro": [
+   "If someone sent you a CSV file and you have no spreadsheet program, open it here to read it. To share a spreadsheet with someone who has no Excel, turn it into CSV or PDF. To tidy a table, take out repeated rows or find empty cells.",
+   "Your spreadsheets are opened in this web browser and never uploaded, so lists of names, addresses and money stay private."
+  ],
+  "top": [
+   "data-csv-view",
+   "data-xlsx-csv",
+   "data-xlsx-pdf",
+   "data-csv-clean",
+   "data-csv-dupes",
+   "data-csv-json"
+  ]
+ }
+}

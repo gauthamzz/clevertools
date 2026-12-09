@@ -1,0 +1,357 @@
+{
+ "hub": {
+  "title": "Free photo tools: HEIC to JPG, resize, compress",
+  "description": "{n} free photo tools: turn iPhone HEIC photos into JPG, resize or compress a photo, crop, and make passport photos. Nothing is uploaded.",
+  "lede": "{n} free tools for photos and pictures: open iPhone photos, make photos smaller, crop, resize and convert them. Your photos are not uploaded.",
+  "question": "Which photo tool do I need?",
+  "intro": [
+   "If a photo from an iPhone will not open on a computer, turn the HEIC photo into a JPG. If a photo is too big to send, compress it. If a form says “under 200 KB”, use the one that fits a photo under a size.",
+   "Photos are opened in this web browser and never uploaded, so family pictures stay with you."
+  ],
+  "top": [
+   "photo-heic",
+   "photo-small",
+   "photo-resize",
+   "photo-target",
+   "photo-convert",
+   "photo-passport"
+  ],
+  "questions": [
+   {
+    "q": "How do I open iPhone photos (HEIC) on a Windows computer?",
+    "a": "Turn them into JPG with “HEIC to JPG”. A JPG opens on any computer, phone or email, and you can choose many photos at once."
+   },
+   {
+    "q": "A form says the photo must be under 200 KB. What do I do?",
+    "a": "Use “Make a photo fit under a size” and choose 200 KB. It picks the version that is under the limit and closest to your original, so the photo keeps as much detail as it can. It also has 2 MB, 1 MB, 500 KB, 100 KB and 50 KB, or any size you type."
+   },
+   {
+    "q": "Are my original photos changed?",
+    "a": "No. Every photo tool makes a new copy for you to save. Your originals stay as they were."
+   }
+  ]
+ },
+ "tools": {
+  "photo-heic": {
+   "index": true,
+   "query": "HEIC to JPG",
+   "hubLine": "make iPhone photos open anywhere",
+   "title": "HEIC to JPG: open iPhone photos anywhere, free",
+   "description": "Turn iPhone HEIC photos into JPG photos that open on any computer, phone or email. Do lots at once. Free, and your photos are never uploaded.",
+   "answer": "iPhones save photos as HEIC files, which many computers, websites and older programs cannot open. This turns them into ordinary JPG photos that open everywhere.",
+   "notes": [
+    "You can choose many photos at once. Each one becomes its own JPG.",
+    "The JPG is saved at high quality (90%), so it looks the same as the original.",
+    "Large photos are changed away from the page, so the page never freezes, even for 48-megapixel iPhone photos."
+   ],
+   "steps": [
+    "Choose your iPhone photos, or drag them onto the box. You can choose many at once.",
+    "Wait a moment while each one is turned into a JPG.",
+    "Save the JPG photos. Your HEIC originals stay as they were."
+   ],
+   "questions": [
+    {
+     "q": "What is a HEIC file?",
+     "a": "HEIC (or HEIF) is the kind of file an iPhone uses for photos. It is smaller than JPG, but Windows computers, many websites and older photo programs cannot open it."
+    },
+    {
+     "q": "Will my photo lose quality?",
+     "a": "It is saved as a JPG at 90% quality, which looks the same to the eye. The JPG is usually a bit bigger than the HEIC file."
+    }
+   ],
+   "related": [
+    "photo-convert",
+    "photo-small",
+    "photo-pdf"
+   ]
+  },
+  "photo-convert": {
+   "index": true,
+   "query": "Convert an image to JPG, PNG or WebP",
+   "hubLine": "change the type: JPG, PNG, WebP, AVIF or TIFF",
+   "title": "Image converter: PNG, WebP or AVIF to JPG, free",
+   "description": "Convert pictures to JPG, PNG, WebP, AVIF or TIFF, one or many at once. Handy when a WebP will not open. Free, and the pictures stay on your device.",
+   "answer": "This changes a picture from one kind of file to another. Turn a WebP or AVIF picture from a website into a JPG that opens anywhere, or a photo into a PNG.",
+   "notes": [
+    "JPG is best for photos and opens everywhere. PNG keeps sharp edges and see-through parts. WebP and AVIF are smaller, for websites. TIFF is for printers and scanners.",
+    "If your web browser cannot save AVIF yet, we say so and suggest WebP.",
+    "For iPhone HEIC photos, use “HEIC to JPG”."
+   ],
+   "related": [
+    "photo-heic",
+    "photo-small",
+    "design-svg-png"
+   ]
+  },
+  "photo-pdf": {
+   "index": true,
+   "query": "JPG to PDF",
+   "hubLine": "put photos into one PDF",
+   "title": "JPG to PDF: turn photos into a PDF, free, no upload",
+   "description": "Turn photos and scans into one PDF, one page for each photo, in the order you choose. Free, and your photos are never uploaded.",
+   "answer": "This puts your photos into one PDF file, with one photo on each page. It is a good way to send photos of documents, receipts or a handwritten letter as one file.",
+   "notes": [
+    "Put the photos in the order you want before making the PDF.",
+    "iPhone HEIC photos work too."
+   ],
+   "related": [
+    "pdf-join",
+    "pdf-photos",
+    "photo-heic"
+   ]
+  },
+  "photo-small": {
+   "index": true,
+   "query": "Compress a photo",
+   "hubLine": "make a photo smaller to send",
+   "title": "Compress a photo (make it smaller), free, no upload",
+   "description": "Compress a photo so it is quicker to send by email or WhatsApp, checked to look the same as before. Free, and your photos never leave your device.",
+   "answer": "This makes the file of a photo smaller, so it sends faster by email or WhatsApp and takes less room. By default the photo keeps its size in pixels: only the file gets smaller.",
+   "notes": [
+    "Each photo is checked against the original to make sure it still looks the same.",
+    "Choose “Smaller, for email” (2048 pixels on the long side) or “Much smaller” (1024 pixels) for an even smaller file.",
+    "iPhone photos become JPG, which opens everywhere."
+   ],
+   "questions": [
+    {
+     "q": "What if a form says the photo must be under 200 KB?",
+     "a": "Use “Make a photo fit under a size”. You choose the limit, and it makes the photo just small enough."
+    }
+   ],
+   "related": [
+    "photo-target",
+    "photo-resize",
+    "pdf-small"
+   ]
+  },
+  "photo-resize": {
+   "index": true,
+   "query": "Resize an image",
+   "hubLine": "change the size in pixels or by percent",
+   "title": "Resize an image in pixels or percent, free, no upload",
+   "description": "Resize a picture for email, a website or a thumbnail, by percent, by the long side, or to an exact width and height. Free, and nothing is uploaded.",
+   "answer": "This changes how many pixels a picture has, to make it smaller for email or a website, or a set size for a form. You can resize many pictures at once.",
+   "notes": [
+    "Ready-made sizes: for email (1600 pixels on the long side), for a website (1200), small (800), tiny thumbnail (300) and TV screen (1920 × 1080).",
+    "For an exact width and height, the picture is cropped to fit, from the middle, so nothing is squashed."
+   ],
+   "related": [
+    "photo-small",
+    "photo-target",
+    "photo-crop"
+   ]
+  },
+  "photo-target": {
+   "index": true,
+   "query": "Resize a photo to under 100 KB, 200 KB or 1 MB",
+   "hubLine": "for forms that say “under 1 MB” or “under 200 KB”",
+   "title": "Resize a photo to under 200 KB, 100 KB or 1 MB, free",
+   "description": "Make a photo fit under a size limit for an online form: 2 MB, 1 MB, 500 KB, 200 KB, 100 KB, 50 KB or your own. Free, and nothing is uploaded.",
+   "answer": "Many online forms, such as passport, visa, pension or job forms, only take photos under a certain size. This makes your photo just small enough to fit, keeping it as sharp as it can.",
+   "notes": [
+    "It picks the version that is closest to the original and still fits.",
+    "If lowering the quality would spoil the photo, it makes it a little smaller in pixels instead, and tells you the new size.",
+    "A JPG that is already small enough is left as it is."
+   ],
+   "steps": [
+    "Choose your photo, or drag it onto the box.",
+    "Choose the limit the form asks for, like 200 KB, or type your own.",
+    "Save the new photo. It is a JPG, and your original stays as it was."
+   ],
+   "related": [
+    "photo-small",
+    "photo-passport",
+    "photo-resize"
+   ]
+  },
+  "photo-crop": {
+   "index": true,
+   "query": "Crop a photo",
+   "hubLine": "keep only the part you want",
+   "title": "Crop a photo to any shape or square, free, no upload",
+   "description": "Crop a photo by dragging a box over the part to keep: any shape, square, 4:3, 6×4 print or phone screen. Free, and your photo stays on your device.",
+   "answer": "This cuts away the edges of a photo so only the part you want is left. Drag the box over the photo, or pick a shape so it fits a print or a screen.",
+   "notes": [
+    "Shapes include square, 4:3 (classic photo), 3:2 (6×4 prints), 5:4 (10×8 prints), 16:9 (wide, for TV) and 9:16 (phone screen)."
+   ],
+   "related": [
+    "photo-resize",
+    "photo-rotate",
+    "photo-passport"
+   ]
+  },
+  "photo-rotate": {
+   "index": true,
+   "query": "Rotate a photo",
+   "hubLine": "turn a sideways photo the right way",
+   "title": "Rotate a photo that is sideways, free, no upload",
+   "description": "Rotate a sideways or upside-down photo a quarter turn at a time and save it the right way up. Many photos at once. Free, and nothing is uploaded.",
+   "answer": "This turns a photo that came out sideways or upside down, and saves it the right way up so it shows correctly everywhere.",
+   "notes": [
+    "Each press turns it a quarter turn to the right. Press again to keep turning."
+   ],
+   "related": [
+    "photo-crop",
+    "pdf-rotate",
+    "photo-resize"
+   ]
+  },
+  "photo-passport": {
+   "index": true,
+   "query": "Passport photo maker",
+   "hubLine": "the right size, and a sheet to print",
+   "title": "Passport photo maker: UK, US and EU sizes, free",
+   "description": "Make a passport or ID photo the right size for the UK, EU, US, India, Canada or Australia, plus a 6×4 sheet of copies to print. Free, nothing uploaded.",
+   "answer": "This cuts your photo to the exact size a passport or visa form needs, and makes a 6×4 inch sheet with as many copies as fit, ready to print at a shop or at home.",
+   "notes": [
+    "Sizes: UK, EU/Schengen, India and Australia (35 × 45 mm), US passport or visa and India visa or OCI (2 × 2 inches), and Canada (50 × 70 mm).",
+    "Both pictures are saved as JPG at 300 dpi, so they print at the right size.",
+    "Use the original photo from your phone or camera. A small photo is too blurry, and we will tell you."
+   ],
+   "steps": [
+    "Choose a photo of yourself against a plain, light wall.",
+    "Choose which passport or visa it is for.",
+    "Drag the box around your head and shoulders.",
+    "Save the single photo, for online forms, and the 6×4 sheet, for printing."
+   ],
+   "questions": [
+    {
+     "q": "Will it pass the official rules?",
+     "a": "It makes the size right. The rest is up to the photo: a plain light background, looking straight at the camera, no glasses glare. Check the rules for your passport before you send it."
+    }
+   ],
+   "related": [
+    "photo-target",
+    "photo-crop",
+    "photo-heic"
+   ]
+  },
+  "photo-clean": {
+   "index": true,
+   "query": "Remove EXIF data from a photo",
+   "hubLine": "take out the place and date before sharing",
+   "title": "Remove EXIF data and location from photos, free",
+   "description": "Remove the hidden place, date and camera details from a photo before you share it. JPG and PNG keep every pixel. Free, and nothing is uploaded.",
+   "answer": "Photos from phones carry hidden details: where the photo was taken, when, and which phone took it. This takes them out, so a photo you share does not show where you live.",
+   "notes": [
+    "Tested: afterwards no camera details, place, comments or extra pictures are left.",
+    "JPG and PNG photos keep every pixel exactly as before: only the hidden details go.",
+    "To see what a photo carries first, use “See when and where a photo was taken”."
+   ],
+   "related": [
+    "photo-exif",
+    "photo-small",
+    "safety-password"
+   ]
+  },
+  "photo-gray": {
+   "query": "Black and white photo",
+   "hubLine": "shades of grey, for several photos at once",
+   "title": "Make a photo black and white (greyscale), free",
+   "description": "Turn photos black and white in shades of grey, several at once. Each grey keeps the brightness of the colour it came from. Free, and nothing is uploaded.",
+   "answer": "This turns colour photos into black and white: every colour becomes the grey with the same brightness. You can choose several photos at once, and it starts as soon as you choose them.",
+   "notes": [
+    "Your original photos are not changed. You save new copies.",
+    "For an old brown look instead, use “Give a photo an old brown look” (sepia)."
+   ],
+   "related": [
+    "photo-sepia",
+    "photo-bright",
+    "photo-small"
+   ],
+   "index": true
+  },
+  "photo-watermark": {
+   "query": "Watermark a photo",
+   "hubLine": "put your name on a photo before you share it",
+   "title": "Watermark a photo: add your name, free",
+   "description": "Put your name or website on your photos as a watermark, in one corner or all over. Choose faint, medium or strong. Free, and nothing is uploaded.",
+   "answer": "This writes your words, such as your name or website, on a photo so people know it is yours. Put them in a box you place, or choose “All over”, which repeats them across the picture and is the hardest to remove.",
+   "notes": [
+    "Choose faint, medium or strong. Medium is the starting point.",
+    "You can choose several photos, and each one gets the same watermark."
+   ],
+   "related": [
+    "photo-clean",
+    "photo-small",
+    "pdf-watermark"
+   ],
+   "index": true
+  },
+  "photo-exif": {
+   "query": "EXIF viewer",
+   "hubLine": "see the date, camera and place saved in a photo",
+   "title": "EXIF viewer: see when and where a photo was taken",
+   "description": "See the hidden details in a photo: the camera, the date it was taken and, if saved, the place on a map. Works with JPG, HEIC and TIFF. Free, no upload.",
+   "answer": "This shows the hidden details a camera or phone saves inside a photo (called EXIF): which camera took it, when, and often where. If the place is saved, you get a link to it on a map.",
+   "notes": [
+    "If a photo shows where it was taken, anyone you send it to can see that place too. “Remove hidden details from a photo” takes it out.",
+    "Photos sent through many chat apps and social sites have these details taken out already, so they may show none."
+   ],
+   "questions": [
+    {
+     "q": "Why does my photo say it has no hidden details?",
+     "a": "Some apps remove them when you share or save a photo, and screenshots don’t have them. The photo itself is fine."
+    }
+   ],
+   "related": [
+    "photo-clean",
+    "photo-heic",
+    "photo-rotate"
+   ],
+   "index": true
+  },
+  "photo-gif": {
+   "query": "GIF maker",
+   "hubLine": "photos one after another, as a moving picture",
+   "title": "GIF maker: turn photos into a moving GIF, free",
+   "description": "Make an animated GIF from 2 to 200 photos. Choose how long each one shows and the size: 320, 480 or 720 pixels. Free, and nothing is uploaded.",
+   "answer": "This makes a moving picture (a GIF) from your photos, shown one after another and playing over and over. Choose how long each picture shows, from a quarter of a second to 2 seconds, and how big the GIF is.",
+   "notes": [
+    "Choose between 2 and 200 photos. They play in the order you chose them.",
+    "Every picture is fitted into the size of the first one, on a white background.",
+    "To turn a video into a GIF instead, use “Turn a video into a moving picture (GIF)”."
+   ],
+   "related": [
+    "media-video-gif",
+    "photo-resize",
+    "social-resize"
+   ],
+   "index": true
+  },
+  "photo-favicon": {
+   "query": "Favicon generator",
+   "hubLine": "a favicon.ico and phone icon from one picture",
+   "title": "Favicon generator: make favicon.ico, free",
+   "description": "Make a favicon.ico for your website from one picture, with 16, 32, 48 and 64 pixel sizes, plus the 180 pixel icon phones use. Free, nothing is uploaded.",
+   "answer": "This makes the small icon a website shows in the browser tab (a favicon). From one picture you get favicon.ico, which holds 16, 32, 48 and 64 pixel sizes, plus apple-touch-icon.png (180 pixels) and a 512 pixel icon.",
+   "notes": [
+    "A square picture works best: anything else is fitted into a square.",
+    "You also get the two lines of HTML to paste into your page’s head."
+   ],
+   "related": [
+    "photo-appicons",
+    "photo-resize",
+    "photo-convert"
+   ],
+   "index": true
+  },
+  "photo-sharpen": {
+   "query": "Sharpen a photo",
+   "hubLine": "make a slightly blurry photo crisper",
+   "title": "Sharpen a photo: fix a slightly blurry picture",
+   "description": "Sharpen a slightly blurry photo to bring out edges and detail: a little, medium or a lot. Several photos at once. Free, and nothing is uploaded.",
+   "answer": "This makes a slightly soft or blurry photo look crisper by bringing out its edges and fine detail. Choose a little, medium or a lot. It can’t rescue a photo that is badly out of focus, but it helps one that is just soft.",
+   "notes": [
+    "Too much sharpening gives bright outlines around edges. Start with “Medium”.",
+    "See-through parts of a picture stay exactly as they were."
+   ],
+   "related": [
+    "photo-bright",
+    "photo-resize",
+    "photo-small"
+   ],
+   "index": true
+  }
+ }
+}

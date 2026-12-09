@@ -4,15 +4,17 @@ import { JOBS, CATS, optionDefaults } from './registry.js';
 import { analyze, textItem, suggest, summarize, isImage } from './analyze.js';
 import * as lib from './lib.js';
 import { canAdapt, adapt, HOW, doing } from './adapt.js';
-import { loadAll } from './jobs/index.js';
+import { loadAll, loadList, ensureJob, allLoaded, counts as jobCounts, WHERE } from './jobs/index.js'; // a page loads only the tool files it needs (jobs/index.js)
 import * as views from './views.js'; // purpose-made result views and pickers (views.js, design/results.css)
 import * as perf from './perf.js'; // stage timings, only with ?perf
 import * as warm from './warm.js'; // load what a tool will need before it is pressed
+import * as P from './paths.js'; // page addresses: clean (/pdf/compress/) on pages built by seo/build.mjs, #tool= in the plain app
 
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const icon = (id, extra = '') => `<svg class="icon"${extra}><use href="#${id}"/></svg>`;
 const CH = window.CH;
+import * as store from './store.js'; // the look: store.js draws the pages and rows (design/store.css); every flow stays here
 const manyNoun = w => /^two |(^|[^s])s$/i.test(w); // “photos”, “files”, “two text files” (not “PDF”, “glass”)
 // The sprout mascot, in the mood of the moment (art in design/brand/moods; quietly skipped if missing)
 const mood = (m, cls = 'mood') => `<img class="${cls}" src="/design/brand/moods/${m}.webp" alt="" onerror="this.remove()">`;
@@ -76,22 +78,11 @@ const when = t => { const d = Math.floor((Date.now() - t) / 864e5); return d < 1
 
 // ── Cards and thumbnails ──
 const pick = (v, items) => typeof v === 'function' ? v(items || []) : v;
-function thumb(j, { badge = true } = {}) {
-  const c = CATS[j.cat];
-  const art = j.draw ? `<svg viewBox="0 0 160 90" aria-hidden="true"><use href="#${j.draw}"/></svg>`
-    : `<span class="thumb__glyph" aria-hidden="true">${esc(j.glyph || j.name.split(/\s+/).map(w => w[0]).join('').slice(0, 3))}</span>`;
-  // The sprout thumbnail (design/thumbs/build.mjs) covers the glyph; if the file is missing it is removed and the glyph shows.
-  const pic = `<img class="thumb__pic" src="thumbs/${esc(j.id)}.webp" width="640" height="360" loading="lazy" decoding="async" alt="">`;
-  return `<div class="thumb" style="--c:${c.color}">${art}${pic}${badge ? `<span class="thumb__time">${esc(j.time)}</span>` : ''}</div>`;
-}
-addEventListener('error', e => { if (e.target?.classList?.contains('thumb__pic')) e.target.remove(); }, true);
-function card(j, { row = false, recent = false, inCat = false } = {}) {
+const thumb = j => store.iconTile(j); // suggestions and "Keep going": a square icon
+function card(j, { recent = false, inCat = false } = {}) {
   const c = CATS[j.cat];
   const meta = recent && RECENT[j.id] ? `Used ${when(RECENT[j.id])}` : inCat ? pick(j.help) : `${c.name} · ${pick(j.help)}`;
-  return `<a class="card press${row ? ' card--row' : ''}" href="#tool=${j.id}" data-tool="${j.id}" style="--c:${c.color}">
-    ${thumb(j)}
-    <span class="card__body"><span class="card__dot" aria-hidden="true">${icon(c.icon)}</span>
-    <span><span class="card__title">${esc(j.name)}</span><span class="card__meta">${esc(meta)}</span></span></span></a>`;
+  return store.row(j, meta); // icon · name · one line · Open (store.js; seo/build.mjs draws the same rows)
 }
 
 // ── Search: plain words first, technical words second ──
@@ -142,9 +133,9 @@ class Flow {
     this.target = to;
     if (Math.abs(to - from) <= 8) return;
     el.getAnimations().forEach(a => a.cancel());
-    el.style.overflow = 'clip';
+    el.style.overflowY = 'clip'; // only top and bottom: focus rings and shadows at the sides stay visible while it glides
     const a = el.animate([{ height: `${from}px` }, { height: `${to}px` }], { duration: 240, easing: 'cubic-bezier(0.23, 1, 0.32, 1)' });
-    a.onfinish = () => { if (!el.getAnimations().length) el.style.overflow = ''; };
+    a.onfinish = () => { if (!el.getAnimations().length) el.style.overflowY = ''; };
     setTimeout(() => { if (a.playState === 'running') a.finish(); }, 400); // never leave the box clipped if the browser stops painting (hidden tab)
   }
 
@@ -153,8 +144,15 @@ class Flow {
     this.settleUntil = performance.now() + 1500;
     if (this.ro || REDUCED() || typeof ResizeObserver === 'undefined') return;
     this.target = this.natural(el);
+    // A built page keeps room for its box until the box is drawn (seo.css, heights from seo/measure.mjs). Hold that room while the
+    // answer and its view arrive in pieces, so the page below never moves; let go once the box is that tall (or after 1.5 s, gliding).
+    const reserve = !Flow.reserved && (parseFloat(getComputedStyle(el).minHeight) || 0);
+    Flow.reserved = true;
+    const unhold = () => { if (!el.style.minHeight) return false; el.style.minHeight = ''; return true; };
+    if (reserve) { el.style.minHeight = `${reserve}px`; this.target = Math.max(this.target, reserve); setTimeout(() => { if (unhold()) react(); }, 1500); }
     const react = () => {
-      if (el._flow !== this) { this.ro.disconnect(); this.mo.disconnect(); return; } // a newer Flow owns this box now (another tool opened): only it may animate it
+      if (el._flow !== this) { unhold(); this.ro.disconnect(); this.mo.disconnect(); return; } // a newer Flow owns this box now (another tool opened): only it may animate it
+      if (el.style.minHeight) { if (this.natural(el) >= reserve - 8) unhold(); else return; } // still filling in: keep the room
       if (!el.offsetParent) { this.target = null; return; } // its page is hidden: when it shows again it appears at its own size (it used to grow from 0 on Back)
       const nat = this.natural(el);
       if (this.target == null) { this.target = nat; return; }
@@ -208,7 +206,7 @@ class Flow {
     const msg = j ? (input.prompt || `Put your ${input.noun || (multiple ? 'files' : 'file')} here`) : 'Bring a file. We’ll show you what we can do.';
     const samples = sampleFor(j);
     // Heading, the big actions, an example to try, the one promise. Drag and ⌘V still work; they need no sentence.
-    const st = this.stage('waiting', `<img class="hero__mascot" src="/design/brand/moods/wave.webp" alt="" onerror="this.remove()"><div class="stage__view">
+    const st = this.stage('waiting', !j ? store.dropCard(this.uid, samples, trustLine()) /* home: a drop well in a featured card */ : `<img class="hero__mascot" src="/design/brand/moods/wave.webp" alt="" onerror="this.remove()"><div class="stage__view">
       <p class="stage__big">${esc(msg)}</p>
       <input type="file" id="${this.uid}-pick" data-pick ${multiple ? 'multiple' : ''} ${input.folder ? 'webkitdirectory' : ''} ${j && input.accept ? `accept="${esc(input.accept)}"` : ''}>
       <div class="drop__actions"><label for="${this.uid}-pick" class="btn btn--primary btn--lg press">${icon('i-file')}${esc(label)}</label>
@@ -257,7 +255,7 @@ class Flow {
     this.ready = perf.begin('drop→choices');
     this.busy(`Looking at ${files.length === 1 ? 'your file' : `your ${files.length} files`}…`);
     let a;
-    try { a = await perf.time('analyze', analyze(files)); } catch (e) { return this.problem(e); }
+    try { [a] = await Promise.all([perf.time('analyze', analyze(files)), this.job ? null : loadAll()]); } catch (e) { return this.problem(e); } // suggestions look through every tool
     warm.forItems(a.items); if (this.job) warm.forJob(this.job);
     if (t !== this.token) return;
     const empty = files.find(f => f.size === 0 && !f.webkitRelativePath); // an empty file would otherwise be read as empty text and turned into a blank picture or PDF
@@ -283,11 +281,13 @@ class Flow {
     this.lastText = text;
     this.items = [textItem(text)];
     if (this.job) return this.setup();
+    if (!allLoaded()) { const t = this.token; loadAll().then(() => { if (t === this.token && this.lastText === text) this.takeText(text); }); return; } // suggestions look through every tool
     this.suggestions({ items: this.items, summary: summarize(this.items), jobs: suggest(this.items), problem: null });
   }
 
   // Use this job on these items; convert them first when the job wants another kind (PDF → text, photos → PDF, …)
   async useJob(job, items, fromHome = true) {
+    if (job?.$stub) job = await ensureJob(job.id) || job; // a list entry: load its file first
     this.job = job; this.fromHome = fromHome; this.options = null;
     const how = canAdapt(items, job), t = ++this.token;
     if (how && how !== 'same') {
@@ -516,7 +516,7 @@ class Flow {
   async offerNext(r, where = this.el, live = false) {
     const t = this.token, id = this.job?.id;
     if (live && !(r.files?.length || (typeof r.text === 'string' && r.text.length > 20))) return where.querySelector('.chain')?.remove();
-    let items; try { items = await this.resultItems(r, live); } catch { items = []; }
+    let items; try { [items] = await Promise.all([this.resultItems(r, live), loadAll()]); } catch { items = []; } // "keep going" lists every tool
     if (t !== this.token) return;
     let yours = false;
     if (!items.length && !live && this.items?.length) { items = this.items; yours = true; } // nothing new came out: keep going with what they gave us
@@ -543,7 +543,7 @@ class Flow {
     });
     list.addEventListener('click', e => { const b = e.target.closest('[data-chain]'); if (!b) return;
       const job = JOBS.get(b.dataset.chain);
-      if (this.el.id === 'tool-flow') { pendingChain = { items }; location.hash = `tool=${job.id}`; return; }
+      if (this.el.id === 'tool-flow') { pendingChain = { items }; go(P.tool(job.id)); return; }
       this.useJob(job, items);
     });
   }
@@ -681,10 +681,11 @@ async function wirePlaces(form, items, opts, values) {
         if (v.page === 'last' || !v.page) v.page = pages;
         v.page = clamp(+v.page || 1, 1, pages);
         const page = await doc.getPage(v.page); const vp = page.getViewport({ scale: 1 }); natW = vp.width; natH = vp.height; sized(natW, natH);
-        img.src = await lib.renderPage(doc, v.page, 1000);
+        // the Previous/Next bar goes in above the picture before it is drawn (after, it pushed the picture down as it appeared)
         const pg = root.querySelector('[data-pages]'); pg.hidden = pages < 2;
         root.querySelector('[data-pageno]').textContent = `Page ${v.page} of ${pages}`;
         root.querySelector('[data-page-prev]').disabled = v.page <= 1; root.querySelector('[data-page-next]').disabled = v.page >= pages;
+        img.src = await lib.renderPage(doc, v.page, 1000);
       } else if (it.kind === 'video') {
         if (!it.preview) throw new Error('no frame'); // the browser can't play this video: show the note, don't load "null"
         img.src = it.preview; await Promise.race([img.decode(), new Promise(r => setTimeout(r, 1500))]); natW = img.naturalWidth; natH = img.naturalHeight; v.page = 1; // a frame from the video; same shape
@@ -834,7 +835,7 @@ function leaveOK(again) {
 }
 addEventListener('beforeunload', e => { if (flow?.unsaved && flow.el.querySelector('[data-state="done"]')) { e.preventDefault(); e.returnValue = ''; } });
 document.addEventListener('click', e => {
-  const away = e.target.closest('[data-restart], [data-back], [data-chip], [data-try], [data-settings], a[href^="#"], .logo');
+  const away = e.target.closest('[data-restart], [data-back], [data-chip], [data-try], [data-settings], a[href^="#"], a[href^="/"], .logo');
   if (away && !away.closest('.chain, [data-chain]') && !leaveOK(() => away.click())) { e.preventDefault(); e.stopImmediatePropagation(); }
 }, true);
 function wireResult(root, r, ctx = {}) {
@@ -849,18 +850,25 @@ function wireResult(root, r, ctx = {}) {
 }
 
 // ══ Pages ══
-let flow = null, chip = 'all', query = '';
+let flow = null, chip = 'all', query = '', homePage = 'feed';
 const VIEWS = ['home', 'tool', 'help'];
-function show(v) { for (const x of VIEWS) $(`#view-${x}`).hidden = x !== v; const h = location.hash.slice(1) || 'home'; document.querySelectorAll('[data-nav]').forEach(a => a.dataset.nav === (v === 'home' ? (['recent', 'all'].includes(h) ? h : 'home') : v) ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current')); }
-
+// Which sidebar item is the current page: home (Discover), recent, all, help, or none (a kind of tool, a tool)
+function navNow(v) {
+  if (v !== 'home') return v;
+  if (query) return '';
+  return { feed: 'home', recent: 'recent', all: 'all' }[homePage] || '';
+}
+function show(v) { for (const x of VIEWS) $(`#view-${x}`).hidden = x !== v; const h = navNow(v); document.querySelectorAll('[data-nav]').forEach(a => a.dataset.nav === h ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current')); }
 function catAvatar(c) { return `<span class="guide__avatar" style="--c:${c.color}" aria-hidden="true">${icon(c.icon)}</span>`; }
 function renderChrome(active = chip) {
   const all = [...JOBS.values()];
-  const counts = {}; for (const j of all) counts[j.cat] = (counts[j.cat] || 0) + 1;
+  const counts = allLoaded() ? {} : jobCounts(); if (allLoaded()) for (const j of all) counts[j.cat] = (counts[j.cat] || 0) + 1; // (before every file is in: from jobs/where.js)
   const cats = Object.entries(CATS).filter(([k]) => counts[k]);
   const bar = [['all', { name: 'All' }], ...cats].map(([k, c]) => `<li><button class="chip press" data-chip="${k}" aria-pressed="${active === k}">${esc(c.short || c.name)}</button></li>`).join('');
   document.querySelectorAll('[data-chipbar]').forEach(u => {
-    const old = u.querySelector('.chip[aria-pressed="true"]'), was = old && !u.closest('[hidden]') ? { k: old.dataset.chip, r: old.getBoundingClientRect() } : null;
+    // (measure the old pill only when it will move: reading its box forces a whole-page layout, ~30 ms on a phone on every page change;
+    // the bar isn't shown under 720 px, see .chips--bar)
+    const old = u.querySelector('.chip[aria-pressed="true"]'), was = old && old.dataset.chip !== active && !u.closest('[hidden]') && !matchMedia('(max-width: 719px)').matches ? { k: old.dataset.chip, r: old.getBoundingClientRect() } : null;
     u.innerHTML = bar;
     // motion v7: the pill slides from the last chip to the new one (220 ms ease-out, transform only); never on reduced motion
     const now = was && was.k !== active && !REDUCED() && u.querySelector('.chip[aria-pressed="true"]');
@@ -874,61 +882,51 @@ function renderChrome(active = chip) {
       : now.animate([{ opacity: 0, transform: 'scale(0.9)', transformOrigin: 'center' }, { opacity: 1, transform: 'none', transformOrigin: 'center' }], { duration: 160, easing: 'cubic-bezier(0.23, 1, 0.32, 1)', pseudoElement: '::before' });
     a.onfinish = a.oncancel = () => { now.style.zIndex = ''; };
   });
-  $('[data-guide-cats]').innerHTML = cats.map(([k, c]) => `<li><button class="guide__item press" data-chip="${k}" aria-pressed="${chip === k}">${catAvatar(c)}<span>${esc(c.name)}</span><span class="guide__count">${counts[k]}</span></button></li>`).join('');
+  $('[data-guide-cats]').innerHTML = cats.map(([k, c]) => (P.on ? `<li><a class="guide__item press" href="${P.hub(k)}" data-chip="${k}"${chip === k ? ' aria-current="page"' : ''}>${catAvatar(c)}<span>${esc(c.name)}</span><span class="guide__count">${counts[k]}</span></a></li>` : `<li><button class="guide__item press" data-chip="${k}" aria-pressed="${chip === k}">${catAvatar(c)}<span>${esc(c.name)}</span><span class="guide__count">${counts[k]}</span></button></li>`)).join('');
   return { all, counts };
 }
 
-function renderHome({ focusAll = false } = {}) {
+// The home view's pages: Discover ('feed'), 'recent', a kind of tool ('hub', with chip), 'all'. A search (query) shows results on any of them.
+function renderHome({ page } = {}) {
+  if (page) homePage = page;
   show('home');
-  document.title = 'CleverHub · Free tools for PDFs, photos, text and more';
+  if (!P.on) document.title = 'CleverHub · Free tools for PDFs, photos, text and more'; // built pages keep their own title
   if (!flow || flow.el !== $('#home-flow') || (flow.job && !flow.fromHome)) { if (flow) flow.token++; flow = new Flow($('#home-flow')); }
-  const { all, counts } = renderChrome();
-  const feed = chip === 'all' && !query && !focusAll;
-  // Recently used
-  const recent = all.filter(j => RECENT[j.id]).sort((a, b) => RECENT[b.id] - RECENT[a.id]).slice(0, 5);
-  $('[data-shelf="recent"]').hidden = !recent.length || !feed;
-  $('[data-grid="recent"]').innerHTML = recent.map(j => `<li>${card(j, { recent: true })}</li>`).join('');
-  // Feed: one shelf per kind of tool
-  $('[data-shelves]').hidden = !feed;
-  if (feed) {
-    $('[data-shelves]').innerHTML = Object.entries(CATS).filter(([k]) => counts[k]).map(([k, c]) => {
-      const list = all.filter(j => j.cat === k);
-      const picks = [...list.filter(j => j.popular), ...list.filter(j => !j.popular)].slice(0, 5);
-      return `<section><div class="shelf__head"><h2 class="shelf__title">${catAvatar(c)}${esc(c.name)}</h2>
-        <button class="btn btn--tonal btn--sm press see-all" data-chip="${k}">See all ${list.length}${icon('i-go')}</button></div>
-        <ul class="grid grid--row">${picks.map(j => `<li>${card(j, { inCat: true })}</li>`).join('')}</ul></section>`;
-    }).join('');
-  }
-  // Full grid: a chosen kind, a search, or "All tools"
-  $('[data-shelf="all"]').hidden = feed;
-  if (!feed) {
-    const list = search(query, chip === 'all' ? all : all.filter(j => j.cat === chip));
-    $('[data-all-title]').textContent = query ? `${list.length ? list.length.toLocaleString() : 'No'} ${list.length === 1 ? 'tool' : 'tools'} for “${query}”` : chip === 'all' ? `All ${all.length.toLocaleString()} tools` : `${CATS[chip].name} · ${list.length}`;
-    $('[data-grid="all"]').innerHTML = list.slice(0, query ? 60 : 600).map(j => `<li>${card(j, { inCat: chip !== 'all' && !query })}</li>`).join('');
+  const { all, counts } = renderChrome(homePage === 'hub' ? chip : 'all');
+  const now = query ? 'search' : homePage;
+  const p = store.renderHome({ all, counts, page: now, cat: chip, query });
+  if (p.grid !== false) {
+    // The grid of rows: a kind, a search, or All tools. Built pages already hold it (same rows, same fingerprint): then nothing is redrawn.
+    const list = search(query, homePage === 'hub' ? all.filter(j => j.cat === chip) : all);
+    if (query) $('[data-all-title]').textContent = `${list.length ? list.length.toLocaleString() : 'No'} ${list.length === 1 ? 'tool' : 'tools'} for “${query}”`;
+    // The first screenfuls now, the rest in small batches while the page is idle: drawing all 600 at once held a page change ~55 ms on a phone.
+    const grid = $('[data-grid="all"]'), cards = list.slice(0, query ? 60 : 600).map(j => `<li>${card(j, { inCat: now === 'hub' })}</li>`), sig = store.sig(cards.join(''));
+    if (grid.dataset.sig !== sig) {
+      const FIRST = 36, token = grid._fill = (grid._fill || 0) + 1;
+      grid.dataset.sig = sig; grid.innerHTML = cards.slice(0, FIRST).join('');
+      const idle = window.requestIdleCallback ? f => requestIdleCallback(f, { timeout: 300 }) : f => setTimeout(f, 30);
+      const more = (k = FIRST) => { if (grid._fill !== token || k >= cards.length) return; grid.insertAdjacentHTML('beforeend', cards.slice(k, k + 60).join('')); idle(() => more(k + 60)); };
+      if (cards.length > FIRST) idle(() => more());
+    }
     $('[data-empty]').hidden = !!list.length;
     $('[data-empty-text]').textContent = `We don’t have a tool for “${query}” yet.`;
   }
-  if (focusAll) $('[data-shelf="all"]').scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
 }
 
-function renderTool(id) {
-  const j = JOBS.get(id);
-  if (!j) { location.hash = ''; return; }
+function renderTool(id, waited = false) {
+  let j = JOBS.get(id);
+  if (!waited && (!j || j.$stub) && (WHERE[id] || !allLoaded())) { const at = location.href; ensureJob(id).then(() => { if (at === location.href) renderTool(id, true); }); return; } // its file isn't in yet
+  if (j?.$stub) j = null; // its file didn't load: "can't find that"
+  if (!j) { if (P.on) go('/', true); else location.hash = ''; return; }
   renderChrome(j.cat);
   show('tool');
-  const c = CATS[j.cat];
-  document.title = `${j.name} · CleverHub`;
-  $('#tool-title').textContent = j.name;
-  $('#tool-avatar').innerHTML = catAvatar(c);
-  $('#byline').textContent = j.time === 'Instant' ? 'Instant' : `About ${j.time.toLowerCase().replace(/(\d+) (sec|min)\b/, (_, n, u) => `${n} ${u === 'sec' ? 'second' : 'minute'}${n === '1' ? '' : 's'}`)}`; // kind is in the chip and avatar; "free, stays here" is in the box
-  // File tools say "Free. Your files stay on this computer." next to the picker; other tools say it once here
-  $('#about').innerHTML = `<p class="about__top">${esc(pick(j.help))}${/[.!?…”]$/.test(pick(j.help)) ? '' : '.'}</p>${j.about ? `<p>${esc(j.about)}</p>` : ''}<ul>
-    ${j.input?.type === 'files' ? `<li>${icon('i-check')}Your original is not changed. You get a new copy.</li>` : `<li>${icon('i-lock')}Free. Nothing leaves this computer.</li>`}
-    ${j.verified ? `<li>${icon('i-check')}${esc(j.verified)}</li>` : ''}</ul>`;
+  if (!P.on) document.title = `${j.name} · CleverHub`; // built pages keep their own title
+  const time = j.time === 'Instant' ? 'Instant' : `About ${j.time.toLowerCase().replace(/(\d+) (sec|min)\b/, (_, n, u) => `${n} ${u === 'sec' ? 'second' : 'minute'}${n === '1' ? '' : 's'}`)}`;
+  store.renderTool(j, { time, aka: P.aka(j.id) }); // header, About, Information (the same as the built page)
   const same = [...JOBS.values()].filter(x => x.id !== j.id && x.cat === j.cat);
-  $('#next-title').innerHTML = `${catAvatar(c)}More in ${esc(c.name)}`;
-  $('#next-all').innerHTML = `<button class="btn btn--tonal btn--sm press see-all" data-chip="${j.cat}">See all ${same.length + 1}${icon('i-go')}</button>`;
-  $('#next').innerHTML = same.slice(0, 5).map(x => `<li>${card(x, { inCat: true })}</li>`).join('');
+  // (a built page already lists them from every tool; while only this tool's own file has loaded, the list here may be short: keep the page's)
+  if (!(P.on && !renderTool.done && $('#next').dataset.sig)) store.put($('#next'), same.slice(0, 5).map(x => `<li>${card(x, { inCat: true })}</li>`).join(''));
+  renderTool.done = true;
   if (flow) flow.token++; // a run still going on the page we left must not draw its result over this one
   flow = new Flow($('#tool-flow'), { job: j });
   if (pendingChain) { const { items } = pendingChain; pendingChain = null; flow.lastText = items[0]?.pasted ? items[0].text : flow.lastText; flow.useJob(j, items, false); }
@@ -936,41 +934,75 @@ function renderTool(id) {
 }
 
 function route() {
+  if (P.on) return routePath();
   const h = decodeURIComponent(location.hash.slice(1));
   const q = new URLSearchParams(location.search).get('q');
   if (q != null && !h) { query = q; $('#q') && ($('#q').value = q); }
-  if (h.startsWith('tool=')) return renderTool(h.slice(5));
-  if (h === 'help') { show('help'); document.title = 'Help · CleverHub'; return; }
-  if (h.startsWith('cat=')) { chip = h.slice(4); return renderHome({ focusAll: true }); }
-  if (h === 'all') { chip = 'all'; return renderHome({ focusAll: true }); }
-  if (h === 'recent') { chip = 'all'; renderHome(); return $('[data-shelf="recent"]').hidden ? null : $('[data-shelf="recent"]').scrollIntoView(); }
-  if (h === 'home' || !h) chip = chip;
-  renderHome();
+  if (h.startsWith('tool=')) { chip = 'all'; return renderTool(h.slice(5)); } // the sidebar marks a kind only on its own page
+  if (h === 'help') { chip = 'all'; show('help'); document.title = 'Help · CleverHub'; return; }
+  if (h.startsWith('cat=')) { chip = h.slice(4); return renderHome({ page: 'hub' }); }
+  if (h === 'all') { chip = 'all'; return renderHome({ page: 'all' }); }
+  if (h === 'recent') { chip = 'all'; return renderHome({ page: 'recent' }); }
+  if (h === 'home') { chip = 'all'; query = ''; $('#q') && ($('#q').value = ''); } // Discover is the front page, not the last kind you looked at
+  renderHome({ page: 'feed' });
+}
+
+// Built pages: the page comes from the address (/pdf/compress/), not from #tool=
+function routePath() {
+  const r = P.parse(), q = new URLSearchParams(location.search).get('q');
+  if (q != null) { query = q; $('#q') && ($('#q').value = q); }
+  if (r?.page === 'tool') { chip = 'all'; return renderTool(r.id); } // the sidebar marks a kind only on its own page (as built)
+  chip = 'all';
+  if (r?.page === 'help') { renderChrome(); return show('help'); }
+  if (r?.page === 'hub') { chip = r.id; return renderHome({ page: 'hub' }); }
+  if (r?.page === 'all') { chip = 'all'; return renderHome({ page: 'all' }); }
+  if (r?.page === 'recent') { chip = 'all'; return renderHome({ page: 'recent' }); }
+  if (r?.page === 'home') { chip = 'all'; return renderHome({ page: 'feed' }); }
+  renderChrome(); show('none'); // the "can't find that page" page: its words are in the page itself
+}
+// Go to another page. Built pages: one history entry, the view changes here, and the head (title, canonical…) comes from the real page.
+let navs = 0;
+function go(href, replace = false) {
+  if (!P.on) { location.hash = href.replace(/^#/, ''); return; }
+  const u = new URL(href, location.href);
+  if (u.href === location.href) return;
+  if (!replace) history.replaceState({ ...(history.state || {}), y: scrollY }, ''); // remember where you were, for Back
+  history[replace ? 'replaceState' : 'pushState'](null, '', u.pathname + u.search + u.hash);
+  navigated(replace ? null : 0);
+}
+// y: where the new page starts. A new page starts at the top; Back/Forward goes back to where you were on that page.
+function navigated(y = history.state?.y ?? 0) {
+  const n = ++navs;
+  transition(() => { route(); if (y != null) window.scrollTo({ top: y, behavior: 'instant' }); });
+  P.swapHead(location.pathname, () => n === navs);
+  dispatchEvent(new Event('ch:route'));
 }
 
 // ── Global wiring ──
 document.addEventListener('click', e => {
-  const c = e.target.closest('[data-chip]'); if (c) { chip = c.dataset.chip; if ($('#view-home').hidden) location.hash = 'home'; renderHome({ focusAll: chip !== 'all' }); return; }
+  const c = e.target.closest('[data-chip]'); if (c && P.on) { e.preventDefault(); go(P.hub(c.dataset.chip)); return; }
+  if (c) { e.preventDefault(); location.hash = c.dataset.chip === 'all' ? 'all' : `cat=${c.dataset.chip}`; return; } // the plain app: the hash router draws it
+  const h = e.target.closest('a[data-nav="home"]'); if (h && !P.on && (location.hash === '#home' || !location.hash) && !e.metaKey && !e.ctrlKey) { e.preventDefault(); chip = 'all'; query = ''; $('#q') && ($('#q').value = ''); transition(() => renderHome({ page: 'feed' })); window.scrollTo({ top: 0, behavior: 'instant' }); return; } // same address: no hashchange, so redraw here
   const t = e.target.closest('[data-try]'); if (t) { query = t.dataset.try; $('#q').value = query; renderHome(); return; }
   if (e.target.closest('[data-restart]') && flow) { flow.job = flow.fromHome ? null : flow.job; flow.fromHome = false; flow.start(); }
   if (e.target.closest('[data-back]') && flow?.fromHome) { const items = flow.items; flow.job = null; flow.fromHome = false; flow.suggestions({ items, summary: summarize(items), jobs: suggest(items) }); }
 });
 // Any link to a tool takes the file you already gave us along (no choosing it again)
 document.addEventListener('click', e => {
-  const a = e.target.closest('a[href*="#tool="]'); if (!a || e.metaKey || e.ctrlKey || e.shiftKey) return;
-  const id = decodeURIComponent(a.getAttribute('href').split('#tool=')[1] || ''), job = JOBS.get(id);
+  const a = e.target.closest('a[data-tool], a[href*="#tool="]'); if (!a || e.metaKey || e.ctrlKey || e.shiftKey) return;
+  const id = a.dataset.tool || decodeURIComponent(a.getAttribute('href').split('#tool=')[1] || ''), job = JOBS.get(id);
   const from = [flow].find(f => f?.items?.length && document.body.contains(f.el) && !f.el.closest('[hidden]'));
   if (job && from && canAdapt(from.items, job)) pendingChain = { items: from.items };
 }, true);
 // Pointing at or tabbing to a tool starts loading its parts, so the press itself starts working at once
-const warmFrom = e => { const b = e.target.closest?.('[data-job],[data-chain],[data-tool]'); if (b) warm.forJob(JOBS.get(b.dataset.job || b.dataset.chain || b.dataset.tool)); };
+const warmFrom = e => { const b = e.target.closest?.('[data-job],[data-chain],[data-tool]'); if (!b) return; const id = b.dataset.job || b.dataset.chain || b.dataset.tool; if (WHERE[id]) ensureJob(id); warm.forJob(JOBS.get(id)); }; // (its tool file too)
 document.addEventListener('pointerover', warmFrom, { passive: true });
 document.addEventListener('focusin', warmFrom);
 document.addEventListener('input', e => { if (e.target.id === 'q') { query = e.target.value.trim(); if (!$('#view-home').hidden) renderHome(); } });
 document.addEventListener('submit', e => {
   if (!e.target.matches('[data-search-form]')) return;
   e.preventDefault(); query = $('#q').value.trim();
-  if (location.hash.startsWith('#tool=')) location.hash = 'all'; else renderHome({ focusAll: true });
+  if (P.on ? $('#view-home').hidden : location.hash.startsWith('#tool=')) go(P.named('all')); else renderHome();
 });
 // Drop anywhere: the whole page says "let go", and the file goes into the box on this page
 const takesFiles = () => flow && !flow.el.closest('[hidden]') && (flow.el.id === 'home-flow' || flow.job?.input?.type === 'files');
@@ -1003,18 +1035,49 @@ document.querySelector('[data-skip]')?.addEventListener('click', () => {
 });
 // Page changes cross-fade (View Transitions) instead of blinking
 window.addEventListener('hashchange', e => {
+  if (P.on) { const to = P.fromHash(); if (to) go(to, true); return; } // built pages: popstate does the routing; an old #tool= link moves to its address
   // The browser's Back button skips the click check: ask here, and stay (put the old address back) if they want to save first
   if (!leaveOK(() => { location.href = e.newURL; })) { history.pushState(null, '', e.oldURL); return; }
-  if (!document.startViewTransition || REDUCED() || document.hidden) return route();
-  document.documentElement.classList.add('is-switching');
-  // The page must change even if the browser never paints the transition (hidden or busy tab): run route once, whichever comes first
-  let ran = false; const go = () => { if (!ran) { ran = true; route(); } };
-  const vt = document.startViewTransition(go); vt.ready.catch(() => {}); // a skipped transition is fine, not an error
-  setTimeout(() => { if (!ran) { vt.skipTransition?.(); go(); document.documentElement.classList.remove('is-switching'); } }, 250);
-  vt.finished.catch(() => {}).finally(() => document.documentElement.classList.remove('is-switching'));
+  transition(() => { route(); window.scrollTo({ top: 0, behavior: 'instant' }); }); // a new page starts at the top
 });
+function transition(fn) {
+  if (!document.startViewTransition || REDUCED() || document.hidden) return fn();
+  document.documentElement.classList.add('is-switching');
+  // The page must change even if the browser never paints the transition (hidden or busy tab): run it once, whichever comes first
+  let ran = false; const run = () => { if (!ran) { ran = true; fn(); } };
+  const vt = document.startViewTransition(run); vt.ready.catch(() => {}); // a skipped transition is fine, not an error
+  setTimeout(() => { if (!ran) { vt.skipTransition?.(); run(); document.documentElement.classList.remove('is-switching'); } }, 250);
+  vt.finished.catch(() => {}).finally(() => document.documentElement.classList.remove('is-switching'));
+}
+// Built pages: links to our own pages change the page here (exactly one history entry per page, none on load)
+document.addEventListener('click', e => {
+  if (!P.on || e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+  const a = e.target.closest('a[href]'); if (!a || a.target || a.hasAttribute('download')) return;
+  const u = new URL(a.href, location.href);
+  if (u.origin !== location.origin || !P.parse(u.pathname)) return; // somewhere else: a normal page load
+  if (u.pathname === location.pathname && u.hash) return; // a place on this page (/#recent): the browser moves there, popstate routes it
+  e.preventDefault(); go(u.pathname + u.search + u.hash);
+});
+if ('scrollRestoration' in history) history.scrollRestoration = 'manual'; // we put the page back ourselves, after it is drawn
+addEventListener('popstate', () => { if (P.on) navigated(); });
+// Back or Forward with a result nobody has saved: ask first (Navigation API; the address only changes if they choose to leave)
+if (P.on && window.navigation) navigation.addEventListener('navigate', e => {
+  if (e.navigationType !== 'traverse' || !e.cancelable) return;
+  if (!leaveOK(() => navigation.traverseTo(e.destination.key))) e.preventDefault();
+});
+// Old addresses (/app/#tool=…, /#cat=…) move to their clean address with no extra history entry
+if (P.on) {
+  const to = P.fromHash() || (P.page === 'legacy' ? '/' : null);
+  if (to && to === location.pathname) history.replaceState(null, '', to + location.search);
+  else if (to) { location.replace(to + location.search); await new Promise(() => {}); } // the new page takes over from here
+}
 
-await loadAll();
-document.documentElement.dataset.tools = JOBS.size;
+// Only what this page needs first: a tool page its own tool file, other pages the list of tools (jobs/manifest.js). Every other file loads when the page is idle.
+{ const r = P.on ? P.parse() : null, h = !P.on && decodeURIComponent(location.hash.slice(1)), id = r?.page === 'tool' ? r.id : h && h.startsWith('tool=') ? h.slice(5) : null;
+  await (id ? ensureJob(id) : loadList());
+  const rest = () => loadAll().then(() => { document.documentElement.dataset.tools = JOBS.size; });
+  (window.requestIdleCallback ? f => requestIdleCallback(f, { timeout: 4000 }) : f => setTimeout(f, 1500))(rest); }
+document.documentElement.dataset.tools = Object.keys(WHERE).length;
+store.init({ JOBS, CATS, esc, icon, pick, RECENT, when, mood, P, href: j => P.tool(j.id), counts: jobCounts() }); // counts: every tool, loaded or not
 route();
 warm.idle();

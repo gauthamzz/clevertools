@@ -584,7 +584,7 @@ function livePanel(progress) {
 }
 const button = (label, primary = true) => { const b = document.createElement('button'); b.type = 'button'; b.className = `btn ${primary ? 'btn--primary' : 'btn--secondary'} btn--lg press`; b.textContent = label; return b; };
 const clicked = b => new Promise(ok => b.addEventListener('click', ok, { once: true }));
-function leaving() { const start = location.hash; return new Promise(ok => { const h = () => { if (location.hash !== start) { removeEventListener('hashchange', h); ok('left'); } }; addEventListener('hashchange', h); }); }
+function leaving() { const start = location.pathname + location.hash; return new Promise(ok => { const h = () => { if (location.pathname + location.hash !== start) { for (const t of ['hashchange', 'popstate', 'ch:route']) removeEventListener(t, h); ok('left'); } }; for (const t of ['hashchange', 'popstate', 'ch:route']) addEventListener(t, h); }); } // ch:route: the app moved to another page
 const stopAll = stream => stream?.getTracks().forEach(t => t.stop());
 function mediaError(e, what) {
   if (e?.name === 'NotAllowedError' || e?.name === 'SecurityError') return new Error(`We weren’t allowed to use the ${what}. Click the sign at the left of the address bar, choose Allow, then try again.`);

@@ -1,8 +1,9 @@
 // Writes design/thumbs/manifest.json: one thumbnail entry per tool.
 //   node design/thumbs/make-manifest.mjs
 // 1. HAND: hand-tuned entries (popular tools and the first 5 per category). Edit these freely.
-// 2. Every other tool: the first RULE whose pattern matches its id/name/search words picks the pose;
-//    a short, readable glyph (e.g. "BMI", "MP3", "°C") becomes the one big word. Otherwise no words.
+// 2. Every other tool: the first RULE whose pattern matches its id/name/search words picks the pose.
+//    Words come only from words.json (plain words, on about half the tools). Layouts are cycled along each
+//    shelf (left / small-right / peek with words, hero / hero-small without) so neighbours look different.
 // 3. Entries in the existing manifest.json with "locked": true are kept as they are.
 import { readFile, writeFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
@@ -66,14 +67,14 @@ const HAND = {
   // Numbers, dates & money
   'calc-length':      { pose: 'ruler' },
   'calc-weight':      { pose: 'calculator' },
-  'calc-temp':        { pose: 'thinking' },
+  'calc-temp':        { pose: 'ruler' },
   'calc-speed':       { pose: 'stopwatch' },
   'calc-area':        { pose: 'ruler' },
   // Files
   'files-unzip':      { pose: 'zip' },
   'files-peek':       { pose: 'magnifier' },
   'files-zip':        { pose: 'zip' },
-  'files-what':       { pose: 'thinking' },
+  'files-what':       { pose: 'magnifier' },
   'files-sizes':      { pose: 'stack' },
   // Passwords & privacy
   'safety-password':  { pose: 'padlock' },
@@ -155,15 +156,6 @@ const CAT_RULES = {
 };
 const CAT_DEFAULT = { pdf: 'stack', photo: 'photo-frame', text: 'pencil', data: 'table', dev: 'wrench', design: 'paint', calc: 'calculator', files: 'folder', safety: 'padlock', media: 'headphones', social: 'megaphone' };
 
-// A glyph is a good big word when it is short, plain and readable at 160 px (letters, digits and a few signs).
-function glyphWord(g) {
-  if (!g || g.length > 6) return null;
-  if (!/^[A-Za-z0-9°%£$€#:×+\-−→./ ²]+$/.test(g)) return null;
-  if (!/[A-Za-z0-9]{2}|[0-9]/.test(g)) return null;
-  if (['IN', 'YT', 'WA', 'FB', 'IG', 'X', 'OG'].includes(g)) return null; // no brand look-alikes
-  return /^[a-z]{3,}$/.test(g) ? g.toUpperCase() : g;
-}
-
 const WORDS = JSON.parse(await readFile(path.join(here, 'words.json'), 'utf8'));
 let old = {};
 try { for (const e of JSON.parse(await readFile(path.join(here, 'manifest.json'), 'utf8')).entries) old[e.id] = e; } catch {}
@@ -171,12 +163,13 @@ try { for (const e of JSON.parse(await readFile(path.join(here, 'manifest.json')
 // Neighbours in a shelf should not show the same pose twice in a row: use a related pose instead.
 const ALT = { paint: ['photo-frame', 'swatches', 'camera'], magnifier: ['thinking', 'surprised', 'point'], pencil: ['laptop', 'cheer', 'turn-page'],
   coins: ['calculator', 'chart', 'thinking'], laptop: ['wrench', 'globe', 'point'], ruler: ['calculator', 'thinking'], calendar: ['stopwatch', 'point'],
-  stamp: ['sign', 'stack'], clapper: ['camera', 'headphones'], dice: ['cheer', 'surprised'], calculator: ['chart', 'point'], 'turn-page': ['stack', 'point'],
+  stamp: ['sign', 'stack'], clapper: ['camera'], dice: ['coins', 'cheer'], calculator: ['chart', 'point'], 'turn-page': ['stack', 'point'],
   padlock: ['key'], table: ['chart', 'folder'], broom: ['cheer'], eraser: ['broom'], microphone: ['headphones'], scissors: ['cut-page'], 'photo-frame': ['camera', 'paint'],
   squeeze: ['cheer'], globe: ['laptop'], headphones: ['microphone'], key: ['padlock'], qr: ['point', 'camera'], stopwatch: ['calendar'], megaphone: ['point', 'cheer'] };
 const lastPose = {};
+const PROPLESS = new Set(['cheer', 'surprised', 'point', 'thinking', 'mood-idle', 'mood-wave']);
 // Expression poses for close-up "peek" thumbnails (the big word says what the tool does).
-const EXPR = ['cheer', 'surprised', 'thinking', 'point', 'mood-idle', 'mood-wave'];
+const EXPR = ['cheer', 'surprised', 'point', 'mood-idle', 'mood-wave']; // not 'thinking': its ? clashes with the words
 const WORDED = ['left', 'small-right', 'peek'];   // cycled along a shelf for tools with words
 const PLAIN = ['hero', 'hero-small'];             // … and for tools without words
 const perCat = {}, wordedN = {}, plainN = {}, poseUse = {}, layoutUse = {};
@@ -196,7 +189,10 @@ for (const j of JOBS.values()) {
     e = { id: j.id, cat: j.cat, pose };
   }
   e.words = word ? word.split('|') : [];   // words.json is the only source of words
-  if (!e.hand && lastPose[j.cat] === e.pose && ALT[e.pose]) e.pose = ALT[e.pose][perCat[j.cat] % ALT[e.pose].length];
+  if (!e.hand && lastPose[j.cat] === e.pose && ALT[e.pose]) {
+    const alt = ALT[e.pose][perCat[j.cat] % ALT[e.pose].length];
+    if (e.words.length || !PROPLESS.has(alt)) e.pose = alt;   // without words, the prop has to tell the story
+  }
   if (j.popular && !HAND[j.id]) e.popular = true;
   if (!e.layout || (e.words.length ? !WORDED.includes(e.layout) : !PLAIN.includes(e.layout))) {
     if (e.words.length) {
@@ -214,7 +210,7 @@ for (const j of JOBS.values()) {
   entries.push(e);
 }
 await writeFile(path.join(here, 'manifest.json'), JSON.stringify({
-  about: 'One thumbnail per tool. Built by design/thumbs/build.mjs into app/thumbs/<id>.webp (+ og/<id>.jpg). Regenerate with make-manifest.mjs (keeps "locked": true entries). Fields: pose (design/brand/poses/<pose>.png), words (from words.json), layout left|small-right|peek (with words) or hero|hero-small (without), hand (hand-tuned pose).',
+  about: 'One thumbnail per tool. Built by design/thumbs/build.mjs into app/thumbs/<id>.webp (+ og/<id>.jpg). Regenerate with make-manifest.mjs (keeps "locked": true entries). Fields: pose (design/brand/poses/<pose>.webp), words (from words.json), layout left|small-right|peek (with words) or hero|hero-small (without), hand (hand-tuned pose).',
   entries,
 }, null, 1));
 console.log(`${entries.length} entries (${entries.filter(e => e.hand).length} hand-tuned, ${entries.filter(e => e.words.length).length} with words)`);

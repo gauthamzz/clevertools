@@ -1,0 +1,199 @@
+{
+ "hub": {
+  "title": "Free sound and video tools: MP3, compress, trim",
+  "description": "{n} free sound and video tools: turn a recording into MP3, make a video smaller for WhatsApp or email, trim a video and make a GIF. Nothing is uploaded.",
+  "lede": "{n} free tools for sound and video: make a video smaller to send, cut it shorter or keep only the sound. Nothing is uploaded.",
+  "question": "Which sound or video tool do I need?",
+  "intro": [
+   "If a video is too big for WhatsApp or email, make it smaller to send. If you only need part of a video or recording, cut it shorter. To keep only the sound of a video, or to make a recording play on any device, turn it into an MP3.",
+   "Videos and recordings are processed by this web browser and never uploaded, which also means a big video does not have to go over your internet connection."
+  ],
+  "top": [
+   "media-video-small",
+   "media-to-mp3",
+   "media-video-trim",
+   "media-audio-trim",
+   "media-video-gif",
+   "media-voice"
+  ]
+ },
+ "tools": {
+  "media-to-mp3": {
+   "index": true,
+   "query": "Convert to MP3",
+   "hubLine": "a recording or video’s sound as MP3",
+   "title": "Convert to MP3: video or recording to MP3, free",
+   "description": "Turn a recording or a video’s sound into an MP3 that plays on everything: WAV, M4A, OGG or MP4 to MP3. Free, and your file never leaves your device.",
+   "answer": "This turns a sound recording, or the sound from a video, into an MP3 file. MP3 is small and plays on every phone, computer and car stereo.",
+   "notes": [
+    "Choose the quality: Smallest (64 kbps, fine for voices), Good (128 kbps, fine for most music) or Best (192 kbps).",
+    "Recordings made at a low sample rate, like phone calls, are saved at 64 kbps, because more would not sound any better."
+   ],
+   "related": [
+    "media-video-audio",
+    "media-audio-trim",
+    "media-to-wav"
+   ]
+  },
+  "media-video-small": {
+   "index": true,
+   "query": "Compress a video",
+   "hubLine": "small enough for WhatsApp or email",
+   "title": "Compress a video for WhatsApp or email, free",
+   "description": "Make a video small enough to send on WhatsApp (under 16 MB) or by email (under 20 MB), or to your own size. Free, and the video is never uploaded.",
+   "answer": "This makes a video file smaller so you can send it. Choose where it is going, such as WhatsApp or email, and it makes the video just small enough to fit.",
+   "notes": [
+    "Choose WhatsApp (under 16 MB), email (under 20 MB), under 8 MB, as small as possible, or your own size.",
+    "The new video is an MP4, which plays on every phone and computer.",
+    "A very long video may not fit and still be watchable. We tell you, and you can cut it shorter first."
+   ],
+   "related": [
+    "media-video-trim",
+    "media-video-gif",
+    "photo-small"
+   ]
+  },
+  "media-video-trim": {
+   "index": true,
+   "query": "Trim a video",
+   "hubLine": "keep only the part you want",
+   "title": "Trim a video: cut the start and end, free",
+   "description": "Trim a video to keep only the part you want: type where it starts and ends, in minutes and seconds. Free, and your video never leaves your device.",
+   "answer": "This cuts a video shorter. Type where the part you want starts and ends, like 0:05 to 1:30, and you get a new video with only that part.",
+   "notes": [
+    "Leave “End at” empty to keep it to the end.",
+    "A shorter video is also a smaller file, which helps it fit on WhatsApp or in an email."
+   ],
+   "related": [
+    "media-video-small",
+    "media-audio-trim",
+    "media-video-gif"
+   ]
+  },
+  "media-video-gif": {
+   "index": true,
+   "query": "Video to GIF",
+   "hubLine": "a short clip that plays by itself",
+   "title": "Video to GIF: make a GIF from a video clip, free",
+   "description": "Turn a few seconds of a video into a GIF that plays by itself in messages and emails. Choose the start, length, size and smoothness. Free, no upload.",
+   "answer": "A GIF is a short moving picture that plays by itself, without sound, in messages and emails. This turns up to 30 seconds of a video into a GIF.",
+   "notes": [
+    "Choose where it starts and how long it is (half a second to 30 seconds).",
+    "Small (320 wide), Medium (480) or Large (720). Large and very smooth GIFs are much bigger files."
+   ],
+   "related": [
+    "media-video-trim",
+    "media-video-small",
+    "photo-gif"
+   ]
+  },
+  "media-to-wav": {
+   "query": "Convert to WAV",
+   "hubLine": "best quality, for editing programs",
+   "title": "Convert to WAV: MP3, M4A or video to WAV, free",
+   "description": "Convert an MP3, M4A, OGG or the sound of a video to WAV, the uncompressed kind editing programs like best. Free, and the file stays on your device.",
+   "answer": "Choose a sound recording or a video, and this saves its sound as a WAV file. WAV is not squeezed, so it is the kind sound-editing programs and some older devices work with best.",
+   "notes": [
+    "WAV files are much bigger than MP3s, often ten times or more. Converting an MP3 to WAV does not bring back quality the MP3 left out.",
+    "To make a file smaller and play everywhere, use “Turn a recording into MP3”."
+   ],
+   "related": [
+    "media-to-mp3",
+    "media-audio-trim",
+    "media-video-audio"
+   ],
+   "index": true
+  },
+  "media-video-audio": {
+   "query": "Extract audio from video",
+   "hubLine": "keep just the sound, as MP3, M4A or WAV",
+   "title": "Extract audio from video: MP4 to MP3, free",
+   "description": "Save just the sound from a video as MP3, M4A or WAV, such as a song or a talk. Works with MP4, MOV, WebM and MKV. Free, and nothing is uploaded.",
+   "answer": "Choose a video, and this saves only its sound: a song from a concert clip, a speech, or a grandchild’s voice. Choose MP3 (plays on everything), M4A (the same quality as the video, and fastest) or WAV (for editing programs).",
+   "notes": [
+    "The video itself is not changed. You save a new sound file.",
+    "It works with MP4, MOV, WebM, MKV and M4V videos."
+   ],
+   "related": [
+    "media-to-mp3",
+    "media-audio-trim",
+    "media-video-trim"
+   ],
+   "index": true
+  },
+  "media-audio-trim": {
+   "query": "Trim audio",
+   "hubLine": "cut the start and end off a recording",
+   "title": "Trim audio: cut the start and end off, free",
+   "description": "Trim an MP3, WAV or M4A recording: type where to start and end, like 0:05, and keep only that part. Free, and the file stays on your device.",
+   "answer": "Choose a recording and type where the part you want starts and ends, in minutes and seconds like 0:05 and 1:30. You get a new file with only that part. Leave the end empty to keep everything after the start.",
+   "notes": [
+    "A WAV stays a WAV. Anything else becomes an MP3, unless you choose otherwise.",
+    "To cut a video instead, use “Cut a video shorter”."
+   ],
+   "related": [
+    "media-video-trim",
+    "media-to-mp3",
+    "media-voice"
+   ],
+   "index": true
+  },
+  "media-voice": {
+   "query": "Voice recorder",
+   "hubLine": "talk, then save it as an MP3",
+   "title": "Voice recorder: record your voice online, free",
+   "description": "Record a voice message with your microphone and save it as an MP3 or WAV. A bar shows it can hear you. Free, and the recording stays on your device.",
+   "answer": "Press “Start recording”, allow the microphone when the web browser asks, and talk. A moving bar shows that it can hear you. When you stop, listen to it, then save it as an MP3 (plays on everything) or a WAV (best quality, much bigger).",
+   "notes": [
+    "The file is named with the date and time, like “Voice message 2026-12-09 10.30”.",
+    "If the browser doesn’t ask for the microphone, check that no other program is using it, and that the site is allowed in the browser’s settings."
+   ],
+   "related": [
+    "media-audio-trim",
+    "media-to-mp3",
+    "media-screen-rec"
+   ],
+   "index": true,
+   "steps": [
+    "Choose MP3 (plays on everything) or WAV (best quality, much bigger).",
+    "Press “Start recording” and allow the microphone when the web browser asks.",
+    "Talk. The moving bar shows it can hear you. Press stop when you have finished.",
+    "Listen to it, then save it."
+   ]
+  },
+  "media-screen-rec": {
+   "query": "Screen recorder",
+   "hubLine": "a video of your screen, to show someone how",
+   "title": "Screen recorder: record your screen online, free",
+   "description": "Record your screen, a window or one browser tab as a video, with the computer’s sound or your voice. To show someone how to do something. Free.",
+   "answer": "Press “Choose what to record”, then pick the whole screen, one window or one browser tab. It records until you press stop, and you save the video. Tick the microphone box to talk while you show someone how to do something.",
+   "notes": [
+    "It works in Chrome, Edge and Firefox on a computer. Phones and tablets don’t allow web pages to record the screen.",
+    "Whether the computer’s sound can be recorded depends on the web browser and the computer. Sharing one browser tab in Chrome or Edge usually includes its sound."
+   ],
+   "related": [
+    "media-voice",
+    "media-video-small",
+    "media-video-trim"
+   ],
+   "index": true
+  },
+  "media-video-convert": {
+   "query": "Convert video to MP4",
+   "hubLine": "MP4 plays on nearly everything",
+   "title": "Convert video to MP4 or WebM, free, no upload",
+   "description": "Convert a MOV, MKV or WebM video to MP4, which plays on phones, computers and TVs, or to WebM for websites. Free, and the video stays on your device.",
+   "answer": "Choose a video, such as a .mov from an iPhone or an .mkv, and this changes it to MP4, which plays on nearly every phone, computer and TV. Or choose WebM, which suits websites.",
+   "notes": [
+    "Long or large videos take a while, because the work is done on your own computer. Keep the page open until it finishes.",
+    "To make a video smaller for email, use “Make a video smaller to send”."
+   ],
+   "related": [
+    "media-video-small",
+    "media-video-trim",
+    "media-video-audio"
+   ],
+   "index": true
+  }
+ }
+}

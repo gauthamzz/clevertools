@@ -1,0 +1,57 @@
+{
+ "tools": {
+  "design-contrast": {
+   "index": true,
+   "query": "Colour contrast checker",
+   "hubLine": "are two colours easy to read together?",
+   "title": "Colour contrast checker for WCAG AA and AAA, free",
+   "description": "Check two colours are easy to read together: the contrast ratio, whether it passes WCAG AA and AAA, and a fix if it fails. Free, in your browser.",
+   "answer": "Type a text colour and a background colour, and this gives their contrast ratio and whether it is easy enough to read, by the WCAG rules websites use. If it fails, it suggests a colour that passes.",
+   "notes": [
+    "Ratios go from 1:1 (the same colour) to 21:1 (black on white).",
+    "WCAG asks for at least 4.5:1 for normal text (AA) and 7:1 for the strictest level (AAA).",
+    "Proven: swapping the two colours never changes the ratio."
+   ],
+   "related": [
+    "design-colour",
+    "design-palette",
+    "design-eyedropper"
+   ]
+  },
+  "design-colour": {
+   "query": "Colour code converter",
+   "hubLine": "HEX, RGB, HSL, CMYK and the colour’s name",
+   "title": "Colour code converter: HEX to RGB, HSL, CMYK",
+   "description": "Convert a colour code between HEX, RGB, HSL, HSV, OKLCH and CMYK, and see its nearest name. Type a code or pick a colour. Free, in your browser.",
+   "answer": "Type or paste a colour code in any form, such as #2F56A6 or rgb(47, 86, 166), or pick a colour, and this shows it as HEX, RGB, HSL, HSV, OKLCH and CMYK, with its nearest colour name.",
+   "notes": [
+    "Converting to HSL or HSV and back was tested on all 16.7 million colours, and is never more than 1 out.",
+    "CMYK figures are a simple guide; a printer’s own colour profile may differ."
+   ],
+   "related": [
+    "design-contrast",
+    "design-palette",
+    "design-eyedropper"
+   ],
+   "index": true
+  }
+ },
+ "hub": {
+  "title": "Free colour tools: contrast checker, colour codes",
+  "description": "{n} free design and colour tools: check two colours are easy to read, convert colour codes, make a palette or a gradient. All in your browser.",
+  "lede": "{n} free colour and design tools: check text is easy to read, convert colour codes and build palettes, right here in your web browser.",
+  "question": "Which colour tool do I need?",
+  "intro": [
+   "To check that writing on a coloured background is easy to read, use the contrast checker. To turn a colour code from one kind into another, such as hex into RGB, convert it. To pick colours that go together, make a palette.",
+   "Everything runs in this web browser, with nothing to install."
+  ],
+  "top": [
+   "design-contrast",
+   "design-colour",
+   "design-palette",
+   "design-readable",
+   "design-gradient",
+   "design-eyedropper"
+  ]
+ }
+}

@@ -1,0 +1,497 @@
+{
+ "hub": {
+  "title": "Free PDF tools: compress, merge, split and sign",
+  "description": "{n} free PDF tools: compress a PDF for email, merge PDFs, split pages, sign and add page numbers. They work in your browser, so nothing is uploaded.",
+  "lede": "{n} free PDF tools to make a PDF smaller, join or split PDFs, sign them and more. Your PDF is opened by this web browser, not uploaded.",
+  "question": "Which PDF tool do I need?",
+  "intro": [
+   "If a PDF is too big to email, compress it. If you have several PDFs or scanned pages, merge them into one. If you only need some pages, split it or take pages out.",
+   "To fill in and return a form, sign it. Every PDF tool here opens your file in this web browser, so a private letter or bank statement is never uploaded."
+  ],
+  "top": [
+   "pdf-small",
+   "pdf-join",
+   "pdf-split",
+   "pdf-sign",
+   "pdf-photos",
+   "pdf-rotate"
+  ],
+  "questions": [
+   {
+    "q": "Is it safe to use these PDF tools for a bank statement or a medical letter?",
+    "a": "Your PDF is opened by your own web browser, and the new copy is made there. It is not uploaded to CleverHub or to anyone else, so a private document stays on your device."
+   },
+   {
+    "q": "Can I change the words in a PDF?",
+    "a": "Not inside the PDF itself. To change the wording, turn the PDF into a Word document first. To hide words for good, black them out; to add your name, sign it; and to mark it, add page numbers or a watermark."
+   },
+   {
+    "q": "Do the PDF tools work on a phone or tablet?",
+    "a": "Yes, in the web browser. Very large PDFs are quicker on a computer, because the work is done by the device you are using."
+   }
+  ]
+ },
+ "tools": {
+  "pdf-small": {
+   "index": true,
+   "query": "Compress a PDF",
+   "hubLine": "make it small enough to email",
+   "title": "Compress a PDF (make it smaller), free, no upload",
+   "description": "Compress a PDF so it fits in an email. Every page is checked to look the same as before, and your PDF is never uploaded. Free, no sign-up.",
+   "answer": "This makes a PDF file smaller so you can email it or upload it to a form. It shrinks the pictures inside the PDF and tidies how it is stored. The words stay real words, so you can still search and copy them.",
+   "notes": [
+    "Scanned letters and PDFs full of photos shrink the most. A PDF that is only typed text is often already small, and we tell you so instead of making it worse.",
+    "After shrinking, every page is compared with the original. If a page would look different, we try again more gently, and if it still would, we leave your PDF as it was.",
+    "In our own test, a 147 KB sample PDF came out at 47 KB with “Keep it looking the same”.",
+    "“Make it even smaller” lowers the quality of the pictures in the PDF. You see page 1 before and after, so you can decide."
+   ],
+   "steps": [
+    "Choose your PDF, or drag it onto the box.",
+    "Leave “Keep it looking the same”, or choose “Make it even smaller (lower quality)” if it must be tiny.",
+    "Wait a few seconds while it shrinks and checks every page.",
+    "Look at page 1 before and after, then press “Save the smaller PDF”."
+   ],
+   "questions": [
+    {
+     "q": "Will the text still be sharp when I print it?",
+     "a": "Yes. Words are kept as text, not turned into pictures, so they print as clearly as before. Only pictures inside the PDF are made smaller."
+    },
+    {
+     "q": "Why didn’t my PDF get any smaller?",
+     "a": "Some PDFs are already packed tightly, often ones made from typed text. If we cannot make it smaller without changing how it looks, we say so and leave it alone. Try “Make it even smaller” if you can accept softer pictures."
+    },
+    {
+     "q": "Is my PDF sent anywhere?",
+     "a": "No. It is opened and shrunk by the web browser on this device. Nothing is uploaded, so it is safe for bank statements and medical letters."
+    }
+   ],
+   "related": [
+    "photo-small",
+    "pdf-photos",
+    "pdf-join"
+   ]
+  },
+  "pdf-join": {
+   "index": true,
+   "query": "Merge PDFs",
+   "hubLine": "join several PDFs or photos into one",
+   "title": "Merge PDFs into one file, free, no upload",
+   "description": "Merge PDF files and photos into one PDF, in the order you choose. It works in your web browser, so your files are never uploaded. Free, no sign-up.",
+   "answer": "This joins several PDFs into one PDF file. You can add photos too, and each photo becomes its own page. You choose the order before they are joined.",
+   "notes": [
+    "Each photo is placed on its own A4 page, turned sideways when the photo is wider than it is tall, with a small white border.",
+    "Every page of every PDF is kept, in the order you set.",
+    "A PDF locked with a password has to be unlocked first. We tell you which one."
+   ],
+   "steps": [
+    "Choose two or more PDFs or photos, or drag them onto the box.",
+    "Put them in the order you want.",
+    "Press “Join them into one PDF”.",
+    "Save the new PDF. Your original files stay as they were."
+   ],
+   "questions": [
+    {
+     "q": "Can I mix PDFs and photos?",
+     "a": "Yes. Choose them together. Each photo becomes one page of the new PDF, in the place you put it."
+    },
+    {
+     "q": "Can I change the order after joining?",
+     "a": "Yes. The order stays on the screen after joining. Change it and join again."
+    }
+   ],
+   "related": [
+    "photo-pdf",
+    "pdf-split",
+    "pdf-order"
+   ]
+  },
+  "pdf-split": {
+   "index": true,
+   "query": "Split a PDF",
+   "hubLine": "every page on its own, or the parts you type",
+   "title": "Split a PDF into pages or parts, free, no upload",
+   "description": "Split a PDF into single pages, into parts you type like 1-3, or every few pages. Your PDF is never uploaded: it is split in your browser. Free.",
+   "answer": "This splits one PDF into several smaller PDFs. You can have every page as its own file, choose the parts yourself (like pages 1-3 and 4-6), or cut it every few pages.",
+   "notes": [
+    "To keep only some pages in one file, use “Take pages out of a PDF” instead.",
+    "Type parts like “1-3, 4-6, 7”. Each part becomes its own PDF."
+   ],
+   "questions": [
+    {
+     "q": "How do I get just one page out of a PDF?",
+     "a": "Choose “Into the parts I type” and type the page number, like “4”. You get a PDF with only that page."
+    }
+   ],
+   "related": [
+    "pdf-delete",
+    "pdf-join",
+    "pdf-pages"
+   ]
+  },
+  "pdf-rotate": {
+   "index": true,
+   "query": "Rotate a PDF",
+   "hubLine": "turn sideways or upside-down pages",
+   "title": "Rotate PDF pages and save them, free, no upload",
+   "description": "Rotate the pages of a PDF a quarter turn or upside down, every page or only the ones you choose, and save it. Free, and your PDF stays on your device.",
+   "answer": "This turns the pages of a PDF the right way up and saves it like that, so it opens the right way for everyone. Turn every page, or only some pages, like a scanned page that came out sideways.",
+   "notes": [
+    "Choose a quarter turn to the right, a quarter turn to the left, or upside down.",
+    "Type the pages to turn like “2, 4-5”, or leave “all”."
+   ],
+   "related": [
+    "pdf-order",
+    "pdf-delete",
+    "photo-rotate"
+   ]
+  },
+  "pdf-sign": {
+   "index": true,
+   "query": "Sign a PDF",
+   "hubLine": "type your name or add a picture of your signature",
+   "title": "Sign a PDF with your signature, free, no upload",
+   "description": "Sign a PDF by typing your name or adding a photo of your signature, then drag it into place. Your document never leaves your device. Free, no sign-up.",
+   "answer": "This puts your signature on a PDF, such as a form or a letter. Type your name, or choose a photo or scan of your real signature together with the PDF, then drag it to where it should go.",
+   "notes": [
+    "It can write today’s date under your signature.",
+    "Use the page buttons to choose the page. It starts on the last page, where most forms are signed.",
+    "This adds a picture of your signature. It is not a certified digital signature."
+   ],
+   "steps": [
+    "Choose the PDF. If you have a photo or scan of your signature, choose it too.",
+    "If you have no signature picture, type your name.",
+    "Drag the box to where the signature goes. Drag a corner to make it bigger.",
+    "Save the signed PDF. Your original stays as it was."
+   ],
+   "questions": [
+    {
+     "q": "Is this a legal signature?",
+     "a": "It adds your signature as you would by printing, signing and scanning. Many forms accept that. Some official documents need a certified digital signature, which this is not."
+    }
+   ],
+   "related": [
+    "pdf-protect",
+    "pdf-small",
+    "pdf-numbers"
+   ]
+  },
+  "pdf-photos": {
+   "index": true,
+   "query": "PDF to JPG",
+   "hubLine": "turn each page into a picture",
+   "title": "PDF to JPG: turn PDF pages into pictures, free",
+   "description": "Turn each page of a PDF into a JPG, PNG or WebP picture, sharp enough for the screen or for printing. Free, and the PDF never leaves your device.",
+   "answer": "This turns each page of a PDF into a picture you can send, post or put in a document. Choose JPG for sending, PNG for sharp text, or WebP for websites.",
+   "notes": [
+    "Choose how sharp: Screen (96 dpi), Good (150 dpi) or Print (300 dpi).",
+    "Type the pages you want, like “1-3”, or leave “all”."
+   ],
+   "related": [
+    "photo-pdf",
+    "pdf-images",
+    "pdf-small"
+   ]
+  },
+  "pdf-word": {
+   "index": true,
+   "query": "PDF to Word",
+   "hubLine": "get the words out to change them",
+   "title": "PDF to Word: get the text to edit, free, no upload",
+   "description": "Turn a PDF into a document you can edit in Word, Pages or LibreOffice. You get the words in tidy paragraphs. Free, and the PDF stays on your device.",
+   "answer": "This takes the words out of a PDF and puts them in a document you can change in Word. You get an .rtf file, which Word, Pages and LibreOffice all open.",
+   "notes": [
+    "The words come out in tidy paragraphs. Pictures and the page layout are not kept.",
+    "A scanned PDF is a picture of a page, so it has no words to take out."
+   ],
+   "questions": [
+    {
+     "q": "Why is my document empty?",
+     "a": "Your PDF is probably a scan: a photo of the paper with no real words inside. This tool cannot read words from pictures."
+    }
+   ],
+   "related": [
+    "pdf-text",
+    "pdf-from-text",
+    "pdf-small"
+   ]
+  },
+  "pdf-protect": {
+   "index": true,
+   "query": "Password protect a PDF",
+   "hubLine": "only people with the password can open it",
+   "title": "Password protect a PDF, free, no upload",
+   "description": "Put a password on a PDF so only people who know it can open it. The PDF is locked in your browser, never uploaded. Free, with no sign-up.",
+   "answer": "This puts a password on a PDF. Anyone who opens it has to type the password first, which is useful before you email a bank statement or a medical letter.",
+   "notes": [
+    "Write the password down somewhere safe. Without it nobody can open the PDF, including you.",
+    "Send the password a different way from the PDF, for example by text message."
+   ],
+   "related": [
+    "pdf-unlock",
+    "pdf-redact",
+    "safety-password"
+   ]
+  },
+  "pdf-unlock": {
+   "index": true,
+   "query": "Remove a PDF password",
+   "hubLine": "take the password off a PDF you can open",
+   "title": "Unlock a PDF: remove the password, free, no upload",
+   "description": "Remove the password from a PDF you are allowed to open, so it opens without asking. You need to know the password. Free, and nothing is uploaded.",
+   "answer": "This takes the password off a PDF, so it opens without asking next time. You need to know the password: this does not break into PDFs.",
+   "notes": [
+    "Some PDFs open without a password but will not let you print or copy. Leave the password empty to remove those limits."
+   ],
+   "related": [
+    "pdf-protect",
+    "pdf-join",
+    "pdf-small"
+   ]
+  },
+  "pdf-numbers": {
+   "index": true,
+   "query": "Add page numbers to a PDF",
+   "hubLine": "numbers at the bottom of every page",
+   "title": "Add page numbers to a PDF, free, no upload",
+   "description": "Add page numbers to every page of a PDF: 1, Page 1, Page 1 of 9 or 1 / 9, in the spot you choose. Free, and your PDF never leaves your device.",
+   "answer": "This writes a page number on every page of a PDF, in the same spot on each page. Choose the style, where it goes, and the number to start from.",
+   "notes": [
+    "You can leave the first page without a number, for a cover page.",
+    "Make the box taller for bigger numbers."
+   ],
+   "related": [
+    "pdf-join",
+    "pdf-order",
+    "pdf-watermark"
+   ]
+  },
+  "pdf-delete": {
+   "index": true,
+   "query": "Delete pages from a PDF",
+   "hubLine": "remove the pages you don’t want",
+   "title": "Delete pages from a PDF, free, no upload",
+   "description": "Delete pages from a PDF: type the pages to take out, like 1-3, 5, and save the rest as a new PDF. Free, and the PDF stays on your device.",
+   "answer": "This takes the pages you do not want out of a PDF, such as blank pages or the small print, and saves the rest as a new PDF.",
+   "notes": [
+    "Type pages like “1-3, 5”. “7-” means page 7 to the end."
+   ],
+   "related": [
+    "pdf-split",
+    "pdf-order",
+    "pdf-pages"
+   ]
+  },
+  "pdf-order": {
+   "index": true,
+   "query": "Reorder PDF pages",
+   "hubLine": "put pages in a new order",
+   "title": "Reorder PDF pages: put them in a new order, free",
+   "description": "Put the pages of a PDF in a new order by typing it, like 3, 1, 2. No page is lost or repeated. Free, and your PDF is never uploaded.",
+   "answer": "This puts the pages of a PDF in the order you type, like “3, 1, 2”. It is proven that no page is lost or repeated.",
+   "notes": [
+    "Pages you leave out go at the end, in their usual order.",
+    "“5-1” counts down, which reverses the pages."
+   ],
+   "related": [
+    "pdf-rotate",
+    "pdf-delete",
+    "pdf-join"
+   ]
+  },
+  "pdf-watermark": {
+   "query": "Watermark a PDF",
+   "hubLine": "write “COPY” or “DRAFT” across every page",
+   "title": "Watermark a PDF: add “DRAFT” or “COPY”, free",
+   "description": "Add a watermark like DRAFT, COPY or CONFIDENTIAL across every page of a PDF. Choose the colour and how strong it is. Free, and nothing is uploaded.",
+   "answer": "This writes words such as “COPY”, “DRAFT” or “CONFIDENTIAL” on every page of your PDF. By default they go big and slanted from corner to corner, faint enough that the page can still be read.",
+   "notes": [
+    "Choose “Where I put the box below” to place the words in the same spot on every page instead, such as along the top.",
+    "“How strong” goes from 5% (very faint) to 80%. It starts at 20%.",
+    "The words are added on top of the pages. The writing underneath is not changed, so it can still be searched and copied."
+   ],
+   "questions": [
+    {
+     "q": "Can someone remove the watermark?",
+     "a": "A determined person with PDF editing software can, because the words are added as a layer. To make sure nothing can be copied out, use “Black out words in a PDF” for the parts that must stay private."
+    }
+   ],
+   "related": [
+    "pdf-redact",
+    "pdf-protect",
+    "pdf-numbers"
+   ],
+   "index": true
+  },
+  "pdf-crop": {
+   "query": "Crop a PDF",
+   "hubLine": "trim the white margins off every page",
+   "title": "Crop a PDF: trim the margins off every page, free",
+   "description": "Crop a PDF by dragging a box around the part you want to keep. Every page is trimmed the same way. Free, and the PDF stays on your device.",
+   "answer": "This crops a PDF: you drag a box around the part of the page you want to keep, and the margins outside it are cut off. Every page is trimmed in the same way, which suits scans and printouts with wide white edges.",
+   "notes": [
+    "The box starts at 90% of the page, so a small trim is one press away.",
+    "If the box is too small to read (under about 6 mm), the tool asks you to make it bigger.",
+    "To add margins instead, for binding or notes, use “Add white margins to a PDF”."
+   ],
+   "related": [
+    "pdf-margins",
+    "pdf-rotate",
+    "pdf-small"
+   ],
+   "index": true
+  },
+  "pdf-redact": {
+   "query": "Redact a PDF",
+   "hubLine": "black out names, numbers and addresses for good",
+   "title": "Redact a PDF: black out words for good, free",
+   "description": "Redact a PDF by typing the names, numbers or addresses to hide. Pages with black boxes become pictures, so the words are really gone. Free, no upload.",
+   "answer": "This redacts a PDF: type the words to hide, one on each line, and every place they appear gets a black box. The pages with boxes are then turned into pictures, so the hidden words are really gone and can’t be copied out from under the boxes.",
+   "notes": [
+    "Capital letters don’t matter: “john smith” also finds “John Smith”.",
+    "A scanned PDF holds its words as a picture, so they can’t be found by typing. The tool tells you if it finds nothing.",
+    "Words split oddly inside a PDF may be missed. Always look through the result before you send it.",
+    "Form answers typed into the PDF are fixed in place first, so none stay hidden in the file."
+   ],
+   "questions": [
+    {
+     "q": "Why not just draw a black box over the words?",
+     "a": "In many PDF programs a drawn box sits on top, and the words are still underneath: anyone can copy them out. Here the page is turned into a picture after the box is drawn, so there is nothing left to copy."
+    }
+   ],
+   "related": [
+    "pdf-watermark",
+    "pdf-protect",
+    "photo-clean"
+   ],
+   "index": true
+  },
+  "pdf-pages": {
+   "query": "Extract pages from a PDF",
+   "hubLine": "keep only the pages you type",
+   "title": "Extract pages from a PDF, free, no upload",
+   "description": "Extract pages from a PDF by typing them, like 1-3, 5 or 7- for page 7 to the end. You get a new PDF with only those pages. Free, nothing is uploaded.",
+   "answer": "This makes a new PDF that holds only the pages you type. Type single pages and ranges, like “1-3, 5”, and “7-” for page 7 to the end. Your original PDF is not changed.",
+   "notes": [
+    "The pages stay in the order they are in the PDF. To change the order, use “Put pages in a new order”.",
+    "To get every page as its own file, use “Split a PDF” instead."
+   ],
+   "questions": [
+    {
+     "q": "How do I save just one page of a PDF?",
+     "a": "Type that page’s number, like “4”, and press “Keep these pages”. You get a one-page PDF."
+    }
+   ],
+   "related": [
+    "pdf-split",
+    "pdf-delete",
+    "pdf-order"
+   ],
+   "index": true
+  },
+  "pdf-images": {
+   "query": "Extract images from a PDF",
+   "hubLine": "save every photo inside a PDF",
+   "title": "Extract images from a PDF, free, no upload",
+   "description": "Extract every picture from a PDF as its own file: photos as JPG, see-through pictures as PNG. More than 5 come in one ZIP. Free, and nothing is uploaded.",
+   "answer": "This finds the pictures inside a PDF and saves each one as its own file. Photos are saved as JPG, and pictures with see-through parts as PNG. If there are more than 5, they come together in one ZIP folder.",
+   "notes": [
+    "Tiny pictures under 16 pixels, such as lines and dots, are skipped.",
+    "A picture used on many pages is saved once.",
+    "A scanned PDF is often one big picture per page. To save whole pages as pictures, use “Turn PDF pages into pictures”."
+   ],
+   "related": [
+    "pdf-photos",
+    "pdf-text",
+    "files-unzip"
+   ],
+   "index": true
+  },
+  "pdf-text": {
+   "query": "PDF to text",
+   "hubLine": "copy all the words out of a PDF",
+   "title": "PDF to text: copy the words out of a PDF, free",
+   "description": "Turn a PDF into plain text you can copy, with its line breaks kept and pages separated. Save it as a .txt file. Free, and the PDF never leaves your device.",
+   "answer": "This takes the words out of a PDF so you can copy them or save them as a plain .txt file. Line breaks are kept, and there is an empty line between pages.",
+   "notes": [
+    "A scanned PDF holds a picture of the words, not the words themselves, so there may be nothing to copy. The tool tells you when that happens.",
+    "For a file to change in Word, with the lines joined into paragraphs, use “Turn a PDF into a Word document”."
+   ],
+   "related": [
+    "pdf-word",
+    "pdf-html",
+    "pdf-words"
+   ],
+   "index": true
+  },
+  "pdf-from-text": {
+   "query": "Text to PDF",
+   "hubLine": "type or paste, get a PDF in large letters",
+   "title": "Text to PDF: turn typed words into a PDF, free",
+   "description": "Type or paste text and turn it into a PDF on A4 or Letter paper, in normal, large or very large letters. Free, and what you type stays on your device.",
+   "answer": "This turns text you type or paste into a PDF, ready to print, email or keep. Choose the letter size (normal, large or very large) and the paper (A4 or Letter). Each line you type starts a new line in the PDF, and empty lines leave a gap.",
+   "notes": [
+    "You can also choose a .txt file instead of pasting.",
+    "For headings, lists and bold words, use “Turn notes (Markdown) into a PDF”.",
+    "For very big letters for someone with poor sight, “Make text bigger to print” goes up to 40 point."
+   ],
+   "related": [
+    "text-big-print",
+    "pdf-from-markdown",
+    "pdf-join"
+   ],
+   "index": true
+  },
+  "pdf-compare": {
+   "query": "Compare two PDFs",
+   "hubLine": "see which lines of words changed",
+   "title": "Compare two PDFs: see what changed, free",
+   "description": "Compare two PDFs to see which lines were added or taken out, such as two versions of a contract. Only the words are compared. Free, and nothing is uploaded.",
+   "answer": "This compares the words in two PDFs, line by line, and shows what changed: lines only in the first one are marked “−” and lines only in the second are marked “+”. It suits two versions of a letter, contract or report.",
+   "notes": [
+    "Choose the old one first and the new one second.",
+    "Pictures and layout are not compared, only the words. If nothing in the words changed, it says so.",
+    "For text you have copied rather than PDFs, use “Compare two texts”."
+   ],
+   "related": [
+    "text-diff",
+    "pdf-text",
+    "pdf-words"
+   ],
+   "index": true
+  },
+  "pdf-count": {
+   "query": "PDF page counter",
+   "hubLine": "how many pages a PDF has",
+   "title": "PDF page counter: how many pages, free",
+   "description": "Count the pages in a PDF in a moment, without opening it in a reader or printing it. Useful before printing or posting. Free, and nothing is uploaded.",
+   "answer": "This tells you how many pages a PDF has as soon as you choose it. It helps before printing, sending a document that must stay under a page limit, or checking that a scan has every page.",
+   "notes": [
+    "To see the paper size and other details too, use “See what’s inside a PDF”.",
+    "To count the words, use “Count the words in a PDF”."
+   ],
+   "related": [
+    "pdf-words",
+    "pdf-split",
+    "pdf-delete"
+   ],
+   "index": true
+  },
+  "pdf-html": {
+   "query": "PDF to HTML",
+   "hubLine": "the words as a simple web page",
+   "title": "PDF to HTML: turn a PDF into a web page, free",
+   "description": "Turn the words of a PDF into a simple web page (HTML) that any browser opens, with each page as its own section. Free, and nothing is uploaded.",
+   "answer": "This turns the words of a PDF into a plain web page (an .html file). Each page of the PDF becomes a section headed “Page 1”, “Page 2” and so on, with its paragraphs kept. The page uses large, easy-to-read letters.",
+   "notes": [
+    "Pictures and the original layout are not included, only the words.",
+    "A scanned PDF may have no words to take out. The tool tells you if so."
+   ],
+   "related": [
+    "pdf-text",
+    "pdf-word",
+    "pdf-from-text"
+   ],
+   "index": true
+  }
+ }
+}

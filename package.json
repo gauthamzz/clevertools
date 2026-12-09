@@ -1,0 +1,13 @@
+{
+  "name": "cleverhub",
+  "private": true,
+  "type": "module",
+  "description": "CleverHub: free in-browser tools. Static site; dev dependencies are for the build only.",
+  "scripts": {
+    "build": "node seo/build.mjs",
+    "deploy": "./deploy.sh"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.2"
+  }
+}

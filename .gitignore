@@ -10,3 +10,6 @@ design/brand/poses-src/
 .claude/settings.local.json
 dist/
 .wrangler/
+site/
+design/variants/
+design/thumbs/shots/

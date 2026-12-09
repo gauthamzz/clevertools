@@ -150,33 +150,40 @@ export async function shrinkPhoto(it, open, { maxEdge = 0, to = 'same', fallback
   let bmp = await decodeFor(it, open, keepProfile), sb = keepProfile ? await createImageBitmap(it.file) : null;
   const W0 = bmp.width, H0 = bmp.height;
   const free = () => { bmp?.close?.(); sb?.close?.(); bmp = sb = null; };
+  // The drawing at each size runs in a quality worker (prepPixels): a 36 MP drawImage + getImageData took 0.5–2 s on the page.
+  // The bitmaps are handed over, and handed back when another size is still to come. (Not copies: a copy of a
+  // colour-converted bitmap draws differently in a worker.)
+  const prep = async (o, last) => {
+    const B = bmp, S = sb;
+    bmp = sb = null;
+    const r = await Q.job('prep', { bmp: B, sb: S, back: !last, ...o }, [B, S].filter(Boolean));
+    if (!last) ({ bmp, sb } = r);
+    return r;
+  };
   const attempt = async (edge, fallback, last, step, vsFull = false) => {
     let fmt = fmt0;
     const k = edge ? Math.min(1, edge / Math.max(W0, H0)) : 1, w = Math.round(W0 * k), h = Math.round(H0 * k);
-    let ref = Q.pixels(bmp, w, h);
-    // Measured as the screen shows it: through the photo's own colour profile.
-    let shown = sb ? Q.pixels(sb, w, h) : null;
-    // vsFull (the email-size offer): also score it against the original at full detail (up to 16 MP), so the match shown counts the lost pixels too.
+    // ref: the pixels to encode (made opaque for JPG). shown: measured as the screen shows it, through the photo's own colour profile.
+    // full, for vsFull (the email-size offer): also score it against the original at full detail (up to 16 MP), so the match shown counts the lost pixels too.
+    // keep (fallback, the email-size copy): copies of ref and shown, in case nothing meets the bar.
     const vk = Math.min(1, Math.sqrt(16e6 / (W0 * H0))), vw = Math.round(W0 * vk), vh = Math.round(H0 * vk);
-    let full = vsFull && k < 1 ? Q.pixels(sb || bmp, vw, vh) : null;
+    let { ref, shown, full, keep } = await prep({ w, h, full: vsFull && k < 1 ? [vw, vh] : null, opaque: fmt === 'jpg', keep: !!fallback && fmt !== 'png' }, last);
     if (last) free();
     const notes = [];
     let best = null;
     if (fmt === 'png') {
-      best = await pngs(ref);
-      const after = await Q.decodePixels(best.blob, w, h);
-      best.crop = Q.cropData(ref, after, best.m.at || { x: 0, y: 0 }, 240);
+      let alpha; // the PNG search (OxiPNG, the 256-colour try) runs in a quality worker too; ref comes back
+      ({ best, ref, alpha } = await Q.job('png', { ref }, [ref.data.buffer]));
       // A photo saved as PNG: JPEG is far smaller at the same look. Only switch when there's nothing see-through and it at least halves the size.
-      if (best.q === 'lossless' && !hasAlpha(ref) && to === 'same') {
+      if (best.q === 'lossless' && !alpha && to === 'same') {
         const j = await lossy(ref, 'jpg', { progress: step });
         if (j?.blob && j.blob.size < best.blob.size * 0.5) { best = j; fmt = 'jpg'; notes.push('Saved as JPG: it’s a photo, and JPG is much smaller.'); }
       }
     } else {
-      if (fmt === 'jpg') opaqueInPlace(ref);
+      // (made opaque for JPG in prepPixels)
       // At full size there's no point in a file that isn't smaller than the original.
       const maxBytes = k === 1 && (to === 'same' || to === L.ext(it.file)) ? it.size * 0.98 : Infinity;
       // fallback (the email-size copy): if nothing meets the bar, still make it at that quality and report its real match.
-      const keep = fallback ? [new ImageData(new Uint8ClampedArray(ref.data), w, h), shown && new ImageData(new Uint8ClampedArray(shown.data), w, h)] : null;
       // A new kind of file at full size (an iPhone photo as JPG) may need the top of the range to look the same: search up to 98,
       // so we can say plainly how big it would be.
       const newKind = maxBytes < Infinity && fmt !== L.ext(it.file) && !(fmt === 'jpg' && jpegIn);
@@ -193,8 +200,7 @@ export async function shrinkPhoto(it, open, { maxEdge = 0, to = 'same', fallback
     if (k === 1 && blob.size >= it.size * 0.98 && (to === 'same' || to === L.ext(it.file))) return { kept: true, blob: it.file, notes: [], w: W0, h: H0, gpsKept: meta.gps, est: blob.size, estExt: fmt };
     let m = best.m, crop = best.crop;
     if (full) {
-      const after = await Q.decodePixels(blob, vw, vh, { convert: !!sb });
-      m = await Q.measure(full, after); crop = Q.cropData(full, after, m.at, 240); full = null;
+      ({ m, crop } = await Q.job('versus', { full, blob, w: vw, h: vh, convert: !!sb }, [full.data.buffer])); full = null; // decode + measure in a worker
     }
     return { blob, ext: fmt, m, q: best.q, crop, notes, gps, w, h, resized: k < 1 };
   };
@@ -205,6 +211,32 @@ export async function shrinkPhoto(it, open, { maxEdge = 0, to = 'same', fallback
     if (r.kept && wantEmail) r.email = await attempt(emailIfKept, 90, true, f => progress(0.6 + f * 0.4), true);
     return r;
   } finally { free(); }
+}
+
+// ── In a quality worker (qualityworker.js ops prep, png, versus); the same steps the page used to run, so the same pixels ──
+// $transfer: the pixel buffers to hand back without copying.
+// back: hand the bitmaps back (another size is still to come), else close them.
+export function prepPixels({ bmp, sb, w, h, full = null, opaque = false, keep = false, back = false }) {
+  try {
+    const ref = Q.pixels(bmp, w, h), shown = sb ? Q.pixels(sb, w, h) : null, all = full ? Q.pixels(sb || bmp, full[0], full[1]) : null;
+    if (opaque) opaqueInPlace(ref);
+    const copies = keep ? [new ImageData(new Uint8ClampedArray(ref.data), w, h), shown && new ImageData(new Uint8ClampedArray(shown.data), w, h)] : null;
+    const px = [ref, shown, all, ...(copies || [])].filter(Boolean).map(i => i.data.buffer);
+    return { ref, shown, full: all, keep: copies, ...(back ? { bmp, sb } : {}), $transfer: back ? [...px, bmp, sb].filter(Boolean) : px };
+  } finally { if (!back) { bmp?.close?.(); sb?.close?.(); } }
+}
+export async function pngBest(ref) {
+  ref = Q.asImage(ref);
+  const best = await pngs(ref);
+  const after = await Q.decodePixels(best.blob, ref.width, ref.height);
+  best.crop = Q.cropData(ref, after, best.m.at || { x: 0, y: 0 }, 240);
+  return { best, ref, alpha: hasAlpha(ref), $transfer: [ref.data.buffer, best.crop.before.data.buffer, best.crop.after.data.buffer] };
+}
+export async function versus({ full, blob, w, h, convert }) {
+  full = Q.asImage(full);
+  const after = await Q.decodePixels(blob, w, h, { convert });
+  const m = await Q.measure(full, after);
+  return { m, crop: Q.cropData(full, after, m.at, 240) };
 }
 
 /**

@@ -1,0 +1,156 @@
+{
+  "_": "Family 4.1 (research/seo.md): unit pairs people search for, each with a chart worked out at build time from the converter's own numbers (U in app/jobs/calc.js), so a chart can never disagree with the tool. Facts in 'why', 'tip' and questions were checked against those numbers. Add a pair only if people search for it and the tool really converts it.",
+  "pairs": {
+    "stone-to-kg": {
+      "kind": "weight", "from": "st", "to": "kg", "dp": 1, "tool": "calc-weight", "values": [6, 7, 8, 9, 10, 10.5, 11, 11.5, 12, 12.5, 13, 13.5, 14, 15, 16, 17, 18, 19, 20, 22, 25], "extra": "lb",
+      "h1": "Stone to kg", "short": "stone to kilos",
+      "title": "Stone to kg: chart and converter, free",
+      "description": "Change stone to kilograms with a chart from 6 to 25 stone, half stones included. 1 stone is 6.35 kg. Free, and the converter works in your browser.",
+      "why": "Bathroom scales in the UK often show stone, but doctors, pharmacies, gyms and hospital forms ask for kilograms. Some medicine doses are worked out per kilogram of body weight too.",
+      "tip": "Multiply stone by 6⅓ in your head. 12 stone is about 76 kg; the exact answer is 76.2 kg.",
+      "questions": [
+        { "q": "How many pounds are in a stone?", "a": "14 pounds. So 11 stone 7 pounds is 161 pounds, which is 73 kg." },
+        { "q": "How do I change stone and pounds, like 11 st 4 lb, to kg?", "a": "Turn it all into pounds first: 11 × 14 + 4 = 158 lb. Then change 158 pounds to kilos in the converter: it is 71.7 kg." }
+      ]
+    },
+    "kg-to-stone": {
+      "kind": "weight", "from": "kg", "to": "st", "dp": 1, "tool": "calc-weight", "values": [40, 45, 50, 55, 60, 65, 70, 75, 80, 85, 90, 95, 100, 110, 120, 130, 140], "stLb": true,
+      "h1": "Kg to stone", "short": "kilos to stone",
+      "title": "Kg to stone and pounds: chart and converter",
+      "description": "Change kilograms to stone and pounds, the way UK scales show weight. A chart from 40 to 140 kg, and a free converter that works in your browser.",
+      "why": "A hospital, a pharmacy or a fitness app may give your weight in kilograms, while you may think of it in stone and pounds. The chart shows both the stone-and-pounds answer and the decimal one.",
+      "tip": "Divide kilograms by 6.35. 70 kg is a little over 11 stone: 11 st 0 lb.",
+      "questions": [
+        { "q": "Why is 0.5 of a stone 7 pounds?", "a": "A stone is 14 pounds, so half a stone is 7 pounds. That is why 10.5 st is written as 10 st 7 lb." }
+      ]
+    },
+    "kg-to-pounds": {
+      "kind": "weight", "from": "kg", "to": "lb", "dp": 1, "tool": "calc-weight", "values": [0.5, 1, 2, 3, 5, 10, 15, 20, 23, 25, 30, 32, 40, 50, 60, 70, 80, 90, 100],
+      "h1": "Kg to pounds", "short": "kilograms to pounds",
+      "title": "Kg to pounds (lbs): chart and converter, free",
+      "description": "Change kilograms to pounds with a chart from half a kilo to 100 kg, including 23 kg and 32 kg bag limits. 1 kg is 2.2 lb. Free, in your browser.",
+      "why": "Airlines often give luggage limits in kilograms, such as 23 kg for a checked bag, while American scales and recipes use pounds. Food packs in the UK show both.",
+      "tip": "Multiply by 2.2. A 23 kg suitcase is about 50.7 lb, which is why a 50 lb limit and a 23 kg limit are almost the same."
+    },
+    "grams-to-ounces": {
+      "kind": "weight", "from": "g", "to": "oz", "dp": 2, "tool": "calc-weight", "values": [10, 25, 50, 75, 100, 125, 150, 200, 225, 250, 300, 350, 400, 450, 500, 750, 1000],
+      "h1": "Grams to ounces", "short": "grams to ounces",
+      "title": "Grams to ounces (g to oz): chart for cooking",
+      "description": "Change grams to ounces for recipes and parcels, with a chart from 10 g to 1 kg. 100 g is 3.53 oz. Free, and the converter works in your browser.",
+      "why": "Older British recipes and American recipes give weights in ounces, while scales and packets now use grams. Postal weights and parcel limits are usually in grams.",
+      "tip": "About 28 grams make 1 ounce. 100 g is a little over 3½ oz, and 225 g is almost exactly 8 oz (half a pound)."
+    },
+    "ounces-to-grams": {
+      "kind": "weight", "from": "oz", "to": "g", "dp": 0, "tool": "calc-weight", "values": [0.5, 1, 2, 3, 4, 5, 6, 8, 10, 12, 14, 16, 20, 24, 32],
+      "h1": "Ounces to grams", "short": "ounces to grams",
+      "title": "Ounces to grams (oz to g): chart for recipes",
+      "description": "Change ounces to grams for old family recipes, with a chart from half an ounce to 2 lb. 1 oz is 28.35 g. Free, and nothing you type is sent.",
+      "why": "A cake recipe from a grandmother’s notebook may say “4 oz butter, 4 oz sugar”. Kitchen scales today weigh in grams.",
+      "tip": "Multiply ounces by 28. 4 oz is about 113 g; many British recipes round it to 110 g or 115 g. 16 oz make 1 pound, which is 454 g."
+    },
+    "cm-to-inches": {
+      "kind": "length", "from": "cm", "to": "in", "dp": 2, "tool": "calc-length", "values": [1, 2, 2.54, 5, 10, 15, 20, 25, 30, 40, 50, 60, 70, 80, 90, 100, 150],
+      "h1": "Cm to inches", "short": "centimetres to inches",
+      "title": "Cm to inches: chart and converter, free",
+      "description": "Change centimetres to inches with a chart from 1 cm to 150 cm. 2.54 cm is exactly 1 inch. Free, and the converter works in your web browser.",
+      "why": "Clothes, picture frames, furniture and TV screens are often measured in inches, while a tape measure or a product page may give centimetres.",
+      "tip": "Divide by 2.5 for a quick guess. 30 cm is about 12 inches (a foot); the exact answer is 11.81 inches."
+    },
+    "inches-to-cm": {
+      "kind": "length", "from": "in", "to": "cm", "dp": 2, "tool": "calc-length", "values": [0.25, 0.5, 1, 2, 3, 4, 5, 6, 8, 10, 12, 18, 24, 32, 36, 40, 43, 50, 55, 65],
+      "h1": "Inches to cm", "short": "inches to centimetres",
+      "title": "Inches to cm: chart and converter, free",
+      "description": "Change inches to centimetres with a chart from a quarter inch to 65 inches, TV sizes included. 1 inch is exactly 2.54 cm. Free, in your browser.",
+      "why": "Television and computer screens are sold by the inch, measured corner to corner. Waist sizes, rulers and old sewing patterns use inches too.",
+      "tip": "Multiply inches by 2.5 and add a little. A 55-inch television is 139.7 cm from corner to corner."
+    },
+    "height-in-feet-to-cm": {
+      "kind": "length", "height": true, "from": "ft", "to": "cm", "dp": 0, "tool": "calc-length",
+      "h1": "Height in feet and inches to cm", "short": "height in feet and inches to centimetres",
+      "title": "Height in feet and inches to cm: full chart",
+      "description": "Change your height from feet and inches to centimetres and metres. A chart from 4 ft 6 in to 6 ft 8 in, inch by inch. Free, in your browser.",
+      "why": "A doctor’s form, a hospital letter or a BMI chart may ask for your height in centimetres, while most people in the UK and the US know it in feet and inches.",
+      "tip": "1 foot is 30.48 cm and 1 inch is 2.54 cm. So 5 ft 6 in is 5 × 30.48 + 6 × 2.54 = 167.6 cm."
+    },
+    "metres-to-feet": {
+      "kind": "length", "from": "m", "to": "ft", "dp": 2, "tool": "calc-length", "values": [0.5, 1, 1.5, 2, 2.5, 3, 4, 5, 10, 20, 25, 50, 100, 1000],
+      "h1": "Metres to feet", "short": "metres to feet",
+      "title": "Metres to feet: chart and converter, free",
+      "description": "Change metres to feet with a chart from half a metre to 1,000 m. 1 metre is 3.28 feet. Free, and the converter works in your web browser.",
+      "why": "Room sizes, swimming pools and heights of hills are given in metres in most of the world, while many people picture lengths in feet.",
+      "tip": "Multiply metres by 3¼ for a close guess. A 25-metre pool is 82 feet long."
+    },
+    "km-to-miles": {
+      "kind": "length", "from": "km", "to": "mi", "dp": 2, "tool": "calc-length", "values": [1, 2, 3, 5, 8, 10, 15, 20, 21.0975, 25, 30, 40, 42.195, 50, 80, 100, 160, 200, 500],
+      "h1": "Km to miles", "short": "kilometres to miles",
+      "title": "Km to miles: chart and converter, free",
+      "description": "Change kilometres to miles with a chart from 1 km to 500 km, including 5K runs and the marathon. 1 km is 0.62 miles. Free, in your browser.",
+      "why": "Road signs in Europe show kilometres, and runs and walks are measured in them too: a parkrun is 5 km, a half marathon 21.1 km and a marathon 42.195 km.",
+      "tip": "Multiply by 5 and divide by 8. 80 km is about 50 miles, and a 5 km walk is just over 3 miles (3.11)."
+    },
+    "celsius-to-fahrenheit": {
+      "kind": "temperature", "from": "c", "to": "f", "dp": 0, "tool": "calc-temp", "values": [-10, -5, 0, 5, 10, 15, 20, 25, 30, 35, 40, 140, 150, 160, 170, 180, 190, 200, 210, 220, 230, 240],
+      "h1": "Celsius to Fahrenheit", "short": "Celsius to Fahrenheit",
+      "title": "Celsius to Fahrenheit: weather and oven chart",
+      "description": "Change °C to °F for weather and ovens, with a chart from −10 °C to 240 °C. The rule: times 9, divide by 5, add 32. Free, and works in your browser.",
+      "why": "A British or European recipe gives oven temperatures in Celsius, while an American oven dial uses Fahrenheit. Weather forecasts in the US use Fahrenheit too.",
+      "tip": "Double it and add 30 for a rough answer on weather. 20 °C is about 70 °F; the exact answer is 68 °F. For ovens, use the chart: the rough rule is too far out."
+    },
+    "litres-to-pints": {
+      "kind": "volume", "from": "l", "to": "pt", "dp": 2, "tool": "calc-volume", "values": [0.25, 0.5, 0.568, 1, 1.5, 2, 2.5, 3, 4, 5, 10], "also": "ptus",
+      "h1": "Litres to pints", "short": "litres to pints",
+      "title": "Litres to pints (UK and US): chart, free",
+      "description": "Change litres to UK pints and US pints with one chart. 1 litre is 1.76 UK pints or 2.11 US pints. Free, and the converter works in your browser.",
+      "why": "Milk in the UK is still sold in pints, but most drinks and recipes use litres. A UK pint (568 ml) is bigger than a US pint (473 ml), so an American recipe’s “pint” is less.",
+      "tip": "A UK pint is a little over half a litre. 2 litres is about 3½ UK pints."
+    },
+    "gallons-to-litres": {
+      "kind": "volume", "from": "gal", "to": "l", "dp": 2, "tool": "calc-volume", "values": [0.5, 1, 2, 3, 4, 5, 10, 12, 15, 20, 50], "also2": "galus",
+      "h1": "Gallons to litres", "short": "gallons to litres",
+      "title": "Gallons to litres (UK and US): chart, free",
+      "description": "Change UK and US gallons to litres. 1 UK gallon is 4.55 litres; 1 US gallon is 3.79 litres. With a chart for fuel, paint and ponds. Free.",
+      "why": "Car fuel economy in the UK is given in miles per gallon, but fuel is sold by the litre. Paint, water butts and fish tanks are sometimes sold by the gallon.",
+      "tip": "A UK gallon is about 4½ litres; a US gallon is about 3¾ litres. They are not the same, so check which one a figure uses."
+    },
+    "kmh-to-mph": {
+      "kind": "speed", "from": "kmh", "to": "mph", "dp": 0, "tool": "calc-speed", "values": [10, 20, 30, 40, 50, 60, 70, 80, 90, 100, 110, 120, 130],
+      "h1": "Km/h to mph", "short": "kilometres per hour to miles per hour",
+      "title": "Km/h to mph: speed limit chart, free",
+      "description": "Change km/h to mph for driving abroad, with a chart from 10 to 130 km/h. 100 km/h is 62 mph. Free, and the converter works in your browser.",
+      "why": "Speed limits in most of Europe are in kilometres per hour, while British and American road signs use miles per hour. A hire car abroad may show only km/h.",
+      "tip": "Multiply by 5 and divide by 8. 50 km/h, a common town limit in Europe, is 31 mph; 130 km/h is 81 mph."
+    },
+    "square-metres-to-square-feet": {
+      "kind": "area", "from": "m2", "to": "ft2", "dp": 0, "tool": "calc-area", "values": [1, 5, 10, 15, 20, 25, 30, 40, 50, 60, 70, 80, 90, 100, 120, 150, 200],
+      "h1": "Square metres to square feet", "short": "square metres to square feet",
+      "title": "Square metres to square feet (m² to sq ft)",
+      "description": "Change square metres to square feet for rooms and homes, with a chart from 1 to 200 m². 1 m² is 10.76 sq ft. Free, and works in your browser.",
+      "why": "Floor plans and estate agents in the UK may give floor area in square metres, square feet or both. Flooring, carpet and paint for a room are worked out from the area.",
+      "tip": "Multiply by 10 and add a little (7.6%). A 20 m² living room is 215 square feet."
+    },
+    "acres-to-hectares": {
+      "kind": "area", "from": "acre", "to": "ha", "dp": 2, "tool": "calc-area", "values": [0.25, 0.5, 1, 2, 2.47, 5, 10, 20, 25, 50, 100, 250, 640],
+      "h1": "Acres to hectares", "short": "acres to hectares",
+      "title": "Acres to hectares: chart and converter, free",
+      "description": "Change acres to hectares for land, gardens and farms, with a chart from a quarter acre to 640 acres. 1 acre is 0.405 ha. Free, in your browser.",
+      "why": "Land for sale in the UK and the US is often measured in acres, while maps, planning papers and farm records may use hectares.",
+      "tip": "An acre is about two fifths of a hectare (0.4). 640 acres make a square mile, which is 259 hectares."
+    },
+    "hectares-to-acres": {
+      "kind": "area", "from": "ha", "to": "acre", "dp": 2, "tool": "calc-area", "values": [0.1, 0.25, 0.5, 1, 2, 5, 10, 20, 40, 50, 100, 200, 500, 1000],
+      "h1": "Hectares to acres", "short": "hectares to acres",
+      "title": "Hectares to acres: chart and converter, free",
+      "description": "Change hectares to acres with a chart from 0.1 ha to 1,000 ha. 1 hectare is 2.47 acres, and is 100 by 100 metres. Free, works in your browser.",
+      "why": "A hectare is a square 100 metres on each side, used for farms, woods and parks in most of the world. In the UK and the US many people picture land in acres instead.",
+      "tip": "Multiply hectares by 2½ for a close guess. 40 hectares is 98.8 acres."
+    },
+    "gb-to-mb": {
+      "kind": "data", "from": "GB", "to": "MB", "dp": 0, "tool": "calc-bytes", "values": [0.1, 0.5, 1, 2, 4, 5, 8, 10, 16, 20, 32, 50, 64, 100, 128, 256, 512, 1000], "also": "MiB",
+      "h1": "GB to MB", "short": "gigabytes to megabytes",
+      "title": "GB to MB: how many MB in a GB? Chart, free",
+      "description": "Change gigabytes to megabytes for phone data and storage. 1 GB is 1,000 MB, or 953.67 MiB as Windows counts it. A chart from 0.1 GB up. Free.",
+      "why": "Phone plans give data in GB, while photos, apps and email attachments are measured in MB. A computer may count in a slightly different way, which is why a “64 GB” memory card shows as less.",
+      "tip": "1 GB is 1,000 MB. A 5 MB photo uses 1/200 of a gigabyte, so 1 GB holds about 200 such photos."
+    }
+  }
+}

@@ -1,0 +1,58 @@
+/* Helpful text below a tool on built pages (seo/build.mjs): how to use it, the choices, where the file goes.
+   Plain reading text in the GOV.UK manner; owned by the SEO build, loaded only by built pages. */
+[data-seo] { display: grid; gap: var(--gap-section, var(--s-7)); margin-top: var(--gap-section, var(--s-7)); max-width: 48rem; }
+[data-seo]:empty, [data-seo][hidden] { display: none; }
+.seo { display: grid; gap: var(--s-3); }
+.seo h2 { font-size: var(--t-h3); }
+.seo ol { padding-left: 1.6em; display: grid; gap: var(--s-2); }
+.seo ol li::marker { font-weight: var(--w-bold); }
+.seo dl { display: grid; gap: var(--s-3); }
+.seo dt { font-weight: var(--w-bold); }
+.seo dd { color: var(--ink-2); }
+.seo p { color: var(--ink-2); }
+.seo ul { padding-left: 1.2em; display: grid; gap: var(--s-1); }
+
+/* Breadcrumb: one small line above the page, in the meta style (Home › PDFs › Make a PDF smaller) */
+.crumbs[hidden] { display: none; }
+/* Owner decision (Dec 2026): no visible breadcrumb line. The sidebar/tab bar already says where you are.
+   The trail stays in the page for screen readers and matches the BreadcrumbList JSON-LD; it is just not drawn. Do not make it visible again. */
+.crumbs { position: absolute !important; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
+.crumbs ol { display: flex; flex-wrap: wrap; gap: var(--s-1) 0; list-style: none; padding: 0; margin: 0 0 var(--s-3); font-size: var(--t-meta); color: var(--ink-2); }
+.crumbs li { display: inline-flex; align-items: center; min-width: 0; overflow-wrap: anywhere; }
+.crumbs li + li::before { content: "›"; margin: 0 0.5em; color: var(--ink-2); }
+.crumbs a { color: var(--ink-2); text-underline-offset: 0.2em; }
+.crumbs a:hover { color: var(--ink); }
+
+/* Questions and reference tables in the helpful text */
+.seo__q { display: grid; gap: var(--s-1); }
+.seo h3 { font-size: var(--t-body, 1rem); font-weight: var(--w-bold); }
+.seo__table { overflow-x: auto; }
+.seo table { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; }
+.seo caption { text-align: left; color: var(--ink-2); font-size: var(--t-meta); padding-bottom: var(--s-2); }
+.seo th, .seo td { text-align: left; padding: var(--s-2) var(--s-3) var(--s-2) 0; border-bottom: 1px solid var(--line); vertical-align: top; }
+.seo thead th { font-size: var(--t-meta); color: var(--ink-2); border-bottom-color: var(--line-strong); }
+.seo tbody th { font-weight: var(--w-bold); }
+
+/* Plain footer: the kinds of tools, All tools and Help */
+.site-foot { display: grid; gap: var(--s-3); padding: 0 var(--s-5) var(--s-9); border-top: 1px solid var(--line); padding-top: var(--s-5); margin: 0 var(--s-5); padding-left: 0; padding-right: 0; }
+.site-foot__head { font-size: var(--t-meta); color: var(--ink-2); font-weight: var(--w-bold); }
+.site-foot ul { display: flex; flex-wrap: wrap; gap: var(--s-2) var(--s-5); list-style: none; padding: 0; margin: 0; }
+.site-foot a { color: var(--ink); text-underline-offset: 0.2em; }
+@media (max-width: 719px) { .site-foot { margin: 0 var(--s-4); padding-bottom: calc(var(--s-9) + 4rem); } }
+@media (min-width: 1100px) { .site-foot { grid-column: 2; margin: 0 var(--s-6); } }
+/* the footer now ends the page, so the content above it needs less room at the bottom */
+.content { padding-bottom: var(--s-7); }
+
+/* Room for the tool's box before the app draws it, so nothing below jumps down (layout shift). Heights come from
+   seo/measure.mjs (seo/flow-heights.json) and only apply while the box is still empty.
+   Live tools (calculators, text tools) draw their form first and the answer a moment later, so the room stays until the answer is in. */
+.flow:empty, .flow:has(> .stage :is([data-live], [data-text-form])):not(:has(.live-out > *)) { min-height: var(--flow-h, 0); }
+@media (min-width: 720px) { .flow:empty, .flow:has(> .stage :is([data-live], [data-text-form])):not(:has(.live-out > *)) { min-height: var(--flow-h-md, var(--flow-h, 0)); } }
+@media (min-width: 1100px) { .flow:empty, .flow:has(> .stage :is([data-live], [data-text-form])):not(:has(.live-out > *)) { min-height: var(--flow-h-lg, var(--flow-h-md, 0)); } }
+
+/* One plain sentence about the page under the box on home and the hubs (what it is, why files stay private) */
+.lede { max-width: 48rem; color: var(--ink-2); }
+.lede[hidden] { display: none; }
+/* Info pages (About, How your files stay private) */
+.info { display: grid; gap: var(--gap-section, var(--s-7)); max-width: 48rem; }
+.info h1 { font-size: var(--t-h1, 2rem); }

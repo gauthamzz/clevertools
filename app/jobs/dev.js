@@ -423,11 +423,12 @@ tool({
 
 // ══ Time ═══════════════════════════════════════════════════════════════
 
-const rtf = new Intl.RelativeTimeFormat(undefined, { numeric: 'auto' });
+// made on first use: building an Intl formatter loads the locale data (~7 ms, 28 ms on a slow phone), which used to stall page load
+let rtfOnce; const rtf = () => rtfOnce ??= new Intl.RelativeTimeFormat(undefined, { numeric: 'auto' });
 function relative(ms) {
   const d = (ms - Date.now()) / 1000, a = Math.abs(d);
   const [n, u] = a < 60 ? [d, 'second'] : a < 3600 ? [d / 60, 'minute'] : a < 86400 ? [d / 3600, 'hour'] : a < 86400 * 30 ? [d / 86400, 'day'] : a < 86400 * 365 ? [d / 86400 / 30.44, 'month'] : [d / 86400 / 365.25, 'year'];
-  return rtf.format(Math.round(n), u);
+  return rtf().format(Math.round(n), u);
 }
 const fmtLocal = d => d.toLocaleString(undefined, { dateStyle: 'full', timeStyle: 'long' });
 const fmtUTC = d => d.toLocaleString(undefined, { dateStyle: 'full', timeStyle: 'long', timeZone: 'UTC' });

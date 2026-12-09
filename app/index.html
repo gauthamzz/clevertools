@@ -1,6 +1,8 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-ui="store">
 <head>
+<link rel="preload" href="/design/fonts/PublicSans-Regular.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/design/fonts/PublicSans-Bold.woff2" as="font" type="font/woff2" crossorigin>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#FFFFFF" media="(prefers-color-scheme: light)">
@@ -10,13 +12,10 @@
 <meta name="description" content="Free tools for PDFs, photos and text. Bring any file and we'll show you what we can do. Nothing is uploaded.">
 <title>CleverHub</title>
 <script>try{const r=document.documentElement,t=localStorage.getItem('ch-theme'),s=localStorage.getItem('ch-text');if(t)r.dataset.theme=t;if(s&&s!=='normal')r.dataset.text=s}catch{}</script>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Public+Sans:ital,wght@0,400..700;1,400..700&amp;family=Roboto+Mono:wght@400;500&amp;display=swap" media="print" onload="this.media='all'"><!-- not render-blocking: a size-matched fallback shows until it arrives (tokens.css) -->
-<noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Public+Sans:ital,wght@0,400..700;1,400..700&amp;family=Roboto+Mono:wght@400;500&amp;display=swap"></noscript>
 <link rel="stylesheet" href="/design/tokens.css">
 <link rel="stylesheet" href="/design/components.css">
 <link rel="stylesheet" href="/design/results.css">
+<link rel="stylesheet" href="/design/store.css">
 </head>
 <body>
 <button type="button" class="skip" data-skip>Skip to the tool</button>
@@ -25,7 +24,7 @@
 <div class="app">
   <nav class="guide" aria-label="Sections">
     <ul class="guide__list">
-      <li><a href="#home" data-nav="home" class="guide__item press"><svg class="icon"><use href="#i-home"/></svg>Home</a></li>
+      <li><a href="#home" data-nav="home" class="guide__item press"><svg class="icon"><use href="#i-home"/></svg>Discover</a></li>
       <li><a href="#recent" data-nav="recent" class="guide__item press"><svg class="icon"><use href="#i-clock"/></svg>Recently used</a></li>
       <li><a href="#all" data-nav="all" class="guide__item press"><svg class="icon"><use href="#i-grid"/></svg>All tools</a></li>
       <li><a href="#help" data-nav="help" class="guide__item press"><svg class="icon"><use href="#i-help"/></svg>Help</a></li>
@@ -34,20 +33,13 @@
     <ul class="guide__list" data-guide-cats></ul>  </nav>
   <main class="content" id="main" tabindex="-1">
 
-    <!-- ══ Home: bring any file ══ -->
+    <!-- ══ Home view: Discover, Recently used, a kind of tool, All tools (store.js draws them) ══ -->
     <div id="view-home" class="stack" hidden>
       <ul class="chips chips--bar" aria-label="Show tools for" data-chipbar></ul>
       <section class="hero" aria-labelledby="hero-title">
-        <h1 id="hero-title" class="vh">CleverHub: free tools for PDFs, photos, text and more</h1>
+        <h1 id="hero-title">Discover</h1>
         <div class="flow" id="home-flow"></div>
       </section>
-      <section data-shelf="recent" hidden>
-        <div class="shelf__head"><h2 class="shelf__title"><span class="guide__avatar guide__avatar--recent" aria-hidden="true"><svg class="icon"><use href="#i-clock"/></svg></span>Your recent tools</h2></div>
-        <ul class="grid grid--row" data-grid="recent"></ul>
-      </section>
-      <div data-shelves class="stack"></div>
-
-
       <section data-shelf="all">
         <div class="shelf__head"><h2 data-all-title>All tools</h2></div>
         <ul class="grid" data-grid="all"></ul>
@@ -85,17 +77,18 @@
         <div class="notice notice--ok"><svg class="icon"><use href="#i-lock"/></svg><span><strong>Are my files safe?</strong>Yes. Your files never leave this computer. Everything happens inside your web browser, and nothing is sent to us or anyone else.</span></div>
         <div class="notice"><svg class="icon"><use href="#i-file"/></svg><span><strong>What can I bring?</strong>PDFs, photos (including iPhone photos), pictures and text files. Bring one, or several at once.</span></div>
         <div class="notice"><svg class="icon"><use href="#i-info"/></svg><span><strong>Does it cost anything?</strong>No. Every tool is free, with no account and no sign-up.</span></div>
-        <div class="notice"><svg class="icon"><use href="#i-text"/></svg><span><strong>The words are too small</strong>Press “Text size” at the top of the page and choose Large or Larger. We'll remember it next time.</span></div>
+        <div class="notice"><svg class="icon"><use href="#i-text"/></svg><span><strong>The words are too small</strong>Open Settings (the gear button) and choose Large or Larger. We'll remember it next time.</span></div>
       </div>
     </div>
   </main>
 </div>
 
 <nav class="tabbar" aria-label="Main">
-  <a href="#home" data-nav="home" class="press"><svg class="icon"><use href="#i-home"/></svg>Home</a>
-  <a href="#recent" data-nav="recent" class="press"><svg class="icon"><use href="#i-clock"/></svg>Recent</a>
+  <a href="#home" data-nav="home" class="press"><svg class="icon"><use href="#i-home"/></svg>Discover</a>
+  <button type="button" data-tab="kinds" class="press" aria-expanded="false"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 9 5-9 5-9-5z"/><path d="m3 12.5 9 5 9-5"/><path d="m3 17 9 5 9-5"/></svg>Kinds</button>
   <a href="#all" data-nav="all" class="press"><svg class="icon"><use href="#i-grid"/></svg>All tools</a>
-  <a href="#help" data-nav="help" class="press"><svg class="icon"><use href="#i-help"/></svg>Help</a>
+  <a href="#recent" data-nav="recent" class="press"><svg class="icon"><use href="#i-clock"/></svg>Recent</a>
+  <button type="button" data-tab="search" class="press"><svg class="icon"><use href="#i-search"/></svg>Search</button>
 </nav>
 
 <script src="/design/shell.js"></script>

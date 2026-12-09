@@ -164,16 +164,32 @@ function copied(b) { if (!b.querySelector(':scope > .swap')) b.innerHTML = swapH
 const saveOne = f => lib.saveAll([f]);
 
 // A picture any browser can show: TIFF, HEIC, ICO and friends are turned into PNG first.
-async function showable(blob, name = '') {
+// → { src: what to show in the box, full: the picture at full size (for the close-up), w, h }.
+// fit: the box's long side in screen pixels. A picture much bigger than that is shown from a copy about that size, made
+// in the picture worker (lib.imageThumb): a 6016 × 6016 photo in a 295 px box made the GPU decode it all, stalling frames
+// (and Save) on phones. Lossless PNG, so the copy shows the same detail at that size.
+async function showable(blob, name = '', fit = 0) {
   const u = lib.url(blob);
   const ok = await new Promise(res => { const i = new Image(); i.onload = () => res(i.naturalWidth > 0 ? { w: i.naturalWidth, h: i.naturalHeight } : null); i.onerror = () => res(null); i.src = u; });
-  if (ok) return { src: u, ...ok };
+  if (ok) {
+    if (fit && Math.max(ok.w, ok.h) > fit * 1.25 && await still(blob)) { try { return { src: lib.url(await lib.imageThumb(blob, Math.round(fit))), full: u, ...ok }; } catch { /* show the full one */ } }
+    return { src: u, full: u, ...ok };
+  }
   URL.revokeObjectURL(u);
   const bmp = await lib.decode(new File([blob], name || 'picture', { type: blob.type }));
-  const out = { src: lib.url(await lib.toBlob(lib.draw(bmp, { maxEdge: 2000 }), 'image/png')), w: bmp.width, h: bmp.height };
+  const src = lib.url(await lib.toBlob(lib.draw(bmp, { maxEdge: 2000 }), 'image/png'));
+  const out = { src, full: src, w: bmp.width, h: bmp.height };
   bmp.close?.();
   return out;
 }
+// Not a moving picture (a GIF, or a PNG/WebP with frames): a copy would only keep the first frame.
+async function still(blob) {
+  if (/gif/.test(blob.type || '')) return false;
+  const head = new TextDecoder('latin1').decode(await blob.slice(0, 4096).arrayBuffer());
+  return !head.startsWith('GIF8') && !/acTL|ANIM/.test(head);
+}
+// About twice the size the box is drawn at (sharp on any screen; a box is never more than ~70% of the window high).
+const fitFor = (el, tall = 0.7) => 2 * Math.max(el.clientWidth || 0, innerHeight * tall, 240);
 
 const VIEWS = {};
 
@@ -312,7 +328,8 @@ VIEWS.join = async (el, v, r, ctx) => {
 VIEWS.compare = async (el, v, r, ctx) => {
   const f = r.files?.[0], src = v.before || ctx.items?.find(i => lib.IMAGE_KINDS.has(i.kind))?.file;
   if (!f || !src || (r.files.length > 1 && !v.before)) return VIEWS[r.files?.length > 1 ? 'gallery' : 'image'](el, v, r, ctx);
-  const [a, b] = await Promise.all([showable(src, src.name), showable(f.blob, f.name)]);
+  const fit = Math.min(3200, fitFor(el)); // the frame is never wider than el nor taller than 70% of the window
+  const [a, b] = await Promise.all([showable(src, src.name, fit), showable(f.blob, f.name, fit)]);
   const [la, lb] = v.labels || ['Before', 'After'];
   // Two big buttons first (easy to press, no dragging); the slider is the second way to look.
   el.innerHTML = `<figure class="rv-cmp" data-mode="after">
@@ -349,10 +366,10 @@ VIEWS.compare = async (el, v, r, ctx) => {
 // ══ One picture: on a see-through pattern, with its size ══
 VIEWS.image = async (el, v, r) => {
   const f = r.files?.[v.file || 0]; if (!f) return;
-  const p = await showable(f.blob, f.name);
+  const p = await showable(f.blob, f.name, Math.min(3200, fitFor(el, 0.6))); // the box: up to 60% of the window high; full size in the close-up
   el.innerHTML = `<figure class="rv-img"><button type="button" class="rv-img__pic rv-checker press" aria-label="See the picture bigger"><img src="${p.src}" width="${p.w}" height="${p.h}" decoding="async" alt="The picture we made"></button>
     <figcaption class="rv-meta">${p.w.toLocaleString()} × ${p.h.toLocaleString()} pixels · ${esc(lib.size(f.blob.size))}${extOf(f.name) ? ` · ${esc(extOf(f.name))}` : ''}</figcaption></figure>`;
-  el.querySelector('.rv-img__pic').addEventListener('click', () => lightbox(1, () => ({ src: p.src, title: f.name }), 0, 'picture'));
+  el.querySelector('.rv-img__pic').addEventListener('click', () => lightbox(1, () => ({ src: p.full, title: f.name }), 0, 'picture'));
 };
 
 // ══ Many pictures: a gallery, each with its own Save ══
@@ -367,11 +384,11 @@ VIEWS.gallery = async (el, v, r) => {
     ${files.length > MAX ? `<p class="rv-meta">and ${lib.plural(files.length - MAX, 'more picture')}. Save them all to get every one.</p>` : ''}`;
   el.addEventListener('click', e => {
     const s = e.target.closest('[data-save-pic]'); if (s) return saveOne(shown[+s.dataset.savePic]);
-    const o = e.target.closest('[data-open]'); if (o) lightbox(shown.length, async i => ({ src: (await pics[i])?.src || '', title: `${shown[i].name} · ${i + 1} of ${shown.length}` }), +o.dataset.open, 'picture');
+    const o = e.target.closest('[data-open]'); if (o) lightbox(shown.length, async i => ({ src: (await pics[i])?.full || '', title: `${shown[i].name} · ${i + 1} of ${shown.length}` }), +o.dataset.open, 'picture');
   });
   await lib.parallel(shown, async (f, k) => {
     const box = el.querySelector(`[data-open="${k}"]`);
-    pics[k] = showable(f.blob, f.name).catch(() => null);
+    pics[k] = showable(f.blob, f.name, 560).catch(() => null); // a cell is ~10–16rem wide: shown from a copy ~2× that, full size in the close-up
     const p = await pics[k];
     if (!p) { box.innerHTML = `<span class="rv-gallery__ext">${esc(extOf(f.name))}</span>`; return; }
     box.innerHTML = `<img src="${p.src}" alt="" loading="lazy">`;

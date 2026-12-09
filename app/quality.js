@@ -273,15 +273,21 @@ export async function job(op, args, transfer = []) {
   if (pool.length < POOL && pool.every(w => w.busy)) {
     const w = new Worker(L.withV(new URL('./qualityworker.js', import.meta.url), v), { type: 'module' });
     const p = { w, busy: 0, seq: 0, waiting: new Map() };
-    w.onmessage = ({ data }) => { const r = p.waiting.get(data.id); if (!r) return; if ('progress' in data) return r.progress?.(data.progress); p.waiting.delete(data.id); p.busy--; data.err ? r.no(new Error(data.err)) : r.ok(data.v); };
+    w.onmessage = ({ data }) => { const r = p.waiting.get(data.id); if (!r) return; if ('progress' in data) return r.progress?.(data.progress); p.waiting.delete(data.id); p.busy--; data.err ? r.no(new Error(data.err)) : r.ok(images(data.v)); };
     w.onerror = e => { e.preventDefault?.(); for (const r of p.waiting.values()) r.no(new Error('This tool stopped unexpectedly. Please try again.')); p.waiting.clear(); p.busy = 0; pool.splice(pool.indexOf(p), 1); };
     pool.push(p);
   }
   const p = pool.reduce((a, b) => b.busy < a.busy ? b : a);
   const progress = args.progress; delete args.progress;
-  return new Promise((ok, no) => { const id = ++p.seq; p.busy++; p.waiting.set(id, { ok, no, progress }); p.w.postMessage({ id, op, args }, transfer); });
+  return new Promise((ok, no) => { const id = ++p.seq; p.busy++; p.waiting.set(id, { ok, no, progress }); p.w.postMessage({ id, op, args: plain(args) }, transfer); });
 }
 export const asImage = d => d instanceof ImageData ? d : new ImageData(new Uint8ClampedArray(d.data.buffer, d.data.byteOffset, d.data.byteLength), d.width, d.height);
+// postMessage copies an ImageData's pixels even when its buffer is in the transfer list (~20 ms per 36 MP, on the page's
+// thread, both ways); a plain { data, width, height } is moved. plain() before posting, images() after receiving.
+const isPlainObj = v => v && typeof v === 'object' && Object.getPrototypeOf(v) === Object.prototype;
+export const plain = v => typeof ImageData !== 'undefined' && v instanceof ImageData ? { $img: 1, data: v.data, width: v.width, height: v.height }
+  : Array.isArray(v) ? v.map(plain) : isPlainObj(v) ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, plain(x)])) : v;
+export const images = v => v?.$img ? asImage(v) : Array.isArray(v) ? v.map(images) : isPlainObj(v) ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, images(x)])) : v;
 
 // ── Showing it ──
 /** Two same-size crops (pixels) centred on `at`: the place that changed most. Works in workers. */

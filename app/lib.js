@@ -241,6 +241,9 @@ export async function imageBitmap(src, { maxEdge = 0, maxPixels = 0, open = deco
   if (!maxEdge && !maxPixels) return bmp;
   try { return (await imageWorker()({ op: 'bitmap', src: bmp, maxEdge, maxPixels }, [bmp])).bmp; } catch { return bmp; }
 }
+// cutImage(bitmap, { sx, sy, sw, sh, w, h, fill, type, quality }) → Blob: that part of the picture, drawn at w × h and saved
+// (JPEG on white), in the picture worker. The bitmap is handed over (no copy); the page can't use it afterwards.
+export const cutImage = async (bmp, o) => (await imageWorker()({ op: 'cut', src: bmp, ...o }, typeof ImageBitmap !== 'undefined' && bmp instanceof ImageBitmap ? [bmp] : [])).blob;
 // A small picture of a big one, made in the worker: imageThumb(blob, 900) → PNG Blob.
 export const imageThumb = (src, maxEdge = 900, type = 'image/png', quality = 0.85) =>
   imageWorker()({ op: 'thumb', src, maxEdge, type, quality }).then(r => r.blob)
@@ -249,12 +252,28 @@ export const imageThumb = (src, maxEdge = 900, type = 'image/png', quality = 0.8
 // ── PDFs ──
 export const loadPdf = async file => (await pdfLib()).PDFDocument.load(await file.arrayBuffer(), { ignoreEncryption: false });
 export const openPdf = async file => (await pdfjs()).getDocument({ data: await bytes(file) }).promise; // pdf.js, for drawing and text
+// The next task (not a microtask), so the page can draw a frame and answer a tap in between. A MessageChannel rather
+// than setTimeout: background tabs don't slow it to one step a second.
+let nextCh = null; const nextQ = [];
+export const nextTask = () => new Promise(r => {
+  if (typeof MessageChannel === 'undefined') return setTimeout(r, 0);
+  if (!nextCh) { nextCh = new MessageChannel(); nextCh.port1.onmessage = () => nextQ.shift()?.(); }
+  nextQ.push(r); nextCh.port2.postMessage(0);
+});
+// Draw a pdf.js page. pdf.js works in ~15 ms slices but chains them as microtasks, one long task (100–400 ms for a
+// busy page); onContinue starts each slice in a new task, so the page stays smooth. Same drawing steps: same pixels.
+// 'print' doesn't wait for screen frames, so it works in background tabs.
+export function paintPage(page, g, viewport) {
+  const task = page.render({ canvasContext: g, viewport, intent: 'print' });
+  task.onContinue = go => { nextTask().then(go); };
+  return task.promise;
+}
 export async function pageCanvas(doc, n, scale) {
   const page = await doc.getPage(n);
   const vp = page.getViewport({ scale });
   const c = canvas(vp.width, vp.height);
   const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height);
-  await page.render({ canvasContext: g, viewport: vp, intent: 'print' }).promise; // 'print' doesn't wait for screen frames, so it works in background tabs
+  await paintPage(page, g, vp);
   return c;
 }
 export async function renderPage(doc, n, width) {
@@ -335,6 +354,8 @@ export async function zip(files, name = 'files.zip') {
 
 // ── Saving and sending ──
 export async function saveAll(files) {
+  // Let the press show first: starting a download holds the page's thread for ~50–90 ms, which made the Save press feel stuck
+  await new Promise(r => { requestAnimationFrame(() => setTimeout(r, 0)); setTimeout(r, 100); }); // (the timeout: a hidden tab has no frames)
   for (const [n, f] of files.entries()) {
     const a = document.createElement('a');
     a.href = url(f.blob); a.download = f.name;

@@ -1,0 +1,73 @@
+{
+ "tools": {
+  "dev-base64": {
+   "index": true,
+   "query": "Base64 encode and decode",
+   "hubLine": "text to Base64 and back",
+   "title": "Base64 encode and decode online, free",
+   "description": "Encode text to Base64 or decode Base64 back to text, in the standard or URL-safe alphabet used in web tokens. Free, and nothing you paste is sent.",
+   "answer": "Base64 writes any text or data using only 64 safe letters, numbers and signs, so it can travel in emails, links and web tokens. This turns text into Base64 and back.",
+   "notes": [
+    "Standard Base64 uses + and / with = at the end. URL-safe Base64 uses - and _ and no padding, as in web tokens (JWT).",
+    "Proven for all 64 Base64 letters, in both alphabets: each one turns back into exactly the value it stands for."
+   ],
+   "related": [
+    "dev-url-encode",
+    "dev-jwt-decode",
+    "dev-hash"
+   ]
+  },
+  "dev-uuid": {
+   "query": "UUID generator",
+   "hubLine": "v4 random or v7 time-ordered IDs",
+   "title": "UUID generator: v4 and v7, up to 500 at once",
+   "description": "Make UUIDs (GUIDs): version 4 random or version 7 time-ordered, up to 500 at once, with or without dashes and in capitals. Free, in your browser.",
+   "answer": "This makes UUIDs, the 36-character IDs used in databases and code. Choose version 4 (completely random) or version 7 (starts with the time, so they sort in the order they were made), and how many you need, up to 500.",
+   "notes": [
+    "Version 7 suits database keys, because new rows sort after old ones.",
+    "Options let you use capital letters or leave out the dashes."
+   ],
+   "related": [
+    "dev-hash",
+    "dev-timestamp",
+    "safety-password"
+   ],
+   "index": true
+  },
+  "dev-hash": {
+   "query": "Hash generator",
+   "hubLine": "MD5, SHA-1, SHA-256 and SHA-512 of text",
+   "title": "Hash generator: MD5, SHA-1 and SHA-256, free",
+   "description": "Make an MD5, SHA-1, SHA-256, SHA-384 or SHA-512 hash of any text, as hex or Base64. SHA-256 is proven against the standard. Free, nothing is sent.",
+   "answer": "Type or paste text, and this shows its MD5, SHA-1, SHA-256, SHA-384 and SHA-512 hashes at once, as lower-case hex, upper-case HEX or Base64.",
+   "notes": [
+    "MD5 and SHA-1 are fine for checking a download, but no longer safe for passwords or signatures. Use SHA-256 or better for security.",
+    "To check a file rather than text, use “Check a download is genuine”."
+   ],
+   "related": [
+    "files-checksum",
+    "dev-base64",
+    "dev-uuid"
+   ],
+   "index": true
+  }
+ },
+ "hub": {
+  "title": "Free tools for programmers: Base64, JSON, hashes",
+  "description": "{n} free tools for programmers: Base64, URL encoding, hashes, UUIDs, JWT decoding, regex testing and timestamps. Nothing you paste is sent anywhere.",
+  "lede": "{n} free tools for people who write code: encoders, formatters, hashes and checkers. Anything you paste stays in this web browser.",
+  "question": "Which programmer tool do I need?",
+  "intro": [
+   "Encode and decode text in Base64, hex or URL form, make UUIDs and hashes, read a JWT, test a regular expression or turn a Unix timestamp into a date.",
+   "Everything runs in this web browser, so tokens, keys and logs you paste are never sent to a server."
+  ],
+  "top": [
+   "dev-base64",
+   "dev-url-encode",
+   "dev-hash",
+   "dev-uuid",
+   "dev-jwt-decode",
+   "dev-regex-test"
+  ]
+ }
+}

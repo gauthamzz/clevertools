@@ -284,8 +284,8 @@ const ZONES = [
   ['America/Bogota', 'Bogotá'], ['America/Lima', 'Lima'], ['America/Santiago', 'Santiago'], ['America/Sao_Paulo', 'São Paulo'], ['America/Argentina/Buenos_Aires', 'Buenos Aires'], ['Atlantic/Reykjavik', 'Reykjavík'],
 ];
 const ZONE_CHOICES = ZONES.map(([value, label]) => ({ value, label }));
-const HERE = (() => { try { return Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC'; } catch { return 'UTC'; } })();
-const zoneId = z => z === 'local' ? HERE : z;
+let hereOnce; const hereZone = () => hereOnce ??= (() => { try { return Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC'; } catch { return 'UTC'; } })(); // on first use: the first Intl call loads locale data (~28 ms on a slow phone)
+const zoneId = z => z === 'local' ? hereZone() : z;
 const zoneName = z => z === 'local' ? 'here' : `in ${ZONES.find(x => x[0] === z)?.[1] || z}`;
 // Minutes ahead of UTC in zone tz at instant ms
 function zoneOffset(tz, ms) {
@@ -329,7 +329,7 @@ tool({
       value: clock(ms, b),
       sub: `${skipped ? `The clocks go forward that night, so ${pad(hh)}:${pad(mm)} doesn’t happen ${zoneName(o.from)}. We used ${clock(ms, a)}. ` : ''}${sameDay ? `On ${dayIn(ms, b)}.` : `That’s ${dayIn(ms, b)} there.`}`,
       rows: [[ZONES.find(z => z[0] === o.to)?.[1] || b, `${dayIn(ms, b)}, ${clock(ms, b)} (${offText(zoneOffset(b, ms))})`],
-        [o.from === 'local' ? `Here (${HERE.replace(/_/g, ' ')})` : ZONES.find(z => z[0] === o.from)?.[1], `${dayIn(ms, a)}, ${clock(ms, a)} (${offText(zoneOffset(a, ms))})`],
+        [o.from === 'local' ? `Here (${hereZone().replace(/_/g, ' ')})` : ZONES.find(z => z[0] === o.from)?.[1], `${dayIn(ms, a)}, ${clock(ms, a)} (${offText(zoneOffset(a, ms))})`],
         ['Difference', gap], ['Clocks change for summer time', 'Already counted for this date']],
     };
   },
@@ -1023,11 +1023,11 @@ tool({
   },
 });
 
-const RTF = new Intl.RelativeTimeFormat('en-GB', { numeric: 'auto' });
+let rtfOnce; const RTF = () => rtfOnce ??= new Intl.RelativeTimeFormat('en-GB', { numeric: 'auto' }); // on first use: not at page load
 function relative(ms, now = Date.now()) {
   const s = (ms - now) / 1000, a = Math.abs(s);
   const [v, u] = a < 60 ? [s, 'second'] : a < 3600 ? [s / 60, 'minute'] : a < 86400 ? [s / 3600, 'hour'] : a < 86400 * 7 ? [s / 86400, 'day'] : a < 86400 * 30.44 ? [s / 604800, 'week'] : a < 86400 * 365.25 ? [s / (86400 * 30.44), 'month'] : [s / (86400 * 365.25), 'year'];
-  return RTF.format(Math.round(v), u);
+  return RTF().format(Math.round(v), u);
 }
 tool({
   id: 'calc-relative-time', name: 'How long ago, or how long until?', help: 'Turns a date into “3 weeks ago” or “in 2 months”', glyph: 'ago',
@@ -1259,7 +1259,7 @@ tool({
 define('ch-worldclock', class extends Ticker {
   setup() { this.every = 1000; }
   draw() {
-    const now = Date.now(), here = zoneOffset(HERE, now);
+    const now = Date.now(), here = zoneOffset(hereZone(), now);
     const zones = JSON.parse(this.dataset.zones || '[]');
     this.innerHTML = `<div class="result-table"><table><thead><tr><th>Place</th><th>Time</th><th>Day</th><th>From here</th></tr></thead><tbody>${zones.map(([id, name]) => {
       const off = zoneOffset(id, now) - here, h = +new Intl.DateTimeFormat('en-GB', { timeZone: id, hour: 'numeric', hourCycle: 'h23' }).format(now);
@@ -1277,8 +1277,8 @@ tool({
     const zones = [], unknown = [];
     for (const n of names) { const z = findZone(n); if (z) zones.push([z[0], n.replace(/\b\w/g, c => c.toUpperCase())]); else unknown.push(n); }
     if (!zones.length) throw new Error('We don’t know those places. Try big cities like London, New York or Tokyo.');
-    return { html: `<ch-worldclock data-zones='${JSON.stringify([[HERE, 'Here'], ...zones]).replace(/'/g, '&#39;').replace(/</g, '\\u003c')}'></ch-worldclock>`,
-      sub: unknown.length ? `We don’t know ${list(unknown.map(u => `“${u}”`))} yet. Try the nearest big city.` : `Your computer is set to ${HERE.replace(/_/g, ' ')} time.` };
+    return { html: `<ch-worldclock data-zones='${JSON.stringify([[hereZone(), 'Here'], ...zones]).replace(/'/g, '&#39;').replace(/</g, '\\u003c')}'></ch-worldclock>`,
+      sub: unknown.length ? `We don’t know ${list(unknown.map(u => `“${u}”`))} yet. Try the nearest big city.` : `Your computer is set to ${hereZone().replace(/_/g, ' ')} time.` };
   },
 });
 

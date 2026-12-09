@@ -1,23 +1,36 @@
 #!/bin/sh
-# Build dist/ (only what the site serves) and publish it to Cloudflare Pages.
+# Build the site (seo/build.mjs → site/: one real page per address, /pdf/compress/ etc.), copy it into dist/ as plain files,
+# and publish dist/ to Cloudflare Pages, which serves each folder's index.html at its clean address and 404.html for the rest.
 # Usage: ./deploy.sh            (needs `npx wrangler login` once)
+#        ./deploy.sh --no-push  (build dist/ only; check it with: python3 -m http.server 4793 -d dist)
 set -e
 cd "$(dirname "$0")"
+node app/jobs/make-manifest.mjs # the tool lists pages use before loading the tool files (app/jobs/manifest.js, where.js)
+node seo/build.mjs
 rm -rf dist && mkdir -p dist
-rsync -a --exclude node_modules --exclude 'poses/src' --exclude 'thumbs/shots' --exclude '*.psd' app design dist/
-# The site lives under /app/: send the bare domain there
-cat > dist/index.html <<'HTML'
-<!doctype html><meta charset="utf-8"><title>CleverHub</title><meta http-equiv="refresh" content="0; url=/app/"><link rel="canonical" href="/app/"><a href="/app/">CleverHub</a>
-HTML
-cat > dist/_headers <<'H'
+# site/ links to the real app/ and design/ files (symlinks, for development): -L copies the files themselves.
+# Only what site/ links to goes out, never research/, the design drafts or the big source folders.
+rsync -aL --exclude node_modules --exclude 'poses/src' --exclude 'thumbs/shots' --exclude '*.psd' --exclude '.DS_Store' site/ dist/
+# /app/ is not a page on the live site: _redirects (from the build) sends it to /, and its local stand-in page is dropped
+rm -f dist/app/index.html
+# Smaller JS and CSS (esbuild from a local node_modules; nothing is installed). Only dist/ is changed, never the source.
+node minify.mjs dist
+# Host rules on top of the build's own _headers (cache and safety headers)
+cat >> dist/_headers <<'H'
+
 /*.wasm
   Content-Type: application/wasm
   Cache-Control: public, max-age=31536000, immutable
 /app/cores/version.json
   Cache-Control: no-cache
-/app/thumbs/*
-  Cache-Control: public, max-age=604800
 H
+# Cloudflare Pages: at most 20,000 files and 25 MiB a file
+n=$(find dist -type f | wc -l | tr -d ' ')
+big=$(find dist -type f -size +25M)
+[ "$n" -le 20000 ] || { echo "dist/ has $n files (Cloudflare Pages allows 20,000)"; exit 1; }
+[ -z "$big" ] || { echo "Files over 25 MiB: $big"; exit 1; }
+echo "dist/ ready: $n files, $(du -sh dist | cut -f1)"
+[ "$1" = "--no-push" ] && exit 0
 npx --yes wrangler pages project list >/dev/null 2>&1 || true
 npx --yes wrangler pages project create cleverhub --production-branch main 2>/dev/null || true
 npx --yes wrangler pages deploy dist --project-name cleverhub --branch main --commit-dirty=true

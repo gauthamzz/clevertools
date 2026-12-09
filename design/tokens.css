@@ -1,3 +1,10 @@
+/* Public Sans, self-hosted (SIL OFL, see design/fonts/PublicSans-LICENSE.md) */
+@font-face { font-family: "Public Sans"; font-style: normal; font-weight: 400; font-display: swap; src: url("/design/fonts/PublicSans-Regular.woff2") format("woff2"); }
+@font-face { font-family: "Public Sans"; font-style: italic; font-weight: 400; font-display: swap; src: url("/design/fonts/PublicSans-Italic.woff2") format("woff2"); }
+@font-face { font-family: "Public Sans"; font-style: normal; font-weight: 500; font-display: swap; src: url("/design/fonts/PublicSans-Medium.woff2") format("woff2"); }
+@font-face { font-family: "Public Sans"; font-style: normal; font-weight: 600; font-display: swap; src: url("/design/fonts/PublicSans-SemiBold.woff2") format("woff2"); }
+@font-face { font-family: "Public Sans"; font-style: normal; font-weight: 700; font-display: swap; src: url("/design/fonts/PublicSans-Bold.woff2") format("woff2"); }
+@font-face { font-family: "Public Sans"; font-style: italic; font-weight: 700; font-display: swap; src: url("/design/fonts/PublicSans-BoldItalic.woff2") format("woff2"); }
 /* CleverHub tokens · v3 "Sprout": the mascot's lime on night black / warm white. Reasoning: DESIGN.md */
 
 /* Public Sans is loaded by a non-blocking <link> in each page's <head> (an @import here held back the whole first paint, ~2.7 s on a slow line).
@@ -92,12 +99,26 @@
   /* ── Focus ───────────────────────────────────────────── */
   --focus: 0 0 0 3px var(--bg), 0 0 0 7px var(--ink);
 
-  /* ── Motion ──────────────────────────────────────────── */
-  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
-  --press: 140ms;
-  --hover: 150ms;
-  --swap: 200ms;
-  --grow: 320ms;
+  /* ── Motion (v8, subtle: research/motion-benji.md) ──────
+     One set for the whole site. Small UI stays under 250 ms; exits are quicker than entrances;
+     only transform and opacity move; colour changes are instant on, eased off. */
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);    /* entrances, feedback: starts fast, lands soft */
+  --ease-pop: cubic-bezier(0.22, 1, 0.36, 1);    /* a surface opening from its trigger */
+  --ease-move: cubic-bezier(0.45, 0, 0.1, 1);    /* something already on screen travelling */
+  --m-press: 100ms;      /* pressing down */
+  --m-release: 160ms;    /* letting go */
+  --m-hover-off: 150ms;  /* hover colour fading back (hover on is instant) */
+  --m-swap: 160ms;       /* a label or icon cross-fading in place */
+  --m-in: 180ms;         /* a small surface or block arriving */
+  --m-out: 120ms;        /* ...and leaving */
+  --m-move: 220ms;       /* travel, a bar growing, a box changing height */
+  --m-stagger: 30ms;     /* between items in a group; the whole wave stays under 150 ms */
+  --press-scale: 0.97;
+  /* older names, kept for the rules that use them */
+  --press: var(--m-release);
+  --hover: var(--m-hover-off);
+  --swap: var(--m-in);
+  --grow: var(--m-move);
 }
 
 

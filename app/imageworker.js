@@ -2,6 +2,7 @@
 // {id, op:'pixels', src: File|Blob|ImageBitmap, maxPixels}      → {id, w, h, px (transferred), scaled}
 // {id, op:'encode', px, w, h, type, quality, background}         → {id, blob}
 // {id, op:'bitmap', src, maxEdge}                                 → {id, bmp (transferred)}
+// {id, op:'cut', src, sx, sy, sw, sh, w, h, fill, type, quality} → {id, blob}   part of a picture drawn at w × h and saved (JPEG on white)
 // The same browser decoder and encoder as a page canvas, so the pixels and files are the same; only the thread differs.
 const fit = (w, h, maxPixels, maxEdge) => {
   let k = 1;
@@ -52,7 +53,25 @@ async function thumb({ src, maxEdge = 900, type = 'image/png', quality = 0.85 })
   return encode({ px: v.px, w: v.w, h: v.h, type, quality, background: type === 'image/jpeg' ? '#fff' : null });
 }
 
-const OPS = { pixels, encode, bitmap, thumb };
+// Crop: the same steps as photo.js's cutOut() + save() on a page canvas (draw the part, put a JPEG on white, encode),
+// here, so a 36 MP crop never stalls the page.
+async function cut({ src, sx, sy, sw, sh, w, h, fill = null, type = 'image/jpeg', quality = 0.92 }) {
+  const bmp = await bitmapOf(src);
+  let c = canvas(w, h);
+  const g = c.getContext('2d');
+  if (fill) { g.fillStyle = fill; g.fillRect(0, 0, c.width, c.height); }
+  g.imageSmoothingQuality = 'high';
+  g.drawImage(bmp, sx, sy, sw, sh, 0, 0, c.width, c.height);
+  bmp.close?.();
+  if (type === 'image/jpeg') {
+    const b = canvas(c.width, c.height), bg = b.getContext('2d');
+    bg.fillStyle = '#fff'; bg.fillRect(0, 0, b.width, b.height); bg.drawImage(c, 0, 0);
+    c = b;
+  }
+  return { v: { blob: await c.convertToBlob({ type, quality }) }, t: [] };
+}
+
+const OPS = { pixels, encode, bitmap, thumb, cut };
 self.onmessage = async ({ data }) => {
   try {
     const { v, t } = await OPS[data.op](data);

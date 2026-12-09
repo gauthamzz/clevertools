@@ -6,6 +6,7 @@
     "poses": "node poses.mjs",
     "manifest": "node make-manifest.mjs",
     "build": "node build.mjs",
+    "icons": "node icons.mjs",
     "all": "node poses.mjs && node make-manifest.mjs && node build.mjs"
   },
   "keywords": [],

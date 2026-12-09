@@ -81,12 +81,19 @@ export function register(...defs) {
   for (const d of defs) {
     if (!d.id || !d.cat || !d.name || typeof d.run !== 'function') throw new Error(`Bad tool definition: ${d.id || d.name}`);
     if (!CATS[d.cat]) throw new Error(`Unknown category "${d.cat}" for ${d.id}`);
-    if (JOBS.has(d.id)) console.warn(`Tool ${d.id} registered twice; keeping the last one`);
+    if (JOBS.has(d.id) && !JOBS.get(d.id).$stub) console.warn(`Tool ${d.id} registered twice; keeping the last one`); // a $stub is its list entry (jobs/manifest.js)
     JOBS.set(d.id, {
       input: { type: 'none' }, options: [], time: 'Instant', help: '', words: '',
       auto: !d.showOptions, ...d,
     });
   }
+}
+
+// One fixed order for every list, however the job files happened to arrive: kinds in CATS order, then as each file registered them.
+// (app/jobs/index.js calls it after loading; seo/build.mjs too, so built pages list tools in the same order the app does.)
+export function sortJobs() {
+  const ks = Object.keys(CATS), all = [...JOBS.values()].sort((a, b) => ks.indexOf(a.cat) - ks.indexOf(b.cat));
+  JOBS.clear(); for (const j of all) JOBS.set(j.id, j);
 }
 
 export const optionDefaults = job => Object.fromEntries((job.options || []).map(o => [o.id, o.default ?? (o.type === 'check' ? false : o.type === 'choice' || o.type === 'select' ? o.choices?.[0]?.value : '')]));

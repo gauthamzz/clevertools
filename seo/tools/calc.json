@@ -1,0 +1,585 @@
+{
+ "hub": {
+  "title": "Free calculators: BMI, age, percentages and units",
+  "description": "{n} free calculators and converters: BMI, exact age, percentages, days between dates, stone to kg and cups to grams. Nothing you type is sent.",
+  "lede": "{n} free calculators and converters for health, dates, money, cooking and measurements. Each one shows its working, and your numbers stay here.",
+  "question": "Which calculator do I need?",
+  "intro": [
+   "For your health, check your BMI or how many calories you need. For dates, work out an exact age or the days between two dates, with bank holidays left out. For recipes and weights, change cups to grams, stone to kilos or Fahrenheit to Celsius.",
+   "Each one shows its working in plain words, and the numbers you type stay on this device."
+  ],
+  "top": [
+   "calc-bmi",
+   "calc-age",
+   "calc-percent",
+   "calc-date-diff",
+   "calc-weight",
+   "calc-cooking"
+  ],
+  "questions": [
+   {
+    "q": "How do I know the answers are right?",
+    "a": "Many calculators say how they were checked, right on the page. Some are proven correct for every possible input, such as the day of the week for any date; others were tested on thousands of examples. See “How we check the tools” for every one."
+   },
+   {
+    "q": "Can I type my weight in stone and my height in feet?",
+    "a": "Yes. The BMI and calorie calculators take “11 st 4 lb” and “5 ft 6 in”, as well as kilograms and centimetres."
+   },
+   {
+    "q": "Is anything I type saved or sent?",
+    "a": "No. The numbers you type stay in this web browser and are worked out there."
+   }
+  ]
+ },
+ "tools": {
+  "calc-bmi": {
+   "index": true,
+   "query": "BMI calculator",
+   "hubLine": "in stone and pounds or kg",
+   "title": "BMI calculator in stones and pounds or kg, free",
+   "description": "Check your BMI from your height and weight in feet and inches, stones and pounds, or cm and kg, and see the healthy weight range for your height.",
+   "answer": "BMI (body mass index) compares your weight with your height. Type your height and weight in feet and inches and stones, or in cm and kg, and this gives your BMI, what it means, and the healthy weight range for your height.",
+   "notes": [
+    "BMI bands: below 18.5 underweight, 18.5 to 24.9 healthy weight, 25 to 29.9 overweight, 30 to 39.9 obese, 40 or more severely obese.",
+    "The NHS uses lower limits (23 and 27.5) for people of South Asian, Chinese, Black African or Caribbean background.",
+    "BMI is only a rough guide: it cannot tell muscle from fat, and it is not for children or pregnant women. Talk to your doctor or nurse if you are worried."
+   ],
+   "steps": [
+    "Type your height, like “5 ft 9 in” or “175 cm”.",
+    "Type your weight, like “12 st 0 lb”, “168 lb” or “76 kg”.",
+    "Your BMI shows straight away, with what it means and the healthy weight for your height."
+   ],
+   "related": [
+    "calc-calories",
+    "calc-weight",
+    "calc-age"
+   ]
+  },
+  "calc-weight": {
+   "index": true,
+   "query": "Stone to kg and pounds to kg converter",
+   "hubLine": "stone, pounds, kilos, ounces and grams",
+   "title": "Stone to kg and pounds to kg converter, free",
+   "description": "Change stone to kg, pounds to kg, ounces to grams and back. Results also show stone and pounds together, as UK scales do. With a stone to kg chart.",
+   "answer": "This changes a weight from one unit to another: stone, pounds, kilos, ounces, grams, tonnes and tons. Weights are also shown in stone and pounds together, the way UK bathroom scales show them.",
+   "notes": [
+    "1 stone is 14 pounds, which is 6.35 kg. 1 pound is 0.454 kg, and 1 kg is 2.2 pounds.",
+    "It uses the exact legal definitions: 1 pound is exactly 0.45359237 kg."
+   ],
+   "related": [
+    "calc-bmi",
+    "calc-cooking",
+    "calc-length"
+   ]
+  },
+  "calc-temp": {
+   "index": true,
+   "query": "Fahrenheit to Celsius converter",
+   "hubLine": "for weather, ovens and fevers",
+   "title": "Fahrenheit to Celsius converter, with a chart, free",
+   "description": "Change Fahrenheit to Celsius, Celsius to Fahrenheit, or kelvin, for weather, ovens and fevers. With a chart of everyday temperatures. Free.",
+   "answer": "This changes a temperature between Fahrenheit, Celsius and kelvin. Handy for American recipes, holiday weather and fever thermometers.",
+   "notes": [
+    "To change Celsius to Fahrenheit, multiply by 9, divide by 5 and add 32. To go back, take away 32, multiply by 5 and divide by 9.",
+    "The NHS counts 38 °C (100.4 °F) or more as a high temperature."
+   ],
+   "related": [
+    "calc-cooking",
+    "calc-weight",
+    "calc-length"
+   ]
+  },
+  "calc-length": {
+   "index": true,
+   "query": "Miles to km converter",
+   "hubLine": "and feet to metres, inches to cm",
+   "title": "Miles to km, feet to metres and inches to cm, free",
+   "description": "Change miles to kilometres, feet to metres, inches to centimetres and more, both ways. With a miles to km chart. Free, and it works in your browser.",
+   "answer": "This changes a length or distance from one unit to another: miles, kilometres, feet, metres, inches, centimetres, yards and nautical miles.",
+   "notes": [
+    "1 mile is 1.609 km, and 1 km is 0.621 miles. 1 foot is 30.48 cm, and 1 inch is exactly 2.54 cm.",
+    "Proven: inches to millimetres is exact (1 inch = 25.4 mm) and goes back to the same number."
+   ],
+   "related": [
+    "calc-speed",
+    "calc-area",
+    "calc-weight"
+   ]
+  },
+  "calc-age": {
+   "index": true,
+   "query": "Age calculator",
+   "hubLine": "an exact age in years, months and days",
+   "title": "Age calculator: exact age in years, months, days",
+   "description": "Work out an exact age in years, months and days from a date of birth, on today or any date, and see when the next birthday is. Free and private.",
+   "answer": "Type a date of birth and this works out the exact age in years, months and days, today or on any date you choose, and how long until the next birthday.",
+   "notes": [
+    "Proven: every date converts to a day count and back exactly, months have the right lengths, and leap years are always handled.",
+    "Change “Age on” to find out how old someone was, or will be, on a certain day, such as a pension date."
+   ],
+   "related": [
+    "calc-date-diff",
+    "calc-weekday",
+    "calc-countdown"
+   ]
+  },
+  "calc-percent": {
+   "index": true,
+   "query": "Percentage calculator",
+   "hubLine": "percent of, percent change, add VAT",
+   "title": "Percentage calculator: % of, % change, add VAT, free",
+   "description": "Work out a percentage: what is 20% of 150, what percent is 30 of 150, the percentage change, or a price plus VAT or minus a discount. Free.",
+   "answer": "This answers the usual percentage questions: what is A% of B, what percent A is of B, how much something went up or down in percent, and a price plus a percentage (like VAT) or minus one (like a discount).",
+   "notes": [
+    "To add 20% VAT, choose “B plus A%”, type 20 for A and the price for B."
+   ],
+   "related": [
+    "calc-tip",
+    "calc-fraction",
+    "calc-average"
+   ]
+  },
+  "calc-date-diff": {
+   "index": true,
+   "query": "Days between two dates",
+   "hubLine": "in days, weeks and working days",
+   "title": "Days between two dates, and working days, free",
+   "description": "Count the days between two dates, in years, months and days, and the working days with UK bank holidays or US federal holidays left out. Free.",
+   "answer": "Choose two dates and this counts the days between them, in years, months and days, and how many working days that is.",
+   "notes": [
+    "Working days can leave out bank holidays for England and Wales, or Scotland, or US federal holidays.",
+    "Tick “Count the last day too” to include the end date, as for a holiday or a hospital stay.",
+    "Proven: months have the right lengths and leap years are always handled."
+   ],
+   "related": [
+    "calc-age",
+    "calc-countdown",
+    "calc-weekday"
+   ]
+  },
+  "calc-cooking": {
+   "index": true,
+   "query": "Cups to grams converter",
+   "hubLine": "for American recipes",
+   "title": "Cups to grams for flour, sugar and butter, free",
+   "description": "Change US cups, tablespoons and sticks of butter to grams for flour, sugar, butter and more, for American recipes. With a cups to grams chart.",
+   "answer": "American recipes measure in cups. This changes cups, half cups, tablespoons, teaspoons and sticks of butter to grams and back, for the ingredient you choose, because a cup of flour weighs much less than a cup of sugar.",
+   "notes": [
+    "A US cup is 236.6 ml. A UK fluid ounce is 28.4 ml.",
+    "Brown sugar is measured packed down into the cup, as American recipes mean it."
+   ],
+   "related": [
+    "calc-temp",
+    "calc-weight",
+    "calc-volume"
+   ]
+  },
+  "calc-qr": {
+   "index": true,
+   "query": "QR code generator",
+   "hubLine": "for a link, a message or a phone number",
+   "title": "QR code generator for a link or text, free",
+   "description": "Make a QR code for a link, a message or a phone number. It never expires, and what you type stays on your device. Free, with no sign-up.",
+   "answer": "Type or paste a link, a message or a phone number and this makes a QR code that a phone camera can read. Save it to print on a poster, a card or a parish newsletter.",
+   "notes": [
+    "The code holds your link itself, not a link through us, so it never expires and nobody tracks who scans it.",
+    "Choose how sturdy it is. The strongest level still reads when up to 30% is damaged or covered.",
+    "Checked with a real QR reader."
+   ],
+   "related": [
+    "calc-qr-wifi",
+    "photo-resize",
+    "safety-password"
+   ]
+  },
+  "calc-tip": {
+   "query": "Tip calculator",
+   "hubLine": "how much to leave, at any percentage",
+   "title": "Tip calculator: how much to tip, free",
+   "description": "Work out a tip and the total to pay at 10%, 12.5%, 15%, 18% and 20%, or any percentage you like. In pounds, dollars or euros. Free, in your browser.",
+   "answer": "Type the bill and the tip you want, and this shows the tip and the total to pay. It also lists the tip at 10%, 12.5%, 15%, 18% and 20%, so you can compare.",
+   "notes": [
+    "Check the bill first: some restaurants already add a service charge.",
+    "For example, a 12.5% tip on a £48.50 bill is £6.06, so you pay £54.56."
+   ],
+   "related": [
+    "calc-split-bill",
+    "calc-percent",
+    "calc-vat"
+   ],
+   "index": true
+  },
+  "calc-split-bill": {
+   "query": "Split the bill",
+   "hubLine": "share a restaurant bill fairly, tip included",
+   "title": "Split the bill calculator, with a tip, free",
+   "description": "Split a restaurant bill between any number of people, with a tip if you like. It shows who pays the odd penny, or rounds each share up. Free.",
+   "answer": "Type the bill, how many people are paying and the tip, and this shows what each person pays. If the bill doesn’t split evenly, it tells you how many people pay a penny more, so the total comes out exactly right.",
+   "notes": [
+    "Tick “Round each share up to a whole amount” to pay in whole pounds, dollars or euros. It shows what is left over for an extra tip.",
+    "For example, £86.40 with a 10% tip between 4 people is £23.76 each."
+   ],
+   "related": [
+    "calc-tip",
+    "calc-percent",
+    "calc-fuel"
+   ],
+   "index": true
+  },
+  "calc-calories": {
+   "query": "Calorie calculator",
+   "hubLine": "how many calories a day you need",
+   "title": "Calorie calculator: how many calories a day?",
+   "description": "Estimate how many calories you need a day from your age, height, weight and how active you are, in stone or kg. Free, and nothing you type is sent.",
+   "answer": "This estimates how many calories you need each day to stay the same weight, using the Mifflin-St Jeor formula, from your sex, age, height, weight and how active you are. It also shows a daily figure to lose or gain about 1 lb (0.5 kg) a week.",
+   "notes": [
+    "Type height and weight the way you know them, such as “5 ft 5 in” and “11 st 0 lb”, or in centimetres and kilograms.",
+    "The “to lose” figure never goes below 1,200 kcal for women or 1,500 kcal for men.",
+    "It is an estimate: everyone is a little different. Ask your doctor before a big change to your diet."
+   ],
+   "related": [
+    "calc-bmi",
+    "calc-weight",
+    "calc-water"
+   ],
+   "index": true
+  },
+  "calc-timezone": {
+   "query": "Time zone converter",
+   "hubLine": "what time it is there when it is 3pm here",
+   "title": "Time zone converter: what time is it there?",
+   "description": "Find what time it is in Sydney, New York or Delhi when it is 3pm where you are, on any date. Summer time is taken into account. Free, in your browser.",
+   "answer": "Choose a time, a date and two places, and this tells you what time it is in the other place, and whether it is already the next day there. It uses your web browser’s own time-zone rules, so the clocks going forward and back are taken into account for that date.",
+   "notes": [
+    "It covers more than 50 places, from London and Dublin to Sydney, Auckland, Honolulu and Buenos Aires, as well as UTC (GMT).",
+    "If you choose a time that doesn’t happen because the clocks go forward that night, it tells you and uses the nearest real time."
+   ],
+   "questions": [
+    {
+     "q": "What is a good time to phone family in Australia from the UK?",
+     "a": "Use the tool with today’s date: in December, 8am in London is 7pm in Sydney, and in July it is 5pm. Australia and the UK change their clocks at different times of year."
+    }
+   ],
+   "related": [
+    "calc-world-clock",
+    "calc-date-diff",
+    "calc-weekday"
+   ],
+   "index": true
+  },
+  "calc-roman": {
+   "query": "Roman numerals converter",
+   "hubLine": "MMXXVI = 2026, both ways",
+   "title": "Roman numerals converter: years and numbers",
+   "description": "Change numbers to Roman numerals and back, from 1 to 3999. MMXXVI is 2026 and MCMLX is 1960. For clocks, film dates and buildings. Free.",
+   "answer": "Type a number and see it in Roman numerals, or type Roman numerals and see the number. It works for 1 to 3999, the numbers Roman numerals usually go up to. It is handy for the year at the end of a film, on a building or a clock face.",
+   "notes": [
+    "I is 1, V is 5, X is 10, L is 50, C is 100, D is 500 and M is 1000.",
+    "A smaller one before a bigger one is taken away: IV is 4, and CM is 900.",
+    "Every number from 1 to 3999 was checked: it turns into Roman numerals and back to the same number."
+   ],
+   "related": [
+    "calc-words",
+    "calc-age",
+    "calc-weekday"
+   ],
+   "index": true,
+   "steps": [
+    "Type a number, like 1960, or Roman numerals, like MCMLX, into the box.",
+    "The answer shows straight away: Roman numerals for a number, or the number for Roman numerals.",
+    "Copy the answer if you need it somewhere else."
+   ]
+  },
+  "calc-units": {
+   "query": "Unit converter",
+   "hubLine": "every unit of length, weight, temperature and more",
+   "title": "Unit converter: metric and imperial, free",
+   "description": "Convert any unit of length, weight, temperature, speed, area, volume or file size, and see the answer in every other unit of that kind at once. Free.",
+   "answer": "Type a number and choose its unit, and this shows it in every other unit of the same kind at once: for example 1 mile in kilometres, metres, feet, yards and nautical miles. It covers length, weight, temperature, speed, area, volume and file sizes.",
+   "notes": [
+    "UK and US measures are kept apart: a UK pint is 568 ml and a US pint is 473 ml; a UK gallon is 4.55 litres and a US gallon 3.79 litres.",
+    "The factors are the exact legal ones, such as 1 inch = 2.54 cm and 1 pound = 0.45359237 kg."
+   ],
+   "related": [
+    "calc-length",
+    "calc-weight",
+    "calc-temp"
+   ],
+   "index": true
+  },
+  "calc-speed": {
+   "query": "mph to km/h converter",
+   "hubLine": "speeds for driving, walking and sailing",
+   "title": "Mph to km/h converter, and knots, free",
+   "description": "Change mph to km/h and back, and to metres per second or knots. 30 mph is 48 km/h, and 100 km/h is 62 mph. Free, and it works in your web browser.",
+   "answer": "This changes a speed from one unit to another: miles per hour, kilometres per hour, metres per second, knots and feet per second. It helps when driving abroad, reading a weather forecast or checking a running pace.",
+   "notes": [
+    "1 mph is 1.609 km/h, and 1 km/h is 0.621 mph.",
+    "A knot is one nautical mile an hour, 1.852 km/h. It is used at sea and for wind speeds."
+   ],
+   "related": [
+    "calc-length",
+    "calc-fuel",
+    "calc-units"
+   ],
+   "index": true
+  },
+  "calc-bytes": {
+   "query": "MB to GB converter",
+   "hubLine": "file sizes in KB, MB, GB and TB",
+   "title": "MB to GB converter: KB, MB, GB and TB, free",
+   "description": "Change MB to GB, GB to TB, KB to MB and back. 1,500 MB is 1.5 GB. It also shows the 1024-based sizes Windows uses. Free, in your browser.",
+   "answer": "This changes file and storage sizes between bytes, kilobytes, megabytes, gigabytes and terabytes, and to megabits for internet speeds. It shows both ways of counting: 1 GB is 1,000 MB, while Windows counts 1,024 MiB in a GiB.",
+   "notes": [
+    "That is why a “64 GB” memory card shows as about 59.6 GB on a Windows computer: nothing is missing, it is counted differently.",
+    "Internet speeds are in megabits a second. 8 megabits make 1 megabyte, so a 40 Mbit line downloads about 5 MB a second at best."
+   ],
+   "related": [
+    "photo-target",
+    "pdf-small",
+    "calc-units"
+   ],
+   "index": true
+  },
+  "calc-sizes": {
+   "query": "Shoe size converter",
+   "hubLine": "UK, US and European shoe and clothing sizes",
+   "title": "Shoe size converter: UK, US and EU sizes",
+   "description": "Change shoe and clothing sizes between UK, US and European: women’s and men’s shoes, dresses, suits and shirt collars. Free, and it works in your browser.",
+   "answer": "This changes a size between UK, US and European (EU) sizes for women’s shoes, men’s shoes, women’s dresses and tops, men’s suits and jackets, and men’s shirt collars. For shoes it also shows the foot length it fits, about.",
+   "notes": [
+    "A women’s US shoe size is usually the UK size plus 2, and a men’s US size the UK size plus 1.",
+    "A women’s UK dress size 12 is a US 8 and a European 40.",
+    "Sizes vary between makers. If you can, check the shop’s own chart or try them on."
+   ],
+   "related": [
+    "calc-length",
+    "calc-weight",
+    "calc-units"
+   ],
+   "index": true
+  },
+  "calc-fuel": {
+   "query": "Fuel cost calculator",
+   "hubLine": "what a car journey costs in petrol or diesel",
+   "title": "Fuel cost calculator: the petrol cost of a trip",
+   "description": "Work out what a car journey costs in fuel from the distance, your miles per gallon and the price per litre. Split it between passengers. Free.",
+   "answer": "Type how far you are going, your car’s fuel economy and the price of fuel, and this shows how much fuel the trip uses and what it costs. It can double it for a return trip and split the cost between people sharing the car.",
+   "notes": [
+    "UK miles per gallon use the UK gallon (4.55 litres); the US gallon is smaller (3.79 litres). Choose the one your figure uses.",
+    "It also takes litres per 100 km and km per litre, as used in Europe.",
+    "For example, 100 miles at 45 mpg with fuel at £1.40 a litre costs about £14.14."
+   ],
+   "related": [
+    "calc-split-bill",
+    "calc-length",
+    "calc-speed"
+   ],
+   "index": true
+  },
+  "calc-weekday": {
+   "query": "Day of the week calculator",
+   "hubLine": "what day any date falls on",
+   "title": "Day of the week calculator: what day was it?",
+   "description": "Find the day of the week for any date: the day you were born, a wedding, or when Christmas falls. Leap years are handled. Free, and it works in your browser.",
+   "answer": "Choose a date and this tells you which day of the week it falls on. Use it for the day you were born, an anniversary, or to plan ahead: Christmas Day 2026 is a Friday.",
+   "notes": [
+    "Leap years are always handled, including 1900 (not a leap year) and 2000 (a leap year).",
+    "It is proven: every date turns into a count of days and back exactly, and months have the right lengths."
+   ],
+   "related": [
+    "calc-age",
+    "calc-date-diff",
+    "calc-countdown"
+   ],
+   "index": true,
+   "steps": [
+    "Choose the date, such as a birthday or 25 December.",
+    "The day of the week shows straight away.",
+    "Change the date to try another; the answer changes as you go."
+   ]
+  },
+  "calc-countdown": {
+   "query": "Countdown to a date",
+   "hubLine": "how long until Christmas, a holiday or a birthday",
+   "title": "Countdown to a date: days until Christmas",
+   "description": "Count down the days, hours and minutes to Christmas, a holiday, a birthday or any date you choose. It ticks live in your web browser. Free.",
+   "answer": "Choose a date and time, and give it a name if you like, and this counts down how long is left in days, hours, minutes and seconds. It starts set to Christmas Day.",
+   "notes": [
+    "Keep the page open to watch it tick. Nothing you type is sent anywhere.",
+    "To count the days between two dates in the past or future, use “How many days between two dates”."
+   ],
+   "related": [
+    "calc-date-diff",
+    "calc-weekday",
+    "calc-timer"
+   ],
+   "index": true
+  },
+  "calc-area": {
+   "query": "Square feet to square metres",
+   "hubLine": "and acres, hectares and square yards",
+   "title": "Square feet to square metres converter, free",
+   "description": "Change square feet to square metres for rooms, flooring and homes, and acres to hectares for land. 100 sq ft is 9.29 m². Free, in your browser.",
+   "answer": "This changes an area from one unit to another: square feet, square metres, square yards, acres, hectares, square miles and more. Use it for rooms and flooring, house listings, gardens and land.",
+   "notes": [
+    "1 square foot is 0.0929 square metres, and 1 square metre is 10.76 square feet.",
+    "1 acre is 0.405 hectares, and 1 hectare is 2.47 acres."
+   ],
+   "related": [
+    "calc-length",
+    "calc-paint",
+    "calc-units"
+   ],
+   "index": true
+  },
+  "calc-volume": {
+   "query": "Pints to litres converter",
+   "hubLine": "and gallons, cups and fluid ounces",
+   "title": "Pints to litres converter, UK and US, free",
+   "description": "Change pints to litres, gallons to litres, cups and fluid ounces to millilitres. UK and US pints are kept apart. Free, and it works in your browser.",
+   "answer": "This changes a volume from one unit to another: millilitres, litres, teaspoons, tablespoons, fluid ounces, cups, pints, gallons and more. UK and US measures are kept separate, because they are not the same size.",
+   "notes": [
+    "1 UK pint is 568 ml; 1 US pint is 473 ml.",
+    "1 UK gallon is 4.55 litres; 1 US gallon is 3.79 litres.",
+    "For cups of flour or sugar in grams, use “Change cups to grams for baking” instead: that depends on the food."
+   ],
+   "related": [
+    "calc-cooking",
+    "calc-fuel",
+    "calc-units"
+   ],
+   "index": true
+  },
+  "calc-words": {
+   "query": "Number to words",
+   "hubLine": "1234 → one thousand, two hundred and thirty-four",
+   "title": "Number to words: write a number in words, free",
+   "description": "Write any number in words, like 1234 as one thousand, two hundred and thirty-four. Useful for cheques and forms. Free, and it works in your web browser.",
+   "answer": "Type a number and this writes it out in English words, the way you would on a cheque or a legal form: 1234 becomes “one thousand, two hundred and thirty-four”.",
+   "notes": [
+    "The words only ever use letters, spaces, commas and hyphens.",
+    "For an amount of money in words, use “Write an amount in words for a cheque”."
+   ],
+   "related": [
+    "calc-roman",
+    "calc-percent",
+    "calc-fraction"
+   ],
+   "index": true,
+   "steps": [
+    "Type the number into the box, like 1234.",
+    "The words show straight away: one thousand, two hundred and thirty-four.",
+    "Copy them onto your cheque, form or letter."
+   ]
+  },
+  "calc-fraction": {
+   "query": "Fraction calculator",
+   "hubLine": "exact answers in lowest terms",
+   "title": "Fraction calculator: add and divide fractions",
+   "description": "Add, take away, multiply or divide fractions and get the exact answer in lowest terms, like 1/2 + 1/3 = 5/6. Mixed numbers work too. Free.",
+   "answer": "Type two fractions and choose add, take away, multiply or divide, and this gives the exact answer in its lowest terms, so 1/2 + 1/3 is 5/6. It is useful for homework, recipes and measurements in inches.",
+   "notes": [
+    "Every answer was tested to be in lowest terms, and adding was tested to give exactly the right value.",
+    "To scale a recipe up or down, “Scale a ratio or recipe” does the sums for each ingredient."
+   ],
+   "related": [
+    "calc-percent",
+    "calc-average",
+    "calc-scientific"
+   ],
+   "index": true
+  },
+  "calc-average": {
+   "query": "Average calculator",
+   "hubLine": "mean, median and weighted average",
+   "title": "Average calculator: mean and median, free",
+   "description": "Find the average (mean), the median and more of a list of numbers, or a weighted average. Paste numbers separated by commas or lines. Free.",
+   "answer": "Type or paste your numbers, separated by commas, spaces or new lines, and this shows the average (the mean) and the median, along with other useful figures. Add a second list of weights for a weighted average, such as marks that count for different amounts.",
+   "notes": [
+    "The mean adds the numbers up and divides by how many there are. The median is the middle one when they are in order, so one very big number doesn’t pull it up.",
+    "Leave the weights empty for a plain average."
+   ],
+   "related": [
+    "calc-percent",
+    "calc-fraction",
+    "calc-scientific"
+   ],
+   "index": true
+  },
+  "calc-medicine": {
+   "query": "Medicine times planner",
+   "hubLine": "every 4, 6 or 8 hours, as a simple list",
+   "title": "Medicine times: plan doses every 4, 6 or 8 hours",
+   "description": "Plan medicine times from a first dose, every 2 to 24 hours, as a simple list you can print or copy. For tablets, carers and after an operation. Free.",
+   "answer": "Choose the time of the first dose, how often (every 2, 3, 4, 6, 8, 12 or 24 hours) and how many doses, and this lists the time of each dose. It is a simple timetable to print, copy or stick on the fridge.",
+   "notes": [
+    "It only works out the times. Always follow the dose and the gaps your doctor, pharmacist or the leaflet gives.",
+    "Nothing you type is sent anywhere."
+   ],
+   "related": [
+    "calc-timer",
+    "calc-countdown",
+    "calc-date-diff"
+   ],
+   "index": true
+  },
+  "calc-world-clock": {
+   "query": "World clock",
+   "hubLine": "the time in several cities, ticking live",
+   "title": "World clock: the time in cities around the world",
+   "description": "See the time now in London, New York, Dubai, Delhi, Tokyo, Sydney and other cities at once, ticking live, with night hours marked. Free.",
+   "answer": "This shows the time now in several cities at once, ticking live, with the day and how many hours ahead or behind you each one is. Cities where it is night (10pm to 7am) are marked, so you know not to call.",
+   "notes": [
+    "Type the cities you want, separated by commas. Big cities only.",
+    "To work out the time somewhere for a time and date you choose, use “What time is it there?”."
+   ],
+   "related": [
+    "calc-timezone",
+    "calc-countdown",
+    "calc-weekday"
+   ],
+   "index": true,
+   "steps": [
+    "Type the cities you want, separated by commas, like London, Toronto, Sydney.",
+    "The time in each one shows straight away and keeps ticking.",
+    "Look for “(night)” before you phone: it is between 10pm and 7am there."
+   ]
+  },
+  "calc-qr-wifi": {
+   "query": "WiFi QR code",
+   "hubLine": "guests scan it to join your Wi-Fi",
+   "title": "WiFi QR code: let guests join without typing",
+   "description": "Make a QR code for your Wi-Fi so guests join by pointing their phone camera at it. Print it for the fridge. Your password stays on your device. Free.",
+   "answer": "Type your Wi-Fi name and password, and this makes a QR code. Guests point their phone camera at it and join your Wi-Fi without typing the password. Print it and put it on the fridge or by the door.",
+   "notes": [
+    "Type the Wi-Fi name exactly as it shows in the list of networks, capital letters included.",
+    "Almost all home Wi-Fi uses WPA, WPA2 or WPA3, which is the first choice.",
+    "The QR maths is proven correct, and the codes were checked with a real QR reader."
+   ],
+   "related": [
+    "calc-qr",
+    "safety-password",
+    "safety-passphrase"
+   ],
+   "index": true
+  },
+  "calc-timer": {
+   "query": "Countdown timer",
+   "hubLine": "beeps when the time is up",
+   "title": "Countdown timer: kitchen timer that beeps, free",
+   "description": "Set a countdown timer in minutes and seconds that beeps when the time is up. For cooking, medicines and breaks. Free, and it works in your browser.",
+   "answer": "Set the minutes and seconds and start it. The timer counts down on the screen and beeps when the time is up. Use it for cooking, an egg, a medicine, a break from the screen or a game.",
+   "notes": [
+    "Keep the page open while it runs. Turn your sound up to hear the beep.",
+    "To time something as it happens, use “Use a stopwatch”."
+   ],
+   "related": [
+    "calc-stopwatch",
+    "calc-countdown",
+    "calc-medicine"
+   ],
+   "index": true
+  }
+ }
+}

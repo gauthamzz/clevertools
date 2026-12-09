@@ -1,4 +1,4 @@
-// Cleans the raw Codex renders in design/brand/poses/src/*.png into design/brand/poses/<pose>.png:
+// Cleans the raw Codex renders in design/brand/poses-src/*.webp (or .png) into design/brand/poses/<pose>.webp:
 // removes the faint haze/specks the generator leaves in the transparent area, keeps only the main shapes,
 // trims to the content and records the size in design/brand/poses/poses.json.
 // Run: node design/thumbs/poses.mjs        (from the repo root, or anywhere)
@@ -9,7 +9,7 @@ import path from 'node:path';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const POSES = path.resolve(here, '../brand/poses');
-const SRC = path.join(POSES, 'src');
+const SRC = path.resolve(here, '../brand/poses-src');
 const DESC = JSON.parse(await readFile(path.join(here, 'pose-notes.json'), 'utf8'));
 
 async function clean(file) {
@@ -58,17 +58,17 @@ async function clean(file) {
   const buf = await out.png().toBuffer({ resolveWithObject: true });
   // Make the longest side at most 900 px: plenty for 2× thumbnails, smaller repo.
   const scale = Math.min(1, 900 / Math.max(buf.info.width, buf.info.height));
-  const final = await sharp(buf.data).resize(Math.round(buf.info.width * scale)).png({ compressionLevel: 9 }).toBuffer({ resolveWithObject: true });
+  const final = await sharp(buf.data).resize(Math.round(buf.info.width * scale)).webp({ quality: 92, alphaQuality: 100 }).toBuffer({ resolveWithObject: true });
   return final;
 }
 
-const files = (await readdir(SRC)).filter(f => f.endsWith('.png')).sort();
+const files = (await readdir(SRC)).filter(f => /\.(webp|png)$/.test(f)).sort();
 const manifest = [];
 for (const f of files) {
-  const pose = f.replace(/\.png$/, '');
+  const pose = f.replace(/\.(webp|png)$/, '');
   const { data, info } = await clean(path.join(SRC, f));
-  await writeFile(path.join(POSES, f), data);
-  manifest.push({ pose, file: `design/brand/poses/${f}`, width: info.width, height: info.height, facing: 'right', ...(DESC[pose] || {}) });
+  await writeFile(path.join(POSES, `${pose}.webp`), data);
+  manifest.push({ pose, file: `design/brand/poses/${pose}.webp`, width: info.width, height: info.height, facing: 'right', ...(DESC[pose] || {}) });
   console.log(pose.padEnd(14), `${info.width}×${info.height}`);
 }
 await writeFile(path.join(POSES, 'poses.json'), JSON.stringify({

@@ -1,0 +1,123 @@
+{
+ "hub": {
+  "title": "Free password generator and privacy tools",
+  "description": "{n} free password and privacy tools: make a strong password or one from words, check a password’s strength, and hide private details. Nothing is sent.",
+  "lede": "{n} free tools to make strong passwords and check the ones you have. Passwords are made on this device and never sent or saved.",
+  "question": "Which password or privacy tool do I need?",
+  "intro": [
+   "For a new account, make a strong random password, or a password from everyday words that is easier to remember. To see whether a password you already use is good enough, check its strength.",
+   "Passwords are made and checked on this device. They are never sent anywhere and never saved."
+  ],
+  "top": [
+   "safety-password",
+   "safety-passphrase",
+   "safety-strength",
+   "photo-clean",
+   "pdf-protect",
+   "pdf-redact"
+  ]
+ },
+ "tools": {
+  "safety-password": {
+   "index": true,
+   "query": "Password generator",
+   "hubLine": "random and hard to guess",
+   "title": "Strong password generator, random and free",
+   "description": "Make a strong random password of 8 to 64 characters, with or without numbers and symbols, and no look-alike letters. Made on your device, never sent.",
+   "answer": "This makes a strong, random password for a new account. Choose how long it is and which characters it uses, and it tells you how long a fast computer would need to guess it.",
+   "notes": [
+    "Choose 8 to 64 characters. 16 is the usual length, which is strong enough for any account.",
+    "Leave out look-alike characters (0 and O, 1, l and I) so it is easier to read and type.",
+    "Proven with CleverLang: every character is equally likely, so there is no hidden pattern to guess."
+   ],
+   "questions": [
+    {
+     "q": "Is a password made here safe to use?",
+     "a": "Yes. It is made by your own web browser from its secure random numbers. It is never sent to us, never saved, and nobody else sees it."
+    },
+    {
+     "q": "How do I remember it?",
+     "a": "Use a password manager, or the one built into your phone or web browser. If you need to type it yourself, make a password from words instead."
+    }
+   ],
+   "related": [
+    "safety-passphrase",
+    "safety-strength",
+    "safety-pin"
+   ]
+  },
+  "safety-passphrase": {
+   "index": true,
+   "query": "Passphrase generator",
+   "hubLine": "a password from words, easy to remember",
+   "title": "Passphrase generator: a password from words, free",
+   "description": "Make a password from random everyday words, like apple-river-candle-moon, that is easy to remember and hard to guess. Free, and made on your device.",
+   "answer": "This makes a password out of random everyday words. Several random words are as hard to guess as a jumble of letters, but much easier to remember and type.",
+   "notes": [
+    "Words come from the Electronic Frontier Foundation’s dice word lists: 7,776 everyday words, or 1,296 short ones.",
+    "Choose 3 to 10 words. 5 words is the usual choice.",
+    "Put a dash, a space, a dot or nothing between the words, and add capitals or a number if a website asks for them."
+   ],
+   "related": [
+    "safety-password",
+    "safety-strength",
+    "safety-pin"
+   ]
+  },
+  "safety-strength": {
+   "index": true,
+   "query": "Password strength checker",
+   "hubLine": "how long it would take to guess",
+   "title": "Password strength checker: how strong is it? Free",
+   "description": "Check how strong a password is and how long it would take to guess. It is checked on your computer, never sent anywhere and never saved. Free.",
+   "answer": "Type a password and this tells you how strong it is and roughly how long a computer would need to guess it, with tips if it is weak.",
+   "notes": [
+    "Your password is checked by code running on this computer. It is never sent anywhere, and never saved."
+   ],
+   "related": [
+    "safety-password",
+    "safety-passphrase",
+    "pdf-protect"
+   ],
+   "steps": [
+    "Type the password you want to test into the box.",
+    "See how strong it is and how long it would take to guess, straight away.",
+    "Read the tips if it is weak, then choose a better one, or make one with the password generator."
+   ]
+  },
+  "safety-pin": {
+   "query": "PIN generator",
+   "hubLine": "random PINs, never 1234 or 0000",
+   "title": "PIN generator: a random PIN, never 1234, free",
+   "description": "Make a random 4, 5, 6 or 8 digit PIN that skips easy ones like 1234, 0000, 1212 and years. Every digit is equally likely. Free, and nothing is sent.",
+   "answer": "This makes a random PIN of 4, 5, 6 or 8 digits for a bank card, phone or door code. It skips PINs that are easy to guess, such as 1234, 0000, 1212, years and 2580 (straight down the middle of a keypad).",
+   "notes": [
+    "Every digit is equally likely: that is proven. A PIN given never has three of the same digit or three in a row, like 111 or 123.",
+    "The PIN is made on your device and is not sent or saved anywhere."
+   ],
+   "related": [
+    "safety-password",
+    "safety-passphrase",
+    "safety-strength"
+   ],
+   "index": true
+  },
+  "safety-2fa": {
+   "query": "2FA code generator",
+   "hubLine": "the 6-digit code from a secret key",
+   "title": "2FA code from a secret key (TOTP), free",
+   "description": "See the 6-digit two-step sign-in (2FA) code from its secret key or otpauth:// link, like an authenticator app. The secret stays on your device. Free.",
+   "answer": "When you turn on two-step sign-in, a website shows a secret key or a QR code. Paste that key (or an otpauth:// link) here, and you see the 6-digit code an authenticator app would show, changing every 30 seconds.",
+   "notes": [
+    "Useful to check a key is right before you rely on it, or to move to a new phone. Keep the key private: anyone with it can make your codes.",
+    "It follows the official standards (RFC 4226 and RFC 6238) and was checked against every test code in RFC 6238."
+   ],
+   "related": [
+    "safety-password",
+    "safety-strength",
+    "calc-qr"
+   ],
+   "index": true
+  }
+ }
+}

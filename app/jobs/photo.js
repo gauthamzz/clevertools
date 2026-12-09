@@ -338,6 +338,12 @@ function cutOut(bmp, r, w = r.w, h = r.h, fill) {
   return c;
 }
 
+// cutOut() + save() in the picture worker (lib.cutImage): same drawing and encoder, so the same file, without stalling the page.
+async function cutAndSave(bmp, r, w, h, fmt, q, fill) {
+  try { return await L.cutImage(bmp, { sx: r.x, sy: r.y, sw: r.w, sh: r.h, w, h, fill, type: TYPES[fmt], quality: q }); }
+  catch (e) { if (!bmp.width) throw e; return save(cutOut(bmp, r, w, h, fill), fmt, q); } // no worker canvas here: on the page, as before
+}
+
 // An `area` / `place` value ({x, y, w, h} as fractions, top-left origin) → pixels of this picture.
 // With a ratio, the box is trimmed to exactly that shape around its centre (pictures of other shapes in a batch).
 function boxOf(bmp, a, ratio = 0) {
@@ -363,8 +369,8 @@ register({
   fits: items => allImg(items) ? 35 : 0,
   async run({ items, options: o, progress }) {
     const out = await each(items, progress, 'Cropping', async it => {
-      const bmp = await open(it), r = boxOf(bmp, o.area, ratioOf(o)), fmt = fmtFor(it);
-      return { blob: await save(cutOut(bmp, r, Math.round(r.w), Math.round(r.h)), fmt, 0.92), name: nameFor(it, 'cropped', fmt), dims: `${Math.round(r.w)} × ${Math.round(r.h)}` };
+      const bmp = await open(it), r = boxOf(bmp, o.area, ratioOf(o)), fmt = fmtFor(it), w = Math.round(r.w), h = Math.round(r.h);
+      return { blob: await cutAndSave(bmp, r, w, h, fmt, 0.92), name: nameFor(it, 'cropped', fmt), dims: `${w} × ${h}` };
     });
     return result(out, 'Cropped', out.length === 1 ? `Now ${out[0].dims} pixels.` : 'Each one cropped the same way.');
   },

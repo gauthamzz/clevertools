@@ -1,0 +1,90 @@
+{
+ "hub": {
+  "title": "Free file tools: open and make ZIP files, no upload",
+  "description": "{n} free file and folder tools: open a ZIP file, put files into a ZIP, and find out what an unknown file is. Your files are never uploaded.",
+  "lede": "{n} free tools for files and folders: open ZIP folders, make them, and find out what a strange file is. Nothing is uploaded.",
+  "question": "Which file tool do I need?",
+  "intro": [
+   "If someone sent you a ZIP folder, open it and save the files inside. To send lots of files as one, put them into a ZIP folder. If a file will not open and you do not know what it is, find out what kind of file it is.",
+   "Files are opened in this web browser and never uploaded."
+  ],
+  "top": [
+   "files-unzip",
+   "files-zip",
+   "files-what",
+   "files-checksum"
+  ]
+ },
+ "tools": {
+  "files-unzip": {
+   "index": true,
+   "query": "Unzip a file",
+   "hubLine": "see what’s inside a ZIP and save the files",
+   "title": "Unzip files online: open a ZIP folder, free",
+   "description": "Open a ZIP folder, see what is inside and save the files you want. Also opens .gz, .tgz and .tar files. Free, and the folder never leaves your device.",
+   "answer": "A ZIP folder packs many files into one. This opens it, lists everything inside, and lets you save the files one by one or all together.",
+   "notes": [
+    "It also opens .gz, .tgz and .tar files.",
+    "Every file is checked against the ZIP folder’s own fingerprint (CRC-32), so you know it came out exactly as it went in.",
+    "Nothing inside is run or opened automatically."
+   ],
+   "related": [
+    "files-zip",
+    "files-what",
+    "files-checksum"
+   ]
+  },
+  "files-zip": {
+   "index": true,
+   "query": "Zip files",
+   "hubLine": "send lots of files as one",
+   "title": "Zip files into one ZIP folder, free, no upload",
+   "description": "Put lots of files into one ZIP folder, so you can send or keep them as a single file. Every file is checked after packing. Free, and nothing is uploaded.",
+   "answer": "This puts several files into one ZIP folder, so you can send them as one attachment or keep them together.",
+   "notes": [
+    "Choose any kind of file, as many as you like.",
+    "Every file in the new ZIP folder is read back and checked against its fingerprint (CRC-32)."
+   ],
+   "related": [
+    "files-unzip",
+    "pdf-join",
+    "photo-small"
+   ]
+  },
+  "files-what": {
+   "query": "What is this file?",
+   "hubLine": "what kind of file it is and what opens it",
+   "title": "What is this file? Find a file type, free",
+   "description": "Find out what kind of file you have from what is inside it, not just its name, and which programs open it, in plain words. Free, and nothing is uploaded.",
+   "answer": "Choose a file you can’t open, and this tells you what kind of file it really is, by looking at what is inside it rather than trusting its name. It says in plain words what the file is for, and which programs open it.",
+   "notes": [
+    "A file can have the wrong ending, such as a photo called “.dat”. Looking inside finds the truth.",
+    "Programs are named in plain words, and a program file (.exe) comes with a warning to open it only if you trust where it came from."
+   ],
+   "related": [
+    "files-unzip",
+    "files-checksum",
+    "photo-heic"
+   ],
+   "index": true
+  },
+  "files-checksum": {
+   "query": "File checksum checker",
+   "hubLine": "check a download is genuine (SHA-256)",
+   "title": "File checksum checker: SHA-256 and MD5, free",
+   "description": "Check that a download is genuine: work out its SHA-256, SHA-512, SHA-1 or MD5 checksum and compare it with the website’s. Free, and nothing is uploaded.",
+   "answer": "Many websites print a long code (a checksum) next to a download. Choose the file and paste that code, and this works out the file’s own code and tells you if they match. If they do, the file arrived complete and unchanged.",
+   "notes": [
+    "It works out the kind of code from the one you paste: SHA-256 is the most common.",
+    "The SHA-256 maths is proven with CleverLang to match the official standard (FIPS 180-4).",
+    "Leave the box empty to just see the file’s checksum."
+   ],
+   "related": [
+    "files-what",
+    "dev-hash",
+    "files-unzip"
+   ],
+   "index": true
+  }
+ }
+}

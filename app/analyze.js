@@ -1,5 +1,5 @@
 // Look at files the person brought: what they are, a preview, and which tools fit.
-import { core, pdfjs, decode, draw, toBlob, url, size, imageThumb, IMAGE_KINDS } from './lib.js';
+import { core, pdfjs, decode, draw, canvas, paintPage, toBlob, url, size, imageThumb, IMAGE_KINDS } from './lib.js';
 import { JOBS } from './registry.js';
 import * as perf from './perf.js';
 
@@ -67,7 +67,7 @@ async function previewFor(it) {
       const vp = page.getViewport({ scale: 360 / vp1.width });
       const c = document.createElement('canvas'); c.width = vp.width; c.height = vp.height;
       const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height);
-      await page.render({ canvasContext: g, viewport: vp, intent: 'print' }).promise; // 'print' doesn't wait for screen frames, so it works in background tabs
+      await paintPage(page, g, vp); // in slices, one task each (lib.paintPage), so a busy first page doesn't stall the page
       it.preview = url(await toBlob(c, 'image/jpeg', 0.8));
     } else if (isImage(it.kind)) {
       // Decode, shrink and encode in the picture workers (lib.imageThumb), so 20 photos use every core and the page never stalls.
@@ -87,7 +87,11 @@ function videoFrame(file) {
   return new Promise(ok => {
     const v = document.createElement('video'); v.muted = true; v.preload = 'metadata'; v.src = url(file);
     v.onloadeddata = () => { v.currentTime = Math.min(1, (v.duration || 2) / 3); };
-    v.onseeked = async () => { const c = document.createElement('canvas'); c.width = v.videoWidth; c.height = v.videoHeight; c.getContext('2d').drawImage(v, 0, 0); ok(url(await toBlob(draw(c, { maxEdge: 480 }), 'image/jpeg', 0.8))); };
+    v.onseeked = async () => { // drawn straight at preview size: no full-size copy of the frame on the page (a 4K frame took ~150 ms)
+      const k = Math.min(1, 480 / Math.max(v.videoWidth, v.videoHeight, 1)), c = canvas(v.videoWidth * k, v.videoHeight * k), g = c.getContext('2d');
+      g.imageSmoothingQuality = 'high'; g.drawImage(v, 0, 0, c.width, c.height);
+      ok(url(await toBlob(c, 'image/jpeg', 0.8)));
+    };
     v.onerror = () => ok(null); setTimeout(() => ok(null), 4000);
   });
 }

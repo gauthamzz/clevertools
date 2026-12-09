@@ -1,0 +1,222 @@
+{
+ "hub": {
+  "title": "Free writing tools: word counter, compare text",
+  "description": "{n} free writing tools: count words and characters, compare two texts, change capital letters and read text aloud. Nothing you type is sent.",
+  "lede": "{n} free tools for writing: count words, fix capital letters, compare two versions and read text aloud. What you type stays on this device.",
+  "question": "Which writing tool do I need?",
+  "intro": [
+   "To check an essay, letter or form answer is the right length, count the words or the characters. To see what changed between two versions of a letter, compare them. If you typed with Caps Lock on, change the capital letters.",
+   "Everything you type or paste stays in this web browser."
+  ],
+  "top": [
+   "text-count",
+   "text-chars",
+   "text-diff",
+   "text-case",
+   "text-speak",
+   "text-dedupe"
+  ]
+ },
+ "tools": {
+  "text-count": {
+   "index": true,
+   "query": "Word counter",
+   "hubLine": "words, sentences and reading time",
+   "title": "Word counter: count words, letters and sentences",
+   "description": "Count the words in your text, plus letters, sentences, paragraphs and how long it takes to read. Free, and nothing you type leaves your device.",
+   "answer": "Paste or type your text and this counts the words straight away. It also counts letters (with and without spaces), sentences, paragraphs and lines, and tells you how long it takes to read.",
+   "notes": [
+    "Reading time is worked out at 238 words a minute, a usual reading speed for adults. Time to read it aloud uses 150 words a minute.",
+    "You can also choose a text file, such as a .txt or subtitles file.",
+    "Tested on thousands of random texts: there are never more words than letters, never more sentences than words, and never more paragraphs than lines."
+   ],
+   "steps": [
+    "Type or paste your text into the box, or choose a text file.",
+    "The number of words shows straight away, with letters, sentences and reading time below it.",
+    "Change the text and the numbers change with it."
+   ],
+   "questions": [
+    {
+     "q": "How long does a 500-word text take to read?",
+     "a": "About 2 minutes at an everyday reading speed of 238 words a minute, and about 3 and a half minutes read aloud."
+    },
+    {
+     "q": "Is my text saved or sent anywhere?",
+     "a": "No. It is counted by this web browser and is not sent to CleverHub or anyone else."
+    }
+   ],
+   "related": [
+    "text-chars",
+    "text-diff",
+    "text-speak"
+   ]
+  },
+  "text-chars": {
+   "index": true,
+   "query": "Character counter",
+   "hubLine": "with and without spaces",
+   "title": "Character counter: with and without spaces, free",
+   "description": "Count the characters in your text, with and without spaces: an emoji or accented letter counts as one. Free, and nothing you type is sent.",
+   "answer": "This counts the characters in your text, with spaces and without, for forms, text messages and posts that have a limit.",
+   "notes": [
+    "It counts the way a person does: an accented letter, an emoji with a skin colour, or a flag counts as one character.",
+    "It also gives words, sentences and paragraphs."
+   ],
+   "related": [
+    "text-count",
+    "text-case",
+    "text-dedupe"
+   ],
+   "steps": [
+    "Type or paste your text into the box, or choose a text file.",
+    "The number of characters, with and without spaces, shows straight away.",
+    "Change the text and the count changes with it."
+   ]
+  },
+  "text-case": {
+   "index": true,
+   "query": "Change case: upper, lower, title or sentence case",
+   "hubLine": "fix capital letters, or switch to UPPER or lower",
+   "title": "Change case: UPPER, lower, Title or Sentence, free",
+   "description": "Change capital letters to UPPERCASE, lowercase, Title Case or Sentence case, or camelCase for code. Free, and nothing you type is sent.",
+   "answer": "This changes the capital letters in your text: all capitals, no capitals, a capital at the start of each word, or only at the start of each sentence. Handy when something was typed with Caps Lock on.",
+   "notes": [
+    "Proven: only the case of letters changes, also for accented letters, Greek and Russian. Numbers, punctuation and emoji are never touched.",
+    "For programmers there are camelCase, PascalCase, snake_case, kebab-case, CONSTANT_CASE, dot.case and path/case."
+   ],
+   "related": [
+    "text-caps",
+    "text-count",
+    "text-replace"
+   ]
+  },
+  "text-diff": {
+   "index": true,
+   "query": "Compare two texts",
+   "hubLine": "see what was added and taken out",
+   "title": "Compare two texts and see the differences, free",
+   "description": "Compare two versions of a text, line by line or word by word, and see exactly what was added and taken out. Free, and nothing you paste is sent.",
+   "answer": "Paste the old version and the new version, and this shows what was added and what was taken out, such as the changes someone made to a letter or a contract.",
+   "notes": [
+    "Compare line by line, or word by word for small changes.",
+    "You can ignore capital letters and extra spaces, so only real changes show.",
+    "Tested: the list of changes always turns the first text into the second, and it is the shortest list possible."
+   ],
+   "related": [
+    "text-count",
+    "pdf-compare",
+    "text-dedupe"
+   ]
+  },
+  "text-speak": {
+   "index": true,
+   "query": "Text to speech: read text aloud",
+   "hubLine": "your computer reads it to you",
+   "title": "Text to speech: read text aloud to me, free",
+   "description": "Paste text and have your computer read it aloud, in the voice and speed you choose. Free, and the text stays on your device.",
+   "answer": "Paste or type some text and press play: your computer reads it out loud. It is useful for long letters, small print or resting your eyes.",
+   "notes": [
+    "It uses the voices that come with your computer or phone, so the choice of voices depends on your device.",
+    "Set the speed from half speed to twice as fast.",
+    "Chrome, Edge and Safari can read aloud. If your web browser cannot, we say so."
+   ],
+   "related": [
+    "text-big-print",
+    "text-count",
+    "pdf-text"
+   ]
+  },
+  "text-dedupe": {
+   "query": "Remove duplicate lines",
+   "hubLine": "keep the first of each line",
+   "title": "Remove duplicate lines from a list, free",
+   "description": "Remove repeated lines from a list and keep the first of each, in the same order. Capitals and extra spaces can be ignored. Free, nothing is sent.",
+   "answer": "Paste a list, such as names, email addresses or a shopping list, and this takes out every line that repeats an earlier one. The first of each stays, in its place, so the order is kept.",
+   "notes": [
+    "By default “Smith” and “smith” count as the same, and spaces at the ends of lines are ignored. Untick these to be strict.",
+    "Empty lines are taken out unless you tick “Keep empty lines”."
+   ],
+   "related": [
+    "text-replace",
+    "text-sort",
+    "text-count"
+   ],
+   "index": true
+  },
+  "text-replace": {
+   "query": "Find and replace",
+   "hubLine": "change a word everywhere at once",
+   "title": "Find and replace text online, free",
+   "description": "Find a word or phrase in your text and replace it everywhere at once. Match capitals or whole words only if you like. Free, and nothing is sent.",
+   "answer": "Paste your text, type the word or phrase to find and what to put instead, and every place it appears is changed at once. It is handy for a name spelt wrong all through a letter or a list.",
+   "notes": [
+    "Tick “Whole words only” so that replacing “cat” doesn’t change “category”.",
+    "Tick “Capital letters must match” to change only “May” and not “may”.",
+    "Programmers can tick “Use a regular expression”."
+   ],
+   "related": [
+    "text-dedupe",
+    "text-case",
+    "text-diff"
+   ],
+   "index": true
+  },
+  "text-big-print": {
+   "query": "Large print",
+   "hubLine": "a PDF in big, clear letters to print",
+   "title": "Large print: make text bigger to print, free",
+   "description": "Turn any text into a large-print PDF in 20, 24, 30 or 40 point letters, on A4 or US Letter. For low vision and easy reading. Free, nothing is sent.",
+   "answer": "Paste a letter, a recipe or instructions, and this makes a PDF in big, clear letters, ready to print. Choose 20, 24, 30 or 40 point letters, thick (bold) letters if you like, and A4 or US Letter paper.",
+   "notes": [
+    "Normal printed text is usually 10 to 12 point. Many large-print guides suggest 16 point or more, so even the smallest choice here is big.",
+    "Long lines wrap onto the next line, and new pages are added as needed."
+   ],
+   "related": [
+    "pdf-from-text",
+    "text-speak",
+    "text-count"
+   ],
+   "index": true
+  },
+  "text-spell": {
+   "query": "Spell checker",
+   "hubLine": "mistakes underlined in red, with suggestions",
+   "title": "Spell checker: check spelling online, free",
+   "description": "Check spelling in English (UK or US) and 8 more languages. Mistakes are underlined in red; right-click for suggestions. Free, and nothing is sent.",
+   "answer": "Paste your text and press “Check the spelling”. Words that may be spelt wrong get a red wavy line. Right-click a word (or press and hold on a phone) to see suggestions, fix them in place, then copy the text.",
+   "notes": [
+    "It uses your web browser’s own spelling checker, set to the language you choose, such as English (UK) or English (US).",
+    "If you see no lines, click in the box once."
+   ],
+   "related": [
+    "text-count",
+    "text-caps",
+    "text-replace"
+   ],
+   "index": true
+  },
+  "text-caps": {
+   "query": "Fix caps lock text",
+   "hubLine": "turn SHOUTING into normal sentences",
+   "title": "Fix caps lock: turn capitals into normal text",
+   "description": "Fix text typed with caps lock on: SHOUTING becomes normal sentences with capitals only where they belong. Works with accents. Free, nothing is sent.",
+   "answer": "Paste text that was typed in capitals by mistake, and this turns it into normal sentences: a capital at the start of each sentence and small letters after.",
+   "notes": [
+    "Only the letters change. Numbers, punctuation and emoji are never touched.",
+    "Accented letters work: “CAFÉ” becomes “Café”, and Greek and Russian work too.",
+    "Names will need their capitals put back by hand."
+   ],
+   "related": [
+    "text-case",
+    "text-spell",
+    "text-replace"
+   ],
+   "index": true,
+   "steps": [
+    "Paste the text that was typed in capitals into the box.",
+    "It turns into normal sentences straight away.",
+    "Put back capitals on names by hand, then copy the text."
+   ]
+  }
+ }
+}

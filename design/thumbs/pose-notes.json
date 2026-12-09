@@ -158,5 +158,13 @@
  "broom": {
   "action": "sweeping with a small broom, tidying up a few dust bits",
   "useFor": "tidy, clean up"
+ },
+ "mood-idle": {
+  "action": "calm, curious, looking at the viewer (from design/brand/moods/idle.png)",
+  "useFor": "close-ups, generic"
+ },
+ "mood-wave": {
+  "action": "waving one leaf hello (from design/brand/moods/wave.png)",
+  "useFor": "close-ups, friendly"
  }
 }

@@ -109,7 +109,7 @@
    "index": true,
    "query": "Split a PDF",
    "hubLine": "every page on its own, or the parts you type",
-   "title": "Split a PDF into pages or parts, free, no upload",
+   "title": "Split a PDF into pages or parts, in your browser",
    "description": "Split a PDF into single pages, into parts you type like 1-3, or every few pages. Your PDF is never uploaded: it is split in your browser. Free.",
    "answer": "This splits one PDF into several smaller PDFs. You can have every page as its own file, choose the parts yourself (like pages 1-3 and 4-6), or cut it every few pages.",
    "notes": [
@@ -132,7 +132,7 @@
    "index": true,
    "query": "Rotate a PDF",
    "hubLine": "turn sideways or upside-down pages",
-   "title": "Rotate PDF pages and save them, free, no upload",
+   "title": "Rotate PDF pages and save them, free and private",
    "description": "Rotate the pages of a PDF a quarter turn or upside down, every page or only the ones you choose, and save it. Free, and your PDF stays on your device.",
    "answer": "This turns the pages of a PDF the right way up and saves it like that, so it opens the right way for everyone. Turn every page, or only some pages, like a scanned page that came out sideways.",
    "notes": [
@@ -149,7 +149,7 @@
    "index": true,
    "query": "Sign a PDF",
    "hubLine": "type your name or add a picture of your signature",
-   "title": "Sign a PDF with your signature, free, no upload",
+   "title": "Sign a PDF with your signature, free and private",
    "description": "Sign a PDF by typing your name or adding a photo of your signature, then drag it into place. Your document never leaves your device. Free, no sign-up.",
    "answer": "This puts your signature on a PDF, such as a form or a letter. Type your name, or choose a photo or scan of your real signature together with the PDF, then drag it to where it should go.",
    "notes": [
@@ -179,7 +179,7 @@
    "index": true,
    "query": "PDF to JPG",
    "hubLine": "turn each page into a picture",
-   "title": "PDF to JPG: turn PDF pages into pictures, free",
+   "title": "PDF to JPG: turn PDF pages into pictures",
    "description": "Turn each page of a PDF into a JPG, PNG or WebP picture, sharp enough for the screen or for printing. Free, and the PDF never leaves your device.",
    "answer": "This turns each page of a PDF into a picture you can send, post or put in a document. Choose JPG for sending, PNG for sharp text, or WebP for websites.",
    "notes": [
@@ -236,7 +236,7 @@
    "index": true,
    "query": "Remove a PDF password",
    "hubLine": "take the password off a PDF you can open",
-   "title": "Unlock a PDF: remove the password, free, no upload",
+   "title": "Unlock a PDF: remove the password, in your browser",
    "description": "Remove the password from a PDF you are allowed to open, so it opens without asking. You need to know the password. Free, and nothing is uploaded.",
    "answer": "This takes the password off a PDF, so it opens without asking next time. You need to know the password: this does not break into PDFs.",
    "notes": [
@@ -252,7 +252,7 @@
    "index": true,
    "query": "Add page numbers to a PDF",
    "hubLine": "numbers at the bottom of every page",
-   "title": "Add page numbers to a PDF, free, no upload",
+   "title": "Add page numbers to a PDF, private, works offline",
    "description": "Add page numbers to every page of a PDF: 1, Page 1, Page 1 of 9 or 1 / 9, in the spot you choose. Free, and your PDF never leaves your device.",
    "answer": "This writes a page number on every page of a PDF, in the same spot on each page. Choose the style, where it goes, and the number to start from.",
    "notes": [
@@ -269,7 +269,7 @@
    "index": true,
    "query": "Delete pages from a PDF",
    "hubLine": "remove the pages you don’t want",
-   "title": "Delete pages from a PDF, free, no upload",
+   "title": "Delete pages from a PDF, free and private",
    "description": "Delete pages from a PDF: type the pages to take out, like 1-3, 5, and save the rest as a new PDF. Free, and the PDF stays on your device.",
    "answer": "This takes the pages you do not want out of a PDF, such as blank pages or the small print, and saves the rest as a new PDF.",
    "notes": [
@@ -285,7 +285,7 @@
    "index": true,
    "query": "Reorder PDF pages",
    "hubLine": "put pages in a new order",
-   "title": "Reorder PDF pages: put them in a new order, free",
+   "title": "Reorder PDF pages: put them in a new order",
    "description": "Put the pages of a PDF in a new order by typing it, like 3, 1, 2. No page is lost or repeated. Free, and your PDF is never uploaded.",
    "answer": "This puts the pages of a PDF in the order you type, like “3, 1, 2”. It is proven that no page is lost or repeated.",
    "notes": [
@@ -301,7 +301,7 @@
   "pdf-watermark": {
    "query": "Watermark a PDF",
    "hubLine": "write “COPY” or “DRAFT” across every page",
-   "title": "Watermark a PDF: add “DRAFT” or “COPY”, free",
+   "title": "Watermark a PDF: add “DRAFT” or “COPY”",
    "description": "Add a watermark like DRAFT, COPY or CONFIDENTIAL across every page of a PDF. Choose the colour and how strong it is. Free, and nothing is uploaded.",
    "answer": "This writes words such as “COPY”, “DRAFT” or “CONFIDENTIAL” on every page of your PDF. By default they go big and slanted from corner to corner, faint enough that the page can still be read.",
    "notes": [
@@ -325,7 +325,7 @@
   "pdf-crop": {
    "query": "Crop a PDF",
    "hubLine": "trim the white margins off every page",
-   "title": "Crop a PDF: trim the margins off every page, free",
+   "title": "Crop a PDF: trim the margins off every page",
    "description": "Crop a PDF by dragging a box around the part you want to keep. Every page is trimmed the same way. Free, and the PDF stays on your device.",
    "answer": "This crops a PDF: you drag a box around the part of the page you want to keep, and the margins outside it are cut off. Every page is trimmed in the same way, which suits scans and printouts with wide white edges.",
    "notes": [
@@ -343,7 +343,7 @@
   "pdf-redact": {
    "query": "Redact a PDF",
    "hubLine": "black out names, numbers and addresses for good",
-   "title": "Redact a PDF: black out words for good, free",
+   "title": "Redact a PDF: black out words for good",
    "description": "Redact a PDF by typing the names, numbers or addresses to hide. Pages with black boxes become pictures, so the words are really gone. Free, no upload.",
    "answer": "This redacts a PDF: type the words to hide, one on each line, and every place they appear gets a black box. The pages with boxes are then turned into pictures, so the hidden words are really gone and can’t be copied out from under the boxes.",
    "notes": [
@@ -368,7 +368,7 @@
   "pdf-pages": {
    "query": "Extract pages from a PDF",
    "hubLine": "keep only the pages you type",
-   "title": "Extract pages from a PDF, free, no upload",
+   "title": "Extract pages from a PDF, private, works offline",
    "description": "Extract pages from a PDF by typing them, like 1-3, 5 or 7- for page 7 to the end. You get a new PDF with only those pages. Free, nothing is uploaded.",
    "answer": "This makes a new PDF that holds only the pages you type. Type single pages and ranges, like “1-3, 5”, and “7-” for page 7 to the end. Your original PDF is not changed.",
    "notes": [
@@ -391,7 +391,7 @@
   "pdf-images": {
    "query": "Extract images from a PDF",
    "hubLine": "save every photo inside a PDF",
-   "title": "Extract images from a PDF, free, no upload",
+   "title": "Extract images from a PDF, free and private",
    "description": "Extract every picture from a PDF as its own file: photos as JPG, see-through pictures as PNG. More than 5 come in one ZIP. Free, and nothing is uploaded.",
    "answer": "This finds the pictures inside a PDF and saves each one as its own file. Photos are saved as JPG, and pictures with see-through parts as PNG. If there are more than 5, they come together in one ZIP folder.",
    "notes": [
@@ -409,7 +409,7 @@
   "pdf-text": {
    "query": "PDF to text",
    "hubLine": "copy all the words out of a PDF",
-   "title": "PDF to text: copy the words out of a PDF, free",
+   "title": "PDF to text: copy the words out of a PDF",
    "description": "Turn a PDF into plain text you can copy, with its line breaks kept and pages separated. Save it as a .txt file. Free, and the PDF never leaves your device.",
    "answer": "This takes the words out of a PDF so you can copy them or save them as a plain .txt file. Line breaks are kept, and there is an empty line between pages.",
    "notes": [
@@ -426,7 +426,7 @@
   "pdf-from-text": {
    "query": "Text to PDF",
    "hubLine": "type or paste, get a PDF in large letters",
-   "title": "Text to PDF: turn typed words into a PDF, free",
+   "title": "Text to PDF: turn typed words into a PDF",
    "description": "Type or paste text and turn it into a PDF on A4 or Letter paper, in normal, large or very large letters. Free, and what you type stays on your device.",
    "answer": "This turns text you type or paste into a PDF, ready to print, email or keep. Choose the letter size (normal, large or very large) and the paper (A4 or Letter). Each line you type starts a new line in the PDF, and empty lines leave a gap.",
    "notes": [
@@ -444,7 +444,7 @@
   "pdf-compare": {
    "query": "Compare two PDFs",
    "hubLine": "see which lines of words changed",
-   "title": "Compare two PDFs: see what changed, free",
+   "title": "Compare two PDFs: see what changed, free, no upload",
    "description": "Compare two PDFs to see which lines were added or taken out, such as two versions of a contract. Only the words are compared. Free, and nothing is uploaded.",
    "answer": "This compares the words in two PDFs, line by line, and shows what changed: lines only in the first one are marked “−” and lines only in the second are marked “+”. It suits two versions of a letter, contract or report.",
    "notes": [
@@ -462,7 +462,7 @@
   "pdf-count": {
    "query": "PDF page counter",
    "hubLine": "how many pages a PDF has",
-   "title": "PDF page counter: how many pages, free",
+   "title": "PDF page counter: how many pages, in your browser",
    "description": "Count the pages in a PDF in a moment, without opening it in a reader or printing it. Useful before printing or posting. Free, and nothing is uploaded.",
    "answer": "This tells you how many pages a PDF has as soon as you choose it. It helps before printing, sending a document that must stay under a page limit, or checking that a scan has every page.",
    "notes": [
@@ -479,7 +479,7 @@
   "pdf-html": {
    "query": "PDF to HTML",
    "hubLine": "the words as a simple web page",
-   "title": "PDF to HTML: turn a PDF into a web page, free",
+   "title": "PDF to HTML: turn a PDF into a web page",
    "description": "Turn the words of a PDF into a simple web page (HTML) that any browser opens, with each page as its own section. Free, and nothing is uploaded.",
    "answer": "This turns the words of a PDF into a plain web page (an .html file). Each page of the PDF becomes a section headed “Page 1”, “Page 2” and so on, with its paragraphs kept. The page uses large, easy-to-read letters.",
    "notes": [
@@ -490,6 +490,276 @@
     "pdf-text",
     "pdf-word",
     "pdf-from-text"
+   ],
+   "index": true
+  },
+  "pdf-reverse": {
+   "query": "Reverse PDF pages",
+   "title": "Reverse PDF pages: last page first, free",
+   "description": "Reverse the order of the pages in a PDF so the last page comes first, such as a pile scanned upside down. Free, and the PDF stays on your device.",
+   "hubLine": "last page first",
+   "answer": "This puts every page of a PDF in the opposite order: the last page becomes page 1 and page 1 becomes the last. It is proven that no page is lost or repeated.",
+   "notes": [
+    "It helps when a scanner fed a pile of paper the wrong way round, so the PDF starts at the end.",
+    "The PDF needs at least two pages.",
+    "To choose your own order, like “3, 1, 2”, use “Put pages in a new order”."
+   ],
+   "questions": [
+    {
+     "q": "I scanned the fronts and backs of a pile separately. Will this fix it?",
+     "a": "Use “Join front and back scans” instead. It puts the two scans together as front, back, front, back, and can reverse the backs for you as it goes."
+    }
+   ],
+   "related": [
+    "pdf-order",
+    "pdf-front-back",
+    "pdf-rotate"
+   ],
+   "index": true
+  },
+  "pdf-odd-even": {
+   "query": "Odd or even pages of a PDF",
+   "title": "Keep the odd or even pages of a PDF, free",
+   "description": "Make a new PDF from only the odd pages (1, 3, 5…) or only the even pages (2, 4, 6…), for printing on both sides by hand. Free, nothing is uploaded.",
+   "hubLine": "pages 1, 3, 5… or 2, 4, 6…",
+   "answer": "This makes a new PDF that holds only the odd pages (1, 3, 5 and so on) or only the even pages (2, 4, 6 and so on). Your original PDF is not changed.",
+   "notes": [
+    "Printing on both sides with a printer that can’t do it by itself: print the odd pages, turn the paper over, put it back in and print the even pages.",
+    "A PDF with only one page has no even pages, and the tool tells you so."
+   ],
+   "steps": [
+    "Choose your PDF.",
+    "Choose “Odd pages (1, 3, 5…)” or “Even pages (2, 4, 6…)”.",
+    "Press “Keep them”.",
+    "Save the new PDF."
+   ],
+   "related": [
+    "pdf-pages",
+    "pdf-split",
+    "pdf-front-back"
+   ],
+   "index": true
+  },
+  "pdf-front-back": {
+   "query": "Merge front and back scans",
+   "title": "Merge front and back scans into one PDF",
+   "description": "Scanned all the fronts, then all the backs? Join the two PDFs as front, back, front, back, in the right order. Free, and the scans stay on your device.",
+   "hubLine": "two scans of two-sided paper, in order",
+   "answer": "This joins two scans of two-sided paper into one PDF in the right order: front 1, back 1, front 2, back 2 and so on. It suits a scanner that can only scan one side at a time. It is proven that no page is lost or repeated.",
+   "notes": [
+    "Scan all the fronts first, then turn the whole pile over and scan all the backs. Choose the fronts PDF first and the backs PDF second.",
+    "When you turn the pile over, the backs come out last page first. The tool expects that and puts them right. Untick “The backs were scanned last page first” if yours are in order.",
+    "Both scans need the same number of pages. If they don’t, the tool tells you how many each has."
+   ],
+   "steps": [
+    "Scan the fronts into one PDF, then the backs into another.",
+    "Choose both PDFs, fronts first.",
+    "Leave “The backs were scanned last page first” ticked, unless you scanned them in order.",
+    "Save the joined PDF."
+   ],
+   "related": [
+    "pdf-join",
+    "pdf-reverse",
+    "pdf-odd-even"
+   ],
+   "index": true
+  },
+  "pdf-header-footer": {
+   "query": "Add a header and footer to a PDF",
+   "title": "Add a header and footer to a PDF, free",
+   "description": "Write a line of words at the top or bottom of every page of a PDF, such as a name, “Private” or “Page 1 of 9”. Free, and your PDF is never uploaded.",
+   "hubLine": "a line of words on every page",
+   "answer": "This writes a line of words at the top, the bottom, or both, of every page of a PDF. You can line it up on the left, in the middle or on the right, and choose a size from 6 to 30.",
+   "notes": [
+    "Type {page} for the page number, {pages} for how many pages there are, and {date} for today’s date. “Page {page} of {pages}” becomes “Page 1 of 9” on the first page.",
+    "The words sit 24 points (about 8 mm) from the edge of the page.",
+    "For page numbers only, “Add page numbers to a PDF” has ready-made styles."
+   ],
+   "related": [
+    "pdf-numbers",
+    "pdf-date",
+    "pdf-watermark"
+   ],
+   "index": true
+  },
+  "pdf-date": {
+   "query": "Add a date to a PDF",
+   "title": "Add a date to a PDF: today’s or any date",
+   "description": "Put today’s date, or a date you choose, on a PDF, in the spot you drag it to, on one page or on every page. Free, and the PDF stays on your device.",
+   "hubLine": "today’s date, or one you choose",
+   "answer": "This writes a date on a PDF, such as when you signed or received it. Leave the date empty for today, or choose another. Drag the box to where it should go.",
+   "notes": [
+    "The date is written out in full, like “10 December 2026”, in the way your computer shows dates.",
+    "Choose “Every page, in the same spot” to date every page.",
+    "Make the box taller for bigger writing.",
+    "To sign the PDF as well, “Sign a PDF” can add the date under your signature."
+   ],
+   "related": [
+    "pdf-sign",
+    "pdf-header-footer",
+    "pdf-numbers"
+   ],
+   "index": true
+  },
+  "pdf-words": {
+   "query": "PDF word count",
+   "title": "PDF word count: count the words in a PDF",
+   "description": "Count the words in a PDF, with the number of pages, letters and spaces, words per page and reading time. Free, and the PDF never leaves your device.",
+   "hubLine": "words, pages and reading time",
+   "answer": "This counts the words in a PDF. It also shows how many pages it has, how many letters and spaces, about how many words there are on each page, and about how long it takes to read.",
+   "notes": [
+    "Reading time is worked out at 230 words a minute.",
+    "A scanned PDF holds a picture of the words, not the words themselves, so there is nothing to count. The tool tells you when that happens.",
+    "For text you have typed or copied, use “Count words and characters”."
+   ],
+   "related": [
+    "pdf-count",
+    "text-count",
+    "pdf-text"
+   ],
+   "index": true
+  },
+  "pdf-meta-remove": {
+   "query": "Remove metadata from a PDF",
+   "title": "Remove metadata from a PDF before you share it",
+   "description": "Remove the hidden details in a PDF, such as the author’s name, the program used and the dates, before you send it. Free, and nothing is uploaded.",
+   "hubLine": "author, program and dates",
+   "answer": "This removes the hidden details stored inside a PDF: the title, author, subject, keywords, the program it was made with and saved by, and when it was made and last changed. It tells you which ones it found and removed.",
+   "notes": [
+    "These details are not on the pages, but anyone can see them in a PDF reader’s “Properties” window. A letter can carry your full name, or the name of the computer it was written on.",
+    "The pages are not changed.",
+    "To see the details first, use “See who made a PDF”."
+   ],
+   "questions": [
+    {
+     "q": "Does this remove everything private from my PDF?",
+     "a": "It removes the document details. Words on the pages stay. To hide names or numbers on the pages, use “Black out words in a PDF”."
+    }
+   ],
+   "related": [
+    "pdf-meta",
+    "pdf-redact",
+    "photo-clean"
+   ],
+   "index": true
+  },
+  "pdf-flatten": {
+   "query": "Flatten a PDF form",
+   "title": "Flatten a PDF form: lock the filled-in answers",
+   "description": "Flatten a filled-in PDF form so the answers become normal print that can’t be changed, then send it. Free, and your form stays on your device.",
+   "hubLine": "filled-in boxes become normal print",
+   "answer": "This flattens a PDF form: every box you typed into becomes normal print on the page, so the answers can no longer be changed, and they show the same in every PDF reader. It tells you how many boxes it locked.",
+   "notes": [
+    "Fill in the form first, save it, then choose it here.",
+    "A PDF with no boxes to fill in has nothing to lock, and the tool says so.",
+    "Keep the filled-in original if you may need to change an answer later."
+   ],
+   "questions": [
+    {
+     "q": "Why do my answers disappear when I send a filled-in form?",
+     "a": "Some programs and phones don’t show the boxes of a form. Once the form is flattened, the answers are part of the page and show everywhere."
+    }
+   ],
+   "related": [
+    "pdf-sign",
+    "pdf-protect",
+    "pdf-redact"
+   ],
+   "index": true
+  },
+  "pdf-margins": {
+   "query": "Add margins to a PDF",
+   "title": "Add margins to a PDF: more room at the edges",
+   "description": "Add white margins around every page of a PDF, for binding, hole punching or writing notes. Choose from 1 to 100 mm. Free, and nothing is uploaded.",
+   "hubLine": "more room for notes or binding",
+   "answer": "This adds a white border around every page of a PDF, the same width on every side. It starts at 15 mm, and you can choose from 1 to 100 mm. What is on the page stays the same size.",
+   "notes": [
+    "The page itself gets bigger. To print it back on A4 or Letter, use “Change the paper size of a PDF” afterwards.",
+    "To cut margins off instead, use “Crop a PDF”."
+   ],
+   "related": [
+    "pdf-crop",
+    "pdf-resize",
+    "pdf-booklet"
+   ],
+   "index": true
+  },
+  "pdf-resize": {
+   "query": "Change PDF page size to A4",
+   "title": "Change PDF page size to A4 or Letter, free",
+   "description": "Resize every page of a PDF to A4 or Letter. Pages are scaled to fit and sideways pages stay sideways. Free, and your PDF never leaves your device.",
+   "hubLine": "fit every page on A4 or Letter",
+   "answer": "This changes every page of a PDF to A4 (210 × 297 mm) or Letter (8.5 × 11 inches). Each page is scaled to fit, keeping its shape, and pages that are wider than tall stay sideways.",
+   "notes": [
+    "Useful when a PDF from America prints with cut-off edges on A4, or the other way round.",
+    "To find out a PDF’s paper size first, use “Find the paper size of a PDF”."
+   ],
+   "related": [
+    "pdf-size",
+    "pdf-margins",
+    "pdf-nup"
+   ],
+   "index": true
+  },
+  "pdf-nup": {
+   "query": "Print multiple pages per sheet",
+   "title": "Multiple PDF pages per sheet: 2 or 4 to a page",
+   "description": "Put 2 or 4 pages of a PDF on each sheet of A4 or Letter, to print handouts and save paper. Free, and the PDF stays on your device.",
+   "hubLine": "2 or 4 pages a sheet, to save paper",
+   "answer": "This puts 2 pages side by side, or 4 pages, on each sheet of A4 or Letter, so a 10-page PDF prints on 5 sheets, or 3 with 4 a sheet. Each page is scaled down to fit its spot.",
+   "notes": [
+    "It is proven that every page lands inside its sheet and no two pages share a spot.",
+    "Writing gets smaller, especially at 4 a sheet. Try 2 first if the print is small already.",
+    "For a booklet you fold in the middle, use “Make a booklet to print and fold”."
+   ],
+   "related": [
+    "pdf-booklet",
+    "pdf-resize",
+    "pdf-small"
+   ],
+   "index": true
+  },
+  "pdf-booklet": {
+   "query": "Make a booklet from a PDF",
+   "title": "Make a booklet from a PDF to print and fold",
+   "description": "Turn a PDF into a booklet: print both sides, fold the pile in half and staple at the fold, and the pages read in order. Free, nothing is uploaded.",
+   "hubLine": "print both sides, fold, staple",
+   "answer": "This rearranges a PDF so that when you print it on both sides, fold the pile in half and staple at the fold, the pages read in the right order. Two pages go on each side of a sheet, so one sheet holds four pages.",
+   "notes": [
+    "Print on both sides of the paper, flipping on the short edge.",
+    "If the number of pages isn’t a multiple of four, blank pages are added at the end.",
+    "It is proven that no page is lost or repeated.",
+    "Suits order of service sheets, programmes, club newsletters and family recipe books."
+   ],
+   "steps": [
+    "Choose your PDF.",
+    "Choose the paper you print on: A4 or Letter.",
+    "Save the booklet PDF and print it on both sides, flipping on the short edge.",
+    "Fold the pile in half and staple at the fold."
+   ],
+   "related": [
+    "pdf-nup",
+    "pdf-margins",
+    "pdf-numbers"
+   ],
+   "index": true
+  },
+  "pdf-redact-area": {
+   "query": "Black out part of a PDF",
+   "title": "Black out part of a PDF page, for good",
+   "description": "Draw a box over a signature, photo or number on a PDF page and black it out for good: the page becomes a picture. Free, and nothing is uploaded.",
+   "hubLine": "draw a box over what to hide",
+   "answer": "This blacks out a part of a PDF page that you draw a box over, such as a signature, a photo or an account number. The page with the box is then turned into a picture, so what was under the box is really gone and can’t be copied back.",
+   "notes": [
+    "Tick “Black out the same place on every page” for something that is in the same spot on each page, like a letterhead.",
+    "The page that is turned into a picture is drawn at 180 dpi, sharp enough to read and print.",
+    "Words on that page can no longer be searched or copied. Other pages stay as they were.",
+    "To black out words by typing them, use “Black out words in a PDF”."
+   ],
+   "related": [
+    "pdf-redact",
+    "pdf-meta-remove",
+    "photo-hide"
    ],
    "index": true
   }

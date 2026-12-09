@@ -79,6 +79,16 @@ export function choices(j) {
   for (const o of j.options || []) if (o.help && o.label && !(o.choices || []).some(c => c.help)) out.push([o.label.replace(/[:?]$/, ''), o.help]);
   return out.slice(0, 8);
 }
+// What someone types into a text tool, in their words: a table, a link, a secret key… ("What happens to your …")
+const TYPED = { data: 'data', dev: 'data', calc: 'numbers', design: 'details', safety: 'details', files: 'details', media: 'details', photo: 'details', pdf: 'words' };
+const TYPED_BY_WORD = [[/\bbase64\b|\bencrypt/, 'text'], [/\b(ip|subnet|cidr)\b/, 'network details'], [/\b(csv|spreadsheet|table|rows?)\b/, 'table'], [/\b(json|yaml|xml|toml)\b/, 'data'], [/\b(url|link|utm)\b/, 'link'], [/\baddress(es)?\b/, 'addresses'], [/\b(2fa|totp|authenticator)\b/, 'secret key'], [/\bpassword\b/, 'password'], [/\b(regex|code|css|html|javascript|sql)\b/, 'code']];
+export function typedNoun(j) {
+  if (j.input?.noun) return j.input.noun;
+  if (j.cat === 'text' || j.cat === 'social') return 'words';
+  const w = `${j.name} ${j.words || ''}`.toLowerCase();
+  for (const [re, n] of TYPED_BY_WORD) if (re.test(w)) return n;
+  return TYPED[j.cat] || 'words';
+}
 export function privacy(j) {
   const t = j.input?.type, noun = inputNoun(j);
   if (t === 'files') return `Your ${noun} is opened by the web browser on this device and the work is done there. It is not uploaded to CleverHub or anyone else.`;
@@ -89,6 +99,6 @@ export function seoTool(j, { CATS, paths, kit, cur }) {
   const steps = cur?.steps || howTo(j), ch = choices(j), pv = privacy(j);
   let h = `<section class="seo" aria-labelledby="seo-how"><h2 id="seo-how">${esc(cur?.howTitle || `How to ${lowerFirst(j.name.replace(/\?$/, ''))}`)}</h2><ol>${steps.map(s => `<li>${esc(s)}</li>`).join('')}</ol></section>`;
   if (ch.length && ch.flat().join(' ').split(/\s+/).length >= 15) h += `<section class="seo" aria-labelledby="seo-choices"><h2 id="seo-choices">Your choices</h2><dl>${ch.map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${esc(sentence(v))}</dd></div>`).join('')}</dl></section>`;
-  if (pv) h += `<section class="seo" aria-labelledby="seo-private"><h2 id="seo-private">What happens to your ${esc(j.input?.type === 'files' ? inputNoun(j) : 'words')}</h2><p>${esc(pv)} <a href="/how-your-files-stay-private/">How to check this yourself</a>.</p></section>`;
+  if (pv) h += `<section class="seo" aria-labelledby="seo-private"><h2 id="seo-private">What happens to your ${esc(j.input?.type === 'files' ? inputNoun(j) : typedNoun(j))}</h2><p>${esc(pv)} <a href="/how-your-files-stay-private/">How to check this yourself</a>.</p></section>`;
   return h;
 }

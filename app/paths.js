@@ -15,6 +15,8 @@ if (ROUTES) {
   for (const [id, p] of Object.entries(ROUTES.tools)) byPath.set(p, { page: 'tool', id });
   for (const [cat, p] of Object.entries(ROUTES.hubs)) byPath.set(p, { page: 'hub', id: cat });
   for (const [name, p] of Object.entries(ROUTES.pages)) byPath.set(p, { page: name });
+  // Preset pages: a tool opened already set up, with its own heading (/numbers/stone-to-kg/, /photos/png-to-jpg/)
+  for (const [p, x] of Object.entries(ROUTES.presets || {})) byPath.set(p, { page: 'tool', id: x.tool, preset: x });
 }
 export const tool = id => (ROUTES ? ROUTES.tools[id] || '/' : `#tool=${id}`);
 export const hub = cat => (ROUTES ? (cat === 'all' ? '/' : ROUTES.hubs[cat] || '/') : `#cat=${cat}`);
@@ -26,6 +28,8 @@ export function parse(pathname = location.pathname) {
   const p = pathname.endsWith('/') ? pathname : `${pathname}/`;
   return byPath.get(p) || null;
 }
+// This page's preset ({ tool, set: { option: value }, name, sub }), or null
+export const preset = (pathname = location.pathname) => parse(pathname)?.preset || null;
 // An old #… address (bookmarks, shared links) → its clean address, or null if it has none
 export function fromHash(hash = location.hash) {
   const h = decodeURIComponent(hash.replace(/^#/, ''));
@@ -57,7 +61,7 @@ export async function swapHead(path, still) {
   for (const s of HEAD) document.head.querySelectorAll(s).forEach(e => e.remove());
   const anchor = document.head.querySelector('title');
   for (const s of HEAD) doc.head.querySelectorAll(s).forEach(e => anchor.after(document.importNode(e, true)));
-  const hero = doc.getElementById('hero-title'); if (hero) document.getElementById('hero-title').textContent = hero.textContent;
+  const hero = doc.getElementById('hero-title'); if (hero) document.getElementById('hero-title').innerHTML = hero.innerHTML; // plain words and, on Discover, one small line
   const crumbs = document.querySelector('[data-crumbs]'), nextCrumbs = doc.querySelector('[data-crumbs]');
   if (crumbs && nextCrumbs) { crumbs.innerHTML = nextCrumbs.innerHTML; crumbs.hidden = nextCrumbs.hidden; }
   const lede = document.querySelector('[data-lede]'), nextLede = doc.querySelector('[data-lede]');

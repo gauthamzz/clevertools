@@ -155,7 +155,7 @@
 
   // ── Phone and tablet (under 1100 px): an app-store frame, drawn by store.css "Phone and tablet" ──
   // A compact frosted bar whose centred title fades in once the page's big title has scrolled under it (IntersectionObserver),
-  // the bottom tab bar (Discover · Kinds · All tools · Recent · Search), and bottom sheets for Settings and Kinds
+  // the bottom tab bar (Discover · All tools · Recent · Search; kinds are the pills on All tools), and bottom sheets for Settings and Kinds
   // (grabber, tap outside or swipe down to close). Nothing here runs on wide screens' layout: the classes only matter under 1100 px.
   function phoneChrome(disp, wide) {
     const mastIn = document.querySelector('.mast__in'), guide = document.querySelector('.guide'), tabbar = document.querySelector('.tabbar');
@@ -174,7 +174,7 @@
     const update = () => {
       const h = active(), e = h && seen.get(h);
       const past = !!e && e.intersectionRatio < 0.5 && e.boundingClientRect.top < 0; // more than half of it gone off the top
-      const t = h ? h.textContent.trim() : '';
+      const t = h ? [...h.childNodes].filter(n => !n.classList?.contains('hero-sub') && !n.classList?.contains('ht-long')).map(n => n.textContent).join('').trim() : ''; // the title only, not its small line
       if (title.textContent !== t) title.textContent = t;
       root.classList.toggle('ch-collapsed', past);
     };
@@ -192,6 +192,7 @@
       const searching = root.classList.contains('ch-search');
       const onKind = !searching && homeView() && !homeView().hidden && !tabbar.querySelector('a[aria-current]') && !!guide.querySelector('[data-guide-cats] [aria-current], [data-guide-cats] [aria-pressed="true"]');
       kindsBtn?.toggleAttribute('data-on', onKind || root.classList.contains('ch-kinds'));
+      tabbar.querySelector('[data-nav="all"]')?.toggleAttribute('data-on', onKind); // no Kinds tab: a kind's page lives under All tools
       searchBtn?.toggleAttribute('data-on', searching);
     };
     const setSearch = on => {

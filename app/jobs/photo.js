@@ -995,23 +995,24 @@ register({
 });
 register({
   id: 'photo-signature', cat: CAT, name: 'Cut out a signature', help: 'Photo of a signature on paper → see-through PNG for documents',
-  words: 'signature extractor transparent signature remove paper ink scan sign', draw: 't-sign', time: '3 sec', isNew: true, verified: bgVerified,
+  words: 'signature extractor transparent signature remove paper ink scan sign', draw: 't-sign', time: '3 sec', isNew: true,
+  verified: 'Tested: it only ever makes paper see-through (with “As it is”, no ink colour changes), and the crop always keeps every bit of ink: the box touches the ink on all four sides.',
   input: IMG1,
   options: [{ id: 'ink', label: 'Ink colour', type: 'choice', default: 'keep', choices: [{ value: 'keep', label: 'As it is' }, { value: 'black', label: 'Black' }, { value: 'blue', label: 'Dark blue' }] }],
   fits: items => oneImg(items) ? 15 : 0,
   async run({ items, options: o }) {
-    const core = await api();
+    const core = await api(), pix = await L.core('pixels');
     const { px, w, h } = pixelsOf(await open(items[0]), 16e6);
     // Paper brightness: the brightness most pixels are brighter than (80th percentile); ink is well below it.
-    const hist = new Uint32Array(256); for (let i = 0; i < px.length; i += 16) hist[(77 * px[i] + 150 * px[i + 1] + 29 * px[i + 2] + 128) >> 8]++;
-    let acc = 0, paper = 255; const total = hist.reduce((s, v) => s + v, 0);
-    for (let v = 0; v < 256; v++) { acc += hist[v]; if (acc >= total * 0.2) { paper = v; break; } }
-    const res = core.inkOnly(px, Math.max(40, paper - 45));
-    if (o?.ink && o.ink !== 'keep') { const [r, g, b] = o.ink === 'black' ? [20, 20, 20] : [18, 40, 120]; for (let i = 0; i < res.length; i += 4) { res[i] = r; res[i + 1] = g; res[i + 2] = b; } }
+    // The histogram, the recolouring and the ink box run in CleverLang (cores/pixels.clvr).
+    const paper = pix.paperLevel(px);
+    let res = core.inkOnly(px, Math.max(40, paper - 45));
+    if (o?.ink && o.ink !== 'keep') { const [r, g, b] = o.ink === 'black' ? [20, 20, 20] : [18, 40, 120]; res = pix.recolour(res, r, g, b); }
     // crop to the ink, with a small margin
-    let x0 = w, y0 = h, x1 = -1, y1 = -1;
-    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (res[(y * w + x) * 4 + 3] > 40) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
-    if (x1 < 0) throw new Error('We couldn’t find any ink. Take the photo in good light, with the signature filling most of the picture.');
+    const box = pix.alphaBox(res, w, 40);
+    if (!box.length) throw new Error('We couldn’t find any ink. Take the photo in good light, with the signature filling most of the picture.');
+    const bv = new DataView(box.buffer, box.byteOffset, 16);
+    let [x0, y0, x1, y1] = [0, 4, 8, 12].map(k => bv.getUint32(k, true));
     const m = Math.round(Math.max(w, h) * 0.02); x0 = Math.max(0, x0 - m); y0 = Math.max(0, y0 - m); x1 = Math.min(w - 1, x1 + m); y1 = Math.min(h - 1, y1 + m);
     const full = toCanvas(res, w, h), c = L.canvas(x1 - x0 + 1, y1 - y0 + 1); c.getContext('2d').drawImage(full, -x0, -y0);
     return result([{ blob: await save(c, 'png'), name: 'signature.png' }], 'Your signature is ready', 'See-through PNG. Put it into Word or a PDF over the signature line.', null, { view: 'compare' });

@@ -20,7 +20,7 @@
   "data-csv-json": {
    "query": "CSV to JSON",
    "hubLine": "a spreadsheet as JSON records",
-   "title": "CSV to JSON converter, free, no upload",
+   "title": "CSV to JSON converter, in your browser",
    "description": "Convert CSV to JSON as a list of records or rows. Numbers and true/false stay unquoted. The separator is worked out for you. Free, nothing is uploaded.",
    "answer": "Paste a table or choose a CSV file, and this turns it into JSON: by default a list of records that use the first row as names, like [{\"name\": \"Ann\", \"age\": 71}]. You can choose a list of rows instead.",
    "notes": [
@@ -78,7 +78,7 @@
   "data-xlsx-open": {
    "query": "Open an Excel file without Excel",
    "hubLine": "see an .xlsx as a table, then save as CSV or PDF",
-   "title": "Open an Excel file without Excel, free",
+   "title": "Open an Excel file without Excel, free and private",
    "description": "Open an Excel file (.xlsx, .xls or .ods) and see it as a table without Excel. Then save it as CSV or PDF. Free, and the file stays on your device.",
    "answer": "Choose an Excel file, and this shows it as a table in your web browser, with no Excel needed. Then save it as a CSV file or a PDF to print. It opens .xlsx, .xlsm, .xls and .ods files.",
    "notes": [
@@ -95,7 +95,7 @@
   "data-csv-view": {
    "query": "CSV viewer",
    "hubLine": "see a CSV file as a table",
-   "title": "CSV viewer: open a CSV file as a table, free",
+   "title": "CSV viewer: open a CSV file as a table",
    "description": "Open a CSV file and see it as a table with the columns lined up. Commas, semicolons or tabs are worked out for you. Free, and nothing is uploaded.",
    "answer": "Choose a CSV file or paste one, and this shows it as a table with its columns lined up, the way a spreadsheet would. It helps when a CSV opens as a jumble of commas, or when you have no spreadsheet program.",
    "notes": [
@@ -112,7 +112,7 @@
   "data-labels": {
    "query": "Address labels",
    "hubLine": "print a list of addresses on label sheets",
-   "title": "Address labels from a list: print as a PDF, free",
+   "title": "Address labels from a list: print as a PDF",
    "description": "Make address labels from a list or CSV as a PDF for Avery L7160 (A4, 21) or 5160 (Letter, 30) sheets. Free, and nothing is uploaded.",
    "answer": "Paste your addresses, one person on each row with the parts separated by commas, or choose a CSV file. This lays them out on label sheets as a PDF, ready to print: A4 with 21 labels (Avery L7160 style, 3 across and 7 down) or US Letter with 30 labels (Avery 5160 style).",
    "notes": [
@@ -148,6 +148,194 @@
     "data-xlsx-open",
     "data-xlsx-csv",
     "data-csv-pdf"
+   ],
+   "index": true
+  },
+  "data-json-check": {
+   "index": true,
+   "query": "JSON validator",
+   "hubLine": "find what is wrong with JSON, and where",
+   "title": "JSON validator: find the mistake and where it is",
+   "description": "Check JSON for mistakes. It says the line and column, explains what is wrong in plain words, and points to the spot. Your JSON is not uploaded.",
+   "answer": "Paste your JSON or choose a JSON file. If it is correct, you are told what it holds. If not, you see the line and column of the mistake, what is wrong, and a marker under the spot.",
+   "notes": [
+    "For example, {\"name\": \"Ann\", \"age\": 71,} has a mistake on line 1, column 27: there is an extra comma before the }.",
+    "Tested on thousands of random inputs: the checker never crashes and always points to a place inside your text.",
+    "Your JSON is checked in this web browser, so it is safe for data with private details in it."
+   ],
+   "related": [
+    "data-json-pretty",
+    "data-json-min",
+    "data-json-csv"
+   ],
+   "steps": [
+    "Paste your JSON, or choose a JSON file.",
+    "Press “Check it”.",
+    "If there is a mistake, go to the line and column shown, fix it, and check again."
+   ]
+  },
+  "data-json-min": {
+   "index": true,
+   "query": "JSON minify",
+   "hubLine": "remove spaces and line breaks from JSON",
+   "title": "JSON minify: make JSON smaller, in your browser",
+   "description": "Make JSON smaller by removing the spaces and line breaks. You see the size before and after, and can copy it or save it. Nothing is uploaded.",
+   "answer": "Paste your JSON or choose a file and the spaces and line breaks are taken out, so it is smaller. You see the size before and after. If the JSON has a mistake, you are told where.",
+   "notes": [
+    "Spaces inside text values are kept: only the layout is removed.",
+    "Tested on thousands of random inputs: valid JSON stays valid, and doing it twice changes nothing.",
+    "To lay it out neatly again, use the JSON formatter."
+   ],
+   "related": [
+    "data-json-pretty",
+    "data-json-check",
+    "dev-base64"
+   ],
+   "steps": [
+    "Paste your JSON, or choose a JSON file.",
+    "Press “Make it smaller”.",
+    "Copy the result, or save it as a .min.json file."
+   ]
+  },
+  "data-xml-format": {
+   "index": true,
+   "query": "XML formatter",
+   "hubLine": "check XML and lay it out neatly",
+   "title": "XML formatter: check XML and indent it neatly",
+   "description": "Check XML for mistakes and lay it out neatly with 2 spaces, 4 spaces or tabs. Works with SVG, RSS, KML and GPX files too. Nothing is uploaded.",
+   "answer": "Paste your XML or choose a file. It is checked for mistakes, then laid out with one element on each line, indented to show what is inside what. You see the main element and how many elements there are.",
+   "notes": [
+    "It also opens SVG pictures, RSS feeds and GPS files (GPX and KML), which are all XML.",
+    "Choose 2 spaces, 4 spaces or tabs for the indent. Copy the result or save it as a file."
+   ],
+   "related": [
+    "data-json-pretty",
+    "dev-format-xml",
+    "data-json-check"
+   ]
+  },
+  "data-csv-pdf": {
+   "index": true,
+   "query": "CSV to PDF",
+   "hubLine": "a printable table, headings on every page",
+   "title": "CSV to PDF: print a CSV file as a table",
+   "description": "Turn a CSV file or pasted table into a PDF table to print, with the column names on every page. Commas, semicolons or tabs. Nothing is uploaded.",
+   "answer": "Paste your table or choose a CSV file, and add a title if you like. You get a PDF with the rows in a table and the column names at the top of every page, ready to print or email.",
+   "notes": [
+    "It works out whether the columns are split by commas, semicolons, tabs or bars, or you can choose.",
+    "You are told how many rows there are and how many pages the PDF has.",
+    "Tested on thousands of random files: reading never fails."
+   ],
+   "related": [
+    "data-xlsx-pdf",
+    "data-csv-view",
+    "data-labels"
+   ]
+  },
+  "data-csv-clean": {
+   "query": "Clean a CSV file",
+   "title": "Clean a CSV file: remove empty rows and repeats",
+   "description": "Tidy up a CSV or spreadsheet: remove empty rows, repeated rows and stray spaces in cells, then save it. Free, and the file stays on your device.",
+   "hubLine": "remove empty rows, repeats and stray spaces",
+   "answer": "This tidies up a spreadsheet saved as CSV. It removes spaces at the start and end of cells, takes out empty rows, and removes repeated rows, keeping the first one. It tells you how many of each it changed.",
+   "notes": [
+    "Each of the three clean-ups can be turned off.",
+    "To see the repeated rows before removing them, use “Find repeated rows in a spreadsheet”.",
+    "It is proven that any cell holding a comma, quote or line break is put in quotes when saved, so the file opens correctly in Excel."
+   ],
+   "related": [
+    "data-csv-dupes",
+    "data-csv-sort",
+    "data-xlsx-csv"
+   ],
+   "index": true
+  },
+  "data-csv-dupes": {
+   "query": "Find duplicate rows in a CSV",
+   "title": "Find duplicate rows in a CSV or spreadsheet",
+   "description": "Find the rows that appear more than once in a CSV file, with their row numbers, or compare just one column like email. Free, nothing is uploaded.",
+   "hubLine": "which rows appear more than once",
+   "answer": "This finds the rows that appear more than once in a CSV file and lists them with their row numbers, as a spreadsheet shows them, and how many times each appears. It can compare whole rows or just one column, such as email addresses.",
+   "notes": [
+    "Capitals and extra spaces are ignored at first, so “Ann Smith” and “ann  smith” count as the same. You can turn that off.",
+    "Nothing is removed. To remove the repeats, use “Tidy up a spreadsheet”.",
+    "You can save the list of repeats as its own CSV."
+   ],
+   "related": [
+    "data-csv-clean",
+    "text-dedupe",
+    "data-csv-sort"
+   ],
+   "index": true
+  },
+  "data-csv-sort": {
+   "query": "Sort and filter a CSV",
+   "title": "Sort and filter a CSV file, free, no upload",
+   "description": "Sort the rows of a CSV by a column, A to Z or largest first, or keep only rows that contain, equal or exceed a value. Free, nothing is uploaded.",
+   "hubLine": "put rows in order, or keep the ones you want",
+   "answer": "This sorts the rows of a CSV file by one column, smallest first (A to Z, 1 to 9) or largest first, and can keep only the rows you want: where a column contains a word, is exactly a value, does not contain it, is more or less than a number, or is empty or not.",
+   "notes": [
+    "Type the column’s name or its letter.",
+    "Numbers are sorted as numbers, so 9 comes before 10.",
+    "Rows that are equal keep their old order."
+   ],
+   "related": [
+    "data-csv-clean",
+    "data-csv-view",
+    "text-sort"
+   ],
+   "index": true
+  },
+  "data-csv-split-col": {
+   "query": "Split a column in a CSV",
+   "title": "Split a column in a CSV: first and last name",
+   "description": "Split one column of a CSV in two, like a full name into first and last name, or an email at the @. Free, and your file never leaves your device.",
+   "hubLine": "like a full name into first and last name",
+   "answer": "This splits one column of a CSV into two or more. Split at the first space (first name, then the rest), the last space (all but the surname, then the surname), every comma, every dash, every slash or the @ of an email address.",
+   "notes": [
+    "The new columns take the old column’s name with 1, 2 and so on after it.",
+    "A cell with nothing to split keeps its value in the first new column.",
+    "It is proven that any cell holding a comma, quote or line break is put in quotes when saved."
+   ],
+   "related": [
+    "data-csv-clean",
+    "data-xlsx-csv",
+    "data-csv-sort"
+   ],
+   "index": true
+  },
+  "data-stdev": {
+   "query": "Standard deviation calculator",
+   "title": "Standard deviation calculator with the working",
+   "description": "Work out the standard deviation of a list of numbers, for a sample or a whole group, with every step shown. Free, and nothing is uploaded.",
+   "hubLine": "how spread out your numbers are",
+   "answer": "This works out the standard deviation of your numbers, which says how spread out they are, and shows the working: the mean, the squared differences, the variance and its square root. For 2, 4, 4, 4, 5, 5, 7, 9 the sample standard deviation is 2.13809 and the whole-group one is exactly 2.",
+   "notes": [
+    "Choose “A sample” (dividing by n − 1, the usual choice, like Excel’s STDEV.S) or “The whole group” (dividing by n, like STDEV.P).",
+    "Type or paste numbers separated by spaces, commas or new lines. Anything that isn’t a number is skipped, and the tool says so.",
+    "It also shows the range where about 68% of values fall, if the numbers follow a bell curve."
+   ],
+   "related": [
+    "data-percentile",
+    "calc-average",
+    "data-stats"
+   ],
+   "index": true
+  },
+  "data-percentile": {
+   "query": "Percentile calculator",
+   "title": "Percentile calculator: P90, quartiles and rank",
+   "description": "Find any percentile of a list of numbers, like the 90th, plus the quartiles and median, the same way as Excel. Free, and nothing is uploaded.",
+   "hubLine": "like “90% of values are below this”",
+   "answer": "This finds a percentile of your numbers: the value that a given share of them are at or below. It also shows the 25th, 50th (median), 75th and 95th percentiles, and can say what percent of the numbers are below a value you type.",
+   "notes": [
+    "It works the same way as Excel’s PERCENTILE.INC: when the percentile falls between two numbers, it takes the right point between them.",
+    "For 12, 15, 18, 20, 22, 25, 30, 35, 40 and 90, the 90th percentile is 45 and the median is 23.5."
+   ],
+   "related": [
+    "data-stdev",
+    "calc-average",
+    "data-stats"
    ],
    "index": true
   }

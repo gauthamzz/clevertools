@@ -4,7 +4,7 @@
    "index": true,
    "query": "Base64 encode and decode",
    "hubLine": "text to Base64 and back",
-   "title": "Base64 encode and decode online, free",
+   "title": "Base64 encode and decode online",
    "description": "Encode text to Base64 or decode Base64 back to text, in the standard or URL-safe alphabet used in web tokens. Free, and nothing you paste is sent.",
    "answer": "Base64 writes any text or data using only 64 safe letters, numbers and signs, so it can travel in emails, links and web tokens. This turns text into Base64 and back.",
    "notes": [
@@ -20,7 +20,7 @@
   "dev-uuid": {
    "query": "UUID generator",
    "hubLine": "v4 random or v7 time-ordered IDs",
-   "title": "UUID generator: v4 and v7, up to 500 at once",
+   "title": "UUID generator: v4 and v7, up to 500 at once, free",
    "description": "Make UUIDs (GUIDs): version 4 random or version 7 time-ordered, up to 500 at once, with or without dashes and in capitals. Free, in your browser.",
    "answer": "This makes UUIDs, the 36-character IDs used in databases and code. Choose version 4 (completely random) or version 7 (starts with the time, so they sort in the order they were made), and how many you need, up to 500.",
    "notes": [
@@ -50,6 +50,216 @@
     "dev-uuid"
    ],
    "index": true
+  },
+  "dev-timestamp": {
+   "index": true,
+   "query": "Unix timestamp converter",
+   "hubLine": "epoch time to a date, and back",
+   "title": "Unix timestamp converter: epoch to date and back",
+   "description": "Turn a Unix timestamp into a date in your time zone and UTC, or a date into a timestamp, in seconds or milliseconds. Nothing is sent anywhere.",
+   "answer": "Paste a timestamp or a date, or leave the box empty for now. You see the date in your own time and in UTC, the timestamp in seconds and milliseconds, and the ISO 8601 and email (RFC 2822) forms.",
+   "notes": [
+    "It works out whether a number is in seconds, milliseconds, microseconds or nanoseconds from its size, or you can choose.",
+    "For example, 1700000000 is Tuesday 14 November 2023 at 22:13:20 UTC.",
+    "A date without a time zone is read in your own time zone."
+   ],
+   "related": [
+    "calc-timezone",
+    "calc-date-diff",
+    "dev-cron"
+   ]
+  },
+  "dev-url-encode": {
+   "index": true,
+   "query": "URL encode and decode",
+   "hubLine": "spaces and symbols to %20 codes, and back",
+   "title": "URL encode and decode: %20 codes and back",
+   "description": "Encode text for a web address, turning spaces and symbols into %20 codes, or decode them back. Whole addresses and + for spaces. Nothing is uploaded.",
+   "answer": "Type or paste text and choose Encode or Decode. Encoding turns spaces and symbols into safe codes, like a space into %20. Decoding turns the codes back into normal text.",
+   "notes": [
+    "For example, “name=Jane Smith & co” encodes as name%3DJane%20Smith%20%26%20co when it is one part of an address.",
+    "Choose “A whole address” to keep the : / ? & = that hold an address together. Tick “Spaces as +” for web forms.",
+    "Checked on thousands of random inputs: decoding always gives back exactly what you encoded."
+   ],
+   "related": [
+    "dev-base64",
+    "dev-url-parse",
+    "dev-query-string"
+   ]
+  },
+  "dev-regex-test": {
+   "index": true,
+   "query": "Regex tester",
+   "hubLine": "see every match and group of a pattern",
+   "title": "Regex tester: see every match and group",
+   "description": "Test a regular expression on your text and see every match, its position and each group, in a table. Your text is never sent anywhere.",
+   "answer": "Type your text and a pattern. Every match is listed in a table with its position and the text each group caught, as you type. Up to 1,000 matches are shown.",
+   "notes": [
+    "Patterns use JavaScript regular expressions, with named groups. Tick boxes to ignore case, let ^ and $ match at every line, or let the dot match new lines.",
+    "The search runs in the background, so a slow pattern can’t freeze the page."
+   ],
+   "related": [
+    "dev-regex-extract",
+    "dev-regex-escape",
+    "text-replace"
+   ]
+  },
+  "dev-jwt-decode": {
+   "index": true,
+   "query": "JWT decoder",
+   "hubLine": "read a token and check its signature",
+   "title": "JWT decoder: read the payload and check the signature",
+   "description": "Decode a JSON Web Token: header, payload, expiry and issuer. Check HS256, HS384 and HS512 signatures with the secret. Your token is never sent.",
+   "answer": "Paste a JWT and you see what it says: how it was signed, when it was made and when it runs out, who it is for, and the full header and payload. Add the secret to check an HS256, HS384 or HS512 signature.",
+   "notes": [
+    "Your token is read on this computer and never sent anywhere, so it is safe to paste a real one.",
+    "Reading a token does not prove it is genuine. Only the signature check, with the secret, does that. A token signed with “none” should never be trusted.",
+    "A “Bearer ” in front of the token is taken off for you."
+   ],
+   "related": [
+    "dev-jwt-make",
+    "dev-base64",
+    "dev-timestamp"
+   ]
+  },
+  "dev-number-base": {
+   "index": true,
+   "query": "Number base converter",
+   "hubLine": "binary, octal, decimal and hex",
+   "title": "Number base converter: binary, hex, decimal, octal",
+   "description": "Convert a number between binary, octal, decimal, hex and base 36, and other bases such as 3, 12 and 20. Numbers of any size. Free, in your browser.",
+   "answer": "Type a number and say which base it is written in. You see it in decimal, hex, binary (in groups of 4), octal and base 36, with commas, and how many bits it needs.",
+   "notes": [
+    "For example, 255 is FF in hex, 1111 1111 in binary and 377 in octal, and needs 8 bits.",
+    "Very big numbers work too: there is no limit of 64 bits."
+   ],
+   "related": [
+    "dev-binary",
+    "dev-hex",
+    "dev-ip-convert"
+   ]
+  },
+  "dev-hex": {
+   "query": "Text to hex converter",
+   "title": "Text to hex converter (and hex to text)",
+   "description": "Turn text into hexadecimal, two digits for each byte, or hex back into text. “Hello” is 48 65 6c 6c 6f. Free, and nothing is uploaded.",
+   "hubLine": "each letter as two hexadecimal digits",
+   "answer": "This turns text into hexadecimal (hex), two digits for each byte, or turns hex back into text. “Hello” becomes 48 65 6c 6c 6f. Letters outside English, like é or emoji, take more than one byte, and each byte gets its own two digits.",
+   "notes": [
+    "Choose a space, nothing or a colon between bytes, and small or capital A to F.",
+    "When reading hex, “0x” and “\\x” in front of bytes are ignored. If something isn’t hex, the tool shows where.",
+    "It is proven for every byte that its two hex digits turn back into the same byte."
+   ],
+   "related": [
+    "dev-binary",
+    "dev-base64",
+    "dev-number-base"
+   ],
+   "index": true
+  },
+  "dev-binary": {
+   "query": "Text to binary converter",
+   "title": "Text to binary converter (and binary to text)",
+   "description": "Turn text into binary, eight 0s and 1s for each byte, or binary back into text. “Hi” is 01001000 01101001. Free, and nothing is uploaded.",
+   "hubLine": "each letter as eight 0s and 1s",
+   "answer": "This turns text into binary, eight 0s and 1s for each byte, or binary back into text. “Hi” becomes 01001000 01101001.",
+   "notes": [
+    "When reading binary, spaces and commas between bytes are fine. If anything else is there, the tool says which character it is.",
+    "It is checked on thousands of random inputs that turning binary back into text gives back exactly what you started with.",
+    "To convert one number to binary, use “Convert a number to binary, hex and more”."
+   ],
+   "related": [
+    "dev-hex",
+    "dev-number-base",
+    "text-morse"
+   ],
+   "index": true
+  },
+  "dev-html-entities": {
+   "query": "HTML entity encoder",
+   "title": "HTML entity encoder and decoder, free",
+   "description": "Encode < > & \" into &lt; &gt; &amp; &quot; so text shows safely on a web page, or decode entities back into characters. Free, nothing is uploaded.",
+   "hubLine": "< & \" into &lt; &amp; &quot;, and back",
+   "answer": "This turns the characters that mean something in HTML into entities, so they show as text on a web page: “<p>Fish & chips</p>” becomes “&lt;p&gt;Fish &amp; chips&lt;/p&gt;”. It also turns entities back into characters.",
+   "notes": [
+    "Tick “Also turn accents and symbols into number codes” to write é as &#233;.",
+    "When decoding, each entity is decoded once, so &amp;lt; becomes &lt;, not <.",
+    "It is checked on thousands of random inputs that decoding gives back exactly what you encoded."
+   ],
+   "related": [
+    "dev-url-encode",
+    "text-strip-html",
+    "dev-base64"
+   ],
+   "index": true
+  },
+  "dev-cron": {
+   "query": "Cron expression explained",
+   "title": "Cron expression explained in plain English",
+   "description": "Paste a cron schedule like */15 9-17 * * 1-5 and read what it means in plain English, with the next five run times. Free, no upload.",
+   "hubLine": "what */15 9-17 * * 1-5 means",
+   "answer": "This explains a cron schedule in plain English and lists the next five times it runs, in your time zone. “*/15 9-17 * * 1-5” means every 15 minutes between 09:00 and 17:59, Monday to Friday. “0 7 * * 1” means 07:00 on Mondays.",
+   "notes": [
+    "A table shows each of the five parts (minute, hour, day of the month, month, day of the week) and what is allowed in it.",
+    "@reboot means once, each time the computer starts.",
+    "A schedule that can never happen, such as 30 February, is pointed out."
+   ],
+   "related": [
+    "dev-timestamp",
+    "dev-chmod",
+    "dev-regex-test"
+   ],
+   "index": true,
+   "steps": [
+    "Paste or type your cron schedule, like 0 7 * * 1.",
+    "Read what it means in plain English, and the next five times it runs.",
+    "Check each of the five parts in the table if something looks wrong."
+   ]
+  },
+  "dev-chmod": {
+   "query": "Chmod calculator",
+   "title": "Chmod calculator: what 755 and 644 mean",
+   "description": "See what a chmod number like 755 or 644 lets the owner, group and everyone else do, and turn rwx letters into a number. Free, no upload.",
+   "hubLine": "what 755 or rwxr-xr-x lets people do",
+   "answer": "This explains Unix file permissions. Type a number like 755 or letters like rwxr-xr-x and it says what the owner, the group and everyone else can do, with the matching chmod command. 755 lets the owner read, change and run, and everyone else read and run. 644 lets the owner read and change, and everyone else only read.",
+   "notes": [
+    "It warns you when everyone can change the file.",
+    "Four-digit modes with setuid, setgid or the sticky bit are explained too."
+   ],
+   "related": [
+    "dev-cron",
+    "dev-number-base",
+    "dev-subnet"
+   ],
+   "index": true,
+   "steps": [
+    "Type the permissions as a number, like 755, or as letters, like rw-r--r--.",
+    "See what the owner, group and everyone else can do.",
+    "Copy the chmod command shown at the bottom."
+   ]
+  },
+  "dev-subnet": {
+   "query": "Subnet calculator",
+   "title": "Subnet calculator: network, broadcast and hosts",
+   "description": "Type an address like 192.168.1.10/24 and get the network and broadcast address, usable range, host count and masks. Free, no upload.",
+   "hubLine": "network, broadcast and host count",
+   "answer": "This works out an IPv4 subnet from an address and prefix. For 192.168.1.10/24 it gives the network 192.168.1.0, usable addresses 192.168.1.1 to 192.168.1.254 (254 hosts), the broadcast 192.168.1.255, the mask 255.255.255.0 and the wildcard 0.0.0.255.",
+   "notes": [
+    "It also shows the address and mask in binary, whether the address is private or public, and its old class.",
+    "A /31 has 2 usable addresses (a point-to-point link) and a /32 has 1.",
+    "It is proven with CleverLang for every one of the 4 billion addresses and every prefix length that the network and broadcast addresses are right."
+   ],
+   "related": [
+    "dev-number-base",
+    "dev-chmod",
+    "dev-url-encode"
+   ],
+   "index": true,
+   "steps": [
+    "Type an address and its size, like 192.168.1.10/24.",
+    "The network, broadcast and usable range appear straight away below.",
+    "Copy the line you need from the table."
+   ]
   }
  },
  "hub": {

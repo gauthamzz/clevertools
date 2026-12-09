@@ -1,5 +1,5 @@
 {
-  "site": "https://cleverhub.example",
+  "site": "https://cleverhubapp.pages.dev",
   "siteNote": "PLACEHOLDER DOMAIN. Set the real production origin here (no trailing slash) and rebuild: every canonical, og:url, sitemap URL, robots Sitemap line and JSON-LD @id reads this one value.",
   "name": "CleverHub",
   "locale": "en_GB",
@@ -21,5 +21,8 @@
     "safety": "passwords",
     "media": "sound-and-video"
   },
-  "gate": { "toolWords": 120, "hubWords": 80 }
+  "gate": {
+    "toolWords": 120,
+    "hubWords": 80
+  }
 }

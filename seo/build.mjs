@@ -24,7 +24,7 @@ if (slugs.missing.length) console.warn(`Slugs kept for tools that no longer exis
 const paths = { tool: id => toolPath(slugs, id), hub: cat => hubPath(slugs, cat), home: '/', all: '/all-tools/', help: '/help/' };
 const kit = makeKit({ ROOT, CATS, JOBS, paths });
 // Pages that aren't a tool or a kind of tool (routes.json "pages": the app's P.named())
-const PAGES = { home: '/', recent: '/recent/', all: '/all-tools/', help: '/help/', about: '/about/', privacy: '/how-your-files-stay-private/', proofs: '/how-we-check-the-tools/' };
+const PAGES = { home: '/', recent: '/recent/', all: '/all-tools/', help: '/help/', about: '/about/', privacy: '/how-your-files-stay-private/', proofs: '/how-we-check-the-tools/', compare: '/cleverhub-or-an-online-converter/' };
 // The look's own drawing code (app/store.js), run here with no browser, so built pages hold exactly what the app draws:
 // when the app boots it sees the same fingerprint (data-sig) and leaves the page alone (no flash, no jump).
 const store = await import(pathToFileURL(join(ROOT, 'app', 'store.js')).href);
@@ -33,6 +33,18 @@ store.setup({ JOBS, CATS, esc, icon, pick, RECENT: {}, when: () => '', prerender
   P: { on: true, named: n => PAGES[n] || '/', hub: paths.hub, tool: paths.tool }, href: j => paths.tool(j.id) });
 const signed = (html, tag = 'div', attrs = '') => `<${tag}${attrs} data-sig="${store.sig(html)}">${html}</${tag}>`;
 const rows = (list, inCat) => list.map(j => `<li>${store.row(j, inCat ? pick(j.help) : `${CATS[j.cat].name} · ${pick(j.help)}`)}</li>`).join(''); // app.js card()
+// The product-page header, About, Information and "More …", drawn by store.js toolParts() like the app does (tool and preset pages)
+const toolFill = (j, opts) => h => {
+  const tp = store.toolParts(j, { time: kit.byline(j), ...opts });
+  h = must(h, '<div class="tool-head"><span id="tool-avatar"></span><div class="tool-head__text"><h1 class="tool-head__title" id="tool-title"></h1><p class="meta" id="byline"></p></div></div>', signed(tp.head, 'div', ' class="tool-head"'));
+  h = must(h, '<div class="flow" id="tool-flow"></div>', `<div class="flow" id="tool-flow"${flowStyle(j.id)}></div>`);
+  h = must(h, '<div class="about" id="about"></div>', signed(tp.about, 'div', ' class="about" id="about"'));
+  const same = kit.all.filter(x => x.id !== j.id && x.cat === j.cat);
+  h = must(h, '<h2 class="shelf__title" id="next-title"></h2>', `<h2 class="shelf__title" id="next-title">${esc(tp.nextTitle)}</h2>`);
+  h = must(h, '<span id="next-all"></span>', signed(tp.nextAll, 'span', ' id="next-all"'));
+  h = must(h, '<ul class="grid grid--row" id="next"></ul>', signed(rows(same.slice(0, 5), true), 'ul', ' class="grid grid--row" id="next"'));
+  return h;
+};
 const TEMPLATE = readFileSync(join(ROOT, 'app', 'index.html'), 'utf8');
 // The app's first modules, fetched together instead of one import at a time (app/app.js's static imports, in order), plus what the page
 // loads next: a tool page its own tool file (app/jobs/where.js), other pages the tool list (app/jobs/manifest.js), and routes.json.
@@ -149,14 +161,15 @@ function shell(p) {
     h = must(h, `href="#${k}" data-nav="${k}"`, `href="${v}" data-nav="${k}"${p.nav === k ? ' aria-current="page"' : ''}`, true);
   }
   h = must(h, '<ul class="guide__list" data-guide-cats></ul>', `<ul class="guide__list" data-guide-cats>${kit.guideCats(p.page === 'tool' ? 'all' : p.chip)}</ul>`);
-  h = must(h, '<ul class="chips chips--bar" aria-label="Show tools for" data-chipbar></ul>', `<ul class="chips chips--bar" aria-label="Show tools for" data-chipbar>${kit.chipbar(p.chip || 'all')}</ul>`, true);
+  // the chip row is only seen on the home view (phones); tool pages leave it empty (hidden there, and not the page's words; the app fills it)
+  if (p.view === 'home') h = must(h, '<ul class="chips chips--bar" aria-label="Show tools for" data-chipbar></ul>', `<ul class="chips chips--bar" aria-label="Show tools for" data-chipbar>${kit.chipbar(p.chip || 'all')}</ul>`);
   if (p.view) h = must(h, `<div id="view-${p.view}" class="stack" hidden>`, `<div id="view-${p.view}" class="stack">`);
   // home box: room kept for it (no jump), and one plain sentence under it on home and the hubs (app/paths.js swaps it on navigation)
   // (store.js puts its box right after the hero section, so the built page has it there too)
   const hv = p.home;
   h = must(h, '<div class="flow" id="home-flow"></div>\n      </section>', `<div class="flow" id="home-flow"${flowStyle('#home')}${hv && !hv.flow ? ' hidden' : ''}></div>\n      </section>${hv ? `\n      ${signed(hv.store, 'div', ' class="store" data-store')}` : ''}\n      <p class="lede" data-lede${p.lede ? '' : ' hidden'}>${esc(p.lede || '')}</p>`);
   if (hv) {
-    h = must(h, '<h1 id="hero-title">Discover</h1>', `<h1 id="hero-title">${esc(hv.title)}</h1>`);
+    h = must(h, '<h1 id="hero-title">Discover</h1>', `<h1 id="hero-title">${store.heroTitle(hv)}</h1>`);
     if (hv.grid === false) h = must(h, '<section data-shelf="all">', '<section data-shelf="all" hidden>');
     else {
       h = must(h, '<h2 data-all-title>All tools</h2>', `<h2 data-all-title>${esc(hv.grid)}</h2>`);
@@ -254,7 +267,7 @@ pages.push(infoPage({
     + sec('p-keep', 'What is kept on your device', `<p>A few small settings are kept in this web browser so it remembers you next time. They are never sent anywhere:</p><ul><li>your text size and light or dark choice;</li><li>the “Recently used” list: which tools you used and when, not your files.</li></ul><p>To remove them, clear this site’s data in your browser’s settings.</p>`)
     + sec('p-check', 'Check it yourself', `<ol><li>Open the tool you want and let the page finish loading.</li><li>Turn off Wi-Fi, or put your device in aeroplane mode.</li><li>Choose your file. The tool still works, because the work happens on your device.</li></ol><p>A few tools fetch an extra part only when a particular file needs it. With the internet off, such a tool may stop or do less than usual. It still never sends your file.</p>`)
     + sec('p-how', 'How we checked', ps([`On 9 December 2026 we made a 147 KB PDF smaller with <a href="${paths.tool('pdf-small')}">Compress a PDF</a> and recorded every request the web browser made while it worked. None of them carried the PDF or anything from it: each one only fetched the tool’s own code or a picture for the page.`]))
-    + sec('p-more', 'More about CleverHub', `<ul><li><a href="${ABOUT}">About CleverHub</a>: who it is for and how the tools are checked</li><li><a href="/help/">Help</a>: is it free, and how to make the words bigger</li></ul>`),
+    + sec('p-more', 'More about CleverHub', `<ul><li><a href="${ABOUT}">About CleverHub</a>: who it is for and how the tools are checked</li><li><a href="${PAGES.compare}">CleverHub or an online converter?</a>: what happens to your file with each</li><li><a href="/help/">Help</a>: is it free, and how to make the words bigger</li></ul>`),
 }));
 pages.push(infoPage({
   path: ABOUT, name: 'About', h1: 'About CleverHub', type: 'AboutPage',
@@ -265,6 +278,28 @@ pages.push(infoPage({
     + sec('a-private', 'Your files stay with you', ps([`Every tool works inside your web browser, so your files are not uploaded. <a href="${PRIV}">How your files stay private</a> explains what does and does not go over the internet, and how to check it yourself.`]))
     + sec('a-checked', 'How the tools are checked', ps([`${nVerified} tools show a line that says how they were checked (<a href="${PAGES.proofs}">see every one</a>). For example, the length converter says: “Proven: inches to millimetres is exact (1 inch = 25.4 mm) and goes back to the same number.”`, `Much of the work with numbers and files is written in CleverLang, a programming language that checks rules about the code before it is used.${proofs ? ` ${proofs} of these rules are proven true for every possible input, and` : ''} CleverHub is not built if any rule fails.`]))
     + sec('a-free', 'Is it free?', ps(['Yes. Every tool is free to use, with no account and no sign-up.'])),
+}));
+// An honest comparison: what happens to a file in CleverHub, and with a website that uploads it. Every CleverHub fact is from
+// the code or the privacy check above; the other side is described only as "a site that uploads your file", never by name.
+pages.push(infoPage({
+  path: PAGES.compare, name: 'CleverHub or an online converter?', h1: 'CleverHub or an online converter: what happens to your file',
+  title: 'Online converter or CleverHub: where your file goes | CleverHub',
+  description: 'Many free online converters upload your file to their computers. CleverHub works in your web browser instead. What that means, and when each is better.',
+  body: ps(['Most free online tools for PDFs, photos and videos work in one of two ways. Some send your file over the internet to their own computers, do the work there, and send a new copy back. Others, like CleverHub, do the work inside the web browser on your own computer, tablet or phone, so the file never leaves it. Here is what that difference means for you, including where an upload site can be the better choice.'])
+    + sec('c-table', 'Side by side', `<div class="seo__table"><table aria-labelledby="c-table"><thead><tr><th scope="col">What happens</th><th scope="col">A site that uploads your file</th><th scope="col">CleverHub</th></tr></thead><tbody>`
+      + [['Where your file goes', 'To the site’s own computers, over the internet', 'Nowhere: it stays on your device'],
+         ['Who could see it', 'The site, and anyone it shares its computers with', 'Only you'],
+         ['Waiting', 'Upload, wait in line, then download the result', 'No upload or download: the work starts at once'],
+         ['Without the internet', 'Does not work', 'Most tools keep working once the page has loaded'],
+         ['Speed on a big job', 'Depends on the site’s computers and your internet', 'Depends on your own device: an old phone is slower'],
+         ['Sign-up and limits', 'Often a daily limit, or an account for big files', 'No account, no daily limit'],
+         ['Your original file', 'You still have it', 'Never changed: you get a new copy']].map(r => `<tr><th scope="row">${esc(r[0])}</th><td>${esc(r[1])}</td><td>${esc(r[2])}</td></tr>`).join('')
+      + `</tbody></table></div>`)
+    + sec('c-why', 'Why it matters for private papers', ps([`Bank statements, medical letters, passports and photos of your family are the files people most often need to shrink, join or convert. When a site uploads them, you are trusting it to delete them afterwards and to keep them safe until then. With CleverHub there is nothing to trust: the file is opened by your own web browser and the new copy is made there. <a href="${PRIV}">How your files stay private</a> shows how to check this yourself, by turning off Wi-Fi and seeing the tool still work.`]))
+    + sec('c-speed', 'Is it faster?', ps([`For everyday files, usually yes, because there is no upload. A 10 MB scan takes time to send over a slow home connection, and the same again to download. In our own test, <a href="${paths.tool('pdf-small')}">Compress a PDF</a> made a 147 KB sample PDF into a 47 KB one, and checked every page looked the same, without the PDF going anywhere.`, 'For very big jobs, such as a long video, the speed depends on your device. A recent computer is quick; an old phone or tablet can take a while, and may run out of memory on a very large file.']))
+    + sec('c-limits', 'When an upload site can be the better choice', `<ul><li><strong>Reading the words in a scan.</strong> CleverHub cannot turn a scanned page, which is a picture, into words you can edit. Sites that do this (it is called OCR) usually need your file on their computers.</li><li><strong>Keeping a PDF’s layout in Word.</strong> <a href="${paths.tool('pdf-word')}">PDF to Word</a> gives you the words in tidy paragraphs, but not the pictures or the page layout.</li><li><strong>Very large files on a small device.</strong> If your phone struggles, use a computer, or a site with bigger computers if the file is not private.</li></ul>`)
+    + sec('c-tell', 'How to tell which kind of site you are using', `<ol><li>Open the tool and let the page load.</li><li>Turn off Wi-Fi, or put your device in aeroplane mode.</li><li>Choose your file. If the tool still works, your file is not being uploaded. If it stops with an upload error, it was going to be sent away.</li></ol>`)
+    + sec('c-more', 'Try it', `<ul><li><a href="${paths.tool('pdf-small')}">Make a PDF smaller</a></li><li><a href="${paths.tool('photo-heic')}">Turn iPhone photos into normal photos</a></li><li><a href="${paths.tool('pdf-join')}">Join PDFs into one</a></li><li><a href="${PAGES.proofs}">How we check the tools</a></li></ul>`),
 }));
 // How we check the tools: every tool's own "how we know it is right" line (j.verified), word for word, kind by kind
 {
@@ -280,12 +315,14 @@ pages.push(infoPage({
   }));
 }
 
+// Preset pages (families 4.1 and 4.2): the tool itself, already set to this pair, with the pair's own heading, chart or example below
 for (const f of FAMILY) {
-  const cat = 'calc', c = CATS[cat], crumbList = [['Home', '/'], [c.name, paths.hub(cat)], [f.h1, f.path]];
+  const cat = f.cat, c = CATS[cat], j = JOBS.get(f.tool), crumbList = [['Home', '/'], [c.name, paths.hub(cat)], [f.h1, f.path]];
   pages.push({
-    path: f.path, page: 'family', id: `units-${f.slug}`, cat, nav: '', chip: 'all', index: true, crumbs: crumbList, title: f.title, description: f.description, seo: f.body,
-    ogAlt: `${f.h1} chart`,
-    jsonld: [WEBSITE, ORG, { '@type': 'WebPage', '@id': `${SITE}${f.path}#page`, url: `${SITE}${f.path}`, name: f.h1, description: f.description, isPartOf: { '@id': `${SITE}/#website` }, breadcrumb: { '@id': `${SITE}${f.path}#breadcrumb` }, about: { '@type': 'Thing', name: `Converting ${f.def.short}` }, relatedLink: `${SITE}${paths.tool(f.tool)}`, primaryImageOfPage: img({ page: 'family', cat }), dateModified: LASTMOD, inLanguage: config.language }, crumbs(crumbList)],
+    path: f.path, page: 'family', id: f.id || `units-${f.slug}`, cat, view: 'tool', nav: '', chip: cat, index: true, crumbs: crumbList, title: f.title, description: f.description, seo: f.body,
+    fill: toolFill(j, { name: f.preset.name, sub: f.preset.sub }), ogAlt: f.ogAlt || `${f.h1} chart`,
+    jsonld: [WEBSITE, ORG, { '@type': 'WebPage', '@id': `${SITE}${f.path}#page`, url: `${SITE}${f.path}`, name: f.h1, description: f.description, isPartOf: { '@id': `${SITE}/#website` }, breadcrumb: { '@id': `${SITE}${f.path}#breadcrumb` }, mainEntity: { '@id': `${SITE}${f.path}#app` }, relatedLink: `${SITE}${paths.tool(f.tool)}`, primaryImageOfPage: img({ page: 'family', cat }), dateModified: LASTMOD, inLanguage: config.language }, crumbs(crumbList),
+      { '@type': 'WebApplication', '@id': `${SITE}${f.path}#app`, name: f.appName || `${f.h1} converter`, description: f.preset.sub, url: `${SITE}${f.path}`, applicationCategory: APPCAT[cat] || 'UtilitiesApplication', operatingSystem: 'Any (web browser)', browserRequirements: 'Requires a modern web browser with JavaScript', isAccessibleForFree: true, offers: { '@type': 'Offer', price: '0', priceCurrency: 'GBP' }, publisher: { '@id': `${SITE}/#org` } }],
   });
 }
 
@@ -314,17 +351,7 @@ for (const j of JOBS.values()) {
   const shown = kit.all.filter(x => x.id !== j.id && x.cat === j.cat).slice(0, 5).map(x => x.id); // the "More in" cards
   const rel = relatedTools(j, { all: kit.all, shown, cur, slugs: slugs.tools, curatedIds: new Set(Object.keys(curated.tools)) });
   const seo = curatedTop(j, cur, { ROOT }) + seoTool(j, { CATS, paths, kit, cur }) + curatedQuestions(cur) + familyLinks(FAMILY.filter(f => f.tool === j.id), 'Conversion charts', 'seo-charts') + relatedHtml(rel, { JOBS, curated, paths, row: store.row });
-  const fill = h => { // the product-page header, About, Information and "More in", drawn by store.js toolParts() like the app does
-    const tp = store.toolParts(j, { time: kit.byline(j), aka });
-    h = must(h, '<div class="tool-head"><span id="tool-avatar"></span><div class="tool-head__text"><h1 class="tool-head__title" id="tool-title"></h1><p class="meta" id="byline"></p></div></div>', signed(tp.head, 'div', ' class="tool-head"'));
-    h = must(h, '<div class="flow" id="tool-flow"></div>', `<div class="flow" id="tool-flow"${flowStyle(j.id)}></div>`);
-    h = must(h, '<div class="about" id="about"></div>', signed(tp.about, 'div', ' class="about" id="about"'));
-    const same = kit.all.filter(x => x.id !== j.id && x.cat === j.cat);
-    h = must(h, '<h2 class="shelf__title" id="next-title"></h2>', `<h2 class="shelf__title" id="next-title">${esc(tp.nextTitle)}</h2>`);
-    h = must(h, '<span id="next-all"></span>', signed(tp.nextAll, 'span', ' id="next-all"'));
-    h = must(h, '<ul class="grid grid--row" id="next"></ul>', signed(rows(same.slice(0, 5), true), 'ul', ' class="grid grid--row" id="next"'));
-    return h;
-  };
+  const fill = toolFill(j, { aka });
   const mainWords = words(`${kit.about(j)} ${seo}`);
   // Gate: a page is indexed only when it has curated, checked words (seo/tools/<cat>.json "index": true) AND enough of them.
   // Demand decides what gets written first; the word count stops a thin page slipping through.
@@ -355,7 +382,7 @@ for (const p of pages.filter(p => p.page === 'tool' && p.index)) {
 const hubLinks = kit.cats.map(([k, c]) => `<li><a href="${paths.hub(k)}">${esc(c.name)}</a></li>`).join('');
 const notFound = { path: '/404.html', page: '404', nav: '', chip: 'all', index: false, canonical: false,
   title: 'We can’t find that page | CleverHub', description: 'This page does not exist. Search for a tool, or choose a kind of tool below.',
-  seo: `<section class="seo"><h1>We can’t find that page</h1><p>The address may be mistyped, or the page has moved. Search for a tool at the top of the page, or choose a kind of tool:</p><ul>${hubLinks}<li><a href="/all-tools/">All tools</a></li></ul></section>` };
+  seo: `<section class="seo"><h1>We can’t find that page</h1><p>The address may be mistyped, or the page has moved. Search for a tool, or choose a kind of tool:</p><ul>${hubLinks}<li><a href="/all-tools/">All tools</a></li></ul></section>` };
 const legacy = { ...pages[0], path: '/app/', page: 'legacy', canonical: '/', index: false, jsonld: null }; // the app boots, then moves #tool= links to their new address
 
 // ── Write site/ ──
@@ -379,7 +406,7 @@ const now = new Date().toISOString().replace(/\.\d+Z$/, '+00:00');
 const bytes = {}, report = { index: 0, noindex: [] };
 for (const p of pages) {
   let html = shell(p);
-  const hash = createHash('sha256').update(`${p.title}\n${p.description}\n${textOf(html.split('<main')[1] || '')}`).digest('hex').slice(0, 16);
+  const hash = createHash('sha256').update(`${p.title}\n${p.description}\n${textOf((html.split('<main')[1] || '').split('</main>')[0])}`).digest('hex').slice(0, 16); // the page's own content: a footer or sidebar change is not a new date
   if (lastmod[p.path]?.hash !== hash) lastmod[p.path] = { hash, date: now };
   html = html.split(`"${LASTMOD}"`).join(JSON.stringify(lastmod[p.path].date));
   const b = write(p.path, html);
@@ -392,7 +419,7 @@ for (const k of Object.keys(lastmod)) if (!pages.some(p => p.path === k)) delete
 writeFileSync(lastmodFile, JSON.stringify(Object.fromEntries(Object.entries(lastmod).sort()), null, 1) + '\n');
 
 // routes.json: what the app needs to turn clean addresses into pages (and old #tool= links into clean addresses)
-writeFileSync(join(OUT, 'routes.json'), JSON.stringify({ v: 1, tools: Object.fromEntries([...JOBS.keys()].map(id => [id, paths.tool(id)])), hubs: Object.fromEntries(kit.cats.map(([k]) => [k, paths.hub(k)])), pages: { ...PAGES, ...Object.fromEntries(FAMILY.map(f => [`units-${f.slug}`, f.path])) }, aka: Object.fromEntries(pages.filter(p => p.aka).map(p => [p.id, p.aka])) }));
+writeFileSync(join(OUT, 'routes.json'), JSON.stringify({ v: 1, tools: Object.fromEntries([...JOBS.keys()].map(id => [id, paths.tool(id)])), hubs: Object.fromEntries(kit.cats.map(([k]) => [k, paths.hub(k)])), pages: PAGES, presets: Object.fromEntries(FAMILY.map(f => [f.path, f.preset])), aka: Object.fromEntries(pages.filter(p => p.aka).map(p => [p.id, p.aka])) }));
 
 // robots.txt and sitemaps (only indexable pages, honest lastmod, no priority/changefreq)
 writeFileSync(join(OUT, 'robots.txt'), `User-agent: *\nAllow: /\n\nSitemap: ${SITE}/sitemap.xml\n`);
@@ -423,11 +450,14 @@ for (const [cat, c] of kit.cats) {
   llms.push(`## ${c.name}`, '', `- [All ${(HUB[cat]?.noun || `${c.name} tools`)}](${SITE}${paths.hub(cat)})`, ...ready.map(p => { const j = JOBS.get(p.id), cu = curated.tools[p.id]; return `- [${cu?.query || j.name}](${SITE}${p.path}): ${cu?.answer?.split(/(?<=\.) /)[0] || helpOf(j)}`; }), '');
 }
 if (FAMILY.length) llms.push('## Conversion charts', '', ...FAMILY.map(f => `- [${f.h1} chart](${SITE}${f.path}): ${f.description.split('. ')[0]}.`), '');
-llms.push('## More', '', `- [All tools, A to Z](${SITE}/all-tools/)`, `- [Help: are my files safe?](${SITE}/help/)`, '');
+llms.push('## More', '', `- [All tools, A to Z](${SITE}/all-tools/)`, `- [Help: are my files safe?](${SITE}/help/)`, `- [How your files stay private](${SITE}${PAGES.privacy}): what goes over the internet and how to check it`, `- [How we check the tools](${SITE}${PAGES.proofs}): the proof or test behind each tool`, `- [CleverHub or an online converter?](${SITE}${PAGES.compare}): what happens to your file with each, and when an upload site is the better choice`, '');
 writeFileSync(join(OUT, 'llms.txt'), llms.join('\n'));
 // _redirects (Cloudflare Pages, Netlify): the old app address is not a page. Old links like /app/#tool=pdf-small keep their
 // #… part through the redirect (browsers carry it over), and the app on / moves them to the clean address (app/paths.js fromHash).
-writeFileSync(join(OUT, '_redirects'), ['/app / 301', '/app/ / 301', '/app/index.html / 301', '/index.html / 301', ''].join('\n'));
+// seo/redirects.json: tool pages whose slug was renamed (old path → new path), so old links and bookmarks still land
+const MOVED = existsSync(join(SEO, 'redirects.json')) ? JSON.parse(readFileSync(join(SEO, 'redirects.json'), 'utf8')) : {};
+for (const [from, to] of Object.entries(MOVED)) if (pages.some(p => p.path === from)) throw new Error(`seo/redirects.json: ${from} is still a page`);
+writeFileSync(join(OUT, '_redirects'), ['/app / 301', '/app/ / 301', '/app/index.html / 301', '/index.html / 301', ...Object.entries(MOVED).map(([from, to]) => `${from} ${to} 301`), ''].join('\n'));
 writeFileSync(join(OUT, '_headers'), [
   '/*', '  X-Content-Type-Options: nosniff', '  Referrer-Policy: strict-origin-when-cross-origin', '',
   '/app/thumbs/*', '  Cache-Control: public, max-age=604800', '', '/design/brand/*', '  Cache-Control: public, max-age=604800', '',

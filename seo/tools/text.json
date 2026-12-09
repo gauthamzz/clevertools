@@ -94,7 +94,7 @@
    "index": true,
    "query": "Compare two texts",
    "hubLine": "see what was added and taken out",
-   "title": "Compare two texts and see the differences, free",
+   "title": "Compare two texts and see the differences",
    "description": "Compare two versions of a text, line by line or word by word, and see exactly what was added and taken out. Free, and nothing you paste is sent.",
    "answer": "Paste the old version and the new version, and this shows what was added and what was taken out, such as the changes someone made to a letter or a contract.",
    "notes": [
@@ -112,7 +112,7 @@
    "index": true,
    "query": "Text to speech: read text aloud",
    "hubLine": "your computer reads it to you",
-   "title": "Text to speech: read text aloud to me, free",
+   "title": "Text to speech: read text aloud to me",
    "description": "Paste text and have your computer read it aloud, in the voice and speed you choose. Free, and the text stays on your device.",
    "answer": "Paste or type some text and press play: your computer reads it out loud. It is useful for long letters, small print or resting your eyes.",
    "notes": [
@@ -129,7 +129,7 @@
   "text-dedupe": {
    "query": "Remove duplicate lines",
    "hubLine": "keep the first of each line",
-   "title": "Remove duplicate lines from a list, free",
+   "title": "Remove duplicate lines from a list, free, no sign-up",
    "description": "Remove repeated lines from a list and keep the first of each, in the same order. Capitals and extra spaces can be ignored. Free, nothing is sent.",
    "answer": "Paste a list, such as names, email addresses or a shopping list, and this takes out every line that repeats an earlier one. The first of each stays, in its place, so the order is kept.",
    "notes": [
@@ -146,7 +146,7 @@
   "text-replace": {
    "query": "Find and replace",
    "hubLine": "change a word everywhere at once",
-   "title": "Find and replace text online, free",
+   "title": "Find and replace text online",
    "description": "Find a word or phrase in your text and replace it everywhere at once. Match capitals or whole words only if you like. Free, and nothing is sent.",
    "answer": "Paste your text, type the word or phrase to find and what to put instead, and every place it appears is changed at once. It is handy for a name spelt wrong all through a letter or a list.",
    "notes": [
@@ -216,6 +216,381 @@
     "Paste the text that was typed in capitals into the box.",
     "It turns into normal sentences straight away.",
     "Put back capitals on names by hand, then copy the text."
+   ]
+  },
+  "text-sentences": {
+   "index": true,
+   "query": "Sentence counter",
+   "hubLine": "count sentences and their average length",
+   "title": "Sentence counter: count sentences in your text",
+   "description": "Count the sentences in your text and see the average number of words in a sentence. Paste text or open a file. Nothing you type is sent anywhere.",
+   "answer": "Type or paste your text and you see how many sentences it has, how many words, and how many words a sentence has on average.",
+   "notes": [
+    "Short sentences are easier to read. Many plain-English guides suggest about 15 to 20 words on average.",
+    "Tested on thousands of random texts: there are never more sentences than words."
+   ],
+   "related": [
+    "text-count",
+    "text-paragraphs",
+    "text-reading-time"
+   ],
+   "steps": [
+    "Type or paste your text into the box, or choose a text file.",
+    "The number of sentences shows straight away, with the words and the average sentence length below it.",
+    "If the average is high, split your longest sentences in two and watch the number drop."
+   ],
+   "questions": [
+    {
+     "q": "What counts as a sentence?",
+     "a": "A run of words that ends with a full stop, a question mark or an exclamation mark. A line on its own without one, like a name at the end of a letter, is counted as a sentence too."
+    }
+   ]
+  },
+  "text-lines": {
+   "index": true,
+   "query": "Line counter",
+   "hubLine": "count lines, and the empty ones",
+   "title": "Line counter: count lines in text, in your browser",
+   "description": "Count the lines in a text or list, how many have something on them, how many are empty, and how long the longest line is. Free, nothing is uploaded.",
+   "answer": "Paste your text or list, or choose a text file. You see how many lines there are, how many have text on them, how many are empty, and the length of the longest line in characters.",
+   "notes": [
+    "Handy for counting the names in a list, one per line.",
+    "To take out the empty lines, use “Remove empty lines”."
+   ],
+   "related": [
+    "text-empty-lines",
+    "text-count",
+    "text-number-lines"
+   ],
+   "steps": [
+    "Type or paste your text into the box, or choose a text file.",
+    "The number of lines shows straight away.",
+    "Below it you see the lines with text, the empty lines and the longest line."
+   ]
+  },
+  "text-paragraphs": {
+   "index": true,
+   "query": "Paragraph counter",
+   "hubLine": "paragraphs and words in each",
+   "title": "Paragraph counter: count paragraphs and words",
+   "description": "Count the paragraphs in your text, with the words and the average words in each. Paragraphs are split by an empty line. Your text is never sent.",
+   "answer": "Type or paste your text and you see how many paragraphs it has, how many words, and how many words a paragraph has on average.",
+   "notes": [
+    "A new paragraph starts after an empty line, the way most writing programs and emails lay them out.",
+    "Tested on thousands of random texts: there are never more paragraphs than lines."
+   ],
+   "related": [
+    "text-sentences",
+    "text-count",
+    "text-lines"
+   ],
+   "steps": [
+    "Type or paste your text into the box, or choose a text file.",
+    "Leave an empty line between paragraphs, as in an email.",
+    "The number of paragraphs shows at once, with the average words in each."
+   ],
+   "questions": [
+    {
+     "q": "How long should a paragraph be?",
+     "a": "For letters, emails and the web, short paragraphs of about 40 to 80 words are easiest to read. A wall of text with no empty lines counts as one paragraph."
+    }
+   ]
+  },
+  "text-sort": {
+   "index": true,
+   "query": "Sort lines alphabetically",
+   "hubLine": "A to Z, Z to A, or by number",
+   "title": "Sort lines alphabetically: A to Z, or by number",
+   "description": "Put a list in order: A to Z, Z to A, smallest number first, biggest first, or by length. Empty lines can be left out. Your list is never uploaded.",
+   "answer": "Paste a list with one thing on each line and choose the order. It sorts A to Z, Z to A, by number (smallest or biggest first) or by line length. Copy the sorted list or save it as a file.",
+   "notes": [
+    "Capital and small letters are sorted together, and numbers inside words are sorted as numbers. For example, “2 lemons” comes before “10 eggs”, then “Apples”, “bread”, “pears”.",
+    "Empty lines are left out unless you untick the box."
+   ],
+   "related": [
+    "text-dedupe",
+    "text-number-lines",
+    "text-shuffle"
+   ],
+   "steps": [
+    "Paste your list, with one thing on each line.",
+    "Choose the order: A to Z, Z to A, by number or by length.",
+    "Press Copy, or save the sorted list as a file."
+   ]
+  },
+  "text-reading-time": {
+   "index": true,
+   "query": "Reading time calculator",
+   "hubLine": "how long it takes to read, or to say",
+   "title": "Reading time calculator: how long to read or say?",
+   "description": "See how long a text takes to read at a slow, average or fast speed, and how long to read it aloud or give as a talk. Your text is never sent.",
+   "answer": "Paste your text and you see how long it takes to read silently and how long to read it aloud. Choose slow, average or fast reading.",
+   "notes": [
+    "Average reading is 238 words a minute. Slow is 180 and fast is 300. Reading aloud, or giving a talk, uses 150 words a minute.",
+    "For example, 1,000 words take about 4 minutes to read, and about 7 minutes to read aloud."
+   ],
+   "questions": [
+    {
+     "q": "How many words is a 5-minute speech?",
+     "a": "About 750 words, at 150 words a minute for speaking."
+    }
+   ],
+   "related": [
+    "text-count",
+    "text-speak",
+    "text-sentences"
+   ],
+   "steps": [
+    "Type or paste your text into the box, or choose a text file.",
+    "Choose slow, average or fast reading.",
+    "See the time to read it, and the time to read it aloud."
+   ]
+  },
+  "text-upper": {
+   "index": true,
+   "query": "Convert to uppercase",
+   "hubLine": "every letter a capital",
+   "title": "Convert text to uppercase: every letter a capital",
+   "description": "Turn text into capital letters, including accented letters like é, ł and ž, Greek and Russian. Numbers and emoji stay as they are. Nothing is uploaded.",
+   "answer": "Type or paste your text and every letter becomes a capital. Copy it, or save it as a text file.",
+   "notes": [
+    "Accented letters work too: “café crème” becomes “CAFÉ CRÈME”.",
+    "Proven: only the case of letters changes. Numbers, punctuation and emoji are never touched."
+   ],
+   "related": [
+    "text-lower",
+    "text-title",
+    "text-case"
+   ],
+   "steps": [
+    "Type or paste your text into the box, or choose a text file.",
+    "Every letter turns into a capital as you type.",
+    "Press Copy, or save it as a text file."
+   ]
+  },
+  "text-title": {
+   "index": true,
+   "query": "Title case converter",
+   "hubLine": "capitals at the start of each word",
+   "title": "Title case converter: Capitals At The Start",
+   "description": "Put a capital at the start of each word, for headings, names and titles. Little words like “of” and “the” can stay small. Your text is never sent.",
+   "answer": "Type or paste your text and each word starts with a capital letter. Leave the box ticked to keep little words like “of”, “and” and “the” small, as in book titles.",
+   "notes": [
+    "For example, “the lord of the rings” becomes “The Lord of the Rings”. The first word always gets a capital.",
+    "Proven: only the case of letters changes, for English, accented letters, Greek and Russian."
+   ],
+   "related": [
+    "text-case",
+    "text-upper",
+    "text-caps"
+   ],
+   "steps": [
+    "Type or paste your text into the box, or choose a text file.",
+    "Leave the box ticked to keep little words small, or untick it to capitalise every word.",
+    "Press Copy, or save it as a text file."
+   ]
+  },
+  "text-spaces": {
+   "index": true,
+   "query": "Remove extra spaces",
+   "hubLine": "double spaces and tabs become one",
+   "title": "Remove extra spaces and tabs from text",
+   "description": "Turn double spaces and tabs into single spaces, and take spaces off the start and end of each line. Line breaks are kept. Your text is not uploaded.",
+   "answer": "Paste your text and every run of spaces or tabs becomes one space, and spaces at the start and end of each line are taken off. Your line breaks are kept. Copy the tidy text, or save it as a file.",
+   "notes": [
+    "Useful for text copied from a PDF or a website, which often has double spaces in it.",
+    "Tested on thousands of texts: it never makes the text longer, every letter is kept in the same order, and doing it twice changes nothing."
+   ],
+   "related": [
+    "text-empty-lines",
+    "text-whitespace",
+    "text-unwrap"
+   ],
+   "steps": [
+    "Type or paste your text into the box, or choose a text file.",
+    "Extra spaces and tabs are taken out as you type.",
+    "Press Copy, or save the tidy text as a file."
+   ]
+  },
+  "text-number-lines": {
+   "index": true,
+   "query": "Add line numbers",
+   "hubLine": "1, 2, 3 at the start of each line",
+   "title": "Add line numbers to text: 1. 2. 3. or 1) 2) 3)",
+   "description": "Number each line of a list or text, starting at any number, as 1. or 1) or 1: or with a tab. Empty lines can be skipped. Nothing is uploaded.",
+   "answer": "Paste your list or text and choose the style and the starting number. Each line gets a number at the start. Copy it, or save it as a file.",
+   "notes": [
+    "Empty lines are skipped at first, so a list with gaps is numbered 1, 2, 3 without missing numbers.",
+    "Choose the tab style to paste the numbered list into a spreadsheet as two columns."
+   ],
+   "related": [
+    "text-sort",
+    "text-lines",
+    "text-dedupe"
+   ],
+   "steps": [
+    "Paste your list or text.",
+    "Choose the style (1. or 1) or 1: or a tab) and the number to start at.",
+    "Press Copy, or save it as a file."
+   ]
+  },
+  "text-empty-lines": {
+   "index": true,
+   "query": "Remove empty lines",
+   "hubLine": "take out blank lines",
+   "title": "Remove empty lines from text, in your browser",
+   "description": "Take the blank lines out of a list or text, or keep one empty line between paragraphs. Copy the result or save it as a file. Free, nothing is uploaded.",
+   "answer": "Paste your text and every blank line is taken out. Tick the box to keep one empty line between paragraphs instead.",
+   "notes": [
+    "Lines with only spaces on them count as empty too.",
+    "Useful for lists copied from emails or spreadsheets, which often have gaps."
+   ],
+   "related": [
+    "text-spaces",
+    "text-lines",
+    "text-dedupe"
+   ],
+   "steps": [
+    "Type or paste your text into the box, or choose a text file.",
+    "Tick the box if you want one empty line kept between paragraphs.",
+    "Press Copy, or save it as a text file."
+   ]
+  },
+  "text-lower": {
+   "query": "Convert to lowercase",
+   "title": "Convert text to lowercase, free and instant",
+   "description": "Turn text in capitals into small letters (lowercase) at once, with accents, Greek and Russian kept right. Free, and what you type stays on your device.",
+   "hubLine": "every capital becomes a small letter",
+   "answer": "This turns every capital letter into a small letter. “HELLO World, I’M SHOUTING” becomes “hello world, i’m shouting”. Numbers, punctuation and emoji are not touched.",
+   "notes": [
+    "It is proven that only the case of letters changes, for English, accented letters (É, Ł, Ž), Greek and Russian.",
+    "For normal sentences with a capital at the start, use “Make text normal sentences”."
+   ],
+   "related": [
+    "text-upper",
+    "text-case",
+    "text-title"
+   ],
+   "index": true,
+   "steps": [
+    "Type or paste your text into the box, or choose a text file.",
+    "The small-letter version appears straight away below the box.",
+    "Press “Copy the text”, or “Save it” to keep it as a file."
+   ]
+  },
+  "text-slug": {
+   "query": "Slug generator",
+   "title": "Slug generator: turn a title into a web address",
+   "description": "Turn a title into a clean web address part (a slug): “My Trip to Zürich & Rome” becomes my-trip-to-zurich-and-rome. Free, nothing is uploaded.",
+   "hubLine": "“Café & Tea!” becomes cafe-and-tea",
+   "answer": "This turns a title into a slug, the readable end of a web address. It uses small letters, puts dashes between words, changes “&” into “and”, takes accents off letters and drops other symbols. “My Trip to Zürich & Rome” becomes my-trip-to-zurich-and-rome.",
+   "notes": [
+    "Paste many titles, one on each line, to get one slug for each.",
+    "It is cut at a whole word if it is longer than 80 characters. You can change the limit.",
+    "Untick “Only plain English letters and numbers” to keep letters like ü."
+   ],
+   "related": [
+    "text-case",
+    "dev-url-encode",
+    "text-lower"
+   ],
+   "index": true,
+   "steps": [
+    "Type a title, or paste several titles, one on each line.",
+    "The web address part appears straight away below the box.",
+    "Untick “Only plain English letters and numbers” or change the longest length if you need to.",
+    "Copy it, or save a list of them as a file."
+   ]
+  },
+  "text-strip-html": {
+   "query": "Remove HTML tags",
+   "title": "Remove HTML tags: keep only the words",
+   "description": "Strip the HTML tags from a web page or email and keep only the words, with paragraphs and list points kept. Free, and nothing is uploaded.",
+   "hubLine": "keep only the words of a web page",
+   "answer": "This takes the tags out of HTML and keeps the words. Headings and paragraphs stay on their own lines, list items start with “•”, and table cells are split by tabs. Scripts and styles are dropped.",
+   "notes": [
+    "Paste the HTML, or choose an .html file.",
+    "To turn HTML into Markdown instead, keeping headings and links, use “Turn HTML into Markdown”."
+   ],
+   "related": [
+    "text-html-md",
+    "text-unwrap",
+    "text-spaces"
+   ],
+   "index": true,
+   "steps": [
+    "Paste the HTML into the box, or choose an .html file.",
+    "The words appear below, with the tags taken out.",
+    "Press “Copy the text”, or “Save it” to keep it as a file."
+   ]
+  },
+  "text-morse": {
+   "query": "Morse code translator",
+   "title": "Morse code translator: text to dots and dashes",
+   "description": "Turn text into Morse code: SOS becomes ... --- ... with letters split by a space and words by /. Free, and what you type stays on your device.",
+   "hubLine": "SOS is ... --- ...",
+   "answer": "This turns what you type into Morse code, with dots and dashes. Letters are split by a space and words by “/”. “SOS help 2” becomes “... --- ... / .... . .-.. .--. / ..---”.",
+   "notes": [
+    "Letters, numbers and common punctuation have Morse codes. Anything else is left out, and the tool says how many characters it skipped.",
+    "Accented letters are turned into plain ones first.",
+    "To read Morse code, use “Turn Morse code into text”. It is tested on thousands of messages that going there and back gives the same message."
+   ],
+   "related": [
+    "text-morse-read",
+    "dev-binary",
+    "text-upper"
+   ],
+   "index": true,
+   "steps": [
+    "Type your message into the box.",
+    "The Morse code appears straight away below it.",
+    "Press “Copy the text”, or “Save it” to keep it as a file."
+   ]
+  },
+  "text-fancy": {
+   "query": "Fancy text generator",
+   "title": "Fancy text generator: bold, cursive, bubble letters",
+   "description": "Make fancy letters to copy and paste into Instagram, Facebook or a text: bold, cursive, gothic, bubble and more. Free, and nothing is uploaded.",
+   "hubLine": "bold, cursive, bubble and more",
+   "answer": "This turns what you type into fancy letters you can copy and paste into a social media bio, a post or a message. It shows your words in 16 styles at once: bold, bold sans, italic, italic sans, bold italic, cursive, bold cursive, gothic, outline, typewriter, bubble, small capitals, wide, struck through, underlined and upside down.",
+   "notes": [
+    "These are special characters, not a font, so they stay fancy wherever you paste them.",
+    "Screen readers may not read them out, and some older phones show them as boxes. Keep important words plain.",
+    "It is proven that turning fancy letters back into plain ones gives exactly the letters you typed."
+   ],
+   "related": [
+    "text-fancy-plain",
+    "social-count",
+    "text-upper"
+   ],
+   "index": true,
+   "steps": [
+    "Type your words into the box.",
+    "See your first line in all 16 styles, and choose the one you like under “Style”.",
+    "Copy it and paste it into your post, bio or message."
+   ]
+  },
+  "text-unwrap": {
+   "query": "Remove line breaks",
+   "title": "Remove line breaks from text copied from a PDF",
+   "description": "Fix text copied from a PDF or email: join broken lines into paragraphs, remove “>” reply marks and page numbers. Free, and nothing is uploaded.",
+   "hubLine": "join broken lines and fix the spacing",
+   "answer": "This cleans up text copied from a PDF or an email, where every line ends with a break. It joins the lines of each paragraph back together, keeps the gaps between paragraphs, removes the “>” marks of replied emails and drops lines that are only a page number.",
+   "notes": [
+    "A line that ends with a full stop usually ends a paragraph, so it is kept. Tick “Join every line of a paragraph, even after a full stop” to join those too.",
+    "Words split across lines with a hyphen are joined back up."
+   ],
+   "related": [
+    "text-spaces",
+    "text-empty-lines",
+    "pdf-text"
+   ],
+   "index": true,
+   "steps": [
+    "Paste the text you copied from the PDF or email.",
+    "The cleaned-up text appears straight away below the box.",
+    "Untick any clean-up you don’t want, such as removing “>” marks.",
+    "Copy it, or save it as a file."
    ]
   }
  }

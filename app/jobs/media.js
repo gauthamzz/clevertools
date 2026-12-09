@@ -400,7 +400,7 @@ register({
 });
 
 register({ id: 'media-audio-trim', ...soundTool({
-  name: 'Cut the start and end off a recording', help: 'Keep only the part you want', draw: 't-split', showOptions: true, action: 'Cut it',
+  name: 'Cut the start and end off a recording', help: 'Keep only the part of the recording you want', draw: 't-split', showOptions: true, action: 'Cut it',
   words: 'trim audio cut clip shorten mp3 crop recording start end',
   options: [timeOpt('start', 'Start at', '0:00', 'Minutes and seconds, like 0:05'), timeOpt('end', 'End at', '', 'Leave empty to keep it to the end')],
   fits: items => isAudio(items) ? 75 : 0, title: () => 'Cut it shorter',
@@ -859,7 +859,7 @@ register({
 });
 
 register(videoTool({
-  id: 'media-video-trim', name: 'Cut a video shorter', help: 'Keep only the part you want', draw: 't-split', showOptions: true, action: 'Cut it',
+  id: 'media-video-trim', name: 'Cut a video shorter', help: 'Keep only the part of the video you want', draw: 't-split', showOptions: true, action: 'Cut it',
   words: 'trim video cut clip shorten crop length start end mp4',
   options: [timeOpt('start', 'Start at', '0:00', 'Minutes and seconds, like 0:05'), timeOpt('end', 'End at', '', 'Leave empty to keep it to the end')],
   fits: items => isVideo(items) ? 50 : 0, title: () => 'Cut it shorter',

@@ -32,5 +32,5 @@ big=$(find dist -type f -size +25M)
 echo "dist/ ready: $n files, $(du -sh dist | cut -f1)"
 [ "$1" = "--no-push" ] && exit 0
 npx --yes wrangler pages project list >/dev/null 2>&1 || true
-npx --yes wrangler pages project create cleverhub --production-branch main 2>/dev/null || true
-npx --yes wrangler pages deploy dist --project-name cleverhub --branch main --commit-dirty=true
+npx --yes wrangler pages project create cleverhubapp --production-branch main 2>/dev/null || true
+npx --yes wrangler pages deploy dist --project-name cleverhubapp --branch main --commit-dirty=true

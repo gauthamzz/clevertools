@@ -1446,33 +1446,27 @@ refTool({
 });
 
 // chmod: 755 ↔ rwxr-xr-x
-function parseMode(t) {
+// The letters ↔ bits rule is CleverLang (cores/rules.clvr modeLetters / modeFromLetters), proven for all 4096 modes.
+function parseMode(t, R) {
   const s = t.trim();
   if (/^[0-7]{3,4}$/.test(s)) return parseInt(s, 8);
   const m = s.match(/^[-dlbcps]?([r-][w-][xsS-][r-][w-][xsS-][r-][w-][xtT-])$/);
   if (!m) throw new Error('Type a number like 755 or 0644, or letters like rwxr-xr-x.');
-  const p = m[1]; let v = 0;
-  for (let i = 0; i < 9; i++) if (p[i] !== '-' && p[i] !== 'S' && p[i] !== 'T') v |= 1 << (8 - i);
-  if (/[sS]/.test(p[2])) v |= 0o4000; if (/[sS]/.test(p[5])) v |= 0o2000; if (/[tT]/.test(p[8])) v |= 0o1000;
-  return v;
+  return R.modeFromLetters(enc(m[1]));
 }
-function symbolic(v) {
-  const bits = 'rwxrwxrwx'.split('').map((c, i) => v & (1 << (8 - i)) ? c : '-');
-  if (v & 0o4000) bits[2] = bits[2] === 'x' ? 's' : 'S';
-  if (v & 0o2000) bits[5] = bits[5] === 'x' ? 's' : 'S';
-  if (v & 0o1000) bits[8] = bits[8] === 'x' ? 't' : 'T';
-  return bits.join('');
-}
+const symbolic = (v, R) => dec(R.modeLetters(v));
 const permWords = n => [n & 4 && 'read', n & 2 && 'change', n & 1 && 'run (or open, for folders)'].filter(Boolean).join(', ') || 'nothing';
 tool({
   id: 'dev-chmod', name: 'Work out file permissions (chmod)', help: 'What 755 or rwxr-xr-x lets people do, and the reverse', glyph: '755',
   words: 'chmod calculator unix linux file permissions octal symbolic rwx 755 644 777 umask',
   input: { type: 'text', label: 'Permissions as a number or letters', placeholder: '755  or  rw-r--r--', file: false }, live: true,
+  verified: 'Proven with CleverLang for all 4,096 permission settings: writing one as letters (like rwxr-xr-x) and reading the letters back always gives the same number.',
   fits: items => fitText(items, /^(0?[0-7]{3}|[-d]?[r-][w-][xsS-][r-][w-][xsS-][r-][w-][xtT-])$/, 60),
   async run({ text }) {
     if (!text?.trim()) return { sub: 'Type 755, 644 or rwxr-xr-x above.' };
-    const v = parseMode(text), num = (v & 0o7000 ? v.toString(8).padStart(4, '0') : (v & 0o777).toString(8).padStart(3, '0'));
-    const rows = [['Owner can', permWords(v >> 6 & 7)], ['Group can', permWords(v >> 3 & 7)], ['Everyone else can', permWords(v & 7)], ['As letters', symbolic(v)], ['Command', `chmod ${num} <file>`]];
+    const R = await lib.core('rules');
+    const v = parseMode(text, R), num = (v & 0o7000 ? v.toString(8).padStart(4, '0') : (v & 0o777).toString(8).padStart(3, '0'));
+    const rows = [['Owner can', permWords(v >> 6 & 7)], ['Group can', permWords(v >> 3 & 7)], ['Everyone else can', permWords(v & 7)], ['As letters', symbolic(v, R)], ['Command', `chmod ${num} <file>`]];
     if (v & 0o4000) rows.push(['Special', 'setuid: runs as the file’s owner']);
     if (v & 0o2000) rows.push(['Special', 'setgid: runs as the file’s group']);
     if (v & 0o1000) rows.push(['Special', 'sticky: only owners can delete files in this folder']);
@@ -1732,20 +1726,21 @@ tool({
 
 tool({
   id: 'dev-ip-range-cidr', name: 'Turn an IP range into CIDR blocks', help: 'The fewest /n blocks that cover exactly from one address to another', glyph: 'a–b',
-  words: 'ip range to cidr converter address range cidr blocks netmask list firewall', verified: CIDR_PROVEN,
+  words: 'ip range to cidr converter address range cidr blocks netmask list firewall',
+  verified: `${CIDR_PROVEN} Proven too: each block is the biggest one that starts there and still fits. Tested: the blocks follow on with no gap or overlap.`,
   live: true, showOptions: true,
   options: [{ id: 'from', label: 'First address', type: 'text', default: '192.168.0.10', placeholder: '192.168.0.10' }, { id: 'to', label: 'Last address', type: 'text', default: '192.168.0.200', placeholder: '192.168.0.200' }],
   async run({ options: o }) {
     let s = await ip4(o.from), e = await ip4(o.to);
     if (s > e) [s, e] = [e, s];
     const a = await api(), out = [];
-    while (s <= e && out.length < 64) {
-      let p = 32;
-      while (p > 0) { const sz = 2 ** (33 - p); if (s % sz !== 0 || s + sz - 1 > e) break; p--; }
-      // the core checks each block starts and ends where we think
+    // The blocks are worked out by CleverLang (cores/rules.clvr cidrBlocks): each is the biggest aligned block that fits, proven.
+    const blocks = (await lib.core('rules')).cidrBlocks(s, e, 64), bv = new DataView(blocks.buffer, blocks.byteOffset, blocks.byteLength);
+    for (let k = 0; k * 5 < blocks.length; k++) {
+      const p = blocks[k * 5 + 4]; s = bv.getUint32(k * 5, true);
+      // the dev core checks each block starts and ends where we think
       if ((a.cidrNetwork(s, p) >>> 0) !== s || (a.cidrBroadcast(s, p) >>> 0) !== s + 2 ** (32 - p) - 1) throw new Error('Something went wrong working out the blocks.');
       out.push([`${await ip4s(s)}/${p}`, await ip4s(s), await ip4s(s + 2 ** (32 - p) - 1), (2 ** (32 - p)).toLocaleString()]);
-      s += 2 ** (32 - p);
     }
     return { headline: plural(out.length, 'block'), text: out.map(r => r[0]).join('\n'), table: { head: ['Block', 'From', 'To', 'Addresses'], rows: out } };
   },
@@ -1766,13 +1761,10 @@ function parse6(t) {
   if (groups.length !== 8 || groups.some(g => !/^[0-9a-fA-F]{1,4}$/.test(g)) || (r != null && L.length + R.length + tail.length > 7)) bad();
   return { g: groups.map(x => parseInt(x, 16)), prefix };
 }
-function short6(g) {
-  let best = [-1, 0];
-  for (let i = 0; i < 8;) { if (g[i] !== 0) { i++; continue; } let j = i; while (j < 8 && g[j] === 0) j++; if (j - i > best[1] && j - i >= 2) best = [i, j - i]; i = j; }
-  const h = g.map(x => x.toString(16));
-  if (best[0] < 0) return h.join(':');
-  return `${h.slice(0, best[0]).join(':')}::${h.slice(best[0] + best[1]).join(':')}`;
-}
+// Short form (RFC 5952), full form and the prefix's first and last address come from CleverLang (cores/rules.clvr).
+const bytes6 = g => Uint8Array.from(g.flatMap(x => [x >> 8, x & 255]));
+const of6 = b => Array.from({ length: 8 }, (_, i) => b[2 * i] << 8 | b[2 * i + 1]);
+const short6 = (g, R) => dec(R.ipv6Short(bytes6(g)));
 const big6 = g => g.reduce((a, x) => (a << 16n) | BigInt(x), 0n);
 const groups6 = v => Array.from({ length: 8 }, (_, i) => Number((v >> BigInt(16 * (7 - i))) & 0xffffn));
 function kind6(g) {
@@ -1791,20 +1783,20 @@ function kind6(g) {
 tool({
   id: 'dev-ipv6', name: 'Expand or shorten an IPv6 address', help: 'Write 2001:db8::1 in full, or the full form short, and see what kind it is', glyph: 'v6',
   words: 'ipv6 expand compress shorten full form normalize ipv6 address parser reverse dns ip6.arpa prefix',
+  verified: 'Tested with CleverLang on thousands of random addresses: the short form and the full form both read back as exactly the same address, and every address lies between the first and last address of its block.',
   input: { type: 'text', label: 'An IPv6 address (with /prefix if you like)', placeholder: '2001:db8::1/64', file: false }, live: true,
   fits: items => fitText(items, /^[0-9a-f]{0,4}(:[0-9a-f]{0,4}){2,7}(\/\d{1,3})?$/i, 80),
   async run({ text }) {
     if (!text?.trim()) return EMPTY;
-    const { g, prefix } = parse6(text);
-    const full = g.map(x => x.toString(16).padStart(4, '0')).join(':');
+    const { g, prefix } = parse6(text), R = await lib.core('rules');
+    const full = dec(R.ipv6Full(bytes6(g)));
     const v4 = `${g[6] >> 8}.${g[6] & 255}.${g[7] >> 8}.${g[7] & 255}`, mapped = kind6(g) === 'IPv4-mapped address';
-    const shortForm = mapped ? `::ffff:${v4}` : short6(g);
+    const shortForm = mapped ? `::ffff:${v4}` : short6(g, R);
     const rows = [['Short form', shortForm], ['Full form', full], ['Kind', kind6(g)], ['Reverse DNS name', `${full.replace(/:/g, '').split('').reverse().join('.')}.ip6.arpa`], ['As a number', big6(g).toString()]];
     if (mapped) rows.push(['IPv4 address', v4]);
     if (prefix != null) {
-      const mask = prefix === 0 ? 0n : ((1n << 128n) - 1n) ^ ((1n << BigInt(128 - prefix)) - 1n), v = big6(g);
-      const net = groups6(v & mask), last = groups6(v | (((1n << 128n) - 1n) ^ mask));
-      rows.push(['Network', `${short6(net)}/${prefix}`], ['First address', short6(net)], ['Last address', short6(last)], ['Addresses in it', prefix >= 64 ? (2n ** BigInt(128 - prefix)).toLocaleString() : `2^${128 - prefix}`]);
+      const net = of6(R.ipv6Net(bytes6(g), prefix)), last = of6(R.ipv6Last(bytes6(g), prefix));
+      rows.push(['Network', `${short6(net, R)}/${prefix}`], ['First address', short6(net, R)], ['Last address', short6(last, R)], ['Addresses in it', prefix >= 64 ? (2n ** BigInt(128 - prefix)).toLocaleString() : `2^${128 - prefix}`]);
     }
     return { value: shortForm, rows };
   },
@@ -1942,14 +1934,12 @@ tool({
   words: 'hex viewer hex dump hexdump xxd binary file viewer bytes inspect file header magic number',
   input: { type: 'files', kinds: ['any'], multiple: false, label: 'Choose a file' },
   fits: items => items.length === 1 && !items[0].pasted ? (items[0].kind === 'unknown' ? 45 : 15) : 0,
+  verified: 'Tested on thousands of random files: one line for every 16 bytes, every line the same width, and each byte’s two hex digits name it exactly.',
   async run({ files }) {
-    const f = files[0], b = await lib.bytes(f.slice(0, 65536)), lines = [];
-    for (let o = 0; o < b.length; o += 16) {
-      const row = b.subarray(o, o + 16), hx = [...row].map(x => x.toString(16).padStart(2, '0'));
-      lines.push(`${o.toString(16).padStart(8, '0')}  ${hx.slice(0, 8).join(' ').padEnd(23)}  ${hx.slice(8).join(' ').padEnd(23)}  |${[...row].map(x => x >= 32 && x < 127 ? String.fromCharCode(x) : '.').join('')}|`);
-    }
+    const f = files[0], b = await lib.bytes(f.slice(0, 65536));
+    // The dump is laid out by the CleverLang core (cores/scan.clvr hexDump), the same text as `hexdump -C`.
+    const out = new TextDecoder().decode((await lib.core('scan')).hexDump(b));
     const [, ext, kind] = bytesKind(b);
-    const out = lines.join('\n');
     return { headline: f.name, sub: `${lib.size(f.size)}${f.size > 65536 ? ' · showing the first 64 KB' : ''}${ext !== 'bin' ? ` · starts like a ${kind}` : ''}`, rows: [['First bytes', lib.hex(b.slice(0, 16)).replace(/(..)(?=.)/g, '$1 ')]], text: out, files: [{ blob: lib.textBlob(out), name: `${lib.baseName(f)}.hex.txt` }], label: { save: 'Save the hex dump' } };
   },
 });

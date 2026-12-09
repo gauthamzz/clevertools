@@ -38,7 +38,7 @@
   "social-meme": {
    "query": "Meme maker",
    "hubLine": "big white words at the top and bottom",
-   "title": "Meme maker: add top and bottom text, free",
+   "title": "Meme maker: add top and bottom text, in your browser",
    "description": "Make a meme: big white words with a black outline at the top and bottom of any picture. Works with JPG, PNG and iPhone photos. Free, no upload.",
    "answer": "Choose a picture and type the words for the top and the bottom. This writes them in big white capital letters with a black outline, in an Impact-style font, the classic meme look. You save it as a JPG to share.",
    "notes": [
@@ -51,6 +51,64 @@
     "photo-crop"
    ],
    "index": true
+  },
+  "social-instagram-post": {
+   "index": true,
+   "query": "Instagram post size",
+   "hubLine": "square or tall, with nothing cut off",
+   "title": "Instagram post size: resize a photo to 1080 × 1350",
+   "description": "Make a photo fit an Instagram post, square (1080 × 1080) or tall (1080 × 1350). Fill the space, or show all of it. Your photo is never uploaded.",
+   "answer": "Choose a photo and the shape: square, 1080 × 1080 pixels, or tall, 1080 × 1350. Then choose to fill the space, or to show all of the photo on a blurred copy of itself or on white, so nothing is cut off.",
+   "notes": [
+    "If you fill the space, drag the box over the part of the photo you want to keep.",
+    "Tall posts (4:5) take up more of the screen in people’s feeds than square ones.",
+    "Proven: the cut always lies inside your photo, and its shape is right to within half a pixel."
+   ],
+   "related": [
+    "social-instagram-story",
+    "social-resize",
+    "photo-grid"
+   ]
+  },
+  "social-profile-picture": {
+   "index": true,
+   "query": "Profile picture maker",
+   "hubLine": "a round photo with a coloured ring",
+   "title": "Profile picture maker: round photo with a ring",
+   "description": "Make a round 1080 × 1080 profile picture with a thin, medium or thick coloured ring, or no ring. Saved as PNG, and your photo is never uploaded.",
+   "answer": "Choose a photo, drag the box over the part you want in the circle, and pick a ring colour and thickness. You get a round 1080 × 1080 picture with see-through corners.",
+   "notes": [
+    "It is saved as a PNG so the corners stay see-through on any background.",
+    "1080 × 1080 is big enough for WhatsApp, Facebook, LinkedIn and X, which all show profile pictures as circles."
+   ],
+   "related": [
+    "photo-circle",
+    "social-whatsapp-profile",
+    "social-resize"
+   ]
+  },
+  "social-count": {
+   "index": true,
+   "query": "Character counter for social media",
+   "hubLine": "will it fit on X, Instagram or LinkedIn?",
+   "title": "Character counter for X, Instagram and LinkedIn",
+   "description": "Count the characters in a post and see if it fits on X (280), Threads, Bluesky, Instagram, LinkedIn, TikTok and YouTube. Your post is never sent.",
+   "answer": "Type or paste your post. You see how many characters it uses on each site, the limit there, and how many you have left or are over.",
+   "notes": [
+    "X counts every link as 23 characters, however long it really is. For example, a 65-character post with one link counts as 62 on X.",
+    "Limits shown: X 280, Bluesky 300, Threads 500, Pinterest 500, YouTube title 100, Instagram caption 2,200, LinkedIn 3,000, TikTok 4,000 and YouTube description 5,000.",
+    "It also counts hashtags, and warns you over 30, the most Instagram allows."
+   ],
+   "related": [
+    "text-chars",
+    "social-hashtags",
+    "social-thread"
+   ],
+   "steps": [
+    "Type or paste your post.",
+    "See how many characters it uses on each site, and how many are left.",
+    "Shorten it until every site you post to shows “left”, then copy it back."
+   ]
   }
  }
 }

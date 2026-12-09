@@ -85,6 +85,7 @@ html[data-ui="store"] .chip { background: var(--st-card); }
 html[data-ui="store"] #hero-title.vh { position: static; width: auto; height: auto; overflow: visible; clip: auto; white-space: normal; }
 html[data-ui="store"] .content h1, html[data-ui="store"] .hero h1 { font-size: clamp(2.25rem, 1.4rem + 2.4vw, 3.5rem); letter-spacing: -0.03em; line-height: 1.05; }
 html[data-ui="store"] #hero-title { padding-top: var(--s-3); margin-bottom: var(--s-4); }
+html[data-ui="store"] #hero-title .hero-sub { display: block; margin-top: var(--s-2); font-size: var(--t-body, 1.125rem); font-weight: 500; letter-spacing: 0; line-height: 1.35; color: var(--st-ink-2); }
 html[data-ui="store"] #view-home .hero { gap: var(--s-5); }
 html[data-ui="store"] .stack > * + * { margin-top: var(--s-7); }
 html[data-ui="store"] .store { display: grid; gap: var(--s-7); }
@@ -159,6 +160,7 @@ html[data-ui="store"] .sicon {
 }
 html[data-ui="store"] .sicon img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 html[data-ui="store"] .sicon__glyph { font-weight: 700; font-size: 1.25rem; letter-spacing: -0.02em; }
+html[data-ui="store"] [data-say]::before { content: attr(data-say); } /* decorative words (store.js): drawn, not page text */
 html[data-ui="store"] .sicon--xl { width: clamp(6.5rem, 5rem + 4vw, 9.5rem); box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.06), 0 2px 4px rgb(0 0 0 / 0.12), 0 12px 28px rgb(0 0 0 / 0.14); }
 
 /* ══ Icon lists: a big icon, then name · subtitle · Open stacked beside it, a hairline under the words only ══ */
@@ -553,7 +555,7 @@ html[data-ui="store"] .sheros > .shero ~ .shero { display: none; }
     display: flex; position: static; z-index: auto; background: none; gap: var(--s-2); padding: var(--s-1) var(--st-gut);
     margin-inline: calc(-1 * var(--st-gut)); scroll-padding-inline: var(--st-gut); scroll-snap-type: x proximity;
   }
-  html[data-ui="store"] #view-tool > .chips--bar, html[data-ui="store"]:is(.ch-search, :has(.tabbar [data-nav="recent"][aria-current])) #view-home > .chips--bar { display: none; }
+  html[data-ui="store"] #view-tool > .chips--bar, html[data-ui="store"]:is(.ch-search, :has(.tabbar :is([data-nav="recent"], [data-nav="home"])[aria-current])) #view-home > .chips--bar { display: none; }
   html[data-ui="store"] #view-home > .chips--bar > li { scroll-snap-align: start; }
   html[data-ui="store"] #view-home > .chips--bar .chip { position: relative; isolation: isolate; min-height: 2.75rem; padding: 0 var(--s-4) 0 var(--s-2); gap: var(--s-2); white-space: nowrap; background: var(--st-card); }
   html[data-ui="store"] #view-home > .chips--bar .chip[data-chip="all"] { padding-left: var(--s-4); }
@@ -695,17 +697,20 @@ html[data-ui="store"] .sheros > .shero ~ .shero { display: none; }
   html[data-ui="store"] .shead__cta { margin-top: var(--s-3); gap: var(--s-2) var(--s-3); }
   html[data-ui="store"] .shead__cta .spill--lg { width: auto; min-height: 2.75rem; padding: 0 var(--s-5); font-size: 1.0625rem; }
   html[data-ui="store"] .shead__cta .meta { font-size: var(--t-meta); }
+  /* At a glance: every fact in view at once, three to a row (a strip that scrolls sideways looked cut off to older eyes) */
   html[data-ui="store"] .sstats {
-    display: flex; grid-column: 1 / -1; list-style: none; overflow-x: auto; scrollbar-width: none; scroll-snap-type: x proximity; overscroll-behavior-x: contain;
-    margin: 0 calc(-1 * var(--st-gut)); padding: var(--s-3) var(--st-gut); border-top: 1px solid var(--st-hair); scroll-padding-inline: var(--st-gut);
+    display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); row-gap: var(--s-3); grid-column: 1 / -1; list-style: none;
+    margin: 0; padding: var(--s-3) 0 0; border-top: 1px solid var(--st-hair);
   }
-  html[data-ui="store"] .sstats::-webkit-scrollbar { display: none; }
-  html[data-ui="store"] .sstats > li { flex: 0 0 auto; display: grid; justify-items: center; align-content: start; gap: 2px; min-width: 6.75rem; padding: 0 var(--s-3); text-align: center; scroll-snap-align: start; }
-  html[data-ui="store"] .sstats > li + li { border-left: 1px solid var(--st-hair); }
+  html[data-ui="store"] .sstats > li { display: grid; justify-items: center; align-content: start; gap: 2px; min-width: 0; padding: 0 var(--s-2); text-align: center; }
+  html[data-ui="store"] .sstats > li:not(:nth-child(3n + 1)) { border-left: 1px solid var(--st-hair); }
+  html[data-ui="store"] .sstats:not(:has(> li:nth-child(5))) { grid-template-columns: repeat(2, minmax(0, 1fr)); } /* four facts: two by two */
+  html[data-ui="store"] .sstats:not(:has(> li:nth-child(5))) > li { border-left: 0; }
+  html[data-ui="store"] .sstats:not(:has(> li:nth-child(5))) > li:nth-child(even) { border-left: 1px solid var(--st-hair); }
   html[data-ui="store"] .sstats__k { font-size: var(--t-meta); font-weight: 600; color: var(--st-ink-2); }
   html[data-ui="store"] .sstats__v { font-size: 1.25rem; font-weight: 700; line-height: 1.2; }
-  html[data-ui="store"] .sstats__s { font-size: var(--t-meta); color: var(--st-ink-2); white-space: nowrap; }
-  html[data-ui="store"] .sinfo-wrap { display: none; } /* the strip above says it */
+  html[data-ui="store"] .sstats__s { font-size: var(--t-meta); line-height: 1.3; color: var(--st-ink-2); }
+  /* (Information list shown again on phones: the strip above was removed, owner Dec 10 2026) */
   html[data-ui="store"] #view-tool .hero { gap: var(--s-5); }
 
   /* The question box (ask): a sheet from the bottom on phones */
@@ -714,8 +719,10 @@ html[data-ui="store"] .sheros > .shero ~ .shero { display: none; }
   html[data-ui="store"] .chain__find input { align-self: stretch; }
   html[data-ui="store"] .chain__all { min-height: 2.75rem; }
   /* Built pages: the breadcrumb and the footer's links, big enough to tap, never under 16 px */
-  html[data-ui="store"] .crumbs a, html[data-ui="store"] .site-foot a { display: inline-flex; align-items: center; min-height: 2.75rem; font-size: max(1rem, 16px); }
-  html[data-ui="store"] .site-foot ul { row-gap: 0; }
+  /* (extra .site-foot / .seo in the selectors: these win over the footer's own rules further down, on narrow screens only) */
+  html[data-ui="store"] .crumbs li a, html[data-ui="store"] .site-foot .site-foot__col a, html[data-ui="store"] .seo :is(ul, ol) li a { display: inline-flex; align-items: center; min-height: 2.75rem; min-width: 2.75rem; font-size: max(1rem, 16px); }
+  html[data-ui="store"] .site-foot .site-foot__col ul { row-gap: 0; }
+  html[data-ui="store"] .site-foot .site-foot__head, html[data-ui="store"] .site-foot .site-foot__brand .meta, html[data-ui="store"] .site-foot > .meta { font-size: max(1rem, 16px); }
 }
 
 @media (max-width: 719px) {
@@ -849,3 +856,21 @@ html[data-ui="store"] .site-foot__brand > .meta { max-width: 30ch; }
 /* Logo: just the word, no dot */
 html[data-ui="store"] .logo__dot { display: none; }
 html[data-ui="store"] .logo__word { letter-spacing: -0.01em; }
+/* Search page (phone): room under the search bar, then the title and the list only: no intro line, no "Every tool, kind by kind" */
+@media (max-width: 1099px) {
+  html[data-ui="store"].ch-search .content { padding-top: calc(env(safe-area-inset-top) + var(--mast-h) + var(--s-6)); }
+  html[data-ui="store"].ch-search #main :is(.lede, .shelf__head) { display: none; }
+}
+/* A kind's page title: the full name on wide screens; on phones the short name (one line), the full name kept for screen readers */
+html[data-ui="store"] #hero-title .ht-short { display: none; }
+@media (max-width: 1099px) {
+  html[data-ui="store"] #hero-title .ht-short { display: inline; }
+  html[data-ui="store"] #hero-title .ht-long { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  html[data-ui="store"] #hero-title { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+}
+/* Tool page on phones (owner, Dec 10 2026): icon, kind, name and one line, then straight to the tool box.
+   No "at a glance" strip, no byline, no second Choose button (the box right below is the chooser). Price/offline/time live in Information. */
+@media (max-width: 1099px) {
+  html[data-ui="store"] #view-tool .sstats, html[data-ui="store"] #view-tool .shead__cta { display: none; }
+  html[data-ui="store"] #view-tool .tool-head { padding-bottom: 0; margin-bottom: var(--s-4); border-bottom: 0; }
+}

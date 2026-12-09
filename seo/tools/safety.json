@@ -22,7 +22,7 @@
    "index": true,
    "query": "Password generator",
    "hubLine": "random and hard to guess",
-   "title": "Strong password generator, random and free",
+   "title": "Strong password generator: random and private",
    "description": "Make a strong random password of 8 to 64 characters, with or without numbers and symbols, and no look-alike letters. Made on your device, never sent.",
    "answer": "This makes a strong, random password for a new account. Choose how long it is and which characters it uses, and it tells you how long a fast computer would need to guess it.",
    "notes": [
@@ -68,7 +68,7 @@
    "index": true,
    "query": "Password strength checker",
    "hubLine": "how long it would take to guess",
-   "title": "Password strength checker: how strong is it? Free",
+   "title": "Password strength checker: how strong is it?",
    "description": "Check how strong a password is and how long it would take to guess. It is checked on your computer, never sent anywhere and never saved. Free.",
    "answer": "Type a password and this tells you how strong it is and roughly how long a computer would need to guess it, with tips if it is weak.",
    "notes": [
@@ -88,7 +88,7 @@
   "safety-pin": {
    "query": "PIN generator",
    "hubLine": "random PINs, never 1234 or 0000",
-   "title": "PIN generator: a random PIN, never 1234, free",
+   "title": "PIN generator: a random PIN, never 1234",
    "description": "Make a random 4, 5, 6 or 8 digit PIN that skips easy ones like 1234, 0000, 1212 and years. Every digit is equally likely. Free, and nothing is sent.",
    "answer": "This makes a random PIN of 4, 5, 6 or 8 digits for a bank card, phone or door code. It skips PINs that are easy to guess, such as 1234, 0000, 1212, years and 2580 (straight down the middle of a keypad).",
    "notes": [
@@ -105,7 +105,7 @@
   "safety-2fa": {
    "query": "2FA code generator",
    "hubLine": "the 6-digit code from a secret key",
-   "title": "2FA code from a secret key (TOTP), free",
+   "title": "2FA code from a secret key (TOTP)",
    "description": "See the 6-digit two-step sign-in (2FA) code from its secret key or otpauth:// link, like an authenticator app. The secret stays on your device. Free.",
    "answer": "When you turn on two-step sign-in, a website shows a secret key or a QR code. Paste that key (or an otpauth:// link) here, and you see the 6-digit code an authenticator app would show, changing every 30 seconds.",
    "notes": [

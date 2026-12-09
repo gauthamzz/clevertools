@@ -36,7 +36,7 @@
    "index": true,
    "query": "HEIC to JPG",
    "hubLine": "make iPhone photos open anywhere",
-   "title": "HEIC to JPG: open iPhone photos anywhere, free",
+   "title": "HEIC to JPG: open iPhone photos anywhere",
    "description": "Turn iPhone HEIC photos into JPG photos that open on any computer, phone or email. Do lots at once. Free, and your photos are never uploaded.",
    "answer": "iPhones save photos as HEIC files, which many computers, websites and older programs cannot open. This turns them into ordinary JPG photos that open everywhere.",
    "notes": [
@@ -69,7 +69,7 @@
    "index": true,
    "query": "Convert an image to JPG, PNG or WebP",
    "hubLine": "change the type: JPG, PNG, WebP, AVIF or TIFF",
-   "title": "Image converter: PNG, WebP or AVIF to JPG, free",
+   "title": "Image converter: PNG, WebP or AVIF to JPG",
    "description": "Convert pictures to JPG, PNG, WebP, AVIF or TIFF, one or many at once. Handy when a WebP will not open. Free, and the pictures stay on your device.",
    "answer": "This changes a picture from one kind of file to another. Turn a WebP or AVIF picture from a website into a JPG that opens anywhere, or a photo into a PNG.",
    "notes": [
@@ -87,7 +87,7 @@
    "index": true,
    "query": "JPG to PDF",
    "hubLine": "put photos into one PDF",
-   "title": "JPG to PDF: turn photos into a PDF, free, no upload",
+   "title": "JPG to PDF: turn photos into a PDF, in your browser",
    "description": "Turn photos and scans into one PDF, one page for each photo, in the order you choose. Free, and your photos are never uploaded.",
    "answer": "This puts your photos into one PDF file, with one photo on each page. It is a good way to send photos of documents, receipts or a handwritten letter as one file.",
    "notes": [
@@ -104,7 +104,7 @@
    "index": true,
    "query": "Compress a photo",
    "hubLine": "make a photo smaller to send",
-   "title": "Compress a photo (make it smaller), free, no upload",
+   "title": "Compress a photo (make it smaller), free and private",
    "description": "Compress a photo so it is quicker to send by email or WhatsApp, checked to look the same as before. Free, and your photos never leave your device.",
    "answer": "This makes the file of a photo smaller, so it sends faster by email or WhatsApp and takes less room. By default the photo keeps its size in pixels: only the file gets smaller.",
    "notes": [
@@ -145,7 +145,7 @@
    "index": true,
    "query": "Resize a photo to under 100 KB, 200 KB or 1 MB",
    "hubLine": "for forms that say “under 1 MB” or “under 200 KB”",
-   "title": "Resize a photo to under 200 KB, 100 KB or 1 MB, free",
+   "title": "Resize a photo to under 200 KB, 100 KB or 1 MB",
    "description": "Make a photo fit under a size limit for an online form: 2 MB, 1 MB, 500 KB, 200 KB, 100 KB, 50 KB or your own. Free, and nothing is uploaded.",
    "answer": "Many online forms, such as passport, visa, pension or job forms, only take photos under a certain size. This makes your photo just small enough to fit, keeping it as sharp as it can.",
    "notes": [
@@ -200,7 +200,7 @@
    "index": true,
    "query": "Passport photo maker",
    "hubLine": "the right size, and a sheet to print",
-   "title": "Passport photo maker: UK, US and EU sizes, free",
+   "title": "Passport photo maker: UK, US and EU sizes",
    "description": "Make a passport or ID photo the right size for the UK, EU, US, India, Canada or Australia, plus a 6×4 sheet of copies to print. Free, nothing uploaded.",
    "answer": "This cuts your photo to the exact size a passport or visa form needs, and makes a 6×4 inch sheet with as many copies as fit, ready to print at a shop or at home.",
    "notes": [
@@ -230,7 +230,7 @@
    "index": true,
    "query": "Remove EXIF data from a photo",
    "hubLine": "take out the place and date before sharing",
-   "title": "Remove EXIF data and location from photos, free",
+   "title": "Remove EXIF data and location from photos",
    "description": "Remove the hidden place, date and camera details from a photo before you share it. JPG and PNG keep every pixel. Free, and nothing is uploaded.",
    "answer": "Photos from phones carry hidden details: where the photo was taken, when, and which phone took it. This takes them out, so a photo you share does not show where you live.",
    "notes": [
@@ -247,7 +247,7 @@
   "photo-gray": {
    "query": "Black and white photo",
    "hubLine": "shades of grey, for several photos at once",
-   "title": "Make a photo black and white (greyscale), free",
+   "title": "Make a photo black and white (greyscale)",
    "description": "Turn photos black and white in shades of grey, several at once. Each grey keeps the brightness of the colour it came from. Free, and nothing is uploaded.",
    "answer": "This turns colour photos into black and white: every colour becomes the grey with the same brightness. You can choose several photos at once, and it starts as soon as you choose them.",
    "notes": [
@@ -264,7 +264,7 @@
   "photo-watermark": {
    "query": "Watermark a photo",
    "hubLine": "put your name on a photo before you share it",
-   "title": "Watermark a photo: add your name, free",
+   "title": "Watermark a photo: add your name, free, no upload",
    "description": "Put your name or website on your photos as a watermark, in one corner or all over. Choose faint, medium or strong. Free, and nothing is uploaded.",
    "answer": "This writes your words, such as your name or website, on a photo so people know it is yours. Put them in a box you place, or choose “All over”, which repeats them across the picture and is the hardest to remove.",
    "notes": [
@@ -304,7 +304,7 @@
   "photo-gif": {
    "query": "GIF maker",
    "hubLine": "photos one after another, as a moving picture",
-   "title": "GIF maker: turn photos into a moving GIF, free",
+   "title": "GIF maker: turn photos into a moving GIF",
    "description": "Make an animated GIF from 2 to 200 photos. Choose how long each one shows and the size: 320, 480 or 720 pixels. Free, and nothing is uploaded.",
    "answer": "This makes a moving picture (a GIF) from your photos, shown one after another and playing over and over. Choose how long each picture shows, from a quarter of a second to 2 seconds, and how big the GIF is.",
    "notes": [
@@ -322,7 +322,7 @@
   "photo-favicon": {
    "query": "Favicon generator",
    "hubLine": "a favicon.ico and phone icon from one picture",
-   "title": "Favicon generator: make favicon.ico, free",
+   "title": "Favicon generator: make favicon.ico, in your browser",
    "description": "Make a favicon.ico for your website from one picture, with 16, 32, 48 and 64 pixel sizes, plus the 180 pixel icon phones use. Free, nothing is uploaded.",
    "answer": "This makes the small icon a website shows in the browser tab (a favicon). From one picture you get favicon.ico, which holds 16, 32, 48 and 64 pixel sizes, plus apple-touch-icon.png (180 pixels) and a 512 pixel icon.",
    "notes": [
@@ -350,6 +350,388 @@
     "photo-bright",
     "photo-resize",
     "photo-small"
+   ],
+   "index": true
+  },
+  "photo-flip": {
+   "index": true,
+   "query": "Flip an image",
+   "hubLine": "mirror a picture or turn it upside down",
+   "title": "Flip an image: mirror a photo or turn it, no upload",
+   "description": "Flip a picture left to right like a mirror, turn it upside down, or give it a quarter or half turn. Do several photos at once. Nothing is uploaded.",
+   "answer": "Choose one or more pictures and how to flip them: mirror (left to right), upside down, a quarter turn either way, or a half turn. You get a new copy of each.",
+   "notes": [
+    "Mirroring is handy for selfies, where the phone shows writing back to front.",
+    "JPG photos are saved as JPG. PNG, GIF, WebP and other pictures are saved as PNG, so see-through parts stay see-through.",
+    "It also opens iPhone HEIC photos."
+   ],
+   "related": [
+    "photo-rotate",
+    "photo-crop",
+    "photo-resize"
+   ]
+  },
+  "photo-circle": {
+   "index": true,
+   "query": "Crop an image into a circle",
+   "hubLine": "a round picture with see-through corners",
+   "title": "Crop an image into a circle, in your browser",
+   "description": "Cut a photo into a circle for a round profile picture or logo. Drag the box over the part to keep. Saved as PNG, and your photo is never uploaded.",
+   "answer": "Choose a photo, drag the box over the part you want, and it is cut into a circle. The corners outside the circle are see-through.",
+   "notes": [
+    "It is saved as a PNG, because a JPG can’t have see-through corners: they would turn white.",
+    "To add a coloured ring round the circle, use “Make a profile picture”.",
+    "Your photo is cut out by this web browser. It is not uploaded."
+   ],
+   "related": [
+    "social-profile-picture",
+    "photo-corners",
+    "photo-crop"
+   ]
+  },
+  "photo-grid": {
+   "index": true,
+   "query": "Split an image into a grid",
+   "hubLine": "cut a picture into 4 or 9 squares",
+   "title": "Split an image into a grid of 4, 9 or 16 pieces",
+   "description": "Cut a picture into 2 or 3 side by side, or a 2 × 2, 3 × 3 or 4 × 4 grid, for an Instagram grid or to print big. Your photo is not uploaded.",
+   "answer": "Choose a photo and how many pieces you want. It is cut into equal pieces, each saved on its own and numbered by row and column, so you know where each one goes.",
+   "notes": [
+    "The choices are 2 or 3 side by side, 2 one above the other, and grids of 2 × 2, 3 × 3 and 4 × 4.",
+    "Every piece is the same size. You are told the size of each piece in pixels.",
+    "To post a 3 × 3 grid on Instagram, post the pieces starting from the last one (row 3, column 3)."
+   ],
+   "related": [
+    "photo-join",
+    "photo-crop",
+    "social-instagram-post"
+   ]
+  },
+  "photo-join": {
+   "index": true,
+   "query": "Combine images",
+   "hubLine": "put two or more pictures side by side",
+   "title": "Combine images side by side or one above the other",
+   "description": "Join two or more photos into one picture, side by side or one above the other, with or without a thin white line. Your photos are not uploaded.",
+   "answer": "Choose two or more pictures and whether they go side by side or one above the other. They are made the same height (or width) and joined into one JPG in the order you chose them.",
+   "notes": [
+    "Useful for before-and-after pictures, or to send several photos as one.",
+    "You can add a thin white line between the pictures.",
+    "Very big results are made smaller to at most 16,000 pixels along the long side, so they still open on any computer."
+   ],
+   "related": [
+    "photo-grid",
+    "photo-pdf",
+    "photo-border"
+   ]
+  },
+  "photo-bright": {
+   "index": true,
+   "query": "Brighten a photo",
+   "hubLine": "brightness and contrast",
+   "title": "Brighten a photo: brightness and contrast, free",
+   "description": "Make a dark photo brighter, or a bright one darker, and change the contrast with two sliders. Do several photos at once. Nothing is uploaded.",
+   "answer": "Choose one or more photos and move the Brightness and Contrast sliders. 100% leaves the photo as it is. You see the photo before and after, then save the new copy.",
+   "notes": [
+    "It starts at 120% brightness and 110% contrast, a gentle lift for most dark photos.",
+    "Tested: at 100% nothing changes, and see-through parts are never touched.",
+    "For a dark or dull photo, “Fix a dark or dull photo” makes it brighter and clearer in one go."
+   ],
+   "related": [
+    "photo-fixdark",
+    "photo-sharpen",
+    "photo-gray"
+   ]
+  },
+  "photo-sepia": {
+   "index": true,
+   "query": "Sepia photo effect",
+   "hubLine": "an old brown look, like an old print",
+   "title": "Sepia photo effect: give a photo an old brown look",
+   "description": "Turn a photo sepia, the warm brown look of an old print. Works on several photos at once, and see-through parts stay see-through. No upload.",
+   "answer": "Choose one or more photos and they are turned sepia, the warm brown tone of old prints. There is nothing to set. You see before and after, then save the new copies.",
+   "notes": [
+    "Proven: see-through parts stay exactly as they were.",
+    "For plain grey instead of brown, use “Make a photo black and white”.",
+    "Your original photo is not changed. You get a new copy."
+   ],
+   "related": [
+    "photo-gray",
+    "photo-vignette",
+    "photo-grain"
+   ]
+  },
+  "photo-corners": {
+   "index": true,
+   "query": "Round the corners of an image",
+   "hubLine": "soft rounded corners",
+   "title": "Round corners of an image: rounded photo, no upload",
+   "description": "Give a picture rounded corners, a little, medium or very round, with see-through corners saved as PNG. Several at once, and nothing is uploaded.",
+   "answer": "Choose one or more pictures and how round the corners should be: a little, medium or very round. The corners outside the curve become see-through.",
+   "notes": [
+    "It is saved as a PNG so the corners stay see-through. On a white page they look white.",
+    "For a full circle instead, use “Cut a picture into a circle”."
+   ],
+   "related": [
+    "photo-circle",
+    "photo-border",
+    "photo-crop"
+   ]
+  },
+  "photo-appicons": {
+   "index": true,
+   "query": "App icon generator",
+   "hubLine": "every iPhone, iPad and Android icon size",
+   "title": "App icon generator: iOS and Android sizes in a ZIP",
+   "description": "Make app icons in all 20 sizes for iPhone, iPad and Android from one picture, from 1024 × 1024 down to 20 × 20, in one ZIP. Nothing is uploaded.",
+   "answer": "Choose one square picture and you get 20 PNG icons in one ZIP folder: 13 sizes for iPhone and iPad in an “ios” folder, and 7 for Android in an “android” folder.",
+   "notes": [
+    "iOS sizes: 1024, 180, 167, 152, 120, 87, 80, 76, 60, 58, 40, 29 and 20 pixels. Android sizes: 512, 192, 144, 96, 72, 48 and 36 pixels.",
+    "Start with a square picture of at least 1024 × 1024 pixels so the biggest icon stays sharp.",
+    "For a website icon (favicon.ico), use the favicon maker."
+   ],
+   "related": [
+    "photo-favicon",
+    "photo-resize",
+    "photo-corners"
+   ]
+  },
+  "photo-colours": {
+   "index": true,
+   "query": "Colour palette from an image",
+   "hubLine": "the main colours and their codes",
+   "title": "Colour palette from an image: get the HEX codes",
+   "description": "Find the main colours in a photo or logo, biggest first, with each colour’s HEX code and share of the picture. Your picture is never uploaded.",
+   "answer": "Choose a picture and you see up to 8 main colours, biggest first, with each colour’s HEX code (like #3A7D44) and how much of the picture it covers. Copy the codes, or save the palette as a picture.",
+   "notes": [
+    "Useful for matching a logo’s colours, or picking paint and fabric to go with a photo.",
+    "Tested: the colour counts add up to every visible pixel. See-through parts are not counted.",
+    "To get the colour of one exact spot, use the colour picker instead."
+   ],
+   "related": [
+    "design-colour",
+    "design-palette",
+    "design-eyedropper"
+   ]
+  },
+  "photo-border": {
+   "index": true,
+   "query": "Add a border to a photo",
+   "hubLine": "a plain border or an instant-photo frame",
+   "title": "Add a border to a photo, or a white photo frame",
+   "description": "Put a plain border round a photo in any colour, thin, medium or thick, or a white instant-photo frame with a deeper bottom edge. No upload.",
+   "answer": "Choose one or more photos, a style, a thickness and a colour. A plain border is the same all round. The instant-photo frame has a deeper bottom edge, like an old instant print.",
+   "notes": [
+    "The thickness is measured from the photo’s longest side, so it looks the same on big and small photos.",
+    "The photo itself is not made smaller: the border is added around it."
+   ],
+   "related": [
+    "photo-corners",
+    "photo-caption",
+    "photo-join"
+   ]
+  },
+  "photo-blur": {
+   "index": true,
+   "query": "Blur an image",
+   "hubLine": "make a picture soft and out of focus",
+   "title": "Blur an image: soften a photo, in your browser",
+   "description": "Blur a whole picture a little, medium or a lot, to soften it or make a background. Several pictures at once. Your photos are not uploaded.",
+   "answer": "Choose one or more pictures and how much to blur them: a little, medium or a lot. The blur is measured from the picture’s size, so it looks the same on big and small photos.",
+   "notes": [
+    "This blurs the whole picture. To blur only a face, a number plate or an address, use “Hide part of a photo”.",
+    "Proven: see-through parts stay exactly as they were."
+   ],
+   "related": [
+    "photo-hide",
+    "photo-sharpen",
+    "photo-bright"
+   ]
+  },
+  "photo-nobg": {
+   "index": true,
+   "query": "Remove a background colour",
+   "hubLine": "a plain background becomes see-through",
+   "title": "Remove a background colour: make it see-through",
+   "description": "Make a plain white, green or other single-colour background see-through, for logos, signatures and product photos. Saved as PNG. No upload.",
+   "answer": "Choose a picture with a plain background. It finds the background colour from the four corners, or you can choose it, and makes that colour see-through.",
+   "notes": [
+    "It works best on a plain background of one colour, such as a logo on white or a green screen. It does not cut a person out of a busy photo.",
+    "“Only the background around the edges” is on at first, so the same colour inside the picture (like white in an eye) is kept.",
+    "Tested: it only ever makes pixels see-through. It never changes a colour."
+   ],
+   "related": [
+    "photo-nowhite",
+    "photo-signature",
+    "photo-circle"
+   ]
+  },
+  "photo-hide": {
+   "query": "Blur part of a photo",
+   "title": "Blur part of a photo: hide a face or number plate",
+   "description": "Blur, pixelate or black out part of a photo, like a face, a number plate or an address, before you share it. Free, and the photo stays on your device.",
+   "hubLine": "blur a face, a number plate or an address",
+   "answer": "This hides one part of a photo before you share it: drag a box over a face, a number plate, an address or a screen, and choose to blur it, cover it in big squares or cover it in black. The rest of the photo is not touched.",
+   "notes": [
+    "“Cover it in black” is the safest. A strong blur is hard to undo, but black leaves nothing at all.",
+    "It is proven that the blur and squares never change which parts of a picture are see-through.",
+    "Your original is not changed. You get a new copy.",
+    "To blur the whole picture, use “Blur a photo”."
+   ],
+   "questions": [
+    {
+     "q": "Can I hide two things in the same photo?",
+     "a": "Yes. Hide the first one, save the new copy, then choose that copy and hide the second."
+    }
+   ],
+   "related": [
+    "photo-blur",
+    "photo-pixelate",
+    "photo-clean"
+   ],
+   "index": true
+  },
+  "photo-fixdark": {
+   "query": "Fix a dark photo",
+   "title": "Fix a dark photo: brighter and clearer in one go",
+   "description": "Fix a dark, dull or grey-looking photo in one press: it is made brighter and clearer, with nothing to set. Free, and your photos are never uploaded.",
+   "hubLine": "brighter and clearer, in one go",
+   "answer": "This fixes a photo that came out too dark or dull. In one press it stretches the colours so the darkest part becomes properly dark and the lightest part properly light, which makes the photo brighter and clearer. There is nothing to set.",
+   "notes": [
+    "Slide between the photo before and after to compare them.",
+    "You can choose several photos at once.",
+    "Very big pictures are made a little smaller first, and the tool says so.",
+    "For more control, “Make a photo brighter” lets you choose how much."
+   ],
+   "related": [
+    "photo-bright",
+    "photo-sharpen",
+    "photo-gray"
+   ],
+   "index": true
+  },
+  "photo-pixelate": {
+   "query": "Pixelate an image",
+   "title": "Pixelate an image: big squares, retro look",
+   "description": "Pixelate a whole picture into small, medium or big squares, for a retro game look. Free, and the picture is changed in your browser, not uploaded.",
+   "hubLine": "the whole picture in big squares",
+   "answer": "This turns a whole picture into squares of colour, like an old video game. Choose small squares, medium or big squares: big squares make 16 across the picture, medium 40 and small 80.",
+   "notes": [
+    "To pixelate only a face or a number plate, use “Hide part of a photo” and choose “Big squares”.",
+    "It is proven that see-through parts stay exactly as they were."
+   ],
+   "related": [
+    "photo-hide",
+    "photo-blur",
+    "photo-posterize"
+   ],
+   "index": true
+  },
+  "photo-signature": {
+   "query": "Transparent signature from a photo",
+   "title": "Make a transparent signature PNG from a photo",
+   "description": "Photograph your signature on white paper and get a see-through PNG to put in Word or a PDF. Choose black or dark blue ink. Free, no upload.",
+   "hubLine": "photo of a signature → see-through PNG",
+   "answer": "This turns a photo of your signature on paper into a picture with a see-through background (a PNG), cropped close to the ink. You can put it on a letter in Word, or sign a PDF with it.",
+   "notes": [
+    "Sign on plain white paper with a dark pen, and take the photo in good light, with the signature filling most of the picture.",
+    "Keep the ink as it is, or make it black or dark blue.",
+    "It only ever makes pixels see-through. It never changes a colour (unless you choose a new ink colour).",
+    "To put it on a PDF, choose it together with the PDF in “Sign a PDF”."
+   ],
+   "related": [
+    "pdf-sign",
+    "photo-nowhite",
+    "photo-nobg"
+   ],
+   "index": true
+  },
+  "photo-print": {
+   "query": "Resize a photo for printing",
+   "title": "Resize a photo for printing: 6×4, 7×5, A4 at 300 dpi",
+   "description": "Make a photo exactly the right shape and pixels to print at 6×4, 7×5, 10×8, A4, A5, A6 or square, at 300 dpi. Free, and nothing is uploaded.",
+   "hubLine": "the right shape and pixels for a print size",
+   "answer": "This makes a photo exactly the right shape and number of pixels for the print size you choose, at 300 dots per inch. A 6 × 4 inch print becomes 1800 × 1200 pixels and an A4 print 3508 × 2480. It saves a JPG marked as 300 dpi.",
+   "notes": [
+    "Sizes: 6 × 4 in (10 × 15 cm), 7 × 5 in, 10 × 8 in, A4, A5, A6 postcard and 8 × 8 in square.",
+    "If the shape is different from the paper, “Fill the paper” trims a little from the edges, and “Show the whole photo” adds white edges instead.",
+    "If a photo is much smaller than the print needs, the tool warns that it may look soft."
+   ],
+   "related": [
+    "design-dpi",
+    "photo-crop",
+    "photo-resize"
+   ],
+   "index": true
+  },
+  "photo-nowhite": {
+   "query": "Remove white background",
+   "title": "Remove a white background: transparent PNG",
+   "description": "Remove the white background from a logo, product photo or drawing and save it as a see-through PNG. Free, and the picture never leaves your device.",
+   "hubLine": "for logos, products and drawings",
+   "answer": "This makes the white (and nearly white) background of a picture see-through, and saves it as a PNG. It suits logos, drawings and product photos on a white background.",
+   "notes": [
+    "White inside the picture, like the white of an eye or a white letter, is made see-through too. For photos of people, use “Remove the background of a photo”.",
+    "It only ever makes pixels see-through. It never changes a colour.",
+    "For a signature on paper, “Cut out a signature” does better with grey paper and shadows."
+   ],
+   "related": [
+    "photo-nobg",
+    "photo-signature",
+    "photo-convert"
+   ],
+   "index": true
+  },
+  "photo-sketch": {
+   "query": "Photo to pencil sketch",
+   "title": "Photo to pencil sketch, free, in your browser",
+   "description": "Turn a photo into a pencil drawing: grey pencil lines on white, like a sketch. Free, and your photo is changed in your browser, never uploaded.",
+   "hubLine": "like a sketch in pencil",
+   "answer": "This turns a photo into what looks like a pencil sketch: the outlines and shading in grey on white paper. It suits portraits, pets and buildings, and makes a nice card or colouring page.",
+   "notes": [
+    "Photos with clear outlines and good light work best.",
+    "It is proven that see-through parts stay exactly as they were.",
+    "Very big photos are made smaller first, up to 8 megapixels."
+   ],
+   "related": [
+    "photo-gray",
+    "photo-edges",
+    "photo-sepia"
+   ],
+   "index": true
+  },
+  "photo-invert": {
+   "query": "Invert image colours",
+   "title": "Invert image colours: make a negative",
+   "description": "Invert the colours of a picture to make a negative: light becomes dark and every colour swaps. Doing it twice gives back the original. Free, no upload.",
+   "hubLine": "swap light and dark, and every colour",
+   "answer": "This makes a negative of a picture: white becomes black, black becomes white and every colour becomes its opposite. It is proven that doing it twice gives back the exact original.",
+   "notes": [
+    "It can turn a photographed film negative into a positive picture to look at, though colours may need adjusting.",
+    "You can choose several pictures at once."
+   ],
+   "related": [
+    "photo-gray",
+    "photo-bw",
+    "photo-sepia"
+   ],
+   "index": true
+  },
+  "photo-caption": {
+   "query": "Add text to a photo",
+   "title": "Add text to a photo: a caption on or below it",
+   "description": "Write words on a photo, like “Grandma’s 80th, June 2026”, in the spot you choose or in a white strip below. Free, and the photo stays on your device.",
+   "hubLine": "a caption on the photo, or below it",
+   "answer": "This writes words on a photo, such as a name, a date or a greeting. Put them on the photo in a box you drag into place, in any colour, or in a white strip added below the photo, like a printed caption.",
+   "notes": [
+    "Light words get a dark edge, and dark words a light edge, so they can be read on any photo.",
+    "Long words wrap onto more lines to fit the box.",
+    "Your original is not changed. You get a new copy."
+   ],
+   "related": [
+    "photo-watermark",
+    "photo-border",
+    "photo-crop"
    ],
    "index": true
   }

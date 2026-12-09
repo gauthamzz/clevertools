@@ -646,19 +646,18 @@ register({
 register({
   id: 'design-noise', cat: 'design', name: 'Make a grain texture picture', help: 'A noise PNG to lay over designs and photos', glyph: '▒',
   words: 'noise texture generator grain png film grain overlay static',
+  verified: 'Tested: the same settings always make exactly the same picture, and at strength 0 it is the plain colour (or fully see-through).',
   live: true,
   options: [rangeOpt('size', 'Size', 512, 64, 2048, 64, 'px'), rangeOpt('amount', 'Strength', 30, 1, 100, 1, '%'),
     { id: 'kind', label: 'Kind', type: 'select', default: 'clear', choices: [{ value: 'clear', label: 'Grey grain on see-through (for laying on top)' }, { value: 'mono', label: 'Grey grain on a colour' }, { value: 'colour', label: 'Coloured grain on a colour' }] },
     { id: 'colour', label: 'Background colour', type: 'color', default: '#808080' }, rangeOpt('seed', 'Variation', 1, 1, 50)],
   async run({ options: o }) {
-    const n = num(o.size, 512), k = num(o.amount, 30) / 100, rnd = rng(num(o.seed, 1)), base = fromHex(o.colour);
-    const c = lib.canvas(n, n), g = c.getContext('2d'), im = g.createImageData(n, n), d = im.data;
-    for (let i = 0; i < d.length; i += 4) {
-      const v = rnd();
-      if (o.kind === 'clear') { const w = v > 0.5 ? 255 : 0; d[i] = d[i + 1] = d[i + 2] = w; d[i + 3] = Math.round(Math.abs(v - 0.5) * 2 * k * 255); }
-      else if (o.kind === 'mono') { const off = (v - 0.5) * 2 * k * 128; d[i] = clampB(base.r + off); d[i + 1] = clampB(base.g + off); d[i + 2] = clampB(base.b + off); d[i + 3] = 255; }
-      else { d[i] = clampB(base.r + (rnd() - 0.5) * 2 * k * 128); d[i + 1] = clampB(base.g + (rnd() - 0.5) * 2 * k * 128); d[i + 2] = clampB(base.b + (v - 0.5) * 2 * k * 128); d[i + 3] = 255; }
-    }
+    // whole pixels from 64 to 2048 (the slider's range), so the picture is always the size it says
+    const n = Math.min(2048, Math.max(64, Math.round(num(o.size, 512)))), k = num(o.amount, 30) / 100, base = fromHex(o.colour);
+    const c = lib.canvas(n, n), g = c.getContext('2d'), im = g.createImageData(n, n);
+    // The grain is drawn by CleverLang (cores/pixels.clvr noise): the same seeded numbers and sums as before, bit for bit.
+    const kb = new BigUint64Array(new Float64Array([k]).buffer)[0];
+    im.data.set((await lib.core('pixels')).noise(n, o.kind === 'clear' ? 0 : o.kind === 'mono' ? 1 : 2, kb, num(o.seed, 1) >>> 0, base.r, base.g, base.b));
     g.putImageData(im, 0, 0);
     const b = await png(c), u = keepUrl('noise', b);
     return {

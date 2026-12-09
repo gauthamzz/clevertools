@@ -27,19 +27,21 @@ const day = () => Math.floor(Date.now() / 864e5);
 const help = j => { const h = K.pick(j.help); return h || ''; };
 
 // ── Pieces ──
+// Words that only decorate (letter avatars, the "Open" on a card, the small strip that repeats a card's name on phones) are drawn
+// from data-say by CSS (store.css), so page text, search engines and screen readers get each name once.
 export function iconTile(j, cls = '') {
   const c = K.CATS[j.cat], e = K.esc;
   const glyph = e(j.glyph || j.name.split(/\s+/).map(w => w[0]).join('').slice(0, 2));
-  return `<span class="sicon${cls ? ` ${cls}` : ''}" style="--c:${c.color}" aria-hidden="true"><span class="sicon__glyph">${glyph}</span><img src="/app/thumbs/icon/${e(j.id)}.webp" width="256" height="256" loading="lazy" decoding="async" alt=""></span>`;
+  return `<span class="sicon${cls ? ` ${cls}` : ''}" style="--c:${c.color}" aria-hidden="true"><span class="sicon__glyph" data-say="${glyph}"></span><img src="/app/thumbs/icon/${e(j.id)}.webp" width="256" height="256" loading="lazy" decoding="async" alt=""></span>`;
 }
 export function row(j, sub = help(j)) {
   const e = K.esc;
-  return `<a class="srow press" href="${K.href(j)}" data-tool="${e(j.id)}">${iconTile(j)}<span class="srow__main"><span class="srow__text"><span class="srow__name">${e(j.name)}</span><span class="srow__sub">${e(sub)}</span></span><span class="spill" aria-hidden="true">Open</span></span></a>`;
+  return `<a class="srow press" href="${K.href(j)}" data-tool="${e(j.id)}">${iconTile(j)}<span class="srow__main"><span class="srow__text"><span class="srow__name">${e(j.name)}</span><span class="srow__sub">${e(sub)}</span></span><span class="spill" aria-hidden="true" data-say="Open"></span></span></a>`;
 }
 function pic(j, eyebrow) {
   const e = K.esc, c = K.CATS[j.cat];
   return `<li><a class="spic press" href="${K.href(j)}" data-tool="${e(j.id)}"><span class="spic__art" style="--c:${c.color}"><img src="/app/thumbs/${e(j.id)}.webp" width="640" height="360" loading="lazy" decoding="async" alt=""></span>
-    <span class="spic__eyebrow">${e(eyebrow || c.short || c.name)}</span><span class="spic__title">${e(j.name)}</span><span class="spic__sub">${e(help(j))}</span></a></li>`;
+    <span class="spic__eyebrow" data-say="${e(eyebrow || c.short || c.name)}"></span><span class="spic__title">${e(j.name)}</span><span class="spic__sub">${e(help(j))}</span></a></li>`;
 }
 const head = (title, all = '') => `<div class="ssec__head"><h2 class="ssec__title">${K.esc(title)}</h2>${all}</div>`;
 const seeAll = (k, n) => `<a class="ssec__all press" href="${K.P?.on ? K.P.hub(k) : `#cat=${k}`}" data-chip="${k}">See all${n ? ` ${n}` : ''}</a>`; // a real link: built pages go to /pdf/
@@ -50,9 +52,9 @@ function hero(j, eyebrow = 'Featured tool', line = help(j), lazy = false) {
   const e = K.esc, c = K.CATS[j.cat];
   return `<a class="shero press" href="${K.href(j)}" data-tool="${e(j.id)}" style="--c:${c.color}">
     <span class="shero__art"><img src="/app/thumbs/og/${e(j.id)}.jpg" width="1200" height="630"${lazy ? ' loading="lazy"' : ''} decoding="async" alt="" onerror="this.src='/app/thumbs/${e(j.id)}.webp'">
-    <span class="shero__strip" aria-hidden="true">${iconTile(j)}<span class="shero__strip-text"><span class="shero__strip-name">${e(j.name)}</span><span class="shero__strip-sub">${e(help(j))}</span></span><span class="spill">Open</span></span></span>
+    <span class="shero__strip" aria-hidden="true">${iconTile(j)}<span class="shero__strip-text"><span class="shero__strip-name" data-say="${e(j.name)}"></span><span class="shero__strip-sub" data-say="${e(help(j))}"></span></span><span class="spill" data-say="Open"></span></span></span>
     <span class="shero__text"><span class="shero__eyebrow">${e(eyebrow)}</span><span class="shero__title">${e(j.name)}</span><span class="shero__line">${e(line)}</span>
-    <span class="spill spill--light" aria-hidden="true">Open</span></span></a>`;
+    <span class="spill spill--light" aria-hidden="true" data-say="Open"></span></span></a>`;
 }
 const POSE = { stopwatch: [751, 712], stamp: [621, 711], padlock: [818, 815] }; // the pictures' own sizes (no jump while they load)
 function editorial() {
@@ -98,6 +100,8 @@ export function dropCard(uid, samples, trust) {
 // ── Pages ──
 // The big title of each kind's page (also its h1 on the built page, seo/build.mjs)
 export const HUB_TITLE = { pdf: 'PDF tools', photo: 'Photo and picture tools', text: 'Writing tools', data: 'Spreadsheet and data tools', dev: 'Tools for programmers', design: 'Design and colour tools', social: 'Social media tools', calc: 'Calculators and converters', files: 'File and folder tools', safety: 'Password and privacy tools', media: 'Sound and video tools' };
+// "Tools for programmers" → "tools for programmers", but "PDF tools" stays: for "More PDF tools", "All 43 PDF tools"
+const lowerTitle = t => /^[A-Z][a-z]/.test(t) ? t[0].toLowerCase() + t.slice(1) : t;
 const used = all => all.filter(j => K.RECENT[j.id]).sort((a, b) => K.RECENT[b.id] - K.RECENT[a.id]);
 // What a home-view page shows, as markup: page is 'feed' (Discover), 'recent', 'hub' (with cat), 'all' or 'search'.
 // Pure (no DOM): seo/build.mjs draws the built pages with it, so they match what the app draws.
@@ -117,7 +121,7 @@ export function homeParts({ all, counts, page, cat: k, query = '' }) {
       const inCat = all.filter(j => j.cat === c), top = tools(MOST).filter(j => j.cat === c);
       return list(SECTION[c] || x.name, [...top, ...inCat.filter(j => !top.includes(j))].slice(0, PER), seeAll(c, inCat.length));
     };
-    return { title: 'Discover', flow: true, grid: false, store: `${editorial()}
+    return { title: 'Discover', sub: 'Free tools for PDFs, photos and more', flow: true, grid: false, store: `${editorial()}
       ${mine.length ? list('Recently used', mine, `<a class="ssec__all" href="${to('recent')}">See all</a>`, j => `Used ${K.when(K.RECENT[j.id])}`) : ''}
       ${list('Most used', most, `<a class="ssec__all" href="${to('all')}">See all</a>`)}
       ${pickF ? `<div class="sheros">${[pickF, ...FEATURED.filter(x => x !== pickF && K.JOBS.has(x.id))].map(x => hero(K.JOBS.get(x.id), 'Featured tool', x.line, true)).join('')}</div>` : ''}
@@ -129,16 +133,21 @@ export function homeParts({ all, counts, page, cat: k, query = '' }) {
   if (page === 'hub' && K.CATS[k]) {
     const cat = K.CATS[k], inCat = all.filter(j => j.cat === k), top = tools(MOST).filter(j => j.cat === k);
     const lead = top[0] || inCat[0], rest = [...top, ...inCat].filter((j, i, a) => j !== lead && a.indexOf(j) === i).slice(0, 8);
-    return { title: HUB_TITLE[k] || cat.name, flow: false, grid: `All ${inCat.length} ${cat.short || cat.name} tools`.replace(/ tools tools$/, ' tools'),
+    return { title: HUB_TITLE[k] || cat.name, short: cat.short, flow: false, grid: `All ${inCat.length} ${lowerTitle(HUB_TITLE[k] || `${cat.name} tools`)}`,
       store: `${lead ? hero(lead, `Featured in ${cat.short || cat.name}`) : ''}${shelf('Good places to start', rest)}` };
   }
   if (page === 'search') return { title: `Results for “${query}”`, flow: false, grid: null, store: '' };
   return { title: 'All tools', flow: false, grid: `Every tool, kind by kind`, store: '' };
 }
+// The page's one heading. Discover also says what the site is, in a small line under the big word (seo/build.mjs uses it too)
+// Just the title, no small line under it (owner, Dec 10 2026). A kind's page also carries its short name (the pill's word),
+// shown instead on phones so the title is one line; the full title stays for screen readers and search engines.
+export const heroTitle = p => p.short && p.short !== p.title
+  ? `<span class="ht-long">${K.esc(p.title)}</span><span class="ht-short" aria-hidden="true">${K.esc(p.short)}</span>` : K.esc(p.title);
 // Called by renderHome in app.js (which fills the grid of rows below)
 export function renderHome({ all, counts, page, cat, query }) {
   const p = homeParts({ all, counts, page, cat, query });
-  const t = $('#hero-title'); if (t.textContent !== p.title) t.textContent = p.title;
+  const t = $('#hero-title'), want = heroTitle(p); if (t.innerHTML !== want) t.innerHTML = want;
   put(box(), p.store);
   $('#home-flow').hidden = !p.flow; // the drop box belongs to Discover; lists stand alone
   $('[data-shelf="all"]').hidden = p.grid === false;
@@ -149,7 +158,8 @@ export function renderHome({ all, counts, page, cat, query }) {
 
 // The tool page reads like a product page: big icon, name, one line, the main button; then the box, About, Information, More in…
 // time: "About 10 seconds"; aka: the words people search for, when the name doesn't say them. Pure: seo/build.mjs uses it too.
-export function toolParts(j, { time = '', aka = '' } = {}) {
+// name/sub: a preset page's own heading and line (/numbers/stone-to-kg/ is the weight converter set to stone and kg)
+export function toolParts(j, { time = '', aka = '', name = '', sub = '' } = {}) {
   const e = K.esc, c = K.CATS[j.cat], type = j.input?.type, h = help(j);
   const cta = type === 'files' ? (j.input.label || (j.input.multiple ? 'Choose files' : 'Choose a file')) : type === 'text' ? 'Type or paste text' : 'Open';
   const offline = type === 'files' ? 'Your files never leave this computer' : 'Nothing you type leaves this computer';
@@ -157,7 +167,7 @@ export function toolParts(j, { time = '', aka = '' } = {}) {
   return {
     head: `<span id="tool-avatar">${iconTile(j, 'sicon--xl')}</span>
     <div class="tool-head__text"><a class="shead__cat" href="${K.P?.hub ? K.P.hub(j.cat) : `#cat=${j.cat}`}" data-chip="${e(j.cat)}">${e(c.name)}</a>
-      <h1 class="tool-head__title" id="tool-title">${e(j.name)}</h1><p class="shead__sub">${e(h)}</p>
+      <h1 class="tool-head__title" id="tool-title">${e(name || j.name)}</h1><p class="shead__sub">${e(sub || h)}</p>
       <div class="shead__cta"><button type="button" class="spill spill--lg" data-store-open>${e(cta)}</button><p class="meta" id="byline">${e([aka, time, 'Free'].filter(Boolean).join(' · '))}</p></div></div>
     <ul class="sstats" aria-label="At a glance">
       <li><span class="sstats__k">Time</span><span class="sstats__v">${e((time || 'Instant').replace(/^About /, ''))}</span><span class="sstats__s">Typical computer</span></li>
@@ -166,15 +176,15 @@ export function toolParts(j, { time = '', aka = '' } = {}) {
       ${j.verified ? '<li><span class="sstats__k">Checked</span><span class="sstats__v">Proven</span><span class="sstats__s">Maths proof or test</span></li>' : ''}
       <li><span class="sstats__k">Kind</span><span class="sstats__v">${e(c.short || c.name)}</span><span class="sstats__s">${n ? `${n} tools` : 'Tools'}</span></li>
     </ul>`,
-    about: `<section class="sabout"><h2 class="ssec__title">About this tool</h2><p>${e(h)}${/[.!?…”]$/.test(h) ? '' : '.'}${j.about ? ` ${e(j.about)}` : ''}</p>
-    ${type === 'files' ? '<p>Your original is not changed. You get a new copy.</p>' : ''}${j.verified ? `<p class="sabout__ok">${K.icon('i-check')}${e(j.verified)}</p>` : ''}</section>
+    about: `<section class="sabout"><h2 class="ssec__title">About this tool</h2>${j.about ? `<p>${e(j.about)}</p>` : ''}
+    ${type === 'files' ? '<p>Your original is not changed. You get a new copy.</p>' : j.about || j.verified ? '' : `<p>${e(offline)}.</p>`}${j.verified ? `<p class="sabout__ok">${K.icon('i-check')}${e(j.verified)}</p>` : ''}</section>
     <section class="sinfo-wrap"><h2 class="ssec__title">Information</h2><dl class="sinfo">
       <div><dt>Price</dt><dd>Free</dd><dd class="sinfo__more">No account, no sign-up</dd></div>
       <div><dt>Works offline</dt><dd>Yes</dd><dd class="sinfo__more">${e(offline)}</dd></div>
       <div><dt>Time</dt><dd>${e(time || 'Instant')}</dd><dd class="sinfo__more">On a typical computer</dd></div>
       <div><dt>Kind</dt><dd>${e(c.name)}</dd><dd class="sinfo__more">${n ? `${n} tools like this` : ''}</dd></div>
     </dl></section>`,
-    nextTitle: `More in ${c.name}`,
+    nextTitle: `More ${lowerTitle(HUB_TITLE[j.cat] || `${c.name} tools`)}`,
     nextAll: seeAll(j.cat, n),
   };
 }

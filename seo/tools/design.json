@@ -4,7 +4,7 @@
    "index": true,
    "query": "Colour contrast checker",
    "hubLine": "are two colours easy to read together?",
-   "title": "Colour contrast checker for WCAG AA and AAA, free",
+   "title": "Colour contrast checker for WCAG AA and AAA",
    "description": "Check two colours are easy to read together: the contrast ratio, whether it passes WCAG AA and AAA, and a fix if it fails. Free, in your browser.",
    "answer": "Type a text colour and a background colour, and this gives their contrast ratio and whether it is easy enough to read, by the WCAG rules websites use. If it fails, it suggests a colour that passes.",
    "notes": [
@@ -21,7 +21,7 @@
   "design-colour": {
    "query": "Colour code converter",
    "hubLine": "HEX, RGB, HSL, CMYK and the colour’s name",
-   "title": "Colour code converter: HEX to RGB, HSL, CMYK",
+   "title": "Colour code converter: HEX to RGB, HSL, CMYK, free",
    "description": "Convert a colour code between HEX, RGB, HSL, HSV, OKLCH and CMYK, and see its nearest name. Type a code or pick a colour. Free, in your browser.",
    "answer": "Type or paste a colour code in any form, such as #2F56A6 or rgb(47, 86, 166), or pick a colour, and this shows it as HEX, RGB, HSL, HSV, OKLCH and CMYK, with its nearest colour name.",
    "notes": [
@@ -32,6 +32,92 @@
     "design-contrast",
     "design-palette",
     "design-eyedropper"
+   ],
+   "index": true
+  },
+  "design-palette": {
+   "query": "Colour palette generator",
+   "title": "Colour palette generator from one colour",
+   "description": "Start from one colour and get colours that go with it: opposites, triads, neighbours or shades 50 to 900, with CSS. Free, nothing is uploaded.",
+   "hubLine": "colours that go together, from one you like",
+   "answer": "This makes a colour palette from one colour you like. Choose opposites (complementary), split opposites, three or four evenly spaced colours, neighbours (analogous), light to dark shades numbered 50 to 900, or one colour in different strengths. You get the hex codes, CSS to copy and a picture of the palette.",
+   "notes": [
+    "The colours are worked out on the colour wheel: opposites are 180° apart, three evenly spaced are 120° apart.",
+    "It is tested on all 16.7 million colours that the maths returns each colour to within 1.",
+    "To check that text on your colours is easy to read, use “Check two colours are easy to read”."
+   ],
+   "related": [
+    "design-contrast",
+    "design-colour",
+    "design-gradient"
+   ],
+   "index": true
+  },
+  "design-gradient": {
+   "query": "CSS gradient generator",
+   "title": "CSS gradient generator: linear, radial, conic",
+   "description": "Blend two or more colours into a smooth gradient: straight, from the middle or around. Copy the CSS or save a picture. Free, no upload.",
+   "hubLine": "a smooth blend, as CSS or a picture",
+   "answer": "This blends two or more colours into a smooth gradient for a background. Choose a straight (linear), from-the-middle (radial) or around-the-middle (conic) gradient and its direction. You get the CSS line to copy, like background: linear-gradient(90deg, #ff7e5f 0%, #feb47b 100%), and a 1600 × 900 picture.",
+   "notes": [
+    "Type colours as hex codes separated by commas, first to last.",
+    "The picture suits a phone or desktop wallpaper, a slide background or a header."
+   ],
+   "related": [
+    "design-palette",
+    "design-colour",
+    "design-contrast"
+   ],
+   "index": true
+  },
+  "design-px-rem": {
+   "query": "px to rem converter",
+   "title": "PX to REM converter, with a table",
+   "description": "Convert px to rem, and rem, em, pt or % back to pixels, at the root size you set (16 px by default), with a table. Free, no upload.",
+   "hubLine": "and rem, em and pt back to pixels",
+   "answer": "This converts pixels to rem, and rem, em, points or percent back to pixels. With the usual root size of 16 px, 24px is 1.5rem and 18pt. A table lists common sizes from 10px (0.625rem) to 64px (4rem).",
+   "notes": [
+    "Change the root font size if your site doesn’t use 16 px.",
+    "1 point is 4/3 of a pixel, so 12pt is 16px."
+   ],
+   "related": [
+    "design-colour",
+    "design-contrast",
+    "design-aspect"
+   ],
+   "index": true
+  },
+  "design-aspect": {
+   "query": "Aspect ratio calculator",
+   "title": "Aspect ratio calculator: keep the shape",
+   "description": "Find the aspect ratio of a width and height, like 16:9, and the height for a new width that keeps the shape. With the CSS. Free, no upload.",
+   "hubLine": "the height for a new width",
+   "answer": "This works out the aspect ratio of a width and height and the height that keeps the same shape at a new width. 1920 × 1080 is 16:9, and at 1280 wide it is 720 high. It also gives the ratio as a number and the CSS aspect-ratio line.",
+   "notes": [
+    "If the ratio has large numbers, it shows the nearest common one, marked “nearly”.",
+    "To resize a photo itself, use “Resize a photo”."
+   ],
+   "related": [
+    "photo-resize",
+    "design-dpi",
+    "design-px-rem"
+   ],
+   "index": true
+  },
+  "design-dpi": {
+   "query": "DPI print size calculator",
+   "title": "DPI calculator: how big can I print a photo?",
+   "description": "Work out how big a picture prints at 300, 200 or 150 dpi, and if it is sharp enough for 6×4, A4, A3 or an A2 poster. Free, no upload.",
+   "hubLine": "how big it prints, and pixels needed",
+   "answer": "This works out how big a picture prints from its size in pixels. A 12-megapixel phone photo (4032 × 3024) prints at 34.1 × 25.6 cm at photo quality (300 dpi). A table shows the pixels needed for 6 × 4 in, 7 × 5 in, A4, A3 and an A2 poster, and whether your picture is sharp enough for each.",
+   "notes": [
+    "300 dpi is photo quality, 200 dpi still looks good, and 150 dpi suits posters seen from a distance.",
+    "To make a photo the exact size for a print, use “Make a photo ready to print”."
+   ],
+   "related": [
+    "photo-print",
+    "design-aspect",
+    "photo-resize"
    ],
    "index": true
   }

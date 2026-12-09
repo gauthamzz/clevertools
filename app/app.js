@@ -359,7 +359,7 @@ class Flow {
   // 3 ─ Settings (only when the job needs them first), then run
   setup(force = false) {
     const j = this.job;
-    this.options = this.options && this.optionsFor === j.id ? this.options : optionDefaults(j);
+    this.options = this.options && this.optionsFor === j.id ? this.options : withPreset(j, optionDefaults(j));
     this.optionsFor = j.id;
     const opts = j.options || [];
     if (j.live) {
@@ -410,11 +410,25 @@ class Flow {
         if (again) out.getAnimations({ subtree: true }).forEach(a => { if (a instanceof CSSAnimation && a.effect?.getTiming().iterations !== Infinity) a.finish(); });
         Promise.resolve(drawn).catch(() => {}).finally(() => requestAnimationFrame(() => { if (n === seq) out.style.minHeight = ''; }));
         clearTimeout(this.chainTimer); this.chainTimer = setTimeout(() => { if (n === seq) this.offerNext(r, st, true); }, 900);
-      } catch (e) { if (n === seq) out.innerHTML = `<div class="notice notice--bad">${icon('i-alert')}<span>${esc(e.message)}</span></div>`; }
+      } catch (e) {
+        if (n !== seq) return;
+        const say = () => { if (n === seq) out.innerHTML = `<div class="notice notice--bad">${icon('i-alert')}<span>${esc(e.message)}</span></div>`; };
+        // Half-typed input ("12 st 0 l") is not a mistake yet: while typing, keep the last answer and only warn once they pause
+        if (typing && out.childElementCount) setTimeout(say, 1200); else say();
+      }
     };
-    form.addEventListener('input', () => { clearTimeout(timer); timer = setTimeout(go, 120); });
+    let typing = false;
+    form.addEventListener('input', () => { typing = true; clearTimeout(timer); timer = setTimeout(go, 120); });
+    // A box that starts with an example answer: the first tap selects it, so typing replaces it instead of adding to it
+    form.addEventListener('focusin', e => {
+      const t = e.target;
+      if (!t.matches?.('input[type="text"],input:not([type])') || t.dataset.picked || t.value !== t.defaultValue || !t.value) return;
+      t.dataset.picked = '1'; setTimeout(() => { if (document.activeElement === t && t.value === t.defaultValue) t.select(); }, 0);
+      // a tap or click puts the caret where the finger lands once it lifts: select again after that first one
+      t.addEventListener('click', () => { if (document.activeElement === t && t.value === t.defaultValue) t.select(); }, { once: true });
+    });
     // A text box fires 'change' when it loses focus, e.g. on the press of Save: re-running then would swap the button out under the pointer and the click would be lost
-    form.addEventListener('change', () => { if (keyNow() !== lastKey) { clearTimeout(timer); go(); } });
+    form.addEventListener('change', () => { typing = false; if (keyNow() !== lastKey) { clearTimeout(timer); go(); } });
     form.addEventListener('submit', e => { e.preventDefault(); go(); });
     st.dataset.state = 'ready';
     go();
@@ -606,6 +620,19 @@ async function fillText(items) {
 }
 
 // ── Option fields ──
+// A link can open a tool already set up: /numbers/stone-to-kg-converter/?from=st&to=kg (the chart pages do this).
+// Only a tool's own option names, and only values the option accepts; anything else is ignored. The page's address stays canonical.
+function withPreset(j, opts) {
+  const q = new URLSearchParams(location.search), pre = P.on ? P.preset() : null;
+  if (pre?.tool === j.id) for (const [k, v] of Object.entries(pre.set || {})) if (!q.has(k)) q.set(k, String(v)); // a preset page (/photos/png-to-jpg/): its own settings
+  for (const o of j.options || []) {
+    if (!q.has(o.id)) continue;
+    const v = q.get(o.id);
+    if (o.choices) { const c = o.choices.find(c => String(c.value) === v); if (c) opts[o.id] = c.value; }
+    else if (o.type === 'number' && v.trim() !== '' && Number.isFinite(+v)) opts[o.id] = +v;
+  }
+  return opts;
+}
 function field(o, v, uid = '') {
   const id = `${uid}opt-${o.id}`, hint = o.help ? `<span class="field__hint" id="${id}-h">${esc(o.help)}</span>` : '';
   const desc = o.help ? ` aria-describedby="${id}-h"` : '';
@@ -800,8 +827,10 @@ function resultHTML(r, live = false, framed = false) {
   if (r.headline && !framed && !(live && own('headline-live'))) h += `<p class="stage__msg">${esc(r.headline)}</p>`; // the number view says it with the answer
   if (r.compare && !framed) h += `<p class="stage__compare num">${esc(lib.size(r.compare.before))} → ${esc(lib.size(r.compare.after))}</p>`;
   if (r.value != null && !own('value')) h += `<div class="result-value"><output class="num">${esc(r.value)}</output><button type="button" class="btn btn--secondary btn--sm press" data-copy-value>${icon('i-copy')}Copy</button></div>`;
-  if (r.sub && !framed) h += `<p class="meta">${esc(r.sub)}</p>`;
+  const subLast = live && own('value'); // a live number answer comes first: its notes go under it, so on a phone the answer is in view
+  if (r.sub && !framed && !subLast) h += `<p class="meta">${esc(r.sub)}</p>`;
   if (v) h += views.slot(v);
+  if (r.sub && !framed && subLast) h += `<p class="meta">${esc(r.sub)}</p>`;
   if (r.preview && !own('preview')) h += `<img class="result-pic" src="${r.preview}" alt="Preview of the result" decoding="async">`; // a big picture decodes off the frame: the done screen shows at once
   if (r.html && !own('html')) h += `<div class="result-html">${r.html}</div>`; // only tool-generated markup (e.g. a QR code SVG); never user text
   if (r.rows?.length && !own('rows')) h += `<dl class="result-rows">${r.rows.map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>`;
@@ -858,7 +887,10 @@ function navNow(v) {
   if (query) return '';
   return { feed: 'home', recent: 'recent', all: 'all' }[homePage] || '';
 }
-function show(v) { for (const x of VIEWS) $(`#view-${x}`).hidden = x !== v; const h = navNow(v); document.querySelectorAll('[data-nav]').forEach(a => a.dataset.nav === h ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current')); }
+// One h1 on the page: the shown view's. A hidden view keeps its title as an h2 until it is shown (search engines render the page too)
+const retag = (h, tag) => { const n = document.createElement(tag); for (const a of h.attributes) n.setAttribute(a.name, a.value); n.append(...h.childNodes); h.replaceWith(n); return n; };
+function heads(v) { for (const x of VIEWS) { const box = $(`#view-${x}`); if (x === v) box.querySelectorAll('h2[data-h1]').forEach(h => retag(h, 'h1').removeAttribute('data-h1')); else box.querySelectorAll('h1').forEach(h => retag(h, 'h2').setAttribute('data-h1', '')); } }
+function show(v) { for (const x of VIEWS) $(`#view-${x}`).hidden = x !== v; heads(v); const h = navNow(v); document.querySelectorAll('[data-nav]').forEach(a => a.dataset.nav === h ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current')); }
 function catAvatar(c) { return `<span class="guide__avatar" style="--c:${c.color}" aria-hidden="true">${icon(c.icon)}</span>`; }
 function renderChrome(active = chip) {
   const all = [...JOBS.values()];
@@ -922,7 +954,8 @@ function renderTool(id, waited = false) {
   show('tool');
   if (!P.on) document.title = `${j.name} · CleverHub`; // built pages keep their own title
   const time = j.time === 'Instant' ? 'Instant' : `About ${j.time.toLowerCase().replace(/(\d+) (sec|min)\b/, (_, n, u) => `${n} ${u === 'sec' ? 'second' : 'minute'}${n === '1' ? '' : 's'}`)}`;
-  store.renderTool(j, { time, aka: P.aka(j.id) }); // header, About, Information (the same as the built page)
+  const pre = P.on ? P.preset() : null; // a preset page has its own heading and line (the same as the built page)
+  store.renderTool(j, pre?.tool === j.id ? { time, name: pre.name, sub: pre.sub } : { time, aka: P.aka(j.id) }); // header, About, Information (the same as the built page)
   const same = [...JOBS.values()].filter(x => x.id !== j.id && x.cat === j.cat);
   // (a built page already lists them from every tool; while only this tool's own file has loaded, the list here may be short: keep the page's)
   if (!(P.on && !renderTool.done && $('#next').dataset.sig)) store.put($('#next'), same.slice(0, 5).map(x => `<li>${card(x, { inCat: true })}</li>`).join(''));
@@ -1076,7 +1109,11 @@ if (P.on) {
 { const r = P.on ? P.parse() : null, h = !P.on && decodeURIComponent(location.hash.slice(1)), id = r?.page === 'tool' ? r.id : h && h.startsWith('tool=') ? h.slice(5) : null;
   await (id ? ensureJob(id) : loadList());
   const rest = () => loadAll().then(() => { document.documentElement.dataset.tools = JOBS.size; });
-  (window.requestIdleCallback ? f => requestIdleCallback(f, { timeout: 4000 }) : f => setTimeout(f, 1500))(rest); }
+  // Not straight away (that fetched ~900 KB within 100 ms of load): on the person's first touch, key or scroll, or after 10 s, then when the page is idle.
+  // Anything that needs every tool before that (files dropped, a search's suggestions, a result's next steps) loads them itself.
+  const idleRest = () => { for (const t of GO) removeEventListener(t, idleRest, true); clearTimeout(late); (window.requestIdleCallback ? f => requestIdleCallback(f, { timeout: 4000 }) : f => setTimeout(f, 1500))(rest); };
+  const GO = ['pointerdown', 'keydown', 'touchstart', 'wheel', 'scroll'], late = setTimeout(idleRest, 10000);
+  for (const t of GO) addEventListener(t, idleRest, { capture: true, passive: true, once: true }); }
 document.documentElement.dataset.tools = Object.keys(WHERE).length;
 store.init({ JOBS, CATS, esc, icon, pick, RECENT, when, mood, P, href: j => P.tool(j.id), counts: jobCounts() }); // counts: every tool, loaded or not
 route();

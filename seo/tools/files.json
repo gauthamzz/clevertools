@@ -20,7 +20,7 @@
    "index": true,
    "query": "Unzip a file",
    "hubLine": "see what’s inside a ZIP and save the files",
-   "title": "Unzip files online: open a ZIP folder, free",
+   "title": "Unzip files online: open a ZIP folder",
    "description": "Open a ZIP folder, see what is inside and save the files you want. Also opens .gz, .tgz and .tar files. Free, and the folder never leaves your device.",
    "answer": "A ZIP folder packs many files into one. This opens it, lists everything inside, and lets you save the files one by one or all together.",
    "notes": [
@@ -54,7 +54,7 @@
   "files-what": {
    "query": "What is this file?",
    "hubLine": "what kind of file it is and what opens it",
-   "title": "What is this file? Find a file type, free",
+   "title": "What is this file? Find a file type, in your browser",
    "description": "Find out what kind of file you have from what is inside it, not just its name, and which programs open it, in plain words. Free, and nothing is uploaded.",
    "answer": "Choose a file you can’t open, and this tells you what kind of file it really is, by looking at what is inside it rather than trusting its name. It says in plain words what the file is for, and which programs open it.",
    "notes": [
@@ -71,7 +71,7 @@
   "files-checksum": {
    "query": "File checksum checker",
    "hubLine": "check a download is genuine (SHA-256)",
-   "title": "File checksum checker: SHA-256 and MD5, free",
+   "title": "File checksum checker: SHA-256 and MD5",
    "description": "Check that a download is genuine: work out its SHA-256, SHA-512, SHA-1 or MD5 checksum and compare it with the website’s. Free, and nothing is uploaded.",
    "answer": "Many websites print a long code (a checksum) next to a download. Choose the file and paste that code, and this works out the file’s own code and tells you if they match. If they do, the file arrived complete and unchanged.",
    "notes": [

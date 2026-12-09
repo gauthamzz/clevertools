@@ -23,6 +23,8 @@ const stLb = kg => { let lb = kg / 0.45359237, st = Math.floor(lb / 14), r = Mat
 const KIND = { weight: 'weight', length: 'length', temperature: 'temperature', volume: 'liquid', speed: 'speed', area: 'area', data: 'file size' };
 const label = (U, kind, u) => U[kind].units[u].label.replace(/\s*\(.*\)$/, '');
 
+// The number each pair's converter starts with: an everyday amount, so the first answer people see is a useful one
+const START = { st: 11, kg: 70, lb: 150, g: 100, oz: 8, cm: 30, in: 12, m: 2, km: 10, mi: 10, c: 20, f: 68, l: 2, pt: 1, gal: 1, kmh: 100, mph: 30, m2: 20, ft2: 100, acre: 1, ha: 1, GB: 1, MB: 1500 };
 export function unitFamily({ ROOT, SEO, JOBS, paths }) {
   const file = join(SEO, 'families', 'units.json');
   if (!existsSync(file)) return [];
@@ -63,15 +65,19 @@ export function unitFamily({ ROOT, SEO, JOBS, paths }) {
       : `1 ${U[d.kind].units[d.from].one} is ${num(one, one < 0.01 ? 6 : 4)} ${one === 1 ? U[d.kind].units[d.to].one : U[d.kind].units[d.to].many || U[d.kind].units[d.to].one + 's'}.`;
     const sibs = Object.entries(defs).filter(([s, x]) => s !== slug && x.kind === d.kind).map(([s, x]) => [s, x]);
     const qs = (d.questions || []).map(q => `<div class="seo__q"><h3>${esc(q.q)}</h3><p>${esc(q.a)}</p></div>`).join('');
-    const body = `<div class="info"><h1>${esc(d.h1)}</h1>`
-      + `<p>${esc(answer)} ${esc(sentence(d.why))}</p>`
-      + `<p><a class="btn btn--tonal press" href="${paths.tool(d.tool)}">Open the ${KIND[d.kind]} converter</a></p>`
+    // The page IS the converter, set to this pair (app/paths.js presets): the answer box is at the top, the chart below it
+    const set = d.height ? { from: 'in', to: 'cm', value: 69 } : { from: d.from, to: d.to, value: d.value ?? START[d.from] ?? 1 };
+    const sub = d.sub || (d.height ? 'Type a height in inches (5 ft 9 in is 69) to see it in centimetres, and in feet and inches'
+      : `Type a number of ${A.toLowerCase()} to see it in ${B.toLowerCase()}, and in every other unit`);
+    const body = `<section class="seo" aria-labelledby="f-answer"><h2 id="f-answer">${esc(d.short ? `${d.short[0].toUpperCase()}${d.short.slice(1)}: the quick answer` : 'The quick answer')}</h2>`
+      + `<p>${esc(answer)} ${esc(sentence(d.why))}</p></section>`
       + `<section class="seo" aria-labelledby="f-table"><h2 id="f-table">${esc(`${d.h1} chart`)}</h2><div class="seo__table"><table aria-labelledby="f-table"><thead><tr>${head.map(h => `<th scope="col">${esc(h)}</th>`).join('')}</tr></thead><tbody>${rows.map(r => `<tr>${r.map((c, i) => i ? `<td>${esc(c)}</td>` : `<th scope="row">${esc(c)}</th>`).join('')}</tr>`).join('')}</tbody></table></div></section>`
-      + `<section class="seo" aria-labelledby="f-how"><h2 id="f-how">How to change ${esc(d.short)}</h2><p>${esc(rule)}</p><p>${esc(sentence(d.tip))}</p><p>For a number that isn’t in the chart, use the <a href="${paths.tool(d.tool)}">${KIND[d.kind]} converter</a>: type the number and choose ${esc(d.height ? 'Feet or Inches' : A)} and ${esc(B)}. It shows the answer in every other unit too.</p></section>`
+      + `<section class="seo" aria-labelledby="f-how"><h2 id="f-how">How to change ${esc(d.short)}</h2><p>${esc(rule)}</p><p>${esc(sentence(d.tip))}</p><p>For a number that isn’t in the chart, type it into the box at the top of this page. To change between other units, use the full <a href="${paths.tool(d.tool)}">${KIND[d.kind]} converter</a>.</p></section>`
       + (qs ? `<section class="seo" aria-labelledby="f-q"><h2 id="f-q">Questions people ask</h2>${qs}</section>` : '')
       + (sibs.length ? `<section class="seo" aria-labelledby="f-more"><h2 id="f-more">More ${esc(d.kind === 'data' ? 'file size' : d.kind)} charts</h2><ul>${sibs.map(([s, x]) => `<li><a href="${hub}${s}/">${esc(x.h1)}</a>: ${esc(x.description.split('. ')[0].replace(/\.$/, ''))}</li>`).join('')}<li><a href="${paths.tool('calc-units')}">Convert any unit</a>: length, weight, temperature, speed, area, volume and file sizes</li></ul></section>` : '')
-      + `</div>`;
-    out.push({ slug, path, def: d, body, title: `${d.title} | CleverHub`, description: d.description, h1: d.h1, tool: d.tool, kind: d.kind });
+;
+    out.push({ slug, path, def: d, body, title: `${d.title} | CleverHub`, description: d.description, h1: d.h1, tool: d.tool, kind: d.kind, cat: 'calc',
+      preset: { tool: d.tool, set, name: d.h1, sub } });
   }
   return out;
 }

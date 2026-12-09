@@ -446,7 +446,7 @@ register({
 register({
   id: 'files-compare', cat: 'files', name: 'Check if two files are the same', help: 'Byte by byte, even big ones', glyph: 'A=B',
   words: 'compare files diff binary identical same file check two files difference', time: '5 sec',
-  verified: 'Both SHA-256 fingerprints are worked out by CleverLang code whose every step is proven to match the official standard.',
+  verified: 'Both SHA-256 fingerprints are worked out by CleverLang code whose every step is proven to match the official standard. Tested on thousands of random pairs: the fast byte-by-byte check always finds the very first byte that differs.',
   input: { type: 'files', kinds: ['any'], multiple: true, label: 'Choose two files', noun: 'two files' },
   fits: items => items.length === 2 && !items[0].pasted ? 50 : 0,
   title: () => 'Check if they are the same', helpFor: () => 'Byte by byte',
@@ -454,10 +454,11 @@ register({
     if (items.length !== 2) throw new Error(`Choose exactly two files. You chose ${items.length}.`);
     const [a, b] = items;
     let diffAt = -1;
-    const n = Math.min(a.size, b.size);
+    const n = Math.min(a.size, b.size), scan = await L.core('scan'); // CleverLang firstDiff: 16 bytes at a time
     for (let off = 0; off < n && diffAt < 0; off += CHUNK) {
       const [x, y] = await Promise.all([a.file.slice(off, off + CHUNK).arrayBuffer(), b.file.slice(off, off + CHUNK).arrayBuffer()]).then(r => r.map(v => new Uint8Array(v)));
-      for (let i = 0; i < x.length; i++) if (x[i] !== y[i]) { diffAt = off + i; break; }
+      const d = Number(scan.firstDiff(x, y));
+      if (d < Math.min(x.length, y.length) || x.length !== y.length) diffAt = off + d;
       progress(Math.min(1, (off + CHUNK) / Math.max(1, n)) * 0.5, 'Comparing…');
     }
     if (diffAt < 0 && a.size !== b.size) diffAt = n;

@@ -36,7 +36,7 @@
    "index": true,
    "query": "BMI calculator",
    "hubLine": "in stone and pounds or kg",
-   "title": "BMI calculator in stones and pounds or kg, free",
+   "title": "BMI calculator in stones and pounds or kg",
    "description": "Check your BMI from your height and weight in feet and inches, stones and pounds, or cm and kg, and see the healthy weight range for your height.",
    "answer": "BMI (body mass index) compares your weight with your height. Type your height and weight in feet and inches and stones, or in cm and kg, and this gives your BMI, what it means, and the healthy weight range for your height.",
    "notes": [
@@ -93,7 +93,7 @@
    "index": true,
    "query": "Miles to km converter",
    "hubLine": "and feet to metres, inches to cm",
-   "title": "Miles to km, feet to metres and inches to cm, free",
+   "title": "Miles to km, feet to metres and inches to cm",
    "description": "Change miles to kilometres, feet to metres, inches to centimetres and more, both ways. With a miles to km chart. Free, and it works in your browser.",
    "answer": "This changes a length or distance from one unit to another: miles, kilometres, feet, metres, inches, centimetres, yards and nautical miles.",
    "notes": [
@@ -127,7 +127,7 @@
    "index": true,
    "query": "Percentage calculator",
    "hubLine": "percent of, percent change, add VAT",
-   "title": "Percentage calculator: % of, % change, add VAT, free",
+   "title": "Percentage calculator: % of, % change, add VAT",
    "description": "Work out a percentage: what is 20% of 150, what percent is 30 of 150, the percentage change, or a price plus VAT or minus a discount. Free.",
    "answer": "This answers the usual percentage questions: what is A% of B, what percent A is of B, how much something went up or down in percent, and a price plus a percentage (like VAT) or minus one (like a discount).",
    "notes": [
@@ -143,7 +143,7 @@
    "index": true,
    "query": "Days between two dates",
    "hubLine": "in days, weeks and working days",
-   "title": "Days between two dates, and working days, free",
+   "title": "Days between two dates, and working days",
    "description": "Count the days between two dates, in years, months and days, and the working days with UK bank holidays or US federal holidays left out. Free.",
    "answer": "Choose two dates and this counts the days between them, in years, months and days, and how many working days that is.",
    "notes": [
@@ -195,7 +195,7 @@
   "calc-tip": {
    "query": "Tip calculator",
    "hubLine": "how much to leave, at any percentage",
-   "title": "Tip calculator: how much to tip, free",
+   "title": "Tip calculator: how much to tip, works offline",
    "description": "Work out a tip and the total to pay at 10%, 12.5%, 15%, 18% and 20%, or any percentage you like. In pounds, dollars or euros. Free, in your browser.",
    "answer": "Type the bill and the tip you want, and this shows the tip and the total to pay. It also lists the tip at 10%, 12.5%, 15%, 18% and 20%, so you can compare.",
    "notes": [
@@ -212,7 +212,7 @@
   "calc-split-bill": {
    "query": "Split the bill",
    "hubLine": "share a restaurant bill fairly, tip included",
-   "title": "Split the bill calculator, with a tip, free",
+   "title": "Split the bill calculator, with a tip",
    "description": "Split a restaurant bill between any number of people, with a tip if you like. It shows who pays the odd penny, or rounds each share up. Free.",
    "answer": "Type the bill, how many people are paying and the tip, and this shows what each person pays. If the bill doesn’t split evenly, it tells you how many people pay a penny more, so the total comes out exactly right.",
    "notes": [
@@ -270,7 +270,7 @@
   "calc-roman": {
    "query": "Roman numerals converter",
    "hubLine": "MMXXVI = 2026, both ways",
-   "title": "Roman numerals converter: years and numbers",
+   "title": "Roman numerals converter: years and numbers, free",
    "description": "Change numbers to Roman numerals and back, from 1 to 3999. MMXXVI is 2026 and MCMLX is 1960. For clocks, film dates and buildings. Free.",
    "answer": "Type a number and see it in Roman numerals, or type Roman numerals and see the number. It works for 1 to 3999, the numbers Roman numerals usually go up to. It is handy for the year at the end of a film, on a building or a clock face.",
    "notes": [
@@ -310,7 +310,7 @@
   "calc-speed": {
    "query": "mph to km/h converter",
    "hubLine": "speeds for driving, walking and sailing",
-   "title": "Mph to km/h converter, and knots, free",
+   "title": "Mph to km/h converter, and knots, works offline",
    "description": "Change mph to km/h and back, and to metres per second or knots. 30 mph is 48 km/h, and 100 km/h is 62 mph. Free, and it works in your web browser.",
    "answer": "This changes a speed from one unit to another: miles per hour, kilometres per hour, metres per second, knots and feet per second. It helps when driving abroad, reading a weather forecast or checking a running pace.",
    "notes": [
@@ -327,7 +327,7 @@
   "calc-bytes": {
    "query": "MB to GB converter",
    "hubLine": "file sizes in KB, MB, GB and TB",
-   "title": "MB to GB converter: KB, MB, GB and TB, free",
+   "title": "MB to GB converter: KB, MB, GB and TB",
    "description": "Change MB to GB, GB to TB, KB to MB and back. 1,500 MB is 1.5 GB. It also shows the 1024-based sizes Windows uses. Free, in your browser.",
    "answer": "This changes file and storage sizes between bytes, kilobytes, megabytes, gigabytes and terabytes, and to megabits for internet speeds. It shows both ways of counting: 1 GB is 1,000 MB, while Windows counts 1,024 MiB in a GiB.",
    "notes": [
@@ -402,7 +402,7 @@
   "calc-countdown": {
    "query": "Countdown to a date",
    "hubLine": "how long until Christmas, a holiday or a birthday",
-   "title": "Countdown to a date: days until Christmas",
+   "title": "Countdown to a date: days until Christmas, free",
    "description": "Count down the days, hours and minutes to Christmas, a holiday, a birthday or any date you choose. It ticks live in your web browser. Free.",
    "answer": "Choose a date and time, and give it a name if you like, and this counts down how long is left in days, hours, minutes and seconds. It starts set to Christmas Day.",
    "notes": [
@@ -419,7 +419,7 @@
   "calc-area": {
    "query": "Square feet to square metres",
    "hubLine": "and acres, hectares and square yards",
-   "title": "Square feet to square metres converter, free",
+   "title": "Square feet to square metres converter, works offline",
    "description": "Change square feet to square metres for rooms, flooring and homes, and acres to hectares for land. 100 sq ft is 9.29 m². Free, in your browser.",
    "answer": "This changes an area from one unit to another: square feet, square metres, square yards, acres, hectares, square miles and more. Use it for rooms and flooring, house listings, gardens and land.",
    "notes": [
@@ -436,7 +436,7 @@
   "calc-volume": {
    "query": "Pints to litres converter",
    "hubLine": "and gallons, cups and fluid ounces",
-   "title": "Pints to litres converter, UK and US, free",
+   "title": "Pints to litres converter, UK and US",
    "description": "Change pints to litres, gallons to litres, cups and fluid ounces to millilitres. UK and US pints are kept apart. Free, and it works in your browser.",
    "answer": "This changes a volume from one unit to another: millilitres, litres, teaspoons, tablespoons, fluid ounces, cups, pints, gallons and more. UK and US measures are kept separate, because they are not the same size.",
    "notes": [
@@ -454,7 +454,7 @@
   "calc-words": {
    "query": "Number to words",
    "hubLine": "1234 → one thousand, two hundred and thirty-four",
-   "title": "Number to words: write a number in words, free",
+   "title": "Number to words: write a number in words",
    "description": "Write any number in words, like 1234 as one thousand, two hundred and thirty-four. Useful for cheques and forms. Free, and it works in your web browser.",
    "answer": "Type a number and this writes it out in English words, the way you would on a cheque or a legal form: 1234 becomes “one thousand, two hundred and thirty-four”.",
    "notes": [
@@ -493,7 +493,7 @@
   "calc-average": {
    "query": "Average calculator",
    "hubLine": "mean, median and weighted average",
-   "title": "Average calculator: mean and median, free",
+   "title": "Average calculator: mean and median, in your browser",
    "description": "Find the average (mean), the median and more of a list of numbers, or a weighted average. Paste numbers separated by commas or lines. Free.",
    "answer": "Type or paste your numbers, separated by commas, spaces or new lines, and this shows the average (the mean) and the median, along with other useful figures. Add a second list of weights for a weighted average, such as marks that count for different amounts.",
    "notes": [
@@ -567,7 +567,7 @@
   "calc-timer": {
    "query": "Countdown timer",
    "hubLine": "beeps when the time is up",
-   "title": "Countdown timer: kitchen timer that beeps, free",
+   "title": "Countdown timer: kitchen timer that beeps",
    "description": "Set a countdown timer in minutes and seconds that beeps when the time is up. For cooking, medicines and breaks. Free, and it works in your browser.",
    "answer": "Set the minutes and seconds and start it. The timer counts down on the screen and beeps when the time is up. Use it for cooking, an egg, a medicine, a break from the screen or a game.",
    "notes": [
@@ -580,6 +580,322 @@
     "calc-medicine"
    ],
    "index": true
+  },
+  "calc-vat": {
+   "index": true,
+   "query": "VAT calculator",
+   "hubLine": "add VAT to a price, or take it off",
+   "title": "VAT calculator: add or remove VAT at 20%",
+   "description": "Add VAT to a price or take it off a total, at 20% or any rate you type. Also works for GST. Exact to the penny, in pounds, dollars, euros and more.",
+   "answer": "Type an amount and the tax rate, then say whether the amount is before tax or already has tax in it. You see the price before tax, the tax itself and the price with tax, to the penny.",
+   "notes": [
+    "Taking VAT off is not the same as taking 20% off. £120.00 with 20% VAT in it is £100.00 before tax, and the VAT is £20.00 (not £24.00).",
+    "It works for any rate: 5% or 20% VAT in the UK, GST in Australia or India, or a sales tax.",
+    "Tested: adding tax and then taking it off gives back the amount you started with, to within 1p."
+   ],
+   "questions": [
+    {
+     "q": "How do I take 20% VAT off a price?",
+     "a": "Divide by 1.2. Choose “With tax already in” and this does it for you: £60.00 becomes £50.00 before tax, with £10.00 of VAT."
+    }
+   ],
+   "related": [
+    "calc-percent",
+    "calc-sale-discount",
+    "calc-profit-margin"
+   ]
+  },
+  "calc-loan": {
+   "index": true,
+   "query": "Loan calculator",
+   "hubLine": "monthly repayments and total interest",
+   "title": "Loan calculator: monthly repayments and interest",
+   "description": "See the monthly repayment on a loan, the total interest and what you still owe each year. Save every month as a spreadsheet. Free, nothing is sent anywhere.",
+   "answer": "Type how much you borrow, the yearly interest rate and how many years you will pay it back over. You see the monthly payment, the total you pay back and how much of that is interest, with a table of each year.",
+   "notes": [
+    "For example, borrowing £10,000 at 7.5% over 5 years costs £200.38 a month. You pay back £12,022.77 in all, so the interest is £2,022.77.",
+    "The parts of each payment that go off the loan add up exactly to the amount you borrowed, to the penny. The last payment can be a few pence different because of rounding.",
+    "This uses a fixed rate for the whole loan, the way most personal loans and car loans work. It is an estimate, not financial advice: your lender’s figures can include fees."
+   ],
+   "related": [
+    "calc-mortgage",
+    "calc-compound-interest",
+    "calc-simple-interest"
+   ]
+  },
+  "calc-mortgage": {
+   "index": true,
+   "query": "Mortgage calculator",
+   "hubLine": "monthly payment and what you owe each year",
+   "title": "Mortgage calculator: monthly payments and interest",
+   "description": "Work out monthly mortgage payments from the price, deposit, rate and term. See total interest, loan to value and what you owe each year. Free and private.",
+   "answer": "Type the price of the home, your deposit, the interest rate and the number of years. You see the monthly payment, the loan to value, the total interest and a year-by-year table of what you still owe.",
+   "notes": [
+    "For example, a £250,000 home with a £25,000 deposit at 4.5% over 25 years costs £1,250.62 a month. Over the 25 years the interest comes to £150,187.61.",
+    "Loan to value is how much you borrow compared with the price. In that example it is 90%.",
+    "It assumes one fixed rate for the whole term. Most real mortgages change rate after a few years, so treat this as an estimate, not financial advice.",
+    "You can save every monthly payment as a spreadsheet to open in Excel."
+   ],
+   "related": [
+    "calc-loan",
+    "calc-savings-goal",
+    "calc-compound-interest"
+   ]
+  },
+  "calc-compound-interest": {
+   "index": true,
+   "query": "Compound interest calculator",
+   "hubLine": "how savings grow year by year",
+   "title": "Compound interest calculator with monthly savings",
+   "description": "See how savings grow when interest earns interest, with money added each month. Compounded yearly, quarterly, monthly or daily, with the AER. Free.",
+   "answer": "Type what you start with, what you add each month, the interest rate and how many years. You see the total at the end, how much of it you put in and how much is interest, year by year.",
+   "notes": [
+    "For example, £1,000 plus £100 a month at 5% for 10 years, with interest added every month, grows to £17,175.24. You put in £13,000, so £4,175.24 is interest.",
+    "It also shows the AER, the yearly rate once compounding is counted. 5% added monthly is an AER of 5.12%.",
+    "Real savings rates change over time, so this is an estimate, not financial advice."
+   ],
+   "related": [
+    "calc-simple-interest",
+    "calc-savings-goal",
+    "calc-inflation"
+   ]
+  },
+  "calc-simple-interest": {
+   "index": true,
+   "query": "Simple interest calculator",
+   "hubLine": "interest on the starting amount only",
+   "title": "Simple interest calculator: interest and total",
+   "description": "Work out simple interest on an amount at a yearly rate over a number of years, with the total at the end and the interest each year. Free, in your browser.",
+   "answer": "Type the starting amount, the yearly interest rate and the number of years. You see the interest earned, the interest each year and the amount at the end.",
+   "notes": [
+    "Simple interest is only paid on the starting amount, so it is the same every year. For example, £1,000 at 5% for 3 years earns £150.00, £50.00 a year, and ends at £1,150.00.",
+    "Most savings accounts pay compound interest instead, where interest also earns interest. Use the compound interest calculator to compare.",
+    "This is an estimate, not financial advice."
+   ],
+   "related": [
+    "calc-compound-interest",
+    "calc-loan",
+    "calc-percent"
+   ]
+  },
+  "calc-savings-goal": {
+   "index": true,
+   "query": "Savings calculator",
+   "hubLine": "how much to save each month for a goal",
+   "title": "Savings calculator: how much to save each month",
+   "description": "Find how much to save each month to reach a savings goal by a date, counting what you already have and the interest it earns. Free, nothing is uploaded.",
+   "answer": "Type your goal, what you have already saved, how many years you have and the interest rate. You see how much to put away each month, and how much of the goal interest pays for.",
+   "notes": [
+    "For example, to save £10,000 in 3 years at 3% interest, starting from nothing, put away £265.81 a month. You pay in £9,569.24 and interest makes up the other £430.76.",
+    "If what you already have will grow to your goal on its own, it tells you so.",
+    "Set the interest rate to 0 to see the plain amount without interest. This is an estimate, not financial advice."
+   ],
+   "related": [
+    "calc-compound-interest",
+    "calc-mortgage",
+    "calc-pay-convert"
+   ]
+  },
+  "calc-pay-convert": {
+   "index": true,
+   "query": "Hourly to yearly pay calculator",
+   "hubLine": "hourly pay to a yearly salary, and back",
+   "title": "Hourly to yearly pay: salary calculator, before tax",
+   "description": "Turn hourly pay into a yearly salary, or a salary into hourly, daily, weekly and monthly pay. Set your hours, days and paid weeks. Free and private.",
+   "answer": "Type your pay and whether it is per hour, day, week, month or year, then your hours and days a week. You see the same pay for an hour, a day, a week, a month and a year, before tax.",
+   "notes": [
+    "For example, £12.21 an hour for 37.5 hours a week and 52 paid weeks is £23,809.50 a year, £1,984.13 a month or £457.88 a week.",
+    "Change “Weeks a year paid” if you are not paid for holidays.",
+    "All figures are before tax and other deductions."
+   ],
+   "related": [
+    "calc-freelance-rate",
+    "calc-percent",
+    "calc-savings-goal"
+   ]
+  },
+  "calc-water": {
+   "index": true,
+   "query": "Water intake calculator",
+   "hubLine": "how much water to drink a day",
+   "title": "How much water should I drink a day? Calculator",
+   "description": "A rough daily guide to how much water to drink, from your weight and exercise, in glasses, litres and pints. Weight in stones, pounds or kg. Free.",
+   "answer": "Type your weight, how many minutes you exercise a day, and tick the box if it is hot or you sweat a lot. You get a rough daily amount in 250 ml glasses, litres, UK pints and mugs.",
+   "notes": [
+    "For example, 11 stone with 30 minutes of exercise works out at about 2.4 litres, or 10 glasses a day.",
+    "Tea, coffee, milk and squash all count, not only water. The NHS suggests 6 to 8 glasses a day for most people.",
+    "It is only a rough guide. If your doctor has told you to limit fluids, follow their advice."
+   ],
+   "related": [
+    "calc-bmi",
+    "calc-calories",
+    "calc-medicine"
+   ]
+  },
+  "calc-paint": {
+   "index": true,
+   "query": "Paint calculator",
+   "hubLine": "litres of paint or rolls of wallpaper for a room",
+   "title": "Paint calculator: how much paint for a room?",
+   "description": "Work out how many litres of paint, or rolls of wallpaper, a room needs from its size, doors and windows. In metres or feet, with tins to buy. Free.",
+   "answer": "Type the room’s length, width and wall height, how many doors and windows it has and how many coats you want. You see the litres of paint and which tins to buy, the paint for the ceiling, and how many rolls of wallpaper it would take instead.",
+   "notes": [
+    "For example, a 4 m × 3.5 m room with 2.4 m walls, one door and one window has 32.6 m² of wall. Two coats need about 6 litres: one 5 litre tin and one 2.5 litre tin.",
+    "It allows 12 m² per litre plus 10% extra. Coverage varies, so check the tin.",
+    "Wallpaper is worked out for standard UK rolls (10 m × 53 cm). Buy 1 or 2 extra for a pattern that must match."
+   ],
+   "related": [
+    "calc-area",
+    "calc-length",
+    "calc-unit-price"
+   ]
+  },
+  "calc-week-number": {
+   "index": true,
+   "query": "Week number",
+   "hubLine": "which week of the year a date is in",
+   "title": "What week number is it? Week number calculator",
+   "description": "Find the week number of any date, with the Monday and Sunday of that week and how many weeks the year has. Uses ISO weeks, as in most diaries.",
+   "answer": "Choose a date and you see which week of the year it is in, the Monday the week starts and the Sunday it ends, and how many weeks that year has.",
+   "notes": [
+    "Weeks are counted the ISO way, used across Europe and in most diaries: weeks start on Monday, and week 1 is the week with the year’s first Thursday in it.",
+    "For example, Christmas Day 2026 is in week 52, which runs from Monday 21 to Sunday 27 December. 2026 has 53 weeks.",
+    "Proven: every date converts to a day count and back exactly, and leap years are always handled."
+   ],
+   "related": [
+    "calc-weekday",
+    "calc-date-diff",
+    "calc-working-days"
+   ],
+   "steps": [
+    "Choose a date. It starts on today.",
+    "The week number shows straight away, in big numbers.",
+    "Below it are the Monday and Sunday of that week, and how many weeks the year has."
+   ]
+  },
+  "calc-working-days": {
+   "index": true,
+   "query": "Working days calculator",
+   "hubLine": "weekdays between two dates, minus bank holidays",
+   "title": "Working days calculator, without bank holidays",
+   "description": "Count the working days between two dates, Monday to Friday, leaving out bank holidays for England and Wales, Scotland or US federal holidays. Free.",
+   "answer": "Choose the first and last date and which public holidays to leave out. You see the number of working days, counting both dates, plus the weekend days and the holidays that were left out.",
+   "notes": [
+    "For example, December 2026 has 23 weekdays. Leaving out the England and Wales bank holidays (25 and 28 December) gives 21 working days.",
+    "Bank holidays are worked out for each year, including Easter, so it works for any year.",
+    "Checked: Easter falls on a Sunday in the right weeks for every year to 9999."
+   ],
+   "related": [
+    "calc-date-diff",
+    "calc-date-add",
+    "calc-week-number"
+   ]
+  },
+  "calc-date-add": {
+   "index": true,
+   "query": "Add days to a date",
+   "hubLine": "the date 90 days from now, or 6 weeks ago",
+   "title": "Add days to a date: what date is 90 days from now?",
+   "description": "Add or take away days, working days, weeks, months or years from any date. Find the date 30, 60 or 90 days from today. Free, in your browser.",
+   "answer": "Choose a starting date, whether to add or take away, and how many days, working days, weeks, months or years. You see the new date and how far it is from today.",
+   "notes": [
+    "For example, 90 days after Thursday 10 December 2026 is Wednesday 10 March 2027.",
+    "Working days skip weekends and, if you choose, bank holidays. 10 working days after 10 December 2026 is Thursday 24 December, because two weekends fall in between.",
+    "Adding a month keeps the same day of the month where it can, so 31 January plus one month gives the last day of February."
+   ],
+   "related": [
+    "calc-date-diff",
+    "calc-working-days",
+    "calc-countdown"
+   ]
+  },
+  "calc-sale-discount": {
+   "index": true,
+   "query": "Discount calculator",
+   "hubLine": "the price after a percentage off",
+   "title": "Discount calculator: sale price after % off",
+   "description": "Work out the price after a discount, and how much you save. Add an extra discount on top, like 25% off then 10% more. Pounds, dollars and more.",
+   "answer": "Type the price and the discount, and an extra discount on top if there is one. You see the price you pay, how much you save and the total discount.",
+   "notes": [
+    "Two discounts don’t add up. 25% off and then 10% more off £80 is £54.00, a total discount of 32.5%, not 35%.",
+    "The answer is rounded to the penny."
+   ],
+   "related": [
+    "calc-percent",
+    "calc-vat",
+    "calc-unit-price"
+   ]
+  },
+  "calc-unit-price": {
+   "index": true,
+   "query": "Unit price calculator",
+   "hubLine": "which pack is better value",
+   "title": "Unit price calculator: which is better value?",
+   "description": "Compare two sizes or packs by the price per kg, litre, item or metre, and see which is better value and by how much. Grams, ounces, ml and more.",
+   "answer": "Type the price and size of two packs. You see the price per kilogram, litre, item or metre of each, and which one is better value.",
+   "notes": [
+    "For example, 400 g for £1.85 is £4.63 a kg, and 750 g for £3.20 is £4.27 a kg. The bigger pack is 7.7% cheaper for the same amount.",
+    "You can mix measures of the same kind, such as grams and ounces, or ml and litres. It won’t compare a weight with a volume.",
+    "Only buy the bigger one if you will use it all."
+   ],
+   "related": [
+    "calc-sale-discount",
+    "calc-percent",
+    "calc-cooking"
+   ]
+  },
+  "calc-ratio": {
+   "index": true,
+   "query": "Ratio calculator",
+   "hubLine": "scale a ratio or a recipe",
+   "title": "Ratio calculator: scale a ratio or recipe",
+   "description": "If 2 is to 3, what is 10 to? Scale a ratio or a recipe, see the number to multiply by, and simplify a ratio to its smallest whole numbers. Free.",
+   "answer": "Type A, B and C, and this works out D so that A is to B as C is to D. It also shows the number to multiply by and the ratio A : B in its simplest form.",
+   "notes": [
+    "For example, 2 is to 3 as 10 is to 15. The number to multiply by is 1.5.",
+    "Use it to scale a recipe: if 200 g of flour needs 3 eggs, type 200, 3 and 300 to find the eggs for 300 g of flour (4.5).",
+    "Whole-number ratios are simplified exactly, so 12 : 18 becomes 2 : 3."
+   ],
+   "related": [
+    "calc-percent",
+    "calc-fraction",
+    "calc-cooking"
+   ]
+  },
+  "calc-inflation": {
+   "index": true,
+   "query": "Inflation calculator",
+   "hubLine": "what money then is worth now",
+   "title": "Inflation calculator: what £100 then is worth now",
+   "description": "See what an amount from one year is worth in another, at the average inflation rate you choose. Also shows today’s money in old money. Free.",
+   "answer": "Type an amount, the year it is from, the year to compare with and the average inflation rate a year. You see what it is worth in the second year, and how much prices changed in between.",
+   "notes": [
+    "We don’t guess the inflation rate for you. Type the average for those years, for example from your national statistics office.",
+    "For example, at 3% a year, £100 in 1990 buys about the same as £289.83 in 2026. Prices rose by 189.8%, so £100 in 2026 was like £34.50 in 1990."
+   ],
+   "related": [
+    "calc-compound-interest",
+    "calc-percent",
+    "calc-savings-goal"
+   ]
+  },
+  "calc-electricity": {
+   "index": true,
+   "query": "Appliance running cost calculator",
+   "hubLine": "what a kettle, heater or TV costs to run",
+   "title": "Appliance running cost: what does it cost to run?",
+   "description": "Work out what a kettle, heater, TV or fridge costs to run per hour, day, week and year, from its watts and your price per kWh. Free, in your browser.",
+   "answer": "Type the appliance’s power in watts, how many hours a day you use it and your price per unit (kWh) from your bill. You see the cost per hour, day, week, month and year, and the units it uses.",
+   "notes": [
+    "The power is on the label: a kettle is about 3000 W, a heater 2000 W, a TV 100 W and an LED bulb 8 W.",
+    "For example, a 3000 W kettle used for 12 minutes a day at 25p a unit costs about 15p a day, or £54.75 a year.",
+    "Fridges and freezers switch on and off, so their real cost is lower than running flat out all day."
+   ],
+   "related": [
+    "calc-fuel",
+    "calc-unit-price",
+    "calc-percent"
+   ]
   }
  }
 }

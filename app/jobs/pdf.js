@@ -737,6 +737,7 @@ register({
 register({
   id: 'pdf-compare', cat: 'pdf', name: 'Compare two PDFs', help: 'See which lines of words changed', glyph: 'A≠B', time: '5 sec',
   words: 'compare pdf diff difference changes versions two documents',
+  verified: 'Tested on thousands of random documents (up to about 3,000 lines each): every line of both PDFs is listed once, in order, so the unchanged and removed lines give back the old one and the unchanged and added lines give back the new one.',
   input: { ...PDFS_IN, label: 'Choose the two PDFs' },
   fits: items => items.length === 2 && items.every(isPdf) ? 40 : 0,
   title: () => 'See what changed between them',
@@ -745,7 +746,7 @@ register({
     const lines = async (it, k) => (await allText(it, (f, m) => progress(k * 0.5 + f * 0.5, m))).join('\n').split('\n').map(l => l.replace(/\s+/g, ' ').trim()).filter(Boolean);
     const a = await lines(items[0], 0), b = await lines(items[1], 1);
     if (!a.length && !b.length) noText();
-    const ops = diff(a, b);
+    const ops = await diff(a, b);
     const changed = ops.filter(o => o[0] !== ' ');
     if (!changed.length) return { headline: 'The words are the same', sub: 'We found no difference in the text. Pictures and layout were not compared.' };
     const out = [];
@@ -755,14 +756,15 @@ register({
   },
 });
 // Line diff: longest common subsequence (falls back to a quick comparison for very long texts).
-function diff(a, b) {
+// The table and the walk back through it run in CleverLang (cores/scan.clvr lcsOps); lines go in as numbers (same line, same number).
+async function diff(a, b) {
   const n = a.length, m = b.length;
   if (n * m > 9e6) { const sa = new Set(a), sb = new Set(b); return [...a.filter(x => !sb.has(x)).map(x => ['-', x]), ...b.filter(x => !sa.has(x)).map(x => ['+', x])]; }
-  const t = Array.from({ length: n + 1 }, () => new Uint32Array(m + 1));
-  for (let i = n - 1; i >= 0; i--) for (let j = m - 1; j >= 0; j--) t[i][j] = a[i] === b[j] ? t[i + 1][j + 1] + 1 : Math.max(t[i + 1][j], t[i][j + 1]);
-  const out = []; let i = 0, j = 0;
-  while (i < n && j < m) { if (a[i] === b[j]) { out.push([' ', a[i]]); i++; j++; } else if (t[i + 1][j] >= t[i][j + 1]) out.push(['-', a[i++]]); else out.push(['+', b[j++]]); }
-  while (i < n) out.push(['-', a[i++]]); while (j < m) out.push(['+', b[j++]]);
+  const ids = new Map(), id = s => { let v = ids.get(s); if (v === undefined) ids.set(s, v = ids.size); return v; };
+  const nums = l => new Uint8Array(Uint32Array.from(l, id).buffer);
+  const steps = (await L.core('scan')).lcsOps(nums(a), nums(b)), out = [];
+  let i = 0, j = 0;
+  for (const s of steps) out.push(s === 0 ? (j++, [' ', a[i++]]) : s === 1 ? ['-', a[i++]] : ['+', b[j++]]);
   return out;
 }
 
@@ -1029,7 +1031,7 @@ register({
         const id = ops.argsArray[i][0];
         if (seen.has(id)) continue; seen.add(id);
         const img = await new Promise(ok => { const store = id.startsWith('g_') ? page.commonObjs : page.objs; try { store.get(id, ok); } catch { ok(null); } setTimeout(() => ok(null), 5000); });
-        const c = img && imageToCanvas(img);
+        const c = img && imageToCanvas(img, await L.core('pixels'));
         if (!c || c.width < 16 || c.height < 16) continue;
         const png = hasAlpha(c); // photos are saved as JPG (much smaller), see-through pictures as PNG
         files.push({ blob: await L.toBlob(c, png ? 'image/png' : 'image/jpeg', 0.92), name: `${L.baseName(it.file)}-page-${n}-picture-${++k}.${png ? 'png' : 'jpg'}` });
@@ -1046,14 +1048,16 @@ function hasAlpha(c) {
   for (let i = 3; i < d.length; i += 4) if (d[i] < 250) return true;
   return false;
 }
-function imageToCanvas(img) {
+// Raw pictures without a bitmap are unpacked by the CleverLang core (cores/pixels.clvr rgbToRgba / bitsToRgba).
+const u8 = a => a instanceof Uint8Array ? a : new Uint8Array(a.buffer, a.byteOffset, a.byteLength);
+function imageToCanvas(img, px) {
   const src = img.bitmap || img.image;
   if (src) { const c = L.canvas(src.width, src.height); c.getContext('2d').drawImage(src, 0, 0); return c; }
   if (!img.data || !img.width) return null;
   const { width: w, height: h, data } = img, c = L.canvas(w, h), g = c.getContext('2d'), out = g.createImageData(w, h), o = out.data;
   if (img.kind === 3 || data.length === w * h * 4) o.set(data.subarray(0, o.length));
-  else if (img.kind === 2 || data.length === w * h * 3) for (let i = 0, j = 0; j < o.length; i += 3, j += 4) { o[j] = data[i]; o[j + 1] = data[i + 1]; o[j + 2] = data[i + 2]; o[j + 3] = 255; }
-  else { const row = (w + 7) >> 3; for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const v = (data[y * row + (x >> 3)] >> (7 - (x & 7))) & 1 ? 255 : 0, j = (y * w + x) * 4; o[j] = o[j + 1] = o[j + 2] = v; o[j + 3] = 255; } }
+  else if (img.kind === 2 || data.length === w * h * 3) o.set(px.rgbToRgba(u8(data), BigInt(w * h)));
+  else o.set(px.bitsToRgba(u8(data), w, h));
   g.putImageData(out, 0, 0);
   return c;
 }
@@ -1061,6 +1065,7 @@ function imageToCanvas(img) {
 register({
   id: 'pdf-clean-scan', cat: 'pdf', name: 'Make a scanned PDF easier to read', help: 'Grey and white, with darker writing', glyph: 'SCAN', time: '10 sec',
   words: 'clean scan enhance contrast grayscale black and white readable faded',
+  verified: 'Proven for every colour: the grey never overflows, a grey stays the same grey, and a brighter colour never turns darker. Tested: only the colour changes, never the see-through parts.',
   input: PDF_IN,
   options: [{ id: 'strength', label: 'How strong', type: 'choice', default: 'normal', choices: [{ value: 'normal', label: 'Normal' }, { value: 'strong', label: 'Strong', help: 'For very faint scans' }] }],
   fits: items => onePdf(items) ? 15 : 0,
@@ -1069,11 +1074,12 @@ register({
     const it = items[0], src = await open(it), out = await PDFDocument.create();
     const [lo, hi] = options.strength === 'strong' ? [90, 180] : [50, 215];
     const lut = new Uint8ClampedArray(256); for (let v = 0; v < 256; v++) lut[v] = (v - lo) * 255 / (hi - lo);
+    const px = await L.core('pixels'), table = new Uint8Array(lut.buffer); // grey + table in CleverLang (cores/pixels.clvr greyLut)
     for (let n = 1; n <= src.numPages; n++) {
       progress((n - 1) / src.numPages, `Cleaning page ${n} of ${src.numPages}…`);
       const vp = (await src.getPage(n)).getViewport({ scale: 1 });
       const c = await pageCanvas(src, n, 2), g = c.getContext('2d'), im = g.getImageData(0, 0, c.width, c.height), d = im.data;
-      for (let i = 0; i < d.length; i += 4) d[i] = d[i + 1] = d[i + 2] = lut[(d[i] * 77 + d[i + 1] * 150 + d[i + 2] * 29) >> 8];
+      d.set(px.greyLut(new Uint8Array(d.buffer, d.byteOffset, d.byteLength), table));
       g.putImageData(im, 0, 0);
       const jpg = await out.embedJpg(await L.bytes(await L.toBlob(c, 'image/jpeg', 0.8)));
       out.addPage([vp.width, vp.height]).drawImage(jpg, { x: 0, y: 0, width: vp.width, height: vp.height });

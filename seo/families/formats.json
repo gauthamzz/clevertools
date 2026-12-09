@@ -1,0 +1,84 @@
+{
+  "_note": "Family 4.2: picture format pairs. Each page is the real picture converter (photo-convert) set to this pair. Every 'tested' number was measured with the tool itself in Chrome on 10 Dec 2026 (research/seo-log.md, iteration 6). The samples: our example picture (app/samples/sample-photo.jpg, 2400 x 2400) saved as JPG, PNG, WebP and BMP, and a 1440 x 900 screenshot of a CleverHub page.",
+  "tested": "10 December 2026",
+  "formats": {
+    "jpg": { "name": "JPG", "what": "JPG (also written JPEG) is the usual kind of file for photos. Phones, cameras and most websites use it, and every computer can open it. It keeps the file small by leaving out detail the eye barely notices, so each time a JPG is saved again it loses a little more." },
+    "png": { "name": "PNG", "what": "PNG keeps every dot of a picture exactly, and can have see-through parts. That makes it good for screenshots, logos and drawings with sharp edges and text, but a photo saved as PNG is usually many times bigger than the same photo as a JPG." },
+    "webp": { "name": "WebP", "what": "WebP is a newer kind of picture file, made by Google for websites. It is smaller than JPG or PNG for the same picture and can be see-through. Pictures saved from websites are often WebP, and some older programs, printers' websites and forms will not take it." },
+    "bmp": { "name": "BMP", "what": "BMP is an old Windows picture file with no squeezing at all, so it is very big. Old scanners and Microsoft Paint still make them. Most websites and email programs will not show a BMP." }
+  },
+  "pairs": {
+    "png-to-jpg": {
+      "from": "png", "to": "jpg", "h1": "PNG to JPG",
+      "sub": "Turn PNG pictures into JPG photos that are smaller and open anywhere",
+      "title": "PNG to JPG: free converter, no upload",
+      "description": "Change PNG pictures into JPG photos, one or many at once. In our test a 402 KB screenshot became a 156 KB JPG. Free, and your pictures stay on your device.",
+      "why": "A website or form asks for a JPG, or a PNG photo is too big to email. JPG is the kind of file every phone, computer and website takes.",
+      "examples": [["A screenshot, 1440 × 900", "402 KB", "156 KB"], ["A photo saved as PNG, 2400 × 2400", "4.4 MB", "520 KB"]],
+      "notes": ["JPG cannot be see-through. Any see-through parts of the PNG, like the background of a logo, become white.", "The JPG is saved at 90% quality. Sharp text in a screenshot stays readable, but if you look very closely the edges of letters are a little softer than in the PNG.", "The size in pixels stays the same: a 1440 × 900 picture is still 1440 × 900."],
+      "questions": [{ "q": "Will my picture lose quality?", "a": "A little, but it is hard to see. The JPG is saved at 90% quality. For photos it looks the same. For screenshots with small text, the PNG is sharper, so keep the PNG if you need every letter crisp." }, { "q": "Why is my PNG so big?", "a": "PNG keeps every dot exactly, which suits drawings and screenshots but not photos. In our test, a photo saved as a 4.4 MB PNG was 520 KB as a JPG." }]
+    },
+    "jpg-to-png": {
+      "from": "jpg", "to": "png", "h1": "JPG to PNG",
+      "sub": "Turn JPG photos into PNG pictures, for programs and websites that ask for PNG",
+      "title": "JPG to PNG: free converter, no upload",
+      "description": "Change JPG photos into PNG pictures, one or many at once, when a website or program asks for PNG. Free, nothing to install, and your photos stay on your device.",
+      "why": "A website, program or printer asks for a PNG, or you want to edit a photo several times without it losing a little quality each time it is saved.",
+      "examples": [["A photo, 2400 × 2400", "670 KB", "5.5 MB"]],
+      "notes": ["The PNG looks exactly like your JPG. It cannot bring back detail the JPG already left out.", "Expect a much bigger file: in our test the PNG was about eight times the size of the JPG. To send a photo by email, keep the JPG.", "Changing to PNG does not make the background see-through. To do that, use “Remove a white background”."],
+      "questions": [{ "q": "Is PNG better quality than JPG?", "a": "PNG keeps a picture exactly, but changing a JPG into a PNG cannot improve it: it keeps the JPG as it is now. What it does is stop any more quality being lost when you edit and save it again." }, { "q": "Why is the PNG so much bigger?", "a": "JPG saves space by leaving out detail the eye barely sees. PNG stores every dot. In our test a 670 KB JPG photo became a 5.5 MB PNG." }],
+      "related": ["photo-nowhite"]
+    },
+    "webp-to-jpg": {
+      "from": "webp", "to": "jpg", "h1": "WebP to JPG",
+      "sub": "Turn WebP pictures saved from websites into JPG photos that open anywhere",
+      "title": "WebP to JPG: open website pictures anywhere",
+      "description": "Saved a picture from a website and it will not open? Change WebP into JPG, one or many at once. Free, nothing to install, and your pictures stay on your device.",
+      "why": "Pictures saved from websites are often WebP. Older photo programs, some printing websites and many upload forms will not take them, but they all take JPG.",
+      "examples": [["A photo, 2400 × 2400", "88 KB", "367 KB"]],
+      "notes": ["The JPG is usually bigger than the WebP, because WebP is the newer, smaller kind of file. In our test, an 88 KB WebP became a 367 KB JPG.", "See-through parts become white, because JPG cannot be see-through. To keep them, choose “WebP to PNG” instead."],
+      "questions": [{ "q": "Why does my computer not open WebP files?", "a": "WebP is newer than JPG. Up-to-date web browsers open it, but older photo programs, some versions of Windows Photo Viewer, and many printing and upload websites do not." }, { "q": "Why is the JPG bigger than the WebP?", "a": "WebP squeezes pictures better than JPG. The JPG is saved at 90% quality so it looks the same, and that needs more room." }]
+    },
+    "webp-to-png": {
+      "from": "webp", "to": "png", "h1": "WebP to PNG",
+      "sub": "Turn WebP pictures into PNG, keeping any see-through parts",
+      "title": "WebP to PNG: free converter, keeps see-through parts",
+      "description": "Change WebP pictures into PNG, keeping see-through backgrounds, for programs that cannot open WebP. Free, nothing to install, and nothing is uploaded.",
+      "why": "You have a WebP logo, sticker or drawing with a see-through background, and the program you use needs a PNG. A JPG would fill the background with white.",
+      "examples": [["A screenshot (lossless WebP), 1440 × 900", "267 KB", "562 KB"], ["A photo, 2400 × 2400", "88 KB", "2.7 MB"]],
+      "notes": ["See-through parts stay see-through.", "PNG is bigger than WebP, a lot bigger for photos. For a photo you only want to open or send, “WebP to JPG” gives a smaller file."],
+      "questions": [{ "q": "Should I choose PNG or JPG?", "a": "Choose PNG for logos, drawings, screenshots and anything with a see-through background. Choose JPG for photos: in our test the same photo was 2.7 MB as a PNG and 367 KB as a JPG." }]
+    },
+    "jpg-to-webp": {
+      "from": "jpg", "to": "webp", "h1": "JPG to WebP",
+      "sub": "Make JPG photos into smaller WebP pictures for websites",
+      "title": "JPG to WebP: smaller photos for websites, free",
+      "description": "Change JPG photos into WebP to make them smaller for a website or online shop. In our test a 670 KB photo became 234 KB. Free, and nothing is uploaded.",
+      "why": "WebP pictures load faster on a website, because they are smaller. Website builders and page-speed checks often suggest it.",
+      "examples": [["A photo, 2400 × 2400", "670 KB", "234 KB"]],
+      "notes": ["The WebP is saved at 90% quality, so it looks the same to the eye.", "Not everything takes WebP yet. To email a photo or have it printed, keep the JPG.", "To make the photo smaller still, make it fewer pixels across too, with “Change the size of a picture”."],
+      "questions": [{ "q": "Will people be able to see WebP pictures on my website?", "a": "Yes. Every current web browser shows WebP, including Safari since 2020. The pictures that cause trouble are WebP files downloaded and opened in older programs." }],
+      "related": ["photo-resize", "photo-small"]
+    },
+    "png-to-webp": {
+      "from": "png", "to": "webp", "h1": "PNG to WebP",
+      "sub": "Make PNG pictures much smaller for websites, keeping see-through parts",
+      "title": "PNG to WebP: smaller pictures for websites, free",
+      "description": "Change PNG pictures into WebP to make them much smaller for a website, keeping see-through parts. In our test a 402 KB screenshot became 86 KB. Free.",
+      "why": "PNG files can be large, which slows a web page down. WebP keeps see-through backgrounds like PNG, but takes far less room.",
+      "examples": [["A screenshot, 1440 × 900", "402 KB", "86 KB"]],
+      "notes": ["See-through parts stay see-through.", "The WebP is saved at 90% quality. It looks the same to the eye, but unlike PNG it is not an exact copy of every dot. Keep the PNG as your original.", "Every current web browser shows WebP, but some programs still cannot open it."],
+      "questions": [{ "q": "Does WebP keep a see-through background?", "a": "Yes. WebP can be see-through like PNG, and the converter keeps those parts see-through." }]
+    },
+    "bmp-to-jpg": {
+      "from": "bmp", "to": "jpg", "h1": "BMP to JPG",
+      "sub": "Turn big BMP pictures from old scanners and Paint into small JPGs",
+      "title": "BMP to JPG: shrink old scans and Paint pictures, free",
+      "description": "Change big BMP pictures from old scanners or Microsoft Paint into JPG. In our test a 17 MB BMP became a 479 KB JPG. Free, and nothing is uploaded.",
+      "why": "A BMP is far too big to email and most websites will not show it. As a JPG it is a small fraction of the size and opens everywhere.",
+      "examples": [["A photo, 2400 × 2400", "17 MB", "479 KB"]],
+      "notes": ["The JPG is saved at 90% quality, so a photo or scan looks the same.", "For a drawing with sharp lines and few colours, choose PNG instead: it keeps the lines crisp and is still much smaller than a BMP."],
+      "questions": [{ "q": "Why is a BMP file so big?", "a": "A BMP stores every dot of the picture with no squeezing. Our 2400 × 2400 sample was 17 MB as a BMP and 479 KB as a JPG." }]
+    }
+  }
+}

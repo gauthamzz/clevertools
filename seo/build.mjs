@@ -461,7 +461,10 @@ writeFileSync(join(OUT, '_redirects'), ['/app / 301', '/app/ / 301', '/app/index
 writeFileSync(join(OUT, '_headers'), [
   '/*', '  X-Content-Type-Options: nosniff', '  Referrer-Policy: strict-origin-when-cross-origin', '',
   '/app/thumbs/*', '  Cache-Control: public, max-age=604800', '', '/design/brand/*', '  Cache-Control: public, max-age=604800', '',
-  '/app/*', '  Cache-Control: public, max-age=3600, must-revalidate', '', '/design/*', '  Cache-Control: public, max-age=3600, must-revalidate', '',
+  '/design/fonts/*', '  Cache-Control: public, max-age=31536000, immutable', '',
+  // Code and styles (/app/*.js, /design/*.css…) get no rule: Cloudflare's default makes browsers check for a new version on
+  // every visit (a tiny "not changed" answer when it is the same), so a deploy shows at once on phones too. Rules must not
+  // overlap: Cloudflare joins overlapping Cache-Control values into one muddled header.
   '/routes.json', '  Cache-Control: public, max-age=300', '', '/*.xml', '  Cache-Control: public, max-age=3600', '',
 ].join('\n'));
 

@@ -4,7 +4,7 @@
 //
 // There are ~40 poses for ~500 tools, so neighbours in a list would look alike. Each icon therefore varies, by its place in its
 // category, in three ways: the framing (whole sprout · close on the prop · face peeking up · mirrored), the tint of the category
-// colour and the shape behind it; and it carries the tool's own short mark (its glyph from app/jobs: "2FA", "SSH", "PDF") on a lime tag.
+// colour and the shape behind it; and it carries the tool's own short mark (its glyph from app/jobs: "2FA", "SSH", "PDF") on a lime tag (a manifest entry's "tag" wins, for tools whose glyph can't be read in Node or isn't in the font).
 //
 //   node design/thumbs/icons.mjs                 build every icon
 //   node design/thumbs/icons.mjs pdf-small ...   build only these ids
@@ -91,7 +91,7 @@ async function render(entry, idx) {
   else if (frame === 2) { const h = S * 1.02, w = h * a; sprout(ctx, img, { x: S * 0.5 - w * 0.5, y: S * 0.17, h, flip: true }); } // big and mirrored, standing below the edge
   else { const h = S * 0.84, w = h * a; sprout(ctx, img, { x: S * 0.98 - w, y: S * 1.02 - h, h, flip: true }); }                  // mirrored, to the right
   const w0 = (entry.words || [])[0];
-  tag(ctx, (GLYPH[entry.id] || (w0 && w0.length <= 7 ? w0 : '') || '').trim());
+  tag(ctx, (entry.tag || GLYPH[entry.id] || (w0 && w0.length <= 7 ? w0 : '') || '').trim());
   return canvas;
 }
 

@@ -1528,6 +1528,7 @@ customElements.get('ch-pdf-slides') || customElements.define('ch-pdf-slides', cl
     const go = async k => {
       i = Math.max(0, Math.min(count - 1, k)); const s = ++seq;
       prev.disabled = i === 0; next.disabled = i === count - 1;
+      if (document.activeElement?.disabled) (next.disabled ? prev : next).focus(); // the focused button just turned off: keep focus inside the show
       title.textContent = `Page ${i + 1} of ${count}`;
       d.classList.add('is-loading');
       try {
@@ -1541,6 +1542,7 @@ customElements.get('ch-pdf-slides') || customElements.define('ch-pdf-slides', cl
     const end = () => {
       if (ended) return; ended = true;
       document.removeEventListener('fullscreenchange', onFull);
+      document.removeEventListener('keydown', keys);
       for (const u of cache.values()) u.then(x => x && URL.revokeObjectURL(x));
       d.remove(); this.querySelector('[data-start]')?.focus();
     };
@@ -1565,17 +1567,17 @@ customElements.get('ch-pdf-slides') || customElements.define('ch-pdf-slides', cl
       const dlg = document.createElement('dialog');
       dlg.className = d.className; dlg.setAttribute('aria-label', 'Slideshow'); dlg.append(...d.childNodes);
       d.remove(); d = dlg;
-      d.addEventListener('keydown', keys); d.addEventListener('close', end);
+      d.addEventListener('close', end);
       document.body.append(d); d.showModal();
     };
     if (full) {
-      d.addEventListener('keydown', keys);
       document.body.append(d);
       // Some browsers (and embedded views) never answer a full-screen request: after a moment, show it as a dialog instead.
       const box = d, ok = await Promise.race([box.requestFullscreen().then(() => true, () => false), new Promise(r => setTimeout(() => r(false), 900))]);
       if (ok && document.fullscreenElement === box) document.addEventListener('fullscreenchange', onFull);
       else { asDialog(); document.addEventListener('fullscreenchange', () => { if (document.fullscreenElement === box) document.exitFullscreen().catch(() => {}); }, { once: true }); }
     } else asDialog();
+    document.addEventListener('keydown', keys); // on the whole page: a key still works after the focused button turns off at the first or last page
     next.focus();
     go(start);
   }

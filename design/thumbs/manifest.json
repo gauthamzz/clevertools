@@ -4066,6 +4066,105 @@
     "THREAD"
    ],
    "layout": "small-right"
+  },
+  {
+   "id": "pdf-change-password",
+   "cat": "pdf",
+   "pose": "padlock",
+   "words": [],
+   "layout": "hero-small"
+  },
+  {
+   "id": "pdf-permissions",
+   "cat": "pdf",
+   "pose": "stamp",
+   "words": [],
+   "layout": "hero",
+   "hand": true
+  },
+  {
+   "id": "pdf-edit-meta",
+   "cat": "pdf",
+   "pose": "pencil",
+   "words": [],
+   "layout": "hero-small",
+   "hand": true
+  },
+  {
+   "id": "pdf-attachments",
+   "cat": "pdf",
+   "pose": "folder",
+   "words": [],
+   "layout": "hero"
+  },
+  {
+   "id": "pdf-size-why",
+   "cat": "pdf",
+   "pose": "magnifier",
+   "words": [],
+   "layout": "hero-small"
+  },
+  {
+   "id": "pdf-snip",
+   "cat": "pdf",
+   "pose": "photo-frame",
+   "words": [],
+   "layout": "hero"
+  },
+  {
+   "id": "pdf-slideshow",
+   "cat": "pdf",
+   "pose": "turn-page",
+   "words": [],
+   "layout": "hero-small",
+   "hand": true,
+   "tag": "SHOW"
+  },
+  {
+   "id": "photo-film-look",
+   "cat": "photo",
+   "pose": "photo-frame",
+   "words": [],
+   "layout": "hero"
+  },
+  {
+   "id": "data-yaml-format",
+   "cat": "data",
+   "pose": "broom",
+   "words": [],
+   "layout": "hero-small"
+  },
+  {
+   "id": "dev-sql-in",
+   "cat": "dev",
+   "pose": "table",
+   "words": [],
+   "layout": "hero",
+   "hand": true,
+   "tag": "IN()"
+  },
+  {
+   "id": "design-font-file",
+   "cat": "design",
+   "pose": "magnifier",
+   "words": [],
+   "layout": "hero-small",
+   "hand": true
+  },
+  {
+   "id": "design-letter-icon",
+   "cat": "design",
+   "pose": "paint",
+   "words": [],
+   "layout": "hero"
+  },
+  {
+   "id": "media-video-sheet",
+   "cat": "media",
+   "pose": "clapper",
+   "words": [],
+   "layout": "hero-small",
+   "tag": "SHEET"
   }
  ]
 }

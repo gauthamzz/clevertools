@@ -1030,3 +1030,359 @@ law sha256_vector_empty(): sha256(b"") == x"e3b0c44298fc1c149afbf4c8996fb92427ae
 law sha256_vector_abc(): sha256(b"abc") == x"ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"
 law sha256_vector_448(): sha256(b"abcdbcdecdefdefgefghfghighijhijkijkljklmklmnlmnomnopnopq") == x"248d6a61d20638b8e5c026930c3e6039a33ce45964ff2167f6ecedd419db06c1"
 law sha256_vector_896(): sha256(b"abcdefghbcdefghicdefghijdefghijkefghijklfghijklmghijklmnhijklmnoijklmnopjklmnopqklmnopqrlmnopqrsmnopqrstnopqrstu") == x"cf5b16a778af8380036ce59e7b0492370b249b11e8f07a51afac45037afee9d1"
+
+// ════════════════════════════════════════════════════════════════════════
+// SQL IN (…) lists: values one per line (or split by commas) → IN ('a', 'b', 3).
+// Text values are quoted the SQL way ('O''Brien'); a value is left bare only when
+// it is a plain number. The fast builder (exact-size buffer, 16 bytes at a time
+// where there is nothing to do) equals the plain one, and the list it writes reads
+// back to exactly the values it was given.
+//
+// flags: bit 0 leave out repeats, bit 1 trim spaces, bit 2 split at line breaks only
+// (else also at , ; and tab), bit 3 one value per line, bits 4-5 quoting:
+// 0 auto (bare only when every value is a number), 1 quote everything, 2 numbers bare.
+// ════════════════════════════════════════════════════════════════════════
+
+const SQ: U8 = 39u8
+fun sqlSpace(c: U8): Bool = c == 32u8 || c == 9u8 || c == 11u8 || c == 12u8
+fun sqlBreak(c: U8): Bool = c == 10u8 || c == 13u8 || c == 0x1Eu8
+fun sqlSep(c: U8, commas: Bool): Bool = sqlBreak(c) || (commas && (c == 44u8 || c == 59u8 || c == 9u8))
+// The only bytes a bare (unquoted) number may hold: digits, a sign, a point, an exponent.
+fun sqlNumByte(c: U8): Bool = isDigit(c) || c == 45u8 || c == 43u8 || c == 46u8 || c == 101u8 || c == 69u8
+
+// Proven for every byte: a bare value can never hold a quote, a comma, a bracket, a semicolon,
+// a slash or white space, so it can't end the list early or start a second statement.
+law sql_bare_is_inert(c: U8): !sqlNumByte(c) || (c != SQ && c != 34u8 && c != 44u8 && c != 41u8 && c != 40u8 &&
+  c != 59u8 && c != 47u8 && c != 92u8 && !sqlSpace(c) && !sqlBreak(c))
+  proof by bv
+// A line break always ends a value, whichever way the text is split.
+law sql_breaks_always_split(c: U8, commas: Bool): !sqlBreak(c) || sqlSep(c, commas)
+  proof by bv
+// Splitting at line breaks only keeps spaces, commas and semicolons inside a value.
+law sql_lines_keep_commas(c: U8): sqlBreak(c) || !sqlSep(c, false)
+  proof by bv
+// The byte that separates values in our list form is always a split point, so it can't hide in a value.
+law sql_rs_splits(commas: Bool): sqlSep(0x1Eu8, commas)
+  proof by bv
+
+/// One value in quotes, every ' inside doubled (the SQL standard way).
+export fun sqlQuote(v: &Bytes): Bytes {
+  var n = 0u64
+  for (i in 0u64 until v.len) { if (v[i] == SQ) { n = n + 1u64 } }
+  var out = Bytes.zeros(v.len + n + 2u64)
+  out[0u64] = SQ
+  val j = sqlQuoteInto(out, 1u64, v, 0u64, v.len)
+  out[j] = SQ
+  out
+}
+fun sqlQuoteRef(v: &Bytes): Bytes {
+  var out = Bytes()
+  out.push(SQ)
+  for (i in 0u64 until v.len) { out.push(v[i]); if (v[i] == SQ) { out.push(SQ) } }
+  out.push(SQ)
+  out
+}
+// Copies t[a, a+n) into out at j with every quote doubled; returns where it stopped.
+// 16 bytes with no quote go across as one vector.
+fun sqlQuoteInto(out: &mut Bytes, j0: U64, t: &Bytes, a: U64, n: U64): U64 {
+  var i = a
+  var j = j0
+  val z = a + n
+  while (z - i >= 16u64 && out.len - j >= 16u64) decreases (z - i) {
+    val v = Vec<U8, 16>.loadLe(t, i)
+    if (anyNonZero(v.eq(Vec<U8, 16>.splat(SQ)))) {
+      for (k in 0u64 until 16u64) { val c = t[i + k]; out[j] = c; j = j + 1u64; if (c == SQ) { out[j] = SQ; j = j + 1u64 } }
+    } else {
+      v.storeLe(out, j)
+      j = j + 16u64
+    }
+    i = i + 16u64
+  }
+  while (i < z) decreases (z - i) { val c = t[i]; out[j] = c; j = j + 1u64; if (c == SQ) { out[j] = SQ; j = j + 1u64 }; i = i + 1u64 }
+  j
+}
+/// A quoted value back to the value: the outer quotes off, '' → '.
+export fun sqlUnquote(q: &Bytes): Bytes {
+  var out = Bytes()
+  if (q.len < 2u64 || q[0u64] != SQ || q[q.len - 1u64] != SQ) { return out }
+  var i = 1u64
+  while (i < q.len - 1u64) decreases (q.len - i) {
+    out.push(q[i])
+    if (q[i] == SQ) { i = i + 2u64 } else { i = i + 1u64 }
+  }
+  out
+}
+// A quoted value is safe: quotes at both ends, and every quote inside comes as a pair.
+fun sqlQuotedOk(q: &Bytes): Bool {
+  if (q.len < 2u64 || q[0u64] != SQ || q[q.len - 1u64] != SQ) { return false }
+  var i = 1u64
+  while (i < q.len - 1u64) decreases (q.len - i) {
+    if (q[i] == SQ) {
+      if (i + 1u64 >= q.len - 1u64 || q[i + 1u64] != SQ) { return false }
+      i = i + 2u64
+    } else { i = i + 1u64 }
+  }
+  true
+}
+law sql_quote_fast_is_ref(v: Bytes): sqlQuote(v) == sqlQuoteRef(v) && sqlQuote(sqlish(v)) == sqlQuoteRef(sqlish(v))
+law sql_quote_roundtrip(v: Bytes): sqlUnquote(sqlQuote(v)) == v
+law sql_quote_no_lone_quote(v: Bytes): sqlQuotedOk(sqlQuote(v))
+law sql_quote_length(v: Bytes): sqlQuote(v).len >= v.len + 2u64
+
+/// Is t[a, a+n) a plain SQL number? 12, -3, 4.50, .5, 1e9. Not 007 (a leading zero means a code, kept as text).
+fun sqlNumAt(t: &Bytes, a: U64, n: U64): Bool {
+  val z = a + n
+  var i = a
+  if (i < z && (t[i] == 45u8 || t[i] == 43u8)) { i = i + 1u64 }
+  val d0 = i
+  while (i < z && isDigit(t[i])) decreases (z - i) { i = i + 1u64 }
+  var digits = i - d0
+  if (digits >= 2u64 && t[d0] == 48u8) { return false }
+  if (i < z && t[i] == 46u8) {
+    i = i + 1u64
+    val f0 = i
+    while (i < z && isDigit(t[i])) decreases (z - i) { i = i + 1u64 }
+    digits = digits + (i - f0)
+  }
+  if (digits == 0u64) { return false }
+  if (i < z && (t[i] == 101u8 || t[i] == 69u8)) {
+    i = i + 1u64
+    if (i < z && (t[i] == 45u8 || t[i] == 43u8)) { i = i + 1u64 }
+    val e0 = i
+    while (i < z && isDigit(t[i])) decreases (z - i) { i = i + 1u64 }
+    if (i == e0) { return false }
+  }
+  i == z
+}
+export fun sqlIsNumber(v: &Bytes): Bool = sqlNumAt(v, 0u64, v.len)
+fun allNumBytes(v: &Bytes): Bool {
+  for (i in 0u64 until v.len) { if (!sqlNumByte(v[i])) { return false } }
+  true
+}
+// With sql_bare_is_inert: a value we leave bare holds only number bytes, so nothing in it can break out.
+law sql_number_bytes(v: Bytes): !sqlIsNumber(v) || (allNumBytes(v) && v.len > 0u64)
+
+// Where each value is, as (start, length) pairs, after splitting and trimming. Empty values are left out.
+fun sqlRangesRef(t: &Bytes, commas: Bool, trim: Bool): Buf<U64> {
+  var r = Buf<U64>()
+  var s = 0u64
+  for (i in 0u64 until t.len + 1u64) {
+    if (i == t.len || sqlSep(t[i], commas)) {
+      var a = s
+      var z = i
+      if (trim) {
+        while (a < z && sqlSpace(t[a])) decreases (z - a) { a = a + 1u64 }
+        while (z > a && sqlSpace(t[z - 1u64])) decreases (z) { z = z - 1u64 }
+      }
+      if (z > a) { r.push(a); r.push(z - a) }
+      s = i + 1u64
+    }
+  }
+  r
+}
+// The same, skipping 16 bytes at a time while none of them splits.
+fun sqlRanges(t: &Bytes, commas: Bool, trim: Bool): Buf<U64> {
+  var r = Buf<U64>()
+  var s = 0u64
+  var i = 0u64
+  val tab = if (commas) 9u8 else 10u8
+  val com = if (commas) 44u8 else 10u8
+  val semi = if (commas) 59u8 else 10u8
+  while (i <= t.len) decreases (t.len + 1u64 - i) {
+    var skip = false
+    if (t.len - i >= 16u64) {
+      val v = Vec<U8, 16>.loadLe(t, i)
+      val hit = v.eq(Vec<U8, 16>.splat(10u8)) | v.eq(Vec<U8, 16>.splat(13u8)) | v.eq(Vec<U8, 16>.splat(0x1Eu8)) |
+        v.eq(Vec<U8, 16>.splat(tab)) | v.eq(Vec<U8, 16>.splat(com)) | v.eq(Vec<U8, 16>.splat(semi))
+      skip = !anyNonZero(hit)
+    }
+    if (skip) { i = i + 15u64 }
+    else if (i == t.len || sqlSep(t[i], commas)) {
+      var a = s
+      var z = i
+      if (trim) {
+        while (a < z && sqlSpace(t[a])) decreases (z - a) { a = a + 1u64 }
+        while (z > a && sqlSpace(t[z - 1u64])) decreases (z) { z = z - 1u64 }
+      }
+      if (z > a) { r.push(a); r.push(z - a) }
+      s = i + 1u64
+    }
+    i = i + 1u64
+  }
+  r
+}
+// Leave out repeats, keeping the first of each (in the order they came).
+fun sqlDedupe(t: &Bytes, r: &Buf<U64>): Buf<U64> {
+  var seen = Set<Bytes>()
+  var out = Buf<U64>()
+  var k = 0u64
+  while (k + 1u64 < r.len) decreases (r.len - k) {
+    val key = t.copyRange(r[k], r[k + 1u64]) ?: Bytes()
+    if (seen.add(key)) { out.push(r[k]); out.push(r[k + 1u64]) }
+    k = k + 2u64
+  }
+  out
+}
+fun sqlPick(t: &Bytes, flags: U32, fast: Bool): Buf<U64> {
+  val commas = (flags & 4u32) == 0u32
+  val trim = (flags & 2u32) != 0u32
+  val r = if (fast) sqlRanges(t, commas, trim) else sqlRangesRef(t, commas, trim)
+  if ((flags & 1u32) != 0u32) sqlDedupe(t, r) else r
+}
+
+/// The values in our list form: each value, separated by 0x1E.
+export fun sqlValues(t: &Bytes, flags: U32): Bytes {
+  val r = sqlPick(t, flags, true)
+  var out = Bytes()
+  var k = 0u64
+  while (k + 1u64 < r.len) decreases (r.len - k) {
+    if (k > 0u64) { out.push(0x1Eu8) }
+    out.append(t.sub(r[k], r[k + 1u64]))
+    k = k + 2u64
+  }
+  out
+}
+/// How many values go in the list.
+export fun sqlCount(t: &Bytes, flags: U32): U64 = sqlPick(t, flags, true).len / 2u64
+
+// Which values stay bare.
+fun sqlBareAll(t: &Bytes, r: &Buf<U64>, flags: U32): Bool {
+  val mode = (flags >> 4) & 3u32
+  if (mode != 0u32 || r.len == 0u64) { return false }
+  var k = 0u64
+  while (k + 1u64 < r.len) decreases (r.len - k) { if (!sqlNumAt(t, r[k], r[k + 1u64])) { return false }; k = k + 2u64 }
+  true
+}
+fun sqlBare(t: &Bytes, a: U64, n: U64, flags: U32, all: Bool): Bool {
+  val mode = (flags >> 4) & 3u32
+  all || (mode == 2u32 && sqlNumAt(t, a, n))
+}
+
+/// The whole list: IN ('a', 'b') or one value per line. Empty when there are no values.
+export fun sqlIn(t: &Bytes, flags: U32): Bytes {
+  val r = sqlPick(t, flags, true)
+  if (r.len == 0u64) { return Bytes() }
+  val wrap = (flags & 8u32) != 0u32
+  val all = sqlBareAll(t, r, flags)
+  val count = r.len / 2u64
+  // the exact size first
+  var size = (if (wrap) 9u64 else 5u64) + (count - 1u64) * (if (wrap) 4u64 else 2u64)
+  var k = 0u64
+  while (k + 1u64 < r.len) decreases (r.len - k) {
+    val a = r[k]
+    val n = r[k + 1u64]
+    size = size + n
+    if (!sqlBare(t, a, n, flags, all)) {
+      size = size + 2u64
+      for (i in a until a + n) { if (t[i] == SQ) { size = size + 1u64 } }
+    }
+    k = k + 2u64
+  }
+  var out = Bytes.zeros(size)
+  out[0u64] = 73u8; out[1u64] = 78u8; out[2u64] = 32u8; out[3u64] = 40u8   // IN (
+  var j = 4u64
+  if (wrap) { out[j] = 10u8; out[j + 1u64] = 32u8; out[j + 2u64] = 32u8; j = j + 3u64 }
+  k = 0u64
+  while (k + 1u64 < r.len) decreases (r.len - k) {
+    val a = r[k]
+    val n = r[k + 1u64]
+    if (k > 0u64) {
+      out[j] = 44u8; j = j + 1u64
+      if (wrap) { out[j] = 10u8; out[j + 1u64] = 32u8; out[j + 2u64] = 32u8; j = j + 3u64 } else { out[j] = 32u8; j = j + 1u64 }
+    }
+    if (sqlBare(t, a, n, flags, all)) {
+      for (i in 0u64 until n) { out[j + i] = t[a + i] }
+      j = j + n
+    } else {
+      out[j] = SQ
+      j = sqlQuoteInto(out, j + 1u64, t, a, n)
+      out[j] = SQ; j = j + 1u64
+    }
+    k = k + 2u64
+  }
+  if (wrap) { out[j] = 10u8; j = j + 1u64 }
+  out[j] = 41u8
+  out
+}
+// The plain way: pushed byte by byte, values found by the byte-at-a-time splitter.
+fun sqlInRef(t: &Bytes, flags: U32): Bytes {
+  val r = sqlPick(t, flags, false)
+  var out = Bytes()
+  if (r.len == 0u64) { return out }
+  val wrap = (flags & 8u32) != 0u32
+  val all = sqlBareAll(t, r, flags)
+  out.append(b"IN (")
+  if (wrap) { out.append(b"\n  ") }
+  var k = 0u64
+  while (k + 1u64 < r.len) decreases (r.len - k) {
+    if (k > 0u64) { if (wrap) { out.append(b",\n  ") } else { out.append(b", ") } }
+    val v = t.copyRange(r[k], r[k + 1u64]) ?: Bytes()
+    if (sqlBare(t, r[k], r[k + 1u64], flags, all)) { out.append(v) } else { out.append(sqlQuoteRef(v)) }
+    k = k + 2u64
+  }
+  if (wrap) { out.push(10u8) }
+  out.push(41u8)
+  out
+}
+/// Reads a list we wrote back into its values (our list form). Anything malformed gives 0x1E 0x1E,
+/// which no real list form can be (values are never empty).
+export fun sqlInParse(q: &Bytes): Bytes {
+  val bad = x"1e1e"
+  var out = Bytes()
+  if (q.len == 0u64) { return out }
+  if (q.len < 5u64 || q[0u64] != 73u8 || q[1u64] != 78u8 || q[2u64] != 32u8 || q[3u64] != 40u8) { return bad }
+  var i = 4u64
+  var first = true
+  while (true) decreases (q.len - i) {
+    while (i < q.len && (q[i] == 32u8 || q[i] == 10u8)) decreases (q.len - i) { i = i + 1u64 }
+    if (i >= q.len) { return bad }
+    if (!first) { out.push(0x1Eu8) }
+    first = false
+    if (q[i] == SQ) {
+      i = i + 1u64
+      var closed = false
+      while (i < q.len && !closed) decreases (q.len - i) {
+        if (q[i] == SQ) {
+          if (i + 1u64 < q.len && q[i + 1u64] == SQ) { out.push(SQ); i = i + 2u64 } else { closed = true; i = i + 1u64 }
+        } else { out.push(q[i]); i = i + 1u64 }
+      }
+      if (!closed) { return bad }
+    } else {
+      val s = i
+      while (i < q.len && sqlNumByte(q[i])) decreases (q.len - i) { i = i + 1u64 }
+      if (i == s || !sqlNumAt(q, s, i - s)) { return bad }
+      out.append(q.sub(s, i - s))
+    }
+    while (i < q.len && (q[i] == 32u8 || q[i] == 10u8)) decreases (q.len - i) { i = i + 1u64 }
+    if (i >= q.len) { return bad }
+    if (q[i] == 41u8) { return if (i + 1u64 == q.len) out else bad }
+    if (q[i] != 44u8) { return bad }
+    i = i + 1u64
+  }
+  bad
+}
+// Random bytes rarely hold separators, quotes or numbers: this maps them onto the bytes that matter.
+fun sqlish(b: &Bytes): Bytes {
+  val abc = b"ab1,\n '0.-e5\r;\t9"
+  var out = Bytes.zeros(b.len)
+  for (i in 0u64 until b.len) { out[i] = abc[(b[i] & 15u8).toU64()] }
+  out
+}
+// Long runs, so the 16-byte paths are used: the text five times, with only every 8th byte made a separator.
+fun sqlLong(b: &Bytes): Bytes {
+  var out = Bytes()
+  for (r in 0u64 until 5u64) { for (i in 0u64 until b.len) { val c = b[i]; out.push(if ((i + r) % 8u64 == 0u64) c else (if (c == 10u8 || c == 13u8 || c == 44u8 || c == 59u8 || c == 9u8 || c == 0x1Eu8) 120u8 else c)) } }
+  out
+}
+law sql_in_fast_is_ref(t: Bytes, f: U8): sqlIn(t, f.toU32()) == sqlInRef(t, f.toU32()) &&
+  sqlIn(sqlish(t), f.toU32()) == sqlInRef(sqlish(t), f.toU32()) &&
+  sqlIn(sqlLong(sqlish(t)), f.toU32()) == sqlInRef(sqlLong(sqlish(t)), f.toU32())
+// The list reads back to exactly the values: no quote is ever left unescaped inside a value.
+law sql_in_reads_back(t: Bytes, f: U8): sqlInParse(sqlIn(sqlish(t), f.toU32())) == sqlValues(sqlish(t), f.toU32()) &&
+  sqlInParse(sqlIn(t, f.toU32())) == sqlValues(t, f.toU32()) &&
+  sqlInParse(sqlIn(sqlLong(sqlish(t)), f.toU32())) == sqlValues(sqlLong(sqlish(t)), f.toU32())
+// Leaving out repeats twice changes nothing, and a deduped list has no repeats left.
+law sql_dedupe_idempotent(t: Bytes, f: U8): sqlValues(sqlValues(sqlish(t), f.toU32() | 1u32), f.toU32() | 1u32) == sqlValues(sqlish(t), f.toU32() | 1u32)
+law sql_dedupe_no_repeats(t: Bytes): sqlCount(sqlValues(sqlish(t), 1u32), 0u32) == sqlCount(sqlValues(sqlish(t), 1u32), 1u32)
+law sql_count_bounded(t: Bytes, f: U8): sqlCount(t, f.toU32() | 1u32) <= sqlCount(t, f.toU32() & 254u32) && sqlCount(t, f.toU32()) <= t.len
+

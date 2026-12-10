@@ -329,7 +329,7 @@ register({
     const it = items[0], e = extOf(it.name);
     const head = new Uint8Array(await it.file.slice(0, 16).arrayBuffer());
     let what = NAMES[it.kind] ? `${/^[aeiou]/i.test(NAMES[it.kind][0]) ? 'an' : 'a'} ${NAMES[it.kind][0]}` : '', opens = OPENS[it.kind];
-    if (it.kind === 'unknown' || (it.kind === 'text' && BY_EXT[e])) { if (BY_EXT[e]) [what, opens] = BY_EXT[e]; }
+    if (it.kind === 'unknown' || it.kind === 'font' || (it.kind === 'text' && BY_EXT[e])) { if (BY_EXT[e]) [what, opens] = BY_EXT[e]; }
     if (head[0] === 0x4d && head[1] === 0x5a) { what = 'a Windows program'; opens = 'Windows runs it. Only open it if you trust where it came from.'; }
     if (head[0] === 0xcf && head[1] === 0xfa && head[2] === 0xed && head[3] === 0xfe) { what = 'a Mac program'; opens = 'A Mac. Only open it if you trust where it came from.'; }
     if (head[0] === 0x43 && head[1] === 0x48 && head[2] === 0x4c && head[3] === 0x4b) { what = 'a file locked with a password (by CleverHub)'; opens = 'Our “Unlock a file” tool, with the password.'; }

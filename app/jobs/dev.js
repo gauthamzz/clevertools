@@ -1141,6 +1141,39 @@ formatter({
   small: async s => minSql(s),
 });
 
+// A pasted list → IN ('a', 'b', 'c'). Splitting, quoting and the read-back check run in the CleverLang core.
+tool({
+  id: 'dev-sql-in', name: 'Turn a list into a SQL IN list', help: 'Paste IDs or names, one per line; get IN (\'a\', \'b\') ready for a query', glyph: 'IN()',
+  words: 'sql in clause list to sql in quotes comma separated ids where in query values column to in list',
+  input: { type: 'text', label: 'Paste your values, one per line or with commas', placeholder: '1001\n1002\n1003', accept: '.txt,.csv' }, live: true,
+  options: [
+    { id: 'split', label: 'Values are separated by', type: 'select', default: 'any', choices: [{ value: 'any', label: 'Line breaks, commas, semicolons or tabs' }, { value: 'lines', label: 'Line breaks only' }] },
+    { id: 'quote', label: 'Quotes', type: 'select', default: 'auto', choices: [{ value: 'auto', label: 'Only when needed (none if all are numbers)' }, { value: 'all', label: 'Quote every value' }, { value: 'num', label: 'Leave numbers bare, quote the rest' }] },
+    { id: 'dedupe', label: 'Leave out repeats', type: 'check', default: true },
+    { id: 'trim', label: 'Remove spaces around each value', type: 'check', default: true },
+    { id: 'wrap', label: 'One value per line', type: 'check', default: false }],
+  verified: 'Proven for every character: a value left without quotes can only hold digits, a sign, a point or an e, so it can never end the list or start a new statement. Tested on thousands of random lists: every \' inside a value is doubled, and reading the IN list back gives exactly your values.',
+  async run({ text, items, options: o }) {
+    text = await textOf(text, items);
+    if (!text.trim()) return EMPTY;
+    const a = await api(), tb = enc(text);
+    const flags = (o.dedupe ? 1 : 0) | (o.trim ? 2 : 0) | (o.split === 'lines' ? 4 : 0) | (o.wrap ? 8 : 0) | ({ auto: 0, all: 1, num: 2 }[o.quote] ?? 0) << 4;
+    const out = a.sqlIn(tb, flags);
+    if (!out.length) return { sub: 'There are no values here yet. Put each one on its own line.' };
+    const n = Number(a.sqlCount(tb, flags)), all = Number(a.sqlCount(tb, flags & ~1));
+    const s = dec(out);
+    return {
+      text: s, sub: `${plural(n, 'value')}${all > n ? ` (${plural(all - n, 'repeat')} left out)` : ''}.${n > 1000 ? ' Oracle allows at most 1,000 values in one IN list.' : ''}`,
+      files: [{ blob: lib.textBlob(s, 'text/plain'), name: 'in-list.sql' }],
+      checks: [{ doing: 'Reading the list back…', run: async () => {
+        const back = a.sqlInParse(out), want = a.sqlValues(tb, flags);
+        const same = back.length === want.length && back.every((x, i) => x === want[i]);
+        return same ? { ok: true, text: `Checked: the list reads back as exactly your ${plural(n, 'value')}.` } : { ok: false, text: 'The list did not read back the same. Please tell us what you pasted.' };
+      } }],
+    };
+  },
+});
+
 // ══ Cron ═══════════════════════════════════════════════════════════════
 
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];

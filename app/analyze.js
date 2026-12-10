@@ -12,6 +12,7 @@ const TEXT_BY_EXT = { csv: 'csv', tsv: 'csv', md: 'markdown', markdown: 'markdow
   css: 'code', js: 'code', mjs: 'code', ts: 'code', py: 'code', sql: 'code', sh: 'code', vcf: 'text', srt: 'subtitles', vtt: 'subtitles' };
 
 export const NAMES = {
+  font: ['font file', 'font files'],
   pdf: ['PDF', 'PDFs'], jpeg: ['photo', 'photos'], png: ['picture', 'pictures'], heic: ['iPhone photo', 'iPhone photos'],
   gif: ['moving picture', 'moving pictures'], webp: ['picture', 'pictures'], avif: ['picture', 'pictures'], bmp: ['picture', 'pictures'],
   tiff: ['scan', 'scans'], ico: ['icon', 'icons'], svg: ['drawing (SVG)', 'drawings (SVG)'],
@@ -33,6 +34,7 @@ export async function analyzeOne(file) {
   let kind = KINDS[api.sniff(head)] || 'unknown';
   const e = (file.name.match(/\.([^.]+)$/)?.[1] || '').toLowerCase();
   if (kind === 'text' && TEXT_BY_EXT[e]) kind = TEXT_BY_EXT[e];
+  if (kind === 'unknown' && /^(ttf|otf|ttc|woff2?)$/.test(e)) kind = 'font';
   if (kind === 'unknown' && file.size === 0) kind = 'text';
   const item = { file, kind, size: file.size, name: file.name };
   if (kind === 'pdf') {

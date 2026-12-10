@@ -1192,6 +1192,31 @@ register({
 
 // ══ Passwords (needs @cantoo/pdf-lib, a pdf-lib fork that can encrypt) ══
 const cantoo = () => L.esm(CDN.cantoo);
+// Open a PDF with its password (cantoo's pdf-lib), ready to save without it or to lock again.
+async function unlockDoc(it, password) {
+  const { PDFDocument } = await cantoo();
+  try { return await PDFDocument.load(await it.file.arrayBuffer(), { password: String(password || ''), ignoreEncryption: false }); }
+  catch (e) {
+    if (/password/i.test(e?.message)) L.fail(password ? 'That password isn’t right. Check capitals and try again.' : 'This PDF needs its password. Type it and try again.');
+    L.fail('We couldn’t unlock this PDF. It may use a kind of lock we can’t open.');
+  }
+}
+// Open a PDF that has no password yet, to lock it. One that only limits printing or copying opens with an empty password.
+async function openForLock(it) {
+  const { PDFDocument } = await cantoo(), data = await it.file.arrayBuffer();
+  try { return await PDFDocument.load(data); }
+  catch (e) {
+    if (!/encrypt|password/i.test(e?.message)) L.fail('We couldn’t open this PDF. It may be damaged.');
+  }
+  try { return await PDFDocument.load(data, { password: '' }); }
+  catch { L.fail('This PDF already has a password. Use “Change the password on a PDF” instead.'); }
+}
+// What people may do with a locked PDF. The usual lock (pdf-protect) lets them print and copy once they have the password.
+const USUAL = { printing: 'highResolution', modifying: false, copying: true, annotating: true, fillingForms: true, contentAccessibility: true, documentAssembly: false };
+async function lockWith(doc, userPassword, ownerPassword, permissions = USUAL) {
+  doc.encrypt({ userPassword, ownerPassword, permissions });
+  return new Blob([await doc.save()], { type: 'application/pdf' });
+}
 register({
   id: 'pdf-protect', cat: 'pdf', name: 'Put a password on a PDF', help: 'Only people with the password can open it', glyph: 'LOCK',
   words: 'protect pdf password encrypt lock secure',
@@ -1202,11 +1227,8 @@ register({
   async run({ items, options }) {
     const pw = String(options.password || '');
     if (pw.length < 4) L.fail('Type a password of at least 4 letters or numbers.');
-    const { PDFDocument } = await cantoo(), it = items[0];
-    let doc;
-    try { doc = await PDFDocument.load(await it.file.arrayBuffer()); } catch { L.fail('We couldn’t open this PDF. It may be damaged.'); }
-    doc.encrypt({ userPassword: pw, ownerPassword: pw, permissions: { printing: 'highResolution', modifying: false, copying: true, annotating: true, fillingForms: true, contentAccessibility: true, documentAssembly: false } });
-    const b = new Blob([await doc.save()], { type: 'application/pdf' });
+    const it = items[0], doc = await openForLock(it);
+    const b = await lockWith(doc, pw, pw);
     return { headline: 'Your PDF is locked', sub: 'It asks for the password when someone opens it. Keep the password safe.', files: [{ blob: b, name: name(it, 'locked') }] };
   },
 });
@@ -1220,15 +1242,356 @@ register({
   fits: items => items.length === 1 && items[0].kind === 'pdf' && items[0].locked ? 95 : 0,
   title: () => 'Take the password off', helpFor: () => 'You need to know the password',
   async run({ items, options }) {
-    const { PDFDocument } = await cantoo(), it = items[0], data = await it.file.arrayBuffer();
-    let doc;
-    try { doc = await PDFDocument.load(data, { password: String(options.password || ''), ignoreEncryption: false }); }
-    catch (e) {
-      if (/password/i.test(e?.message)) L.fail(options.password ? 'That password isn’t right. Check capitals and try again.' : 'This PDF needs its password. Type it and try again.');
-      L.fail('We couldn’t unlock this PDF. It may use a kind of lock we can’t open.');
-    }
+    const it = items[0], doc = await unlockDoc(it, options.password);
     if (!doc.isEncrypted && !it.locked) L.fail('This PDF has no password, so there is nothing to unlock.');
     const b = new Blob([await doc.save()], { type: 'application/pdf' });
     return L.pdfResult(b, name(it, 'unlocked'), 'Your PDF is unlocked', 'It opens without a password now.');
+  },
+});
+
+register({
+  id: 'pdf-change-password', cat: 'pdf', name: 'Change the password on a PDF', help: 'Type the old password, then the new one', glyph: '***',
+  words: 'change pdf password new password reset password replace password re-encrypt',
+  about: 'You need to know the old password. The PDF then opens with the new one only.',
+  input: PDF_IN,
+  options: [
+    { id: 'old', label: 'The password it has now', type: 'password', default: '', autocomplete: 'current-password', required: true },
+    { id: 'password', label: 'The new password', type: 'password', default: '', required: true, help: 'Write it down somewhere safe. Without it, nobody can open the PDF, including you.' },
+  ],
+  showOptions: true, action: 'Change the password',
+  verified: 'Checked: we open the new PDF again with the new password before you save it.',
+  fits: items => items.length === 1 && items[0].kind === 'pdf' && items[0].locked ? 40 : 0,
+  title: () => 'Change its password', helpFor: () => 'You need to know the old one',
+  async run({ items, options }) {
+    const pw = String(options.password || '');
+    if (pw.length < 4) L.fail('Type a new password of at least 4 letters or numbers.');
+    if (pw === String(options.old || '')) L.fail('The new password is the same as the old one. Type a different one.');
+    const it = items[0], doc = await unlockDoc(it, options.old);
+    if (!doc.isEncrypted && !it.locked) L.fail('This PDF has no password yet. Use “Put a password on a PDF” instead.');
+    const b = await lockWith(doc, pw, pw);
+    // Read it back: it must open with the new password, and not without one.
+    const pdfjs = await L.pdfjs(), data = await L.bytes(b);
+    const back = await pdfjs.getDocument({ data: data.slice(), password: pw }).promise.catch(() => null);
+    if (!back) L.fail('Something went wrong while locking the PDF with the new password. Your PDF was not changed. Please try again.');
+    const pages = back.numPages; back.destroy();
+    return { headline: 'Password changed', sub: `It opens with the new password only. ${L.plural(pages, 'page')}. Keep the password safe.`, files: [{ blob: b, name: name(it, 'new-password') }] };
+  },
+});
+
+// ══ Limits without a password to open ══
+register({
+  id: 'pdf-permissions', cat: 'pdf', name: 'Stop people copying or printing a PDF', help: 'It still opens for everyone, without a password', glyph: 'NO⎙',
+  words: 'restrict pdf permissions no copy no print prevent copying disable printing read only protect content owner password secure',
+  about: 'Most PDF readers respect these limits, but not every program does. For real secrecy, use “Put a password on a PDF”.',
+  input: PDF_IN,
+  options: [
+    { id: 'print', label: 'Let people print it', type: 'check', default: false },
+    { id: 'copy', label: 'Let people copy the words', type: 'check', default: false },
+    { id: 'edit', label: 'Let people change it or add notes', type: 'check', default: false },
+    { id: 'owner', label: 'Your password to lift these limits later', type: 'password', default: '', help: 'Leave it empty and we make one up for you. Nobody needs it to open the PDF.' },
+  ],
+  showOptions: true, action: 'Add the limits',
+  verified: 'Checked: we open the new PDF again to make sure it opens without a password and the limits are on.',
+  fits: items => onePdf(items) ? 12 : 0,
+  async run({ items, options }) {
+    const it = items[0], doc = await openForLock(it);
+    let owner = String(options.owner || ''), made = false;
+    if (!owner) { const A = 'abcdefghjkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789'; owner = Array.from({ length: 16 }, () => A[L.randomInt(A.length)]).join(''); made = true; }
+    else if (owner.length < 4) L.fail('Type a password of at least 4 letters or numbers, or leave it empty.');
+    const print = !!options.print, copy = !!options.copy, edit = !!options.edit;
+    if (print && copy && edit) L.fail('You chose to allow everything, so there is nothing to limit. Untick what people should not do.');
+    const b = await lockWith(doc, '', owner, { printing: print ? 'highResolution' : false, modifying: edit, copying: copy, annotating: edit, fillingForms: true, contentAccessibility: true, documentAssembly: edit });
+    // Read it back with pdf.js: no password to open, and the limits are written in.
+    const pdfjs = await L.pdfjs(), back = await pdfjs.getDocument({ data: await L.bytes(b) }).promise.catch(() => null);
+    if (!back) L.fail('Something went wrong while adding the limits. Your PDF was not changed. Please try again.');
+    const perms = await back.getPermissions(), P = pdfjs.PermissionFlag; back.destroy();
+    const on = f => !perms || perms.includes(f);
+    if (on(P.PRINT) !== print || on(P.COPY) !== copy || on(P.MODIFY_CONTENTS) !== edit) L.fail('The limits didn’t come out right. Your PDF was not changed. Please try again.');
+    const no = [!print && 'print it', !copy && 'copy the words', !edit && 'change it'].filter(Boolean);
+    const rows = [['Printing', print ? 'Allowed' : 'Not allowed'], ['Copying the words', copy ? 'Allowed' : 'Not allowed'], ['Changing it', edit ? 'Allowed' : 'Not allowed'], ['Opens without a password', 'Yes']];
+    return { headline: 'Limits added', sub: `People can open it, but can’t ${no.join(' or ')}.${made ? ' Below is the password that lifts the limits. Copy it and keep it safe.' : ''}`,
+      ...(made ? { value: owner } : {}), rows, files: [{ blob: b, name: name(it, 'limited') }] };
+  },
+});
+
+// ══ Hidden details: change them ══
+// The current title, author… are put in the boxes when the settings show: run() can't wait for them, so they are read as soon as
+// the PDF is chosen (fits) and filled in once ready, unless the person has typed there already.
+// (When app.js gets a `prefill(items)` hook, this tool's prefill is ready for it.)
+const META_EDIT = [['title', 'Title'], ['author', 'Author'], ['subject', 'Subject'], ['keywords', 'Keywords']];
+const metaRead = new WeakMap(); // file → Promise<{ title, author, subject, keywords }>
+let metaFile = null;
+function currentMeta(file) {
+  if (!metaRead.has(file)) metaRead.set(file, (async () => {
+    const doc = await L.openPdf(file);
+    try { const { info } = await doc.getMetadata(); return Object.fromEntries(META_EDIT.map(([k, label]) => [k, String(info?.[label] ?? '').trim()])); }
+    finally { doc.destroy(); }
+  })().catch(() => ({})));
+  return metaRead.get(file);
+}
+function fillMetaForm(file) {
+  currentMeta(file).then(m => {
+    if (metaFile !== file) return;
+    const form = [...document.querySelectorAll('form[data-setup]')].find(f => META_EDIT.every(([k]) => f.querySelector(`[data-opt="${k}"] input`)));
+    if (!form) return;
+    for (const [k] of META_EDIT) { const i = form.querySelector(`[data-opt="${k}"] input`); if (!i.value && m[k]) i.value = m[k]; }
+  });
+}
+register({
+  id: 'pdf-edit-meta', cat: 'pdf', name: 'Change the title and author of a PDF', help: 'The details saved inside it, that readers and searches show', glyph: 'INFO',
+  words: 'edit pdf metadata properties change title author subject keywords document info',
+  input: PDF_IN,
+  options: META_EDIT.map(([id, label]) => ({ id, label, type: 'text', get default() { if (metaFile) fillMetaForm(metaFile); return ''; },
+    help: id === 'keywords' ? 'Separate them with commas. Leave it empty to keep what it has now.' : 'Leave it empty to keep what it has now.' })),
+  async prefill(items) { return currentMeta(items[0].file); },
+  showOptions: true, action: 'Save the new details',
+  verified: 'Checked: we read the details back from the new PDF before you save it.',
+  fits: items => { if (onePdf(items)) { metaFile = items[0].file; return 12; } return 0; },
+  async run({ items, options }) {
+    const it = items[0], want = Object.fromEntries(META_EDIT.map(([k]) => [k, String(options[k] ?? '').trim()]));
+    if (!META_EDIT.some(([k]) => want[k])) L.fail('Type a new title, author, subject or keywords first.');
+    const doc = await load(it, { updateMetadata: false }), was = await currentMeta(it.file);
+    if (want.title) doc.setTitle(want.title, { showInWindowTitleBar: true });
+    if (want.author) doc.setAuthor(want.author);
+    if (want.subject) doc.setSubject(want.subject);
+    if (want.keywords) doc.setKeywords(want.keywords.split(/\s*[,;]\s*/).filter(Boolean));
+    doc.setModificationDate(new Date());
+    const b = await L.savePdf(doc), now = await currentMeta(b);
+    const changed = META_EDIT.filter(([k]) => want[k] && want[k] !== was[k]);
+    if (!changed.length) L.fail('Those are the details it has already. Type something new in one of the boxes.');
+    if (changed.some(([k]) => k !== 'keywords' && now[k] !== want[k])) L.fail('The new details didn’t save properly. Please try again.');
+    const rows = META_EDIT.map(([k, label]) => [label, want[k] && was[k] && was[k] !== now[k] ? `${now[k]} (was: ${was[k]})` : now[k] || 'none']);
+    return { ...(await L.pdfResult(b, name(it, 'details'), 'New details saved', `${changed.map(([, l]) => l.toLowerCase()).join(', ').replace(/^./, c => c.toUpperCase())} changed.`)), rows };
+  },
+});
+
+// ══ Files attached inside a PDF ══
+const ATT_MIME = { pdf: 'application/pdf', jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png', gif: 'image/gif', webp: 'image/webp', txt: 'text/plain', csv: 'text/csv',
+  xml: 'application/xml', json: 'application/json', html: 'text/html', zip: 'application/zip', doc: 'application/msword', xls: 'application/vnd.ms-excel',
+  docx: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', xlsx: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+  pptx: 'application/vnd.openxmlformats-officedocument.presentationml.presentation', mp3: 'audio/mpeg', mp4: 'video/mp4' };
+register({
+  id: 'pdf-attachments', cat: 'pdf', name: 'Save the files attached to a PDF', help: 'Files tucked inside it, like a spreadsheet or a photo', glyph: 'ATT', time: '2 sec',
+  words: 'pdf attachment extractor embedded files attachments get attached files portfolio paperclip extract',
+  input: PDF_IN,
+  fits: items => onePdf(items) ? 10 : 0,
+  async run({ items, progress }) {
+    const it = items[0], doc = await open(it), found = [];
+    const add = (a, where) => a?.content?.length && found.push({ name: String(a.filename || a.rawFilename || 'attached file').replace(/[\\/:*?"<>|\u0000-\u001f]+/g, '-').trim() || 'attached file', bytes: a.content, about: String(a.description || '').trim(), where });
+    for (const a of Object.values((await doc.getAttachments().catch(() => null)) || {})) add(a, '');
+    // Files pinned to a spot on a page (the paperclip notes), page by page
+    for (let n = 1; n <= doc.numPages; n++) {
+      if (doc.numPages > 20) progress((n - 1) / doc.numPages, `Looking on page ${n} of ${doc.numPages}…`);
+      for (const a of await (await doc.getPage(n)).getAnnotations().catch(() => [])) if (a.file) add({ ...a.file, description: a.file.description || a.contentsObj?.str }, `page ${n}`);
+    }
+    doc.destroy();
+    if (!found.length) L.fail('This PDF has no files attached to it.');
+    const used = new Map();
+    const files = found.map(f => {
+      let nm = f.name; const k = used.get(nm.toLowerCase()) || 0; used.set(nm.toLowerCase(), k + 1);
+      if (k) nm = nm.replace(/(\.[^.]+)?$/, `-${k + 1}$1`);
+      return { blob: new Blob([f.bytes], { type: ATT_MIME[(nm.match(/\.([^.]+)$/)?.[1] || '').toLowerCase()] || 'application/octet-stream' }), name: nm };
+    });
+    const table = { head: ['File', 'Size', 'About it'], rows: found.map((f, i) => [files[i].name, L.size(f.bytes.length), [f.about, f.where && `pinned on ${f.where}`].filter(Boolean).join(' · ') || '—']) };
+    return { headline: found.length === 1 ? '1 attached file' : `${found.length} attached files`, sub: found.length === 1 ? 'Save it below.' : 'Save them all, or one at a time.', table, files, view: false,
+      label: { save: found.length === 1 ? 'Save the file' : 'Save all the files' } };
+  },
+});
+
+// ══ What makes a PDF big (the byte walk runs in CleverLang: cores/pdf.clvr sizeScan) ══
+const hasPacked = rec => { const at = u32s(rec); for (let i = 0; i < rec.length / 28; i++) if (at(i * 7 + 3) === 6) return true; return false; };
+async function packedFontRefs(it) {
+  const { PDFName, PDFDict, PDFRef } = await L.pdfLib(), doc = await load(it, { updateMetadata: false, ignoreEncryption: true }), out = [];
+  const T = PDFName.of('Type'), FD = PDFName.of('FontDescriptor'), F = PDFName.of('Font');
+  const keys = [PDFName.of('FontFile'), PDFName.of('FontFile2'), PDFName.of('FontFile3'), PDFName.of('ToUnicode')];
+  for (const [, obj] of doc.context.enumerateIndirectObjects()) {
+    if (!(obj instanceof PDFDict) || (obj.get(T) !== FD && obj.get(T) !== F)) continue;
+    for (const k of keys) { const v = obj.get(k); if (v instanceof PDFRef) out.push(v.objectNumber); }
+  }
+  return out;
+}
+const u32s = r => { const v = new DataView(r.buffer, r.byteOffset, r.byteLength); return i => v.getUint32(i * 4, true); };
+register({
+  id: 'pdf-size-why', cat: 'pdf', name: 'See what makes a PDF big', help: 'How much is pictures, fonts and words', glyph: 'MB?', time: 'Instant',
+  words: 'pdf size analyzer why is my pdf so large big file size breakdown what takes space heavy pdf inspect',
+  input: PDF_IN,
+  verified: 'Proven: every part of the file is put in exactly one group. Tested on thousands of made-up PDFs: no byte is counted twice, and the groups never add up to more than the file.',
+  fits: items => items.length === 1 && items[0].kind === 'pdf' ? (items[0].size > 5e6 ? 45 : 15) : 0,
+  title: () => 'See what makes it big',
+  async run({ items, progress }) {
+    const it = items[0];
+    progress(0.1, 'Reading the file…');
+    const data = await L.bytes(it.file);
+    const api = it.size > 4e6 ? L.coreWorker('pdf') : await core(); // a big file is walked in a worker, so the page never stalls
+    progress(0.4, 'Looking at what is inside…');
+    let rec = await api.sizeScan(data);
+    const n = rec.length / 28;
+    if (!n) L.fail('We couldn’t find the parts of this PDF. It may be damaged. Try opening it on your computer and saving it again.');
+    // Font descriptions packed inside object streams can't be read from the raw bytes: ask pdf-lib which streams they point to.
+    if (hasPacked(rec)) {
+      progress(0.6, 'Opening the packed parts…');
+      const refs = await packedFontRefs(it).catch(() => null);
+      if (refs?.length) rec = await api.sizeRelabel(rec, new Uint8Array(Uint32Array.from(refs).buffer));
+    }
+    const T = await api.sizeTotalsOf(rec), tv = new DataView(T.buffer, T.byteOffset, T.byteLength), [pics, fonts, words] = [0, 8, 16].map(o => Number(tv.getBigUint64(o, true)));
+    const rest = it.size - pics - fonts - words; // objects, the index at the end, and the gaps between
+    const at = u32s(rec), images = [];
+    let packed = 0;
+    for (let i = 0; i < n; i++) {
+      const kind = at(i * 7 + 3);
+      if (kind === 1) images.push({ bytes: at(i * 7 + 1), w: at(i * 7 + 4), h: at(i * 7 + 5) });
+      else if (kind === 6) packed += at(i * 7 + 1);
+    }
+    images.sort((a, b) => b.bytes - a.bytes);
+    const pct = v => `${Math.round(100 * v / it.size)}%`;
+    const groups = [['Pictures and scans', pics, images.length ? L.plural(images.length, 'picture') : 'none'], ['Fonts (the letter shapes)', fonts, ''],
+      ['Words and drawings on the pages', words, ''], ['Other (the PDF’s own bookkeeping, forms, attached files)', rest, packed ? `${L.size(packed)} of it packed together` : '']];
+    const top = [...groups].sort((a, b) => b[1] - a[1])[0];
+    const headline = top[1] / it.size >= 0.5 ? `${top[0].replace(/ \(.*/, '')} make up ${pct(top[1])}` : `${L.size(it.size)}, spread over many parts`;
+    const tips = { 'Pictures and scans': 'To make it smaller, use “Make a PDF smaller”: it re-saves the pictures.', 'Fonts (the letter shapes)': 'Fonts are big when the full letter sets are saved inside. Printing it to a new PDF often keeps only the letters used.' };
+    const rows = groups.map(([label, v, note]) => [label, `${L.size(v)} · ${pct(v)}${note ? ` · ${note}` : ''}`]);
+    const table = images.length ? { head: ['Biggest pictures', 'Size in the file', 'Share of the file'], rows: images.slice(0, 10).map(p => [p.w && p.h ? `${p.w.toLocaleString()} × ${p.h.toLocaleString()} pixels` : 'A picture', L.size(p.bytes), pct(p.bytes)]) } : undefined;
+    return { headline, sub: `The file is ${L.size(it.size)}. ${tips[top[0]] || ''}`.trim(), rows, table, view: false };
+  },
+});
+
+// ══ Part of a page as a picture ══
+register({
+  id: 'pdf-snip', cat: 'pdf', name: 'Save part of a PDF page as a picture', help: 'Draw a box around a chart, a photo or a paragraph', glyph: 'SNIP', time: '2 sec',
+  words: 'pdf screenshot capture region crop to image snipping snip area to png cut out chart picture clip',
+  input: PDF_IN,
+  options: [
+    { id: 'area', type: 'area', source: 'pdf', label: 'Draw a box around the part you want', boxLabel: 'Picture', default: { x: 0.1, y: 0.1, w: 0.8, h: 0.35, page: 1 }, help: 'Use the page buttons to pick the page. Drag a corner to change the size.' },
+    { id: 'dpi', label: 'Sharpness', type: 'choice', default: '300', choices: [{ value: '150', label: 'Good', help: 'For the screen and email' }, { value: '300', label: 'Sharp', help: 'For printing' }, { value: '600', label: 'Very sharp', help: 'For small print you will enlarge' }] },
+  ],
+  showOptions: true, action: 'Make the picture',
+  fits: items => onePdf(items) ? 15 : 0,
+  async run({ items, options, progress }) {
+    const it = items[0], doc = await open(it), area = boxOf(options.area, null) || L.fail('Draw a box around the part you want.');
+    const n = boxPage(area, doc.numPages), page = await doc.getPage(n), one = page.getViewport({ scale: 1 });
+    let scale = (+options.dpi || 300) / 72;
+    const MAX = 40e6; // pixels: the largest picture browsers make reliably
+    const px = s => area.w * one.width * s * area.h * one.height * s;
+    if (px(scale) > MAX) scale = Math.sqrt(MAX / px(1));
+    progress(0.3, 'Drawing that part of the page…');
+    const vp = page.getViewport({ scale }), x = area.x * vp.width, y = area.y * vp.height;
+    const c = L.canvas(area.w * vp.width, area.h * vp.height), g = c.getContext('2d');
+    if (c.width < 4 || c.height < 4) L.fail('That box is too small. Make it bigger, around the part you want.');
+    g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height);
+    await page.render({ canvasContext: g, viewport: vp, transform: [1, 0, 0, 1, -x, -y], intent: 'print' }).promise;
+    doc.destroy();
+    progress(0.8, 'Saving the picture…');
+    const blob = await L.toBlob(c, 'image/png'), dpi = Math.round(scale * 72);
+    return L.imageResult([{ blob, name: name(it, `page-${n}-part`, 'png') }], 'Your picture is ready', `From page ${n}: ${c.width.toLocaleString()} × ${c.height.toLocaleString()} pixels, at ${dpi} dots per inch.`);
+  },
+});
+
+// ══ Slideshow ══
+// The result holds a <ch-pdf-slides> element: a first-page picture and a Start button. The show is the app's big-picture box
+// (design/results.css rv-box), made full screen; pages are drawn to fit the screen, and the next one is drawn ahead.
+const SLIDES = new Map(); // key → File
+const ico = id => `<svg class="icon" aria-hidden="true"><use href="#${id}"/></svg>`;
+customElements.get('ch-pdf-slides') || customElements.define('ch-pdf-slides', class extends HTMLElement {
+  connectedCallback() {
+    if (this.firstChild) return;
+    this.innerHTML = `<div class="ui-stack ui-stack--center"><div class="ui-row"><button type="button" class="btn btn--primary btn--lg press" data-start>${ico('i-go')}Start the slideshow</button></div>
+      <p class="ui-label">Next page: the right arrow key, the space bar, or a click on the page. Back: the left arrow key. To stop: Esc.</p></div>`;
+    this.querySelector('[data-start]').addEventListener('click', () => this.show(0));
+  }
+  async show(start) {
+    const file = SLIDES.get(this.dataset.key); if (!file) return;
+    this.doc ??= await L.openPdf(file);
+    const doc = this.doc, count = doc.numPages, cache = new Map();
+    // Full screen is a plain box made full screen (browsers don't allow it on a <dialog>); where full screen can't be had
+    // (iPhone), the same box opens as a dialog over the page.
+    const full = !!(document.fullscreenEnabled && HTMLElement.prototype.requestFullscreen);
+    let d = document.createElement(full ? 'div' : 'dialog');
+    d.className = 'rv-box is-loading'; d.setAttribute('aria-label', 'Slideshow');
+    if (full) { d.setAttribute('open', ''); d.setAttribute('role', 'dialog'); d.setAttribute('aria-modal', 'true'); }
+    d.innerHTML = `<div class="rv-box__bar"><p class="rv-box__title" aria-live="polite"></p>
+      <button type="button" class="btn btn--secondary btn--sm press" data-close>${ico('i-x')}Stop</button></div>
+      <div class="rv-box__pic"><span class="spinner" aria-hidden="true"></span><img alt=""></div>
+      <div class="rv-box__nav"><button type="button" class="btn btn--secondary btn--lg press" data-prev>${ico('i-left')}Back</button>
+      <button type="button" class="btn btn--primary btn--lg press" data-next>Next${ico('i-go')}</button></div>`;
+    const img = d.querySelector('img'), title = d.querySelector('.rv-box__title'), prev = d.querySelector('[data-prev]'), next = d.querySelector('[data-next]');
+    // A page drawn to fit the screen (in device pixels), as a picture URL. Kept for the pages around the one shown.
+    const draw = k => {
+      if (!cache.has(k)) cache.set(k, (async () => {
+        const page = await doc.getPage(k + 1), one = page.getViewport({ scale: 1 }), dpr = Math.min(2, devicePixelRatio || 1);
+        const W = (screen.width || innerWidth) * dpr, H = (screen.height || innerHeight) * dpr;
+        const c = await pageCanvas(doc, k + 1, Math.min(4, W / one.width, H / one.height));
+        return L.url(await L.toBlob(c, 'image/png'));
+      })());
+      return cache.get(k);
+    };
+    let i = start, seq = 0, ended = false;
+    const go = async k => {
+      i = Math.max(0, Math.min(count - 1, k)); const s = ++seq;
+      prev.disabled = i === 0; next.disabled = i === count - 1;
+      title.textContent = `Page ${i + 1} of ${count}`;
+      d.classList.add('is-loading');
+      try {
+        const src = await draw(i).catch(() => ''); if (s !== seq || ended) return;
+        img.alt = `Page ${i + 1}`; img.src = src;
+        await img.decode().catch(() => {});
+      } finally { if (s === seq) d.classList.remove('is-loading'); }
+      for (const [p, u] of cache) if (Math.abs(p - i) > 2) { cache.delete(p); u.then(x => x && URL.revokeObjectURL(x)); } // keep only the pages nearby
+      if (i + 1 < count) draw(i + 1); // the next page, ready before it is asked for
+    };
+    const end = () => {
+      if (ended) return; ended = true;
+      document.removeEventListener('fullscreenchange', onFull);
+      for (const u of cache.values()) u.then(x => x && URL.revokeObjectURL(x));
+      d.remove(); this.querySelector('[data-start]')?.focus();
+    };
+    const close = () => { if (document.fullscreenElement === d) document.exitFullscreen().catch(end); else if (d.open && d.close) d.close(); else end(); };
+    const onFull = () => { if (document.fullscreenElement !== d) end(); }; // Esc leaves full screen: that ends the show
+    d.querySelector('[data-close]').addEventListener('click', close);
+    prev.addEventListener('click', () => go(i - 1));
+    next.addEventListener('click', () => go(i + 1));
+    img.addEventListener('click', () => go(i + 1));
+    // A swipe on a phone or tablet
+    let x0 = null;
+    img.addEventListener('pointerdown', e => { x0 = e.clientX; });
+    img.addEventListener('pointerup', e => { if (x0 != null && Math.abs(e.clientX - x0) > 60) go(i + (e.clientX < x0 ? 1 : -1)); x0 = null; });
+    const keys = e => {
+      const k = e.key;
+      if (['ArrowRight', 'ArrowDown', 'PageDown', ' ', 'n'].includes(k)) { e.preventDefault(); go(i + 1); }
+      else if (['ArrowLeft', 'ArrowUp', 'PageUp', 'Backspace', 'p'].includes(k)) { e.preventDefault(); go(i - 1); }
+      else if (k === 'Home') { e.preventDefault(); go(0); }
+      else if (k === 'End') { e.preventDefault(); go(count - 1); }
+    };
+    const asDialog = () => {
+      const dlg = document.createElement('dialog');
+      dlg.className = d.className; dlg.setAttribute('aria-label', 'Slideshow'); dlg.append(...d.childNodes);
+      d.remove(); d = dlg;
+      d.addEventListener('keydown', keys); d.addEventListener('close', end);
+      document.body.append(d); d.showModal();
+    };
+    if (full) {
+      d.addEventListener('keydown', keys);
+      document.body.append(d);
+      // Some browsers (and embedded views) never answer a full-screen request: after a moment, show it as a dialog instead.
+      const box = d, ok = await Promise.race([box.requestFullscreen().then(() => true, () => false), new Promise(r => setTimeout(() => r(false), 900))]);
+      if (ok && document.fullscreenElement === box) document.addEventListener('fullscreenchange', onFull);
+      else { asDialog(); document.addEventListener('fullscreenchange', () => { if (document.fullscreenElement === box) document.exitFullscreen().catch(() => {}); }, { once: true }); }
+    } else asDialog();
+    next.focus();
+    go(start);
+  }
+  disconnectedCallback() { this.doc?.destroy(); this.doc = null; }
+});
+register({
+  id: 'pdf-slideshow', cat: 'pdf', name: 'Show a PDF as a slideshow', help: 'Full screen, one page at a time, with big Next and Back buttons', glyph: 'SHOW',
+  words: 'pdf presentation mode full screen present slides slideshow presenter projector show pages',
+  input: PDF_IN,
+  fits: items => onePdf(items) && many(items, 2) ? 15 : 0,
+  title: () => 'Show it as a slideshow',
+  async run({ items }) {
+    const it = items[0], doc = await open(it), count = doc.numPages, preview = await L.renderPage(doc, 1, 420);
+    doc.destroy();
+    const key = `s${Date.now().toString(36)}${L.randomInt(1e9).toString(36)}`;
+    SLIDES.set(key, it.file);
+    return { headline: 'Your slideshow is ready', sub: `${L.plural(count, 'page')}. It fills the whole screen.`, preview, html: `<ch-pdf-slides data-key="${key}"></ch-pdf-slides>`, view: false };
   },
 });

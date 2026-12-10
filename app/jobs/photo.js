@@ -694,6 +694,109 @@ register({
   },
 });
 
+// ══ Film looks (cores/look.clvr: one grade in whole numbers, on the GPU or in wasm SIMD) ══
+// A look is a channel mix (which also sets the saturation) and a tone curve per colour, 816 bytes made by
+// the core's lookParams. The GPU runs the core's `par(gpu)` kernel gradeK (app/cores/look.wgsl); without a GPU,
+// or if it fails, the wasm build's grade runs in a worker, 16 pixels at a time. The laws check both give
+// exactly the plain loop's pixels, so the picture is the same on every computer.
+const lookApi = () => L.lazy('core:look', () => L.core('look'));
+const FILM = [
+  ['warm', 2, 'Warm', 'Cosy, sunny colours'], ['golden', 8, 'Golden hour', 'The glow of late afternoon'],
+  ['vintage', 7, 'Vintage', 'Soft and a little yellowed, like an old print'], ['faded', 5, 'Faded', 'Pale and soft, like a photo left in the sun'],
+  ['matte', 4, 'Matte', 'Soft blacks, gentle colours'], ['cool', 3, 'Cool', 'Fresh, a little blue'],
+  ['vivid', 6, 'Vivid', 'Stronger colours and contrast'], ['noir', 1, 'Noir', 'Dramatic black and white'],
+];
+let lookGpuP;
+function lookGpu() {
+  return lookGpuP ??= (async () => {
+    if (typeof navigator === 'undefined' || !navigator.gpu) return null;
+    const adapter = await navigator.gpu.requestAdapter({ powerPreference: 'high-performance' });
+    if (!adapter) return null;
+    const lim = adapter.limits;
+    const device = await adapter.requestDevice({ requiredLimits: { maxStorageBufferBindingSize: lim.maxStorageBufferBindingSize, maxBufferSize: lim.maxBufferSize } });
+    device.lost.then(() => { lookGpuP = null; });
+    const code = await fetch(new URL(L.withV('../cores/look.wgsl', await L.buildId()), import.meta.url)).then(r => { if (!r.ok) throw new Error('no shaders'); return r.text(); });
+    const module = device.createShaderModule({ code });
+    const info = await module.getCompilationInfo?.();
+    if (info?.messages?.some(m => m.type === 'error')) return null;
+    const entry = code.match(/fn (clever_wgsl_gradeK_k\d+)\(/)?.[1];
+    if (!entry) return null;
+    return { device, lim, pipe: device.createComputePipeline({ layout: 'auto', compute: { module, entryPoint: entry } }) };
+  })().catch(() => null);
+}
+// The grade of px (RGBA) on the GPU: gradeK(out, src, par) with par = the 12 words, then the 768 curve entries.
+// Bindings as `clever wgsl` lays them out (and app/gpu.js uses): out, inputs, the uniform [count, base, 0, len…], the trap flag.
+async function gradeOnGpu({ device, lim, pipe }, px, par) {
+  if (px.length % 4 || px.length > lim.maxStorageBufferBindingSize || px.length > lim.maxBufferSize) throw new Error('too big for the GPU');
+  const S = GPUBufferUsage, WG = 64, PER = WG * 65535, n = px.length >> 2;
+  const pw = new Uint32Array(780), dv = new DataView(par.buffer, par.byteOffset, par.length);
+  for (let k = 0; k < 12; k++) pw[k] = dv.getUint32(k * 4, true);
+  for (let j = 0; j < 768; j++) pw[12 + j] = par[48 + j];
+  const buf = (bytes, usage) => device.createBuffer({ size: Math.max(16, Math.ceil(bytes / 4) * 4), usage });
+  const src = buf(px.length, S.STORAGE | S.COPY_DST), out = buf(px.length, S.STORAGE | S.COPY_SRC), pb = buf(pw.byteLength, S.STORAGE | S.COPY_DST);
+  const trap = buf(16, S.STORAGE | S.COPY_SRC | S.COPY_DST), made = [src, out, pb, trap];
+  const data = px.byteOffset % 4 ? px.slice() : px;
+  device.queue.writeBuffer(src, 0, data.buffer, data.byteOffset, data.length);
+  device.queue.writeBuffer(pb, 0, pw);
+  const enc = device.createCommandEncoder();
+  for (let base = 0; base < n; base += PER) {
+    const count = Math.min(PER, n - base), ub = buf(32, S.UNIFORM | S.COPY_DST);
+    made.push(ub);
+    device.queue.writeBuffer(ub, 0, Uint32Array.of(count, base, 0, n, 0, 780, 0, 0));
+    const pass = enc.beginComputePass();
+    pass.setPipeline(pipe);
+    pass.setBindGroup(0, device.createBindGroup({ layout: pipe.getBindGroupLayout(0), entries: [out, src, pb, ub, trap].map((b, i) => ({ binding: i, resource: { buffer: b } })) }));
+    pass.dispatchWorkgroups(Math.ceil(count / WG));
+    pass.end();
+  }
+  const read = device.createBuffer({ size: Math.ceil(px.length / 4) * 4, usage: S.MAP_READ | S.COPY_DST }), tread = device.createBuffer({ size: 16, usage: S.MAP_READ | S.COPY_DST });
+  made.push(read, tread);
+  enc.copyBufferToBuffer(out, 0, read, 0, Math.ceil(px.length / 4) * 4);
+  enc.copyBufferToBuffer(trap, 0, tread, 0, 16);
+  device.queue.submit([enc.finish()]);
+  try {
+    await Promise.all([read.mapAsync(GPUMapMode.READ), tread.mapAsync(GPUMapMode.READ)]);
+    if (new Uint32Array(tread.getMappedRange())[0] !== 0) throw new Error('GPU kernel trapped');
+    return new Uint8Array(read.getMappedRange().slice(0));
+  } finally { for (const b of made) b.destroy(); }
+}
+// GPU for pictures of 256 K pixels or more (smaller ones are quicker without the round trip), else wasm in a worker.
+// (filmGrade.last says which ran: 'gpu', 'wasm' or 'js'.) Without wasm, the JS build runs the plain loop: the vector
+// code is written lane by lane there and is several times slower than gradeRef.
+const lookWasmOn = () => L.lazy('look:wasm', async () => fetch(new URL(L.withV('../cores/look.wasm.json', await L.buildId()), import.meta.url)).then(r => r.json()).then(j => !!j.wasm).catch(() => false));
+export async function filmGrade(px, par, { gpu = true } = {}) {
+  if (gpu && px.length >= 4 << 18) {
+    const g = await lookGpu();
+    if (g) try { const r = await gradeOnGpu(g, px, par); filmGrade.last = 'gpu'; return r; } catch { /* fall back to wasm */ }
+  }
+  const wasm = await lookWasmOn();
+  filmGrade.last = wasm ? 'wasm' : 'js';
+  return L.coreWorker('look')[wasm ? 'grade' : 'gradeRef'](px, par);
+}
+register({
+  id: 'photo-film-look', cat: CAT, name: 'Give a photo a film look', help: 'Warm, faded, vintage, black and white and more',
+  words: 'film look filter preset photo filter colour grade color grading lut tone curve instagram filter noir vintage matte faded vivid golden hour warm cool cinematic analog film emulation',
+  glyph: 'FILM', time: '3 sec', isNew: true, input: IMG,
+  verified: 'Proven: see-through parts stay exactly as they were, and every colour stays in range. Tested: the fast way (graphics chip or wasm) gives exactly the same pixels as the plain way.',
+  options: [
+    { id: 'look', label: 'Look', type: 'choice', default: 'warm', choices: FILM.map(([value, , label, help]) => ({ value, label, help })) },
+    { id: 'strength', label: 'How strong', type: 'choice', default: '100', choices: [{ value: '40', label: 'Gentle' }, { value: '70', label: 'Medium' }, { value: '100', label: 'Full' }] }],
+  fits: items => allImg(items) ? 20 : 0,
+  async run({ items, options: o, progress }) {
+    const f = FILM.find(x => x[0] === o.look) || FILM[0];
+    const par = (await lookApi()).lookParams(f[1], Math.max(0, Math.min(100, Number(o.strength ?? 100))));
+    let shrunk = false;
+    const out = await each(items, progress, 'Changing', async it => {
+      const { px, w, h, scaled } = await L.imagePixels(it, { maxPixels: MAX_PIXELS, open }); // decode + pixels in a worker
+      shrunk ||= scaled;
+      const res = await filmGrade(px, par);
+      const fmt = fmtFor(it);
+      return { blob: await L.encodeImage({ px: res, w, h }, { type: TYPES[fmt], quality: 0.92 }), name: nameFor(it, f[0], fmt) };
+    });
+    return result(out, `${f[2]} look`, shrunk ? 'Very big pictures are made a little smaller first, so this is quick on any computer.' : 'Your original is not changed.', null, { view: 'compare' });
+  },
+});
+
 // ══ Text on pictures ══════════════════════════════════════════
 
 function wrapLines(g, text, maxW) {

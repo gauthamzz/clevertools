@@ -584,7 +584,7 @@ export function instantiate(imports = {}) {
     if (inplace_11 !== 0) {
       hd_12 = hd_4;
     } else {
-      hd_12 = f20_clv$buf$reserve(hd_4, lg_39, lg_42, 1, 0, 32, 0);
+      hd_12 = f21_clv$buf$reserve(hd_4, lg_39, lg_42, 1, 0, 32, 0);
     }
     dv.setInt32((b_0 >>> 0), hd_12, true);
     dv.setUint32((b_0 >>> 0) + 4, 0, true);
@@ -617,7 +617,7 @@ export function instantiate(imports = {}) {
     if (inplace_23 !== 0) {
       hd_24 = hd_16;
     } else {
-      hd_24 = f20_clv$buf$reserve(hd_16, lg_51, lg_54, 1, 0, 32, 0);
+      hd_24 = f21_clv$buf$reserve(hd_16, lg_51, lg_54, 1, 0, 32, 0);
     }
     dv.setInt32((b_0 >>> 0), hd_24, true);
     dv.setUint32((b_0 >>> 0) + 4, 0, true);
@@ -716,7 +716,7 @@ export function instantiate(imports = {}) {
     if (inplace_14 !== 0) {
       hd_15 = hd_7;
     } else {
-      hd_15 = f20_clv$buf$reserve(hd_7, lg_296, lg_299, 1, 0, 32, 0);
+      hd_15 = f21_clv$buf$reserve(hd_7, lg_296, lg_299, 1, 0, 32, 0);
     }
     dv.setInt32((h_5 >>> 0), hd_15, true);
     dv.setUint32((h_5 >>> 0) + 4, 0, true);
@@ -746,7 +746,7 @@ export function instantiate(imports = {}) {
     if (inplace_23 !== 0) {
       hd_24 = hd_16;
     } else {
-      hd_24 = f20_clv$buf$reserve(hd_16, lg_308, lg_311, 1, 0, 32, 0);
+      hd_24 = f21_clv$buf$reserve(hd_16, lg_308, lg_311, 1, 0, 32, 0);
     }
     dv.setInt32((h_5 >>> 0), hd_24, true);
     dv.setUint32((h_5 >>> 0) + 4, 0, true);
@@ -776,7 +776,7 @@ export function instantiate(imports = {}) {
     if (inplace_32 !== 0) {
       hd_33 = hd_25;
     } else {
-      hd_33 = f20_clv$buf$reserve(hd_25, lg_320, lg_323, 1, 0, 32, 0);
+      hd_33 = f21_clv$buf$reserve(hd_25, lg_320, lg_323, 1, 0, 32, 0);
     }
     dv.setInt32((h_5 >>> 0), hd_33, true);
     dv.setUint32((h_5 >>> 0) + 4, 0, true);
@@ -806,7 +806,7 @@ export function instantiate(imports = {}) {
     if (inplace_41 !== 0) {
       hd_42 = hd_34;
     } else {
-      hd_42 = f20_clv$buf$reserve(hd_34, lg_332, lg_335, 1, 0, 32, 0);
+      hd_42 = f21_clv$buf$reserve(hd_34, lg_332, lg_335, 1, 0, 32, 0);
     }
     dv.setInt32((h_5 >>> 0), hd_42, true);
     dv.setUint32((h_5 >>> 0) + 4, 0, true);
@@ -841,7 +841,7 @@ export function instantiate(imports = {}) {
     if (inplace_51 !== 0) {
       hd_52 = hd_44;
     } else {
-      hd_52 = f20_clv$buf$reserve(hd_44, lg_345, lg_348, 1, 0, 32, 0);
+      hd_52 = f21_clv$buf$reserve(hd_44, lg_345, lg_348, 1, 0, 32, 0);
     }
     dv.setInt32((h_5 >>> 0), hd_52, true);
     dv.setUint32((h_5 >>> 0) + 4, 0, true);
@@ -871,7 +871,7 @@ export function instantiate(imports = {}) {
     if (inplace_60 !== 0) {
       hd_61 = hd_53;
     } else {
-      hd_61 = f20_clv$buf$reserve(hd_53, lg_357, lg_360, 1, 0, 32, 0);
+      hd_61 = f21_clv$buf$reserve(hd_53, lg_357, lg_360, 1, 0, 32, 0);
     }
     dv.setInt32((h_5 >>> 0), hd_61, true);
     dv.setUint32((h_5 >>> 0) + 4, 0, true);
@@ -901,7 +901,7 @@ export function instantiate(imports = {}) {
     if (inplace_69 !== 0) {
       hd_70 = hd_62;
     } else {
-      hd_70 = f20_clv$buf$reserve(hd_62, lg_369, lg_372, 1, 0, 32, 0);
+      hd_70 = f21_clv$buf$reserve(hd_62, lg_369, lg_372, 1, 0, 32, 0);
     }
     dv.setInt32((h_5 >>> 0), hd_70, true);
     dv.setUint32((h_5 >>> 0) + 4, 0, true);
@@ -931,7 +931,7 @@ export function instantiate(imports = {}) {
     if (inplace_78 !== 0) {
       hd_79 = hd_71;
     } else {
-      hd_79 = f20_clv$buf$reserve(hd_71, lg_381, lg_384, 1, 0, 32, 0);
+      hd_79 = f21_clv$buf$reserve(hd_71, lg_381, lg_384, 1, 0, 32, 0);
     }
     dv.setInt32((h_5 >>> 0), hd_79, true);
     dv.setUint32((h_5 >>> 0) + 4, 0, true);
@@ -961,7 +961,7 @@ export function instantiate(imports = {}) {
     if (inplace_87 !== 0) {
       hd_88 = hd_80;
     } else {
-      hd_88 = f20_clv$buf$reserve(hd_80, lg_393, lg_396, 1, 0, 32, 0);
+      hd_88 = f21_clv$buf$reserve(hd_80, lg_393, lg_396, 1, 0, 32, 0);
     }
     dv.setInt32((h_5 >>> 0), hd_88, true);
     dv.setUint32((h_5 >>> 0) + 4, 0, true);
@@ -991,7 +991,7 @@ export function instantiate(imports = {}) {
     if (inplace_96 !== 0) {
       hd_97 = hd_89;
     } else {
-      hd_97 = f20_clv$buf$reserve(hd_89, lg_405, lg_408, 1, 0, 32, 0);
+      hd_97 = f21_clv$buf$reserve(hd_89, lg_405, lg_408, 1, 0, 32, 0);
     }
     dv.setInt32((h_5 >>> 0), hd_97, true);
     dv.setUint32((h_5 >>> 0) + 4, 0, true);
@@ -1021,7 +1021,7 @@ export function instantiate(imports = {}) {
     if (inplace_105 !== 0) {
       hd_106 = hd_98;
     } else {
-      hd_106 = f20_clv$buf$reserve(hd_98, lg_417, lg_420, 1, 0, 32, 0);
+      hd_106 = f21_clv$buf$reserve(hd_98, lg_417, lg_420, 1, 0, 32, 0);
     }
     dv.setInt32((h_5 >>> 0), hd_106, true);
     dv.setUint32((h_5 >>> 0) + 4, 0, true);
@@ -1051,7 +1051,7 @@ export function instantiate(imports = {}) {
     if (inplace_114 !== 0) {
       hd_115 = hd_107;
     } else {
-      hd_115 = f20_clv$buf$reserve(hd_107, lg_429, lg_432, 1, 0, 32, 0);
+      hd_115 = f21_clv$buf$reserve(hd_107, lg_429, lg_432, 1, 0, 32, 0);
     }
     dv.setInt32((h_5 >>> 0), hd_115, true);
     dv.setUint32((h_5 >>> 0) + 4, 0, true);
@@ -1091,7 +1091,7 @@ export function instantiate(imports = {}) {
     if (inplace_126 !== 0) {
       hd_127 = hd_119;
     } else {
-      hd_127 = f20_clv$buf$reserve(hd_119, lg_441, lg_444, 1, 0, 32, 0);
+      hd_127 = f21_clv$buf$reserve(hd_119, lg_441, lg_444, 1, 0, 32, 0);
     }
     dv.setInt32((h_5 >>> 0), hd_127, true);
     dv.setUint32((h_5 >>> 0) + 4, 0, true);
@@ -1121,7 +1121,7 @@ export function instantiate(imports = {}) {
     if (inplace_135 !== 0) {
       hd_136 = hd_128;
     } else {
-      hd_136 = f20_clv$buf$reserve(hd_128, lg_453, lg_456, 1, 0, 32, 0);
+      hd_136 = f21_clv$buf$reserve(hd_128, lg_453, lg_456, 1, 0, 32, 0);
     }
     dv.setInt32((h_5 >>> 0), hd_136, true);
     dv.setUint32((h_5 >>> 0) + 4, 0, true);
@@ -1151,7 +1151,7 @@ export function instantiate(imports = {}) {
     if (inplace_144 !== 0) {
       hd_145 = hd_137;
     } else {
-      hd_145 = f20_clv$buf$reserve(hd_137, lg_465, lg_468, 1, 0, 32, 0);
+      hd_145 = f21_clv$buf$reserve(hd_137, lg_465, lg_468, 1, 0, 32, 0);
     }
     dv.setInt32((h_5 >>> 0), hd_145, true);
     dv.setUint32((h_5 >>> 0) + 4, 0, true);
@@ -1181,7 +1181,7 @@ export function instantiate(imports = {}) {
     if (inplace_153 !== 0) {
       hd_154 = hd_146;
     } else {
-      hd_154 = f20_clv$buf$reserve(hd_146, lg_477, lg_480, 1, 0, 32, 0);
+      hd_154 = f21_clv$buf$reserve(hd_146, lg_477, lg_480, 1, 0, 32, 0);
     }
     dv.setInt32((h_5 >>> 0), hd_154, true);
     dv.setUint32((h_5 >>> 0) + 4, 0, true);
@@ -1196,7 +1196,7 @@ export function instantiate(imports = {}) {
     dv.setInt32((h_5 >>> 0), clv$empty_4, true);
     dv.setUint32((h_5 >>> 0) + 4, 0, true);
     hd_157 = dv.getInt32((h_5 >>> 0), true);
-    f21_clv$buf$drop(hd_157);
+    f22_clv$buf$drop(hd_157);
     SP = sp0;
     return hd_156;
     SP = sp0;
@@ -1479,7 +1479,7 @@ export function instantiate(imports = {}) {
     dv.setInt32((out_3 >>> 0), clv$empty_2, true);
     dv.setUint32((out_3 >>> 0) + 4, 0, true);
     hd_59 = dv.getInt32((out_3 >>> 0), true);
-    f21_clv$buf$drop(hd_59);
+    f22_clv$buf$drop(hd_59);
     SP = sp0;
     return hd_58;
     SP = sp0;
@@ -1534,7 +1534,7 @@ export function instantiate(imports = {}) {
     const sp0 = SP;
     out_6 = alloca(8, 8);
     clv$empty_37 = 16;
-    q_lo_118 = f26___clever_udivmod64(pcm_len_lo_1, pcm_len_hi_102, 2, 0);
+    q_lo_118 = f27___clever_udivmod64(pcm_len_lo_1, pcm_len_hi_102, 2, 0);
     q_hi_119 = R1;
     r_lo_120 = R2;
     r_hi_121 = R3;
@@ -1543,7 +1543,7 @@ export function instantiate(imports = {}) {
     lg_125 = Math.imul(q_hi_119, 2);
     lg_126 = (lg_123 + 0) | 0;
     lg_127 = (lg_126 + lg_125) | 0;
-    hd_5 = f18_clv$buf$alloc(lg_122, lg_127, lg_122, lg_127, 1, 0);
+    hd_5 = f19_clv$buf$alloc(lg_122, lg_127, lg_122, lg_127, 1, 0);
     dv.setInt32((out_6 >>> 0), hd_5, true);
     dv.setUint32((out_6 >>> 0) + 4, 0, true);
     i_lo_9 = 0;
@@ -1653,7 +1653,7 @@ export function instantiate(imports = {}) {
     dv.setInt32((out_6 >>> 0), clv$empty_37, true);
     dv.setUint32((out_6 >>> 0) + 4, 0, true);
     hd_38 = dv.getInt32((out_6 >>> 0), true);
-    f21_clv$buf$drop(hd_38);
+    f22_clv$buf$drop(hd_38);
     SP = sp0;
     return hd_36;
     SP = sp0;
@@ -1689,11 +1689,11 @@ export function instantiate(imports = {}) {
     lg_170 = +(channels_2 === 0);
     ite_lo_8 = lg_170 !== 0 ? 1 : channels_2;
     ite_hi_134 = lg_170 !== 0 ? 0 : 0;
-    q_lo_171 = f26___clever_udivmod64(pcm_len_lo_1, pcm_len_hi_133, 2, 0);
+    q_lo_171 = f27___clever_udivmod64(pcm_len_lo_1, pcm_len_hi_133, 2, 0);
     q_hi_172 = R1;
     r_lo_173 = R2;
     r_hi_174 = R3;
-    q_lo_175 = f26___clever_udivmod64(q_lo_171, q_hi_172, ite_lo_8, ite_hi_134);
+    q_lo_175 = f27___clever_udivmod64(q_lo_171, q_hi_172, ite_lo_8, ite_hi_134);
     q_hi_176 = R1;
     r_lo_177 = R2;
     r_hi_178 = R3;
@@ -1719,7 +1719,7 @@ export function instantiate(imports = {}) {
         lg_192 = lg_190 & lg_191;
         lg_193 = lg_189 | lg_192;
         if (lg_193 !== 0) break L0;
-        q_lo_194 = f26___clever_udivmod64(i_lo_21, i_hi_144, ite_lo_8, ite_hi_134);
+        q_lo_194 = f27___clever_udivmod64(i_lo_21, i_hi_144, ite_lo_8, ite_hi_134);
         q_hi_195 = R1;
         r_lo_196 = R2;
         r_hi_197 = R3;
@@ -1736,7 +1736,7 @@ export function instantiate(imports = {}) {
           lg_206 = Math.imul(q_hi_195, 32768);
           lg_207 = (lg_204 + 0) | 0;
           lg_208 = (lg_207 + lg_206) | 0;
-          q_lo_209 = f26___clever_udivmod64(lg_203, lg_208, ite_lo_15, ite_hi_139);
+          q_lo_209 = f27___clever_udivmod64(lg_203, lg_208, ite_lo_15, ite_hi_139);
           q_hi_210 = R1;
           r_lo_211 = R2;
           r_hi_212 = R3;
@@ -1807,7 +1807,7 @@ export function instantiate(imports = {}) {
           lg_272 = Math.imul(lg_244, 32768);
           lg_273 = (lg_270 + 0) | 0;
           lg_274 = (lg_273 + lg_272) | 0;
-          q_lo_275 = f26___clever_udivmod64(lg_269, lg_274, ite_lo_19, ite_hi_142);
+          q_lo_275 = f27___clever_udivmod64(lg_269, lg_274, ite_lo_19, ite_hi_142);
           q_hi_276 = R1;
           r_lo_277 = R2;
           r_hi_278 = R3;
@@ -1876,7 +1876,7 @@ export function instantiate(imports = {}) {
     dv.setInt32((out_6 >>> 0), clv$empty_5, true);
     dv.setUint32((out_6 >>> 0) + 4, 0, true);
     hd_49 = dv.getInt32((out_6 >>> 0), true);
-    f21_clv$buf$drop(hd_49);
+    f22_clv$buf$drop(hd_49);
     SP = sp0;
     return hd_48;
     SP = sp0;
@@ -1911,7 +1911,7 @@ export function instantiate(imports = {}) {
     const sp0 = SP;
     out_4 = alloca(8, 8);
     clv$empty_51 = 16;
-    hd_3 = f18_clv$buf$alloc(pcm_len_lo_1, pcm_len_hi_76, pcm_len_lo_1, pcm_len_hi_76, 1, 0);
+    hd_3 = f19_clv$buf$alloc(pcm_len_lo_1, pcm_len_hi_76, pcm_len_lo_1, pcm_len_hi_76, 1, 0);
     dv.setInt32((out_4 >>> 0), hd_3, true);
     dv.setUint32((out_4 >>> 0) + 4, 0, true);
     lg_103 = +(channels_2 === 0);
@@ -1922,7 +1922,7 @@ export function instantiate(imports = {}) {
     lg_107 = Math.imul(ite_hi_77, 2);
     lg_108 = (lg_105 + 0) | 0;
     lg_109 = (lg_108 + lg_107) | 0;
-    q_lo_110 = f26___clever_udivmod64(pcm_len_lo_1, pcm_len_hi_76, lg_104, lg_109);
+    q_lo_110 = f27___clever_udivmod64(pcm_len_lo_1, pcm_len_hi_76, lg_104, lg_109);
     q_hi_111 = R1;
     r_lo_112 = R2;
     r_hi_113 = R3;
@@ -2157,7 +2157,7 @@ export function instantiate(imports = {}) {
     dv.setInt32((out_4 >>> 0), clv$empty_51, true);
     dv.setUint32((out_4 >>> 0) + 4, 0, true);
     hd_52 = dv.getInt32((out_4 >>> 0), true);
-    f21_clv$buf$drop(hd_52);
+    f22_clv$buf$drop(hd_52);
     SP = sp0;
     return hd_50;
     SP = sp0;
@@ -2201,7 +2201,7 @@ export function instantiate(imports = {}) {
     lg_135 = Math.imul(ite_hi_98, 2);
     lg_136 = (lg_133 + 0) | 0;
     lg_137 = (lg_136 + lg_135) | 0;
-    q_lo_138 = f26___clever_udivmod64(pcm_len_lo_1, pcm_len_hi_97, lg_132, lg_137);
+    q_lo_138 = f27___clever_udivmod64(pcm_len_lo_1, pcm_len_hi_97, lg_132, lg_137);
     q_hi_139 = R1;
     r_lo_140 = R2;
     r_hi_141 = R3;
@@ -2228,7 +2228,7 @@ export function instantiate(imports = {}) {
     lg_169 = Math.imul(q_hi_139, 2);
     lg_170 = (lg_167 + 0) | 0;
     lg_171 = (lg_170 + lg_169) | 0;
-    hd_12 = f18_clv$buf$alloc(lg_166, lg_171, lg_166, lg_171, 1, 0);
+    hd_12 = f19_clv$buf$alloc(lg_166, lg_171, lg_166, lg_171, 1, 0);
     dv.setInt32((out_13 >>> 0), hd_12, true);
     dv.setUint32((out_13 >>> 0) + 4, 0, true);
     f_lo_16 = 0;
@@ -2371,7 +2371,7 @@ export function instantiate(imports = {}) {
             break L3;
           }
         }
-        q_lo_278 = f26___clever_udivmod64(sum_lo_18, sum_hi_106, ite_lo_4, ite_hi_98);
+        q_lo_278 = f27___clever_udivmod64(sum_lo_18, sum_hi_106, ite_lo_4, ite_hi_98);
         q_hi_279 = R1;
         r_lo_280 = R2;
         r_hi_281 = R3;
@@ -2444,7 +2444,7 @@ export function instantiate(imports = {}) {
     dv.setInt32((out_13 >>> 0), clv$empty_71, true);
     dv.setUint32((out_13 >>> 0) + 4, 0, true);
     hd_72 = dv.getInt32((out_13 >>> 0), true);
-    f21_clv$buf$drop(hd_72);
+    f22_clv$buf$drop(hd_72);
     SP = sp0;
     return hd_70;
     SP = sp0;
@@ -2469,7 +2469,7 @@ export function instantiate(imports = {}) {
     const sp0 = SP;
     out_7 = alloca(8, 8);
     clv$empty_54 = 16;
-    q_lo_94 = f26___clever_udivmod64(pcm_len_lo_1, pcm_len_hi_69, 2, 0);
+    q_lo_94 = f27___clever_udivmod64(pcm_len_lo_1, pcm_len_hi_69, 2, 0);
     q_hi_95 = R1;
     r_lo_96 = R2;
     r_hi_97 = R3;
@@ -2496,7 +2496,7 @@ export function instantiate(imports = {}) {
     lg_125 = Math.imul(q_hi_95, 4);
     lg_126 = (lg_123 + 0) | 0;
     lg_127 = (lg_126 + lg_125) | 0;
-    hd_6 = f18_clv$buf$alloc(lg_122, lg_127, lg_122, lg_127, 1, 0);
+    hd_6 = f19_clv$buf$alloc(lg_122, lg_127, lg_122, lg_127, 1, 0);
     dv.setInt32((out_7 >>> 0), hd_6, true);
     dv.setUint32((out_7 >>> 0) + 4, 0, true);
     i_lo_10 = 0;
@@ -2608,7 +2608,7 @@ export function instantiate(imports = {}) {
     dv.setInt32((out_7 >>> 0), clv$empty_54, true);
     dv.setUint32((out_7 >>> 0) + 4, 0, true);
     hd_55 = dv.getInt32((out_7 >>> 0), true);
-    f21_clv$buf$drop(hd_55);
+    f22_clv$buf$drop(hd_55);
     SP = sp0;
     return hd_53;
     SP = sp0;
@@ -2621,7 +2621,7 @@ export function instantiate(imports = {}) {
     let lg_37 = 0, lg_38 = 0, lg_39 = 0, lg_40 = 0, lg_41 = 0, lg_42 = 0, lg_43 = 0, lg_44 = 0;
     let lg_45 = 0;
     p_2 = 0;
-    q_lo_31 = f26___clever_udivmod64(pcm_len_lo_1, pcm_len_hi_28, 2, 0);
+    q_lo_31 = f27___clever_udivmod64(pcm_len_lo_1, pcm_len_hi_28, 2, 0);
     q_hi_32 = R1;
     r_lo_33 = R2;
     r_hi_34 = R3;
@@ -2813,7 +2813,7 @@ export function instantiate(imports = {}) {
     lg_240 = Math.imul(ite_hi_174, 2);
     lg_241 = (lg_238 + 0) | 0;
     lg_242 = (lg_241 + lg_240) | 0;
-    q_lo_243 = f26___clever_udivmod64(pcm_len_lo_1, pcm_len_hi_173, lg_237, lg_242);
+    q_lo_243 = f27___clever_udivmod64(pcm_len_lo_1, pcm_len_hi_173, lg_237, lg_242);
     q_hi_244 = R1;
     r_lo_245 = R2;
     r_hi_246 = R3;
@@ -2902,7 +2902,7 @@ export function instantiate(imports = {}) {
             ifc_slot_hi_228 = lg_291 !== 0 ? lg_275 : lg_297;
             ite_lo_33 = lg_280 !== 0 ? ifc_slot_lo_130 : lg_272;
             ite_hi_185 = lg_280 !== 0 ? ifc_slot_hi_228 : lg_275;
-            q_lo_298 = f26___clever_udivmod64(ite_lo_33, ite_hi_185, 2, 0);
+            q_lo_298 = f27___clever_udivmod64(ite_lo_33, ite_hi_185, 2, 0);
             q_hi_299 = R1;
             r_lo_300 = R2;
             r_hi_301 = R3;
@@ -3026,7 +3026,7 @@ export function instantiate(imports = {}) {
                 if (inplace_58 !== 0) {
                   hd_59 = hd_51;
                 } else {
-                  hd_59 = f20_clv$buf$reserve(hd_51, lg_381, lg_384, 1, 0, 32, 0);
+                  hd_59 = f21_clv$buf$reserve(hd_51, lg_381, lg_384, 1, 0, 32, 0);
                 }
                 dv.setInt32((out_7 >>> 0), hd_59, true);
                 dv.setUint32((out_7 >>> 0) + 4, 0, true);
@@ -3175,7 +3175,7 @@ export function instantiate(imports = {}) {
                 if (inplace_85 !== 0) {
                   hd_86 = hd_78;
                 } else {
-                  hd_86 = f20_clv$buf$reserve(hd_78, lg_488, lg_491, 1, 0, 32, 0);
+                  hd_86 = f21_clv$buf$reserve(hd_78, lg_488, lg_491, 1, 0, 32, 0);
                 }
                 dv.setInt32((out_7 >>> 0), hd_86, true);
                 dv.setUint32((out_7 >>> 0) + 4, 0, true);
@@ -3287,7 +3287,7 @@ export function instantiate(imports = {}) {
                 if (inplace_104 !== 0) {
                   hd_105 = hd_97;
                 } else {
-                  hd_105 = f20_clv$buf$reserve(hd_97, lg_558, lg_561, 1, 0, 32, 0);
+                  hd_105 = f21_clv$buf$reserve(hd_97, lg_558, lg_561, 1, 0, 32, 0);
                 }
                 dv.setInt32((out_7 >>> 0), hd_105, true);
                 dv.setUint32((out_7 >>> 0) + 4, 0, true);
@@ -3320,7 +3320,7 @@ export function instantiate(imports = {}) {
     dv.setInt32((out_7 >>> 0), clv$empty_6, true);
     dv.setUint32((out_7 >>> 0) + 4, 0, true);
     hd_107 = dv.getInt32((out_7 >>> 0), true);
-    f21_clv$buf$drop(hd_107);
+    f22_clv$buf$drop(hd_107);
     SP = sp0;
     return hd_106;
     SP = sp0;
@@ -3340,7 +3340,7 @@ export function instantiate(imports = {}) {
     lg_40 = Math.imul(ite_hi_26, 2);
     lg_41 = (lg_38 + 0) | 0;
     lg_42 = (lg_41 + lg_40) | 0;
-    q_lo_43 = f26___clever_udivmod64(pcm_len_lo_1, pcm_len_hi_25, lg_37, lg_42);
+    q_lo_43 = f27___clever_udivmod64(pcm_len_lo_1, pcm_len_hi_25, lg_37, lg_42);
     q_hi_44 = R1;
     r_lo_45 = R2;
     r_hi_46 = R3;
@@ -3377,8 +3377,189 @@ export function instantiate(imports = {}) {
     return n_lo_10;
   }
 
+  // `sheetLayout`, exported as "sheetLayout"
+  function f18_sheetLayout(n_0, want_1, w_2, h_3, gap_4, head_5) {
+    let ite_7 = 0, call_10 = 0, clv$empty_16 = 0, out_17 = 0, i_20 = 0, t_23 = 0, t_26 = 0, hd_28 = 0;
+    let hd_29 = 0, n_30 = 0, ite_33 = 0, ite_37 = 0, ite_41 = 0, n_42 = 0, t_44 = 0, t_47 = 0;
+    let t_49 = 0, t_51 = 0, t_53 = 0, t_55 = 0, t_57 = 0, t_63 = 0, t_64 = 0, t_68 = 0;
+    let t_69 = 0, t_77 = 0, t_78 = 0, t_80 = 0, t_84 = 0, t_85 = 0, t_90 = 0, t_94 = 0;
+    let t_95 = 0, t_101 = 0, t_103 = 0, t_107 = 0, t_108 = 0, ifc_slot_117 = 0, ifc_slot_126 = 0, ifc_slot_135 = 0;
+    let ifc_slot_139 = 0, ifc_slot_140 = 0, lg_214 = 0, lg_215 = 0, lg_216 = 0, lg_217 = 0, lg_218 = 0, lg_219 = 0;
+    let lg_220 = 0, lg_221 = 0, lg_222 = 0, lg_223 = 0, lg_225 = 0, lg_228 = 0, lg_229 = 0, lg_242 = 0;
+    let lg_243 = 0, lg_244 = 0, lg_246 = 0, lg_249 = 0, lg_250 = 0, lg_263 = 0, lg_264 = 0, lg_265 = 0;
+    let lg_267 = 0, lg_270 = 0, lg_271 = 0, lg_284 = 0, lg_285 = 0, lg_286 = 0, lg_287 = 0, lg_289 = 0;
+    let lg_292 = 0, lg_293 = 0, lg_306 = 0, lg_307 = 0, lg_308 = 0, lg_309 = 0, lg_310 = 0, lg_312 = 0;
+    let lg_315 = 0, lg_316 = 0, lg_329 = 0, lg_330 = 0, lg_331 = 0, lg_333 = 0, lg_336 = 0, lg_337 = 0;
+    let lg_350 = 0, lg_351 = 0, lg_352 = 0;
+    const sp0 = SP;
+    clv$empty_16 = 16;
+    out_17 = alloca(8, 8);
+    lg_214 = +((n_0 >>> 0) < 1);
+    lg_215 = +((n_0 >>> 0) > 500);
+    ifc_slot_117 = lg_215 !== 0 ? 500 : n_0;
+    ite_7 = lg_214 !== 0 ? 1 : ifc_slot_117;
+    n_30 = ite_7;
+    lg_216 = +((want_1 >>> 0) < 1);
+    lg_217 = +((want_1 >>> 0) > 16);
+    ifc_slot_126 = lg_217 !== 0 ? 16 : want_1;
+    ite_33 = lg_216 !== 0 ? 1 : ifc_slot_126;
+    lg_218 = +((n_30 >>> 0) < 1);
+    lg_219 = +((n_30 >>> 0) > 500);
+    ifc_slot_135 = lg_219 !== 0 ? 500 : n_30;
+    ite_37 = lg_218 !== 0 ? 1 : ifc_slot_135;
+    lg_220 = +((ite_33 >>> 0) > (ite_37 >>> 0));
+    ifc_slot_139 = ite_37;
+    ifc_slot_140 = ite_33;
+    ite_41 = lg_220 !== 0 ? ifc_slot_139 : ifc_slot_140;
+    call_10 = ite_41;
+    n_42 = ite_7;
+    t_44 = (n_42 + call_10) | 0;
+    lg_221 = +((t_44 >>> 0) < (n_42 >>> 0));
+    if (lg_221 !== 0) {
+      throw new CleverTrap("overflow");
+    }
+    lg_222 = +((t_44 >>> 0) < 1);
+    if (lg_222 !== 0) {
+      throw new CleverTrap("overflow");
+    }
+    t_47 = (t_44 - 1) | 0;
+    lg_223 = +(call_10 === 0);
+    if (lg_223 !== 0) {
+      throw new CleverTrap("division by zero");
+    }
+    t_49 = ((t_47 >>> 0) / (call_10 >>> 0)) | 0;
+    t_51 = w_2 & 4095;
+    t_53 = h_3 & 4095;
+    t_55 = gap_4 & 255;
+    t_57 = head_5 & 255;
+    dv.setInt32((out_17 >>> 0), clv$empty_16, true);
+    dv.setUint32((out_17 >>> 0) + 4, 0, true);
+    f4_push32(out_17, call_10);
+    f4_push32(out_17, t_49);
+    lg_225 = Math.floor(((call_10 >>> 0) * (t_51 >>> 16) + Math.floor((call_10 >>> 0) * (t_51 & 65535) / 65536)) / 65536) | 0;
+    lg_228 = (lg_225 + 0) | 0;
+    lg_229 = (lg_228 + 0) | 0;
+    lg_242 = (lg_229 >>> 0) | 0;
+    lg_243 = +(lg_242 !== 0);
+    if (lg_243 !== 0) {
+      throw new CleverTrap("overflow");
+    }
+    t_63 = Math.imul(call_10, t_51);
+    t_64 = (call_10 + 1) | 0;
+    lg_244 = +((t_64 >>> 0) < (call_10 >>> 0));
+    if (lg_244 !== 0) {
+      throw new CleverTrap("overflow");
+    }
+    lg_246 = Math.floor(((t_64 >>> 0) * (t_55 >>> 16) + Math.floor((t_64 >>> 0) * (t_55 & 65535) / 65536)) / 65536) | 0;
+    lg_249 = (lg_246 + 0) | 0;
+    lg_250 = (lg_249 + 0) | 0;
+    lg_263 = (lg_250 >>> 0) | 0;
+    lg_264 = +(lg_263 !== 0);
+    if (lg_264 !== 0) {
+      throw new CleverTrap("overflow");
+    }
+    t_68 = Math.imul(t_64, t_55);
+    t_69 = (t_63 + t_68) | 0;
+    lg_265 = +((t_69 >>> 0) < (t_63 >>> 0));
+    if (lg_265 !== 0) {
+      throw new CleverTrap("overflow");
+    }
+    f4_push32(out_17, t_69);
+    lg_267 = Math.floor(((t_49 >>> 0) * (t_53 >>> 16) + Math.floor((t_49 >>> 0) * (t_53 & 65535) / 65536)) / 65536) | 0;
+    lg_270 = (lg_267 + 0) | 0;
+    lg_271 = (lg_270 + 0) | 0;
+    lg_284 = (lg_271 >>> 0) | 0;
+    lg_285 = +(lg_284 !== 0);
+    if (lg_285 !== 0) {
+      throw new CleverTrap("overflow");
+    }
+    t_77 = Math.imul(t_49, t_53);
+    t_78 = (t_57 + t_77) | 0;
+    lg_286 = +((t_78 >>> 0) < (t_57 >>> 0));
+    if (lg_286 !== 0) {
+      throw new CleverTrap("overflow");
+    }
+    t_80 = (t_49 + 1) | 0;
+    lg_287 = +((t_80 >>> 0) < (t_49 >>> 0));
+    if (lg_287 !== 0) {
+      throw new CleverTrap("overflow");
+    }
+    lg_289 = Math.floor(((t_80 >>> 0) * (t_55 >>> 16) + Math.floor((t_80 >>> 0) * (t_55 & 65535) / 65536)) / 65536) | 0;
+    lg_292 = (lg_289 + 0) | 0;
+    lg_293 = (lg_292 + 0) | 0;
+    lg_306 = (lg_293 >>> 0) | 0;
+    lg_307 = +(lg_306 !== 0);
+    if (lg_307 !== 0) {
+      throw new CleverTrap("overflow");
+    }
+    t_84 = Math.imul(t_80, t_55);
+    t_85 = (t_78 + t_84) | 0;
+    lg_308 = +((t_85 >>> 0) < (t_78 >>> 0));
+    if (lg_308 !== 0) {
+      throw new CleverTrap("overflow");
+    }
+    f4_push32(out_17, t_85);
+    i_20 = 0;
+    L0: {
+      L1: for (;;) {
+        lg_309 = +((i_20 >>> 0) >= (ite_7 >>> 0));
+        if (lg_309 !== 0) break L0;
+        t_23 = ((i_20 >>> 0) % (call_10 >>> 0)) | 0;
+        t_90 = (t_51 + t_55) | 0;
+        lg_310 = +((t_90 >>> 0) < (t_51 >>> 0));
+        if (lg_310 !== 0) {
+          throw new CleverTrap("overflow");
+        }
+        lg_312 = Math.floor(((t_23 >>> 0) * (t_90 >>> 16) + Math.floor((t_23 >>> 0) * (t_90 & 65535) / 65536)) / 65536) | 0;
+        lg_315 = (lg_312 + 0) | 0;
+        lg_316 = (lg_315 + 0) | 0;
+        lg_329 = (lg_316 >>> 0) | 0;
+        lg_330 = +(lg_329 !== 0);
+        if (lg_330 !== 0) {
+          throw new CleverTrap("overflow");
+        }
+        t_94 = Math.imul(t_23, t_90);
+        t_95 = (t_55 + t_94) | 0;
+        lg_331 = +((t_95 >>> 0) < (t_55 >>> 0));
+        if (lg_331 !== 0) {
+          throw new CleverTrap("overflow");
+        }
+        f4_push32(out_17, t_95);
+        t_26 = ((i_20 >>> 0) / (call_10 >>> 0)) | 0;
+        t_101 = (t_57 + t_55) | 0;
+        t_103 = (t_53 + t_55) | 0;
+        lg_333 = Math.floor(((t_26 >>> 0) * (t_103 >>> 16) + Math.floor((t_26 >>> 0) * (t_103 & 65535) / 65536)) / 65536) | 0;
+        lg_336 = (lg_333 + 0) | 0;
+        lg_337 = (lg_336 + 0) | 0;
+        lg_350 = (lg_337 >>> 0) | 0;
+        lg_351 = +(lg_350 !== 0);
+        if (lg_351 !== 0) {
+          throw new CleverTrap("overflow");
+        }
+        t_107 = Math.imul(t_26, t_103);
+        t_108 = (t_101 + t_107) | 0;
+        lg_352 = +((t_108 >>> 0) < (t_101 >>> 0));
+        if (lg_352 !== 0) {
+          throw new CleverTrap("overflow");
+        }
+        f4_push32(out_17, t_108);
+        i_20 = (i_20 + 1) | 0;
+        continue L1;
+        break L1;
+      }
+    }
+    hd_28 = dv.getInt32((out_17 >>> 0), true);
+    dv.setInt32((out_17 >>> 0), clv$empty_16, true);
+    dv.setUint32((out_17 >>> 0) + 4, 0, true);
+    hd_29 = dv.getInt32((out_17 >>> 0), true);
+    f22_clv$buf$drop(hd_29);
+    SP = sp0;
+    return hd_28;
+    SP = sp0;
+  }
+
   // `clv$buf$alloc`
-  function f18_clv$buf$alloc(cap_lo_0, cap_hi_13, len_lo_1, len_hi_14, esz_lo_2, esz_hi_15) {
+  function f19_clv$buf$alloc(cap_lo_0, cap_hi_13, len_lo_1, len_hi_14, esz_lo_2, esz_hi_15) {
     let empty_4 = 0, blk_8 = 0, lg_18 = 0, lg_19 = 0, lg_20 = 0, lg_21 = 0, lg_22 = 0, lg_24 = 0;
     let lg_25 = 0, lg_26 = 0, lg_27 = 0, lg_28 = 0, lg_29 = 0, lg_30 = 0, lg_31 = 0, lg_32 = 0;
     let lg_33 = 0, lg_34 = 0, lg_35 = 0, lg_36 = 0, lg_37 = 0, lg_38 = 0, lg_39 = 0, lg_40 = 0;
@@ -3431,7 +3612,7 @@ export function instantiate(imports = {}) {
   }
 
   // `clv$buf$allocu`
-  function f19_clv$buf$allocu(cap_lo_0, cap_hi_11, len_lo_1, len_hi_12, esz_lo_2, esz_hi_13) {
+  function f20_clv$buf$allocu(cap_lo_0, cap_hi_11, len_lo_1, len_hi_12, esz_lo_2, esz_hi_13) {
     let empty_4 = 0, blk_8 = 0, lg_16 = 0, lg_17 = 0, lg_18 = 0, lg_19 = 0, lg_20 = 0, lg_22 = 0;
     let lg_23 = 0, lg_24 = 0, lg_25 = 0, lg_26 = 0, lg_27 = 0, lg_28 = 0, lg_29 = 0, lg_30 = 0;
     let lg_31 = 0, lg_32 = 0, lg_33 = 0, lg_34 = 0, lg_35 = 0;
@@ -3474,7 +3655,7 @@ export function instantiate(imports = {}) {
   }
 
   // `clv$buf$reserve`
-  function f20_clv$buf$reserve(h_0, need_lo_1, need_hi_36, esz_lo_2, esz_hi_37, mincap_lo_3, mincap_hi_38) {
+  function f21_clv$buf$reserve(h_0, need_lo_1, need_hi_36, esz_lo_2, esz_hi_37, mincap_lo_3, mincap_hi_38) {
     let rc_lo_4 = 0, rc_hi_39 = 0, len_lo_5 = 0, len_hi_40 = 0, cap_lo_6 = 0, cap_hi_41 = 0, t_9 = 0, t_12 = 0;
     let newcap_lo_13 = 0, newcap_hi_42 = 0, a_lo_16 = 0, a_hi_44 = 0, rb_22 = 0, nb_23 = 0, ifc_slot_lo_27 = 0, ifc_slot_hi_48 = 0;
     let lg_49 = 0, lg_50 = 0, lg_51 = 0, lg_52 = 0, lg_53 = 0, lg_54 = 0, lg_55 = 0, lg_56 = 0;
@@ -3564,15 +3745,15 @@ export function instantiate(imports = {}) {
       dv.setInt32((rb_22 >>> 0) + 20, newcap_hi_42, true);
       return rb_22;
     }
-    nb_23 = f19_clv$buf$allocu(newcap_lo_13, newcap_hi_42, len_lo_5, len_hi_40, esz_lo_2, esz_hi_37);
+    nb_23 = f20_clv$buf$allocu(newcap_lo_13, newcap_hi_42, len_lo_5, len_hi_40, esz_lo_2, esz_hi_37);
     lg_108 = Math.imul(len_lo_5, esz_lo_2);
     u8.copyWithin((nb_23 >>> 0) + 32, (h_0 >>> 0) + 32, (h_0 >>> 0) + 32 + (lg_108 >>> 0));
-    f21_clv$buf$drop(h_0);
+    f22_clv$buf$drop(h_0);
     return nb_23;
   }
 
   // `clv$buf$drop`
-  function f21_clv$buf$drop(h_0) {
+  function f22_clv$buf$drop(h_0) {
     let rc_lo_1 = 0, rc_hi_7 = 0, lg_9 = 0, lg_10 = 0, lg_12 = 0, lg_13 = 0, lg_14 = 0, lg_15 = 0;
     let lg_16 = 0, lg_17 = 0, lg_18 = 0, lg_19 = 0, lg_20 = 0;
     rc_lo_1 = dv.getInt32((h_0 >>> 0), true);
@@ -3600,21 +3781,21 @@ export function instantiate(imports = {}) {
   }
 
   // `clv$abi$bytes_new`, exported as "clv_bytes_new"
-  function f22_clv$abi$bytes_new(len_lo_0, len_hi_2) {
+  function f23_clv$abi$bytes_new(len_lo_0, len_hi_2) {
     let p_1 = 0;
-    p_1 = f18_clv$buf$alloc(len_lo_0, len_hi_2, len_lo_0, len_hi_2, 1, 0);
+    p_1 = f19_clv$buf$alloc(len_lo_0, len_hi_2, len_lo_0, len_hi_2, 1, 0);
     return p_1;
   }
 
   // `clv$abi$bytes_data`, exported as "clv_bytes_data"
-  function f23_clv$abi$bytes_data(p_0) {
+  function f24_clv$abi$bytes_data(p_0) {
     let d_1 = 0;
     d_1 = ((p_0 >>> 0) + 32) | 0;
     return d_1;
   }
 
   // `clv$abi$bytes_len`, exported as "clv_bytes_len"
-  function f24_clv$abi$bytes_len(p_0) {
+  function f25_clv$abi$bytes_len(p_0) {
     let len_lo_1 = 0, len_hi_2 = 0;
     len_lo_1 = dv.getInt32((p_0 >>> 0) + 8, true);
     len_hi_2 = dv.getInt32((p_0 >>> 0) + 12, true);
@@ -3623,12 +3804,12 @@ export function instantiate(imports = {}) {
   }
 
   // `clv$abi$drop`, exported as "clv_drop"
-  function f25_clv$abi$drop(p_0) {
-    f21_clv$buf$drop(p_0);
+  function f26_clv$abi$drop(p_0) {
+    f22_clv$buf$drop(p_0);
   }
 
   // `__clever_udivmod64`
-  function f26___clever_udivmod64(alo_0, ahi_1, blo_2, bhi_3) {
+  function f27___clever_udivmod64(alo_0, ahi_1, blo_2, bhi_3) {
     let lg_4 = 0, lg_5 = 0, lg_6 = 0, lg_7 = 0, lg_8 = 0, lg_9 = 0, x_lo_10 = 0, x_hi_11 = 0;
     let q_lo_12 = 0, q_hi_13 = 0, r_lo_14 = 0, r_hi_15 = 0, i_16 = 0, lg_17 = 0, lg_18 = 0, lg_19 = 0;
     let lg_20 = 0, lg_21 = 0, lg_22 = 0, lg_23 = 0, lg_24 = 0, lg_25 = 0, lg_26 = 0, lg_27 = 0;
@@ -3710,10 +3891,11 @@ export function instantiate(imports = {}) {
     "pcmPeak": (a0, a1, a2) => f14_pcmPeak(a0 | 0, a1 | 0, a2 | 0) >>> 0,
     "pcmCutSilence": (a0, a1, a2, a3, a4, a5, a6) => f16_pcmCutSilence(a0 | 0, a1 | 0, a2 | 0, a3 | 0, a4 | 0, a5 | 0, a6 | 0) >>> 0,
     "pcmQuietFrames": (a0, a1, a2, a3, a4) => [f17_pcmQuietFrames(a0 | 0, a1 | 0, a2 | 0, a3 | 0, a4 | 0) >>> 0, R1 >>> 0],
-    "clv_bytes_new": (a0, a1) => f22_clv$abi$bytes_new(a0 | 0, a1 | 0) >>> 0,
-    "clv_bytes_data": (a0) => f23_clv$abi$bytes_data(a0 | 0) >>> 0,
-    "clv_bytes_len": (a0) => [f24_clv$abi$bytes_len(a0 | 0) >>> 0, R1 >>> 0],
-    "clv_drop": (a0) => f25_clv$abi$drop(a0 | 0),
+    "sheetLayout": (a0, a1, a2, a3, a4, a5) => f18_sheetLayout(a0 | 0, a1 | 0, a2 | 0, a3 | 0, a4 | 0, a5 | 0) >>> 0,
+    "clv_bytes_new": (a0, a1) => f23_clv$abi$bytes_new(a0 | 0, a1 | 0) >>> 0,
+    "clv_bytes_data": (a0) => f24_clv$abi$bytes_data(a0 | 0) >>> 0,
+    "clv_bytes_len": (a0) => [f25_clv$abi$bytes_len(a0 | 0) >>> 0, R1 >>> 0],
+    "clv_drop": (a0) => f26_clv$abi$drop(a0 | 0),
     __heap_base: { value: 1048624 },
     memory,
   };
@@ -3838,6 +4020,14 @@ export function instantiate(imports = {}) {
       }
       return r;
     },
+    "sheetLayout"(n_0, want_1, w_2, h_3, gap_4, head_5) {
+      let r;
+      const h = exports["sheetLayout"](...clvArg(n_0, 32), ...clvArg(want_1, 32), ...clvArg(w_2, 32), ...clvArg(h_3, 32), ...clvArg(gap_4, 32), ...clvArg(head_5, 32));
+      const n = clvRes(exports.clv_bytes_len(h), 64, false);
+      r = new Uint8Array(memory.buffer, exports.clv_bytes_data(h), Number(n)).slice();
+      exports.clv_drop(h);
+      return r;
+    },
   };
   return { exports, memory, api };
 }
@@ -3853,6 +4043,7 @@ const clvSigs = {
   "pcmPeak": [[["pcm", "bytes"]], "u32"],
   "pcmCutSilence": [[["pcm", "bytes"], ["channels", "u32"], ["thr", "u32"], ["minFrames", "u32"], ["keep", "u32"]], "bytes"],
   "pcmQuietFrames": [[["pcm", "bytes"], ["channels", "u32"], ["thr", "u32"]], "u64"],
+  "sheetLayout": [[["n", "u32"], ["want", "u32"], ["w", "u32"], ["h", "u32"], ["gap", "u32"], ["head", "u32"]], "bytes"],
 };
 if (typeof process === "object" && (import.meta.main ??
     (import.meta.filename !== undefined && import.meta.filename === process.argv?.[1]))) {

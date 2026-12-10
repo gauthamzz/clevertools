@@ -789,6 +789,138 @@ register({
   },
 });
 
+// ══ A font file: its letters, and its details (read by cores/look.clvr) ══
+// TrueType, OpenType and collections are read by the core straight away; WOFF tables are inflated here
+// (DecompressionStream) and put back together by the core (woffToSfnt); WOFF2 is Brotli-packed, so the core
+// only recognises it and the browser (FontFace) draws it.
+const lookCore = () => lib.lazy('core:look', () => lib.core('look'));
+const FONT_KIND = ['', 'TrueType (.ttf)', 'OpenType (.otf)', 'TrueType collection (.ttc)', 'WOFF web font (.woff)', 'WOFF2 web font (.woff2)'];
+const INSIDE = ['', 'TrueType inside', 'OpenType inside'];
+const WEIGHT_NAME = { 100: 'Thin', 200: 'Extra light', 300: 'Light', 400: 'Regular', 500: 'Medium', 600: 'Semi-bold', 700: 'Bold', 800: 'Extra bold', 900: 'Black' };
+const FONT_EXT = /\.(ttf|otf|ttc|woff2?)$/i;
+const isFontItem = i => i.kind === 'font' || FONT_EXT.test(i.name || i.file?.name || '');
+async function inflate(b) {
+  const s = new Blob([b]).stream().pipeThrough(new DecompressionStream('deflate'));
+  return new Uint8Array(await new Response(s).arrayBuffer());
+}
+const FONT_CACHE = new WeakMap(); // File → what we read (a live tool runs again on every change)
+let fontSeq = 0;
+async function readFontFile(file) {
+  if (FONT_CACHE.has(file)) return FONT_CACHE.get(file);
+  const A = await lookCore(), b = await lib.bytes(file), kind = A.fontKind(b);
+  if (!kind) fail('This doesn’t look like a font file. Choose a .ttf, .otf, .woff or .woff2 file.');
+  let sfnt = b;
+  if (kind === 4) { // WOFF: inflate the packed tables, then the core rebuilds the font file
+    const dir = A.woffDir(b), dv = new DataView(dir.buffer, dir.byteOffset, dir.length), parts = [];
+    for (let i = 0; i < dir.length; i += 12) {
+      const off = dv.getUint32(i, true), comp = dv.getUint32(i + 4, true), orig = dv.getUint32(i + 8, true);
+      if (comp < orig) {
+        const t = await inflate(b.subarray(off, off + comp)).catch(() => null);
+        if (!t || t.length !== orig) fail('This web font is damaged: part of it can’t be unpacked.');
+        parts.push(t);
+      }
+    }
+    const all = new Uint8Array(parts.reduce((s, p) => s + p.length, 0)); let o = 0; for (const p of parts) { all.set(p, o); o += p.length; }
+    sfnt = A.woffToSfnt(b, all);
+    if (!sfnt.length) fail('This web font is damaged, so we can’t read it.');
+  }
+  const info = Object.fromEntries(dec(A.fontInfo(sfnt)).split('\n').filter(Boolean).map(l => { const t = l.indexOf('\t'); return [l.slice(0, t), l.slice(t + 1)]; }));
+  const family = `cleverhub-font-${++fontSeq}`;
+  let loaded = false;
+  try { const face = new FontFace(family, b.buffer.slice(b.byteOffset, b.byteOffset + b.length)); await face.load(); document.fonts.add(face); loaded = true; } catch { /* the details are still shown */ }
+  const r = { kind, info, family, loaded };
+  FONT_CACHE.set(file, r);
+  return r;
+}
+function embedWords(v) {
+  if (v == null || v === '') return null;
+  const n = Number(v);
+  if (n & 2 && !(n & 12)) return 'No: the licence does not allow it';
+  if (n & 8) return 'Yes, and they can be edited';
+  if (n & 4) return 'Yes, for viewing and printing only';
+  return 'Yes';
+}
+register({
+  id: 'design-font-file', cat: 'design', name: 'See what a font file looks like', help: 'Its letters at different sizes, its name, designer and licence',
+  words: 'font inspector font preview font viewer ttf otf woff woff2 viewer specimen open font file typeface information glyphs licence',
+  glyph: 'TTF', time: 'Instant', isNew: true, live: true,
+  verified: 'Proven: the number readers and the bounds check behind every read. Tested: random and damaged font files never make the reader fail or read outside the file, and a font read back gives exactly the names and numbers written into it.',
+  input: { type: 'files', kinds: ['font', 'unknown'], accept: '.ttf,.otf,.ttc,.woff,.woff2,font/ttf,font/otf,font/woff,font/woff2,application/font-woff', label: 'Choose a font file', noun: 'font file' },
+  options: [{ id: 'sample', label: 'Your words', type: 'text', default: 'The quick brown fox jumps over the lazy dog' }],
+  fits: items => items.length === 1 && isFontItem(items[0]) ? 95 : 0,
+  title: () => 'See what this font looks like',
+  async run({ items, options: o }) {
+    if (!items?.length) fail('Choose a font file first.');
+    const it = items[0], { kind, info, family, loaded } = await readFontFile(it.file);
+    const sample = esc(String(o.sample ?? '').trim() || 'The quick brown fox jumps over the lazy dog'), ff = `font-family:'${family}',serif`;
+    const html = loaded ? `<div class="ui-paper"><div class="ui-stack">${[72, 48, 32, 24, 18, 14].map(s => `<div class="ui-stack ui-stack--tight"><span class="ui-label">${s} px</span><div style="${ff};font-size:${s}px">${sample}</div></div>`).join('')}<div class="ui-stack ui-stack--tight"><span class="ui-label">Letters, numbers and signs</span><div style="${ff};font-size:28px">ABCDEFGHIJKLMNOPQRSTUVWXYZ<br>abcdefghijklmnopqrstuvwxyz<br>0123456789 .,;:!?&amp;@£€$%()</div></div></div></div>` : undefined;
+    const w = Number(info.weight), inner = (kind === 4 ? INSIDE[info.kind] : kind === 5 || kind === 3 ? INSIDE[info.flavor] : '') || '';
+    const rows = [['Font name', info.n16 || info.n1], ['Style', info.n17 || info.n2], ['Full name', info.n4], ['Version', info.n5], ['Designer', info.n9], ['Made by', info.n8],
+      ['Licence', info.n13], ['Licence web page', info.n14], ['Copyright', info.n0], ['Letters and symbols in it', info.glyphs ? Number(info.glyphs).toLocaleString() : null],
+      ['Weight', w ? `${w}${WEIGHT_NAME[w] ? ` (${WEIGHT_NAME[w]})` : ''}` : null], ['Kind of file', FONT_KIND[kind] + (inner ? `, ${inner}` : '')],
+      ['Can be built into PDFs and documents', embedWords(info.embed)], ['File size', lib.size(it.size ?? it.file.size)]].filter(r => r[1] != null && r[1] !== '');
+    return {
+      headline: info.n4 || info.n1 || it.name, html, rows,
+      sub: !loaded ? 'Your browser couldn’t draw this font, so only its details are shown.' : kind === 5 ? 'WOFF2 files are tightly packed, so only some details can be read. Type your own words above.' : 'Type your own words above to see them in this font.',
+    };
+  },
+});
+
+// ══ A website icon from a letter or an emoji ══
+const ICON_FONT = { sans: 'system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif', serif: 'Georgia, "Times New Roman", serif', mono: 'ui-monospace, Menlo, Consolas, monospace' };
+const graphemes = s => { try { return [...new Intl.Segmenter(undefined, { granularity: 'grapheme' }).segment(s)].map(x => x.segment); } catch { return [...s]; } };
+// The icon at `size` pixels, drawn at that size (so the small ones are sharp): the shape, then the letters as big as fit.
+function letterIcon(text, size, { bg, fg, shape, font }) {
+  const c = lib.canvas(size, size), g = c.getContext('2d');
+  g.fillStyle = bg;
+  g.beginPath();
+  if (shape === 'circle') g.arc(size / 2, size / 2, size / 2, 0, Math.PI * 2);
+  else if (shape === 'rounded') g.roundRect(0, 0, size, size, size * 0.22);
+  else g.rect(0, 0, size, size);
+  g.fill();
+  const fam = ICON_FONT[font] || ICON_FONT.sans, wBox = size * (shape === 'circle' ? 0.66 : 0.76), hBox = size * (shape === 'circle' ? 0.56 : 0.62);
+  const setFont = px => { g.font = `700 ${px}px ${fam}`; return g.measureText(text); };
+  const hOf = mm => (mm.actualBoundingBoxAscent + mm.actualBoundingBoxDescent) || size * 0.72;
+  let m = setFont(size);
+  m = setFont(Math.max(4, size * Math.min(wBox / Math.max(1, m.width), hBox / hOf(m))));
+  g.fillStyle = fg; g.textAlign = 'center'; g.textBaseline = 'alphabetic';
+  g.fillText(text, size / 2, size / 2 + (m.actualBoundingBoxAscent - m.actualBoundingBoxDescent) / 2);
+  return c;
+}
+register({
+  id: 'design-letter-icon', cat: 'design', name: 'Make a website icon from a letter or emoji', help: 'Type a letter or two, pick the colours and shape',
+  words: 'text favicon letter favicon emoji favicon initials icon generator monogram favicon generator ico website icon browser tab apple touch icon',
+  glyph: 'FAV', time: 'Instant', isNew: true, live: true,
+  verified: 'Tested: the icon file’s header always matches the pictures inside it, and each picture comes back out unchanged.',
+  options: [{ id: 'text', label: 'Letters or emoji', type: 'text', default: 'G', placeholder: 'AB or 🌻', help: 'One or two letters, or one emoji' },
+    { id: 'bg', label: 'Background colour', type: 'color', default: '#2f56a6' }, { id: 'fg', label: 'Letter colour', type: 'color', default: '#ffffff' },
+    { id: 'shape', label: 'Shape', type: 'choice', default: 'rounded', choices: [{ value: 'square', label: 'Square' }, { value: 'rounded', label: 'Rounded square' }, { value: 'circle', label: 'Circle' }] },
+    { id: 'font', label: 'Letters', type: 'select', default: 'sans', choices: [{ value: 'sans', label: 'Plain' }, { value: 'serif', label: 'Bookish (serif)' }, { value: 'mono', label: 'Typewriter' }] }],
+  async run({ options: o }) {
+    const g = graphemes(String(o.text ?? '').replace(/\s+/g, ''));
+    if (!g.length) fail('Type a letter or two, or an emoji.');
+    const text = g.slice(0, 2).join(''), opt = { bg: o.bg || '#2f56a6', fg: o.fg || '#ffffff', shape: o.shape || 'rounded', font: o.font || 'sans' };
+    const small = [16, 32, 48], blobs = {};
+    for (const s of [...small, 180, 192, 512]) blobs[s] = await lib.toBlob(letterIcon(text, s, opt), 'image/png');
+    // favicon.ico: the 16, 32 and 48 pixel PNGs packed by the photo core (icoPack, checked by icoCheck)
+    const pngs = await Promise.all(small.map(s => lib.bytes(blobs[s])));
+    const table = new Uint8Array(6 * small.length), dv = new DataView(table.buffer);
+    small.forEach((s, i) => { table[i * 6] = s; table[i * 6 + 1] = s; dv.setUint32(i * 6 + 2, pngs[i].length, true); });
+    const joined = new Uint8Array(pngs.reduce((n, p) => n + p.length, 0)); let off = 0; for (const p of pngs) { joined.set(p, off); off += p.length; }
+    const P = await lib.core('photo'), ico = P.icoPack(joined, table);
+    if (!ico.length || !P.icoCheck(ico)) fail('We couldn’t make the icon. Try different letters.');
+    const files = [{ blob: new Blob([ico], { type: 'image/x-icon' }), name: 'favicon.ico' }, { blob: blobs[180], name: 'apple-touch-icon.png' },
+      { blob: blobs[192], name: 'icon-192.png' }, { blob: blobs[512], name: 'icon-512.png' }];
+    const zip = await lib.zip(files, 'website-icon.zip');
+    const shown = [[512, 160], [48, 48], [32, 32], [16, 16]].map(([s, at]) => `<div class="ui-stack ui-stack--tight ui-stack--center"><img src="${keepUrl('letter-icon-' + s, blobs[s])}" width="${at}" height="${at}" alt="Icon, ${s} pixels"><span class="ui-label">${s} px</span></div>`).join('');
+    return {
+      headline: 'Your website icon is ready', sub: 'One ZIP: favicon.ico (16, 32 and 48 pixels), plus 180, 192 and 512 pixel pictures for phones.',
+      html: `<div class="ui-row">${shown}</div>`, files: [zip], label: { save: 'Save the icons (ZIP)' },
+      text: '<link rel="icon" href="/favicon.ico" sizes="any">\n<link rel="apple-touch-icon" href="/apple-touch-icon.png">\n<link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png">',
+    };
+  },
+});
+
 // ══ 23. Spacing ═══════════════════════════════════════════════════
 register({
   id: 'design-spacing', cat: 'design', name: 'Work out spacing sizes', help: 'A set of gaps and margins that fit together', glyph: '↔',

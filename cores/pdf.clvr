@@ -277,3 +277,357 @@ law interleave_is_permutation(n: U8): isPermutation(interleaveOrder(n.toU32()), 
 law reverse_is_permutation(n: U8): isPermutation(reverseOrder(n.toU32()), n.toU32())
 // Bates numbers always have the same length while the number fits.
 law bates_fixed_length(p: Bytes, n: U16, w: U8): !(w >= 5u8 && w <= 12u8) || bates(p, n.toU32(), w.toU32()).len == p.len + w.toU64()
+
+// ══ What makes a PDF big ══════════════════════════════════════
+// Walks the raw bytes of a PDF for its objects ("12 0 obj … endobj"), skips each stream's data by its /Length
+// (or by finding "endstream"), and says what each object is. Objects packed inside object streams can't be
+// streams themselves (the PDF rules forbid it), so pictures, fonts and page contents are always found here;
+// the packed objects count as "other" (the PDF's own bookkeeping).
+//
+// sizeScan gives one record per object, 7 numbers of 4 bytes each, little-endian:
+//   start, length (bytes from "12 0 obj" to "endobj"), stream data length, kind, width, height, object number.
+// Kinds: 0 plain object, 1 picture, 2 font file, 3 font description, 4 page content, 5 other stream,
+//        6 object stream (packed objects), 7 cross-reference stream.
+
+// PDF character classes (ISO 32000 7.2.2): 1 white space, 2 delimiter, 3 digit, 0 regular.
+const PDF_CLASS: Array<U8, 256> = [
+  1, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 0, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+  1, 0, 0, 0, 0, 2, 0, 0, 2, 2, 0, 0, 0, 0, 0, 2, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 0, 0, 2, 0, 2, 0,
+  0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 0, 2, 0, 0,
+  0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 0, 2, 0, 0,
+  0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+  0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+  0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+  0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
+]
+// The same classes written out, for the proofs (the table is checked against this for all 256 bytes).
+fun pdfClassSpec(c: U8): U8 =
+  if (c == 0u8 || c == 9u8 || c == 10u8 || c == 12u8 || c == 13u8 || c == 32u8) 1u8
+  else if (c == 40u8 || c == 41u8 || c == 60u8 || c == 62u8 || c == 91u8 || c == 93u8 || c == 123u8 || c == 125u8 || c == 47u8 || c == 37u8) 2u8
+  else if (c >= 48u8 && c <= 57u8) 3u8
+  else 0u8
+fun pdfClass(c: U8): U8 = PDF_CLASS[c.toU32()]
+fun pdfClassOk(): Bool {
+  for (i in 0u64 until 256u64) { if (PDF_CLASS[i] != pdfClassSpec(i.truncU8())) { return false } }
+  true
+}
+fun isWs(c: U8): Bool = pdfClass(c) == 1u8
+fun isNum(c: U8): Bool = pdfClass(c) == 3u8
+// A name or keyword ends at white space, a delimiter or the end of the file (not at a letter or digit).
+fun endsWord(c: U8): Bool = pdfClassSpec(c) == 1u8 || pdfClassSpec(c) == 2u8
+
+// Reading a number one digit at a time; stops growing at CAP so it can never wrap round.
+const CAP: U64 = 100000000000000u64
+fun addDigit(v: U64, c: U8): U64 = if (v < CAP) v * 10u64 + (c - 48u8).toU64() else v
+
+// Which of the four groups people see a kind falls in: 0 pictures, 1 fonts, 2 page content, 3 other.
+export fun sizeGroup(kind: U32): U32 =
+  if (kind == 1u32) 0u32 else if (kind == 2u32 || kind == 3u32) 1u32 else if (kind == 4u32) 2u32 else 3u32
+
+fun minU(a: U64, b: U64): U64 = if (a < b) a else b
+
+fun matchAt(b: &Bytes, p: U64, pat: &Bytes): Bool {
+  if (p + pat.len > b.len) { return false }
+  for (k in 0u64 until pat.len) { if (b[p + k] != pat[k]) { return false } }
+  true
+}
+// The spec: the first p in from.. with pat at p and ending by `to` (and by the end of b); else min(to, b.len).
+fun findSeqRef(b: &Bytes, from: U64, to: U64, pat: &Bytes): U64 {
+  val lim = minU(to, b.len)
+  if (pat.len == 0u64 || from > lim || lim - from < pat.len) { return lim }
+  for (p in from until lim - pat.len + 1u64) { if (matchAt(b, p, pat)) { return p } }
+  lim
+}
+// The same, 16 places at a time: a place is a candidate only when its first and last bytes both match.
+fun findSeq(b: &Bytes, from: U64, to: U64, pat: &Bytes): U64 {
+  val lim = minU(to, b.len)
+  if (pat.len == 0u64 || from > lim || lim - from < pat.len) { return lim }
+  val last = pat.len - 1u64
+  val f = Vec<U8, 16>.splat(pat[0u64])
+  val l = Vec<U8, 16>.splat(pat[last])
+  var p = from
+  while (p + last + 16u64 <= lim) decreases (lim - p) {
+    var m = laneMask(Vec<U8, 16>.loadLe(b, p).eq(f) & Vec<U8, 16>.loadLe(b, p + last).eq(l))
+    for (t in 0u64 until 16u64) {
+      if (m == 0u64) { break }
+      val j = ctz(m)
+      if (matchAt(b, p + j, pat)) { return p + j }
+      m = m & (m - 1u64)
+    }
+    p = p + 16u64
+  }
+  for (q in p until lim - last) { if (matchAt(b, q, pat)) { return q } }
+  lim
+}
+
+// Is `key` (like "/Font") in b[from..to) as a whole name (not "/FontFile")?
+fun keyAt(b: &Bytes, from: U64, to: U64, key: &Bytes): U64 {
+  var p = from
+  while (p < to) decreases (to - p) {
+    val k = findSeq(b, p, to, key)
+    if (k >= to) { return to }
+    val e = k + key.len
+    if (e >= b.len || endsWord(b[e])) { return k }
+    p = k + 1u64
+  }
+  to
+}
+fun hasKey(b: &Bytes, from: U64, to: U64, key: &Bytes): Bool = keyAt(b, from, to, key) < to
+
+// The number after `key` in b[from..to), or `none` when the key is missing or its value is a reference ("5 0 R").
+fun numAfter(b: &Bytes, from: U64, to: U64, key: &Bytes, none: U64): U64 {
+  val k = keyAt(b, from, to, key)
+  if (k >= to) { return none }
+  var p = k + key.len
+  while (p < to && isWs(b[p])) decreases (to - p) { p = p + 1u64 }
+  if (p >= to || !isNum(b[p])) { return none }
+  var v = 0u64
+  while (p < to && isNum(b[p])) decreases (to - p) { v = addDigit(v, b[p]); p = p + 1u64 }
+  var q = p
+  while (q < to && isWs(b[q])) decreases (to - q) { q = q + 1u64 }
+  if (q < to && isNum(b[q])) { return none } // "12 0 R": the length is somewhere else
+  v
+}
+
+// Where "N G obj" starts, for the "obj" at k; b.len when the bytes before it are not an object number.
+fun headerStart(b: &Bytes, k: U64): U64 {
+  var p = k
+  while (p > 0u64 && isWs(b[p - 1u64])) decreases (p) { p = p - 1u64 }
+  val g = p
+  while (p > 0u64 && isNum(b[p - 1u64])) decreases (p) { p = p - 1u64 }
+  if (p == g || p == 0u64 || !isWs(b[p - 1u64])) { return b.len }
+  while (p > 0u64 && isWs(b[p - 1u64])) decreases (p) { p = p - 1u64 }
+  val n = p
+  while (p > 0u64 && isNum(b[p - 1u64])) decreases (p) { p = p - 1u64 }
+  if (p == n) { return b.len }
+  if (p > 0u64 && pdfClass(b[p - 1u64]) == 0u8) { return b.len }
+  p
+}
+fun objNumAt(b: &Bytes, s: U64): U64 {
+  var v = 0u64
+  var p = s
+  while (p < b.len && isNum(b[p])) decreases (b.len - p) { v = addDigit(v, b[p]); p = p + 1u64 }
+  v
+}
+
+// What a stream is, from its dictionary b[from..to).
+fun streamKind(b: &Bytes, from: U64, to: U64): U32 =
+  if (hasKey(b, from, to, b"/Image")) 1u32
+  else if (hasKey(b, from, to, b"/Length1") || hasKey(b, from, to, b"/Type1C") || hasKey(b, from, to, b"/CIDFontType0C") || hasKey(b, from, to, b"/OpenType")) 2u32
+  else if (hasKey(b, from, to, b"/ObjStm")) 6u32
+  else if (hasKey(b, from, to, b"/XRef")) 7u32
+  else if (hasKey(b, from, to, b"/Form")) 4u32
+  else if (hasKey(b, from, to, b"/Type") || hasKey(b, from, to, b"/Subtype") || hasKey(b, from, to, b"/N") ||
+    hasKey(b, from, to, b"/FunctionType") || hasKey(b, from, to, b"/ShadingType") || hasKey(b, from, to, b"/PatternType")) 5u32
+  else 4u32
+// What an object without a stream is.
+// (Only "/Type /Font" itself: a page's "/Font << … >>" list of the fonts it uses is not a font.)
+fun plainKind(b: &Bytes, from: U64, to: U64): U32 =
+  if (typeIs(b, from, to, b"/Font") || typeIs(b, from, to, b"/FontDescriptor")) 3u32
+  else 0u32
+// Is the object's /Type this name?
+fun typeIs(b: &Bytes, from: U64, to: U64, name: &Bytes): Bool {
+  val k = keyAt(b, from, to, b"/Type")
+  if (k >= to) { return false }
+  var p = k + 5u64
+  while (p < to && isWs(b[p])) decreases (to - p) { p = p + 1u64 }
+  matchAt(b, p, name) && (p + name.len >= b.len || endsWord(b[p + name.len]))
+}
+
+fun push32(out: &mut Buf<U8>, v: U64) {
+  val x = if (v > 0xFFFFFFFFu64) 0xFFFFFFFFu32 else v.truncU32()
+  out.push(x.truncU8()); out.push((x >> 8u32).truncU8()); out.push((x >> 16u32).truncU8()); out.push((x >> 24u32).truncU8())
+}
+fun push64(out: &mut Buf<U8>, v: U64) {
+  for (k in 0u64 until 8u64) { out.push((v >> (8u64 * k)).truncU8()) }
+}
+fun rec32(r: &Bytes, i: U64, f: U64): U64 {
+  val o = 28u64 * i + 4u64 * f
+  r[o].toU64() | (r[o + 1u64].toU64() << 8u64) | (r[o + 2u64].toU64() << 16u64) | (r[o + 3u64].toU64() << 24u64)
+}
+
+/// One record per object in the PDF bytes (see above). Empty for files of 4 GB or more.
+export fun sizeScan(b: &Bytes): Bytes {
+  var out = Bytes()
+  if (b.len >= 0xFFFFFFFFu64) { return out }
+  var i = 0u64
+  var nextSt = 0u64   // where the next "stream" keyword is, once looked for (valid while it is ≥ the place we look from)
+  var stKnown = false
+  var refs = Bytes()  // objects that font descriptions point to: their font files and letter maps
+  while (i < b.len) decreases (b.len - i) {
+    val k = findSeq(b, i, b.len, b"obj")
+    if (k >= b.len) { break }
+    val s = headerStart(b, k)
+    val a = k + 3u64
+    if (s >= b.len || (a < b.len && !endsWord(b[a]))) { i = k + 1u64 } else {
+    if (!stKnown || nextSt < a) { nextSt = findSeq(b, a, b.len, b"stream"); stKnown = true }
+    val eo = findSeq(b, a, nextSt, b"endobj")
+    var end = a
+    var kind = 0u32
+    var slen = 0u64
+    var w = 0u64
+    var h = 0u64
+    if (eo < nextSt || nextSt >= b.len) {
+      // no stream: the object ends at its "endobj" (or right after "obj" when it has none)
+      end = if (eo < b.len) eo + 6u64 else a
+      kind = plainKind(b, a, if (eo < b.len) eo else a)
+      if (kind == 3u32) {
+        val to = if (eo < b.len) eo else a
+        refAfter(b, a, to, b"/FontFile", refs); refAfter(b, a, to, b"/FontFile2", refs); refAfter(b, a, to, b"/FontFile3", refs); refAfter(b, a, to, b"/ToUnicode", refs)
+      }
+    } else {
+      val st = nextSt
+      var d = st + 6u64
+      if (d < b.len && b[d] == 13u8) { d = d + 1u64 }
+      if (d < b.len && b[d] == 10u8) { d = d + 1u64 }
+      val len = numAfter(b, a, st, b"/Length", b.len)
+      var es = b.len
+      if (len < b.len && d + len <= b.len) {
+        val lim = minU(b.len, d + len + 64u64)
+        val e2 = findSeq(b, d + len, lim, b"endstream")
+        if (e2 < lim) { es = e2 }
+      }
+      if (es >= b.len) { es = findSeq(b, d, b.len, b"endstream") }
+      kind = streamKind(b, a, st)
+      if (kind == 1u32) { w = numAfter(b, a, st, b"/Width", 0u64); h = numAfter(b, a, st, b"/Height", 0u64) }
+      if (es >= b.len) { end = b.len; slen = b.len - d }
+      else {
+        slen = es - d
+        val e3 = findSeq(b, es + 9u64, b.len, b"endobj")
+        end = if (e3 < b.len) e3 + 6u64 else es + 9u64
+      }
+    }
+    push32(out, s); push32(out, end - s); push32(out, slen); push32(out, kind.toU64()); push32(out, w); push32(out, h); push32(out, objNumAt(b, s))
+    i = end
+    }
+  }
+  sizeRelabel(out, refs)
+}
+
+// The object number of the reference "N G R" after `key` in b[from..to), added to `refs` (4 bytes); nothing when it is not a reference.
+fun refAfter(b: &Bytes, from: U64, to: U64, key: &Bytes, refs: &mut Buf<U8>) {
+  val k = keyAt(b, from, to, key)
+  if (k >= to) { return }
+  var p = k + key.len
+  while (p < to && isWs(b[p])) decreases (to - p) { p = p + 1u64 }
+  if (p >= to || !isNum(b[p])) { return }
+  var n = 0u64
+  while (p < to && isNum(b[p])) decreases (to - p) { n = addDigit(n, b[p]); p = p + 1u64 }
+  while (p < to && isWs(b[p])) decreases (to - p) { p = p + 1u64 }
+  if (p >= to || !isNum(b[p])) { return }
+  while (p < to && isNum(b[p])) decreases (to - p) { p = p + 1u64 }
+  while (p < to && isWs(b[p])) decreases (to - p) { p = p + 1u64 }
+  if (p < to && b[p] == 82u8) { push32(refs, n) }
+}
+fun hasRef(refs: &Bytes, n: U64): Bool {
+  for (k in 0u64 until refs.len / 4u64) {
+    val o = 4u64 * k
+    val v = refs[o].toU64() | (refs[o + 1u64].toU64() << 8u64) | (refs[o + 2u64].toU64() << 16u64) | (refs[o + 3u64].toU64() << 24u64)
+    if (v == n) { return true }
+  }
+  false
+}
+/// Records with streams that a font points to (object numbers in `refs`, 4 bytes each) become font files (kind 2).
+/// sizeScan does this itself; the app calls it again with the numbers it reads from object streams, where sizeScan can't look.
+export fun sizeRelabel(r: &Bytes, refs: &Bytes): Bytes {
+  var out = Bytes.zeros(r.len)
+  for (i in 0u64 until r.len) { out[i] = r[i] }
+  if (refs.len < 4u64) { return out }
+  for (i in 0u64 until r.len / 28u64) {
+    val kind = rec32(r, i, 3u64)
+    if ((kind == 4u64 || kind == 5u64) && hasRef(refs, rec32(r, i, 6u64))) { out[28u64 * i + 12u64] = 2u8; out[28u64 * i + 13u64] = 0u8; out[28u64 * i + 14u64] = 0u8; out[28u64 * i + 15u64] = 0u8 }
+  }
+  out
+}
+
+/// Bytes in each group, from sizeScan's records: pictures, fonts, page content, other objects (8 bytes each, little-endian).
+/// What is left of the file (the index at the end, gaps) is the file size minus these.
+export fun sizeTotals(b: &Bytes): Bytes = totalsOf(sizeScan(b))
+/// The same totals from records sizeScan already gave (no second pass over the file).
+export fun sizeTotalsOf(r: &Bytes): Bytes = totalsOf(r)
+fun totalsOf(r: &Bytes): Bytes {
+  var t0 = 0u64
+  var t1 = 0u64
+  var t2 = 0u64
+  var t3 = 0u64
+  for (i in 0u64 until r.len / 28u64) {
+    val n = rec32(r, i, 1u64)
+    val g = sizeGroup(rec32(r, i, 3u64).truncU32())
+    if (g == 0u32) { t0 = t0 + n } else if (g == 1u32) { t1 = t1 + n } else if (g == 2u32) { t2 = t2 + n } else { t3 = t3 + n }
+  }
+  var out = Bytes()
+  push64(out, t0); push64(out, t1); push64(out, t2); push64(out, t3)
+  out
+}
+fun le64(b: &Bytes, o: U64): U64 {
+  var v = 0u64
+  for (k in 0u64 until 8u64) { v = v | (b[o + k].toU64() << (8u64 * k)) }
+  v
+}
+
+// ── Laws for the size scan ──
+// Proven for all 256 bytes: the fast class table is exactly the PDF rules written out.
+law pdf_class_table(): pdfClassOk()
+  proof by decide
+// Proven: digits, letters and other regular bytes never end a name, so "/Font" is never found inside "/FontFile".
+law digits_never_end_names(c: U8): !(c >= 48u8 && c <= 57u8 || c >= 65u8 && c <= 90u8 || c >= 97u8 && c <= 122u8) || !endsWord(c)
+  proof by bv
+// Proven: reading digits never wraps round, and a number only grows.
+law add_digit_grows(v: U64, c: U8): !(c >= 48u8 && c <= 57u8) || (addDigit(v, c) >= v && addDigit(v, c) < CAP * 10u64 + 10u64 || v >= CAP)
+  proof by bv
+// Proven: every kind lands in one of the four groups people see.
+law size_group_in_range(k: U32): sizeGroup(k) < 4u32
+  proof by bv
+
+// Checked on random inputs: PDF-like bytes made of object pieces, so most of the paths run.
+fun pdfish(raw: &Bytes): Bytes {
+  var out = Bytes()
+  for (i in 0u64 until raw.len) {
+    val r = raw[i] % 20u8
+    if (r == 0u8) { out.append(b"1 0 obj") } else if (r == 1u8) { out.append(b"\n12 0 obj\n") }
+    else if (r == 2u8) { out.append(b"<</Length 4>>") } else if (r == 3u8) { out.append(b"stream\n") }
+    else if (r == 4u8) { out.append(b"\nendstream") } else if (r == 5u8) { out.append(b"endobj\n") }
+    else if (r == 6u8) { out.append(b"/Subtype/Image/Width 640/Height 480") } else if (r == 7u8) { out.append(b"/FontFile2 9 0 R/Length1 100") }
+    else if (r == 8u8) { out.append(b"/Type/Font") } else if (r == 9u8) { out.append(b"<</Length 7 0 R>>") }
+    else if (r == 10u8) { out.append(b"/Type/ObjStm") } else if (r == 11u8) { out.append(b"obj") }
+    else if (r == 12u8) { out.append(b"endstrea") } else if (r == 13u8) { out.append(b" ") }
+    else if (r == 14u8) { out.append(b"/Type/FontDescriptor/FontFile2 12 0 R") }
+    else { out.push(raw[i]) }
+  }
+  out
+}
+fun scanOk(b: &Bytes): Bool {
+  val r = sizeScan(b)
+  if (r.len % 28u64 != 0u64) { return false }
+  var prevEnd = 0u64
+  for (i in 0u64 until r.len / 28u64) {
+    val s = rec32(r, i, 0u64)
+    val n = rec32(r, i, 1u64)
+    if (s < prevEnd || s + n > b.len || rec32(r, i, 2u64) > n || rec32(r, i, 3u64) > 7u64) { return false }
+    prevEnd = s + n
+  }
+  true
+}
+fun totalsOk(b: &Bytes): Bool {
+  val t = sizeTotals(b)
+  le64(t, 0u64) + le64(t, 8u64) + le64(t, 16u64) + le64(t, 24u64) <= b.len
+}
+// Objects never overlap and stay inside the file, so no byte is counted twice.
+law scan_records_in_order(raw: Bytes): scanOk(pdfish(raw)) && scanOk(raw)
+// The four group totals never add up to more than the file.
+law size_totals_within_file(raw: Bytes): totalsOk(pdfish(raw)) && totalsOk(raw)
+// Marking font files only moves bytes between groups: the records keep their places and the grand total stays the same.
+fun sumOf(t: &Bytes): U64 = le64(t, 0u64) + le64(t, 8u64) + le64(t, 16u64) + le64(t, 24u64)
+fun relabelKeeps(b: &Bytes, refs: &Bytes): Bool {
+  val r = sizeScan(b)
+  val q = sizeRelabel(r, refs)
+  if (q.len != r.len) { return false }
+  for (i in 0u64 until r.len / 28u64) { if (rec32(q, i, 0u64) != rec32(r, i, 0u64) || rec32(q, i, 1u64) != rec32(r, i, 1u64)) { return false } }
+  sumOf(totalsOf(q)) == sumOf(totalsOf(r))
+}
+law relabel_keeps_totals(raw: Bytes, refs: Bytes): relabelKeeps(pdfish(raw), refs) && relabelKeeps(pdfish(raw), x"0c000000")
+// The 16-at-a-time search finds exactly what the plain search finds.
+law find_fast_is_ref(raw: Bytes, p: Bytes, from: U8, cut: U16): p.len == 0u64 ||
+  findSeq(pdfish(raw), from.toU64(), cut.toU64(), pdfish(p)) == findSeqRef(pdfish(raw), from.toU64(), cut.toU64(), pdfish(p)) &&
+  findSeq(pdfish(raw), from.toU64(), cut.toU64(), b"endstream") == findSeqRef(pdfish(raw), from.toU64(), cut.toU64(), b"endstream") &&
+  findSeq(raw, 0u64, raw.len, b"obj") == findSeqRef(raw, 0u64, raw.len, b"obj")

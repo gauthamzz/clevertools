@@ -811,6 +811,49 @@ register(videoTool({
   },
 }));
 
+// A contact sheet: evenly spaced stills in a grid, with a title band and the time on each. The grid layout runs in the CleverLang core.
+register(videoTool({
+  id: 'media-video-sheet', name: 'Make a contact sheet of a video', help: 'One picture with a grid of stills from the whole video, each with its time', glyph: '▦', time: '5 sec', isNew: true,
+  words: 'contact sheet video thumbnails grid storyboard preview sheet mosaic thumbnail grid screens overview vcsi mtn',
+  options: [{ id: 'n', label: 'How many stills', type: 'choice', default: '16', choices: ['9', '16', '24', '36', '48'].map(v => ({ value: v, label: v })) },
+    { id: 'cols', label: 'Across', type: 'choice', default: '4', choices: ['3', '4', '5', '6'].map(v => ({ value: v, label: `${v} columns` })) },
+    { id: 'tile', label: 'Size of each still', type: 'choice', default: '360', choices: [{ value: '240', label: 'Small', help: '240 wide' }, { value: '360', label: 'Medium', help: '360 wide' }, { value: '480', label: 'Large', help: '480 wide' }] },
+    { id: 'dark', label: 'Dark background', type: 'check', default: true }],
+  showOptions: true, action: 'Make the sheet',
+  verified: 'Proven for every size: stills side by side never overlap. Tested on thousands of random grids: every still sits inside the sheet and below the title, none overlap, and they come in reading order with exactly enough rows.',
+  fits: items => isVideo(items) ? 30 : 0,
+  async run({ items, options: o, progress }) {
+    const file = items[0].file, info = await needVideo(file), D = info.duration;
+    const n = Math.max(1, Math.min(48, Number(o.n) || 16)), tw = Math.min(480, Number(o.tile) || 360);
+    const times = Array.from({ length: n }, (_, i) => D * (i + 0.5) / n);
+    const frames = await framesAt(file, times, tw * 2, progress);
+    if (!frames.length) throw new Error('We couldn’t take any pictures from this video.');
+    progress(0.92, 'Laying out the sheet…');
+    const f0 = frames[0].canvas, th = Math.max(1, Math.round(tw * f0.height / f0.width)), gap = 8, head = 64;
+    const L = (await core()).sheetLayout(frames.length, Number(o.cols) || 4, tw, th, gap, head);
+    const u = new DataView(L.buffer, L.byteOffset, L.byteLength), at = k => u.getUint32(k * 4, true);
+    const W = at(2), H = at(3), c = lib.canvas(W, H), g = c.getContext('2d');
+    const bg = o.dark ? '#111' : '#fff', fg = o.dark ? '#eee' : '#222', dim = o.dark ? '#999' : '#666';
+    g.fillStyle = bg; g.fillRect(0, 0, W, H);
+    g.textBaseline = 'top'; g.fillStyle = fg; g.font = '600 20px system-ui, sans-serif';
+    let name = file.name || 'video';
+    while (name.length > 4 && g.measureText(name).width > W - 2 * gap - 8) name = name.slice(0, -4) + '…';
+    g.fillText(name, gap + 4, 12);
+    g.fillStyle = dim; g.font = '15px system-ui, sans-serif';
+    g.fillText(`${fmtTime(D)} · ${info.video.w} × ${info.video.h} · ${codecName(info.video.codec)} · ${lib.size(file.size)}`, gap + 4, 38);
+    g.font = '600 13px ui-monospace, monospace';
+    frames.forEach((f, i) => {
+      const x = at(4 + 2 * i), y = at(5 + 2 * i);
+      g.drawImage(f.canvas, x, y, tw, th);
+      const s = clock(f.t), w = g.measureText(s).width + 10;
+      g.fillStyle = 'rgba(0,0,0,.65)'; g.fillRect(x + tw - w - 4, y + th - 22, w, 18);
+      g.fillStyle = '#fff'; g.fillText(s, x + tw - w + 1, y + th - 19);
+    });
+    const blob = await lib.toBlob(c, 'image/jpeg', 0.88);
+    return { headline: 'Your contact sheet is ready', sub: `${lib.plural(frames.length, 'still')} · ${W} × ${H} pixels · ${lib.size(blob.size)}`, files: [{ blob, name: `${lib.baseName(file)}-sheet.jpg` }], preview: lib.url(blob), label: { save: 'Save the picture' } };
+  },
+}));
+
 const GIF_SIZE = { id: 'size', label: 'Size', type: 'choice', default: '480', choices: [{ value: '320', label: 'Small', help: '320 wide' }, { value: '480', label: 'Medium', help: '480 wide' }, { value: '720', label: 'Large', help: '720 wide, a much bigger file' }] };
 const gifFilter = (w, fps) => `fps=${fps},scale=${w}:-2:flags=lanczos,split[a][b];[a]palettegen=max_colors=128:stats_mode=diff[p];[b][p]paletteuse=dither=bayer:bayer_scale=4:diff_mode=rectangle`;
 

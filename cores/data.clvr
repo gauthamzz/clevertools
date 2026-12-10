@@ -476,3 +476,292 @@ law pretty_only_layout(b: Bytes): jsonMinify(jsonPretty(b, 2u8)) == jsonMinify(b
 law pretty_keeps_valid(x: Bytes): jsonCheck(jsonPretty(jsonFrom(x), 2u8)) == 0u64 && jsonCheck(jsonPretty(jsonFrom(x), 0u8)) == 0u64
 // The checker never traps, and an error offset is always inside the text (or just past its end).
 law check_bounded(b: Bytes): jsonCheck(b) <= b.len + 1u64
+
+// ── YAML: a line-by-line tidier ──────────────────────────────────
+// Re-indents with 2 spaces a level, writes "- " and "key: value" with one space, drops
+// spaces at line ends and runs of blank lines. Comments, key order, quotes and the text of
+// every value are kept exactly: it never parses the YAML into data and writes it out again.
+// Literal and folded blocks (| and >) move as a whole, keeping their inner indentation;
+// flow collections ([…] {…}) and quoted text over several lines keep their line breaks.
+
+fun yWs(c: U8): Bool = c == 32u8 || c == 9u8 || c == 13u8
+fun yAt(t: &Bytes, i: U64, z: U64): U8 = if (i < z) t[i] else 10u8
+// A sequence entry: "-" then a space, a tab or the end of the line.
+fun yDash(c: U8, next: U8): Bool = c == 45u8 && (next == 32u8 || next == 9u8 || next == 10u8)
+// A mapping colon: ":" then a space, a tab or the end of the line.
+fun yColon(c: U8, next: U8): Bool = c == 58u8 && (next == 32u8 || next == 9u8 || next == 10u8)
+
+// Proven for every pair of bytes: "-x" and "-1" (a plain word or a negative number) are never read as
+// a list entry, and "a:b" or "http://…" is never read as a key, so their text is never changed.
+law yaml_dash_needs_space(c: U8, d: U8): !yDash(c, d) || (c == 45u8 && (d == 32u8 || d == 9u8 || d == 10u8))
+  proof by bv
+law yaml_colon_needs_space(d: U8): !(d >= 33u8 && d <= 126u8) || (!yColon(58u8, d) && !yDash(45u8, d))
+  proof by bv
+// The space we collapse or drop is only ever a space, a tab or a CR: never part of a word.
+law yaml_ws_only_layout(c: U8): !yWs(c) || (c == 32u8 || c == 9u8 || c == 13u8)
+  proof by bv
+
+fun ySpaces(out: &mut Buf<U8>, n: U64) { for (i in 0u64 until n) { out.push(32u8) } }
+
+// Flow brackets and quotes from t[a, z): the state packed as depth << 8 | open quote (0, 34 or 39).
+// A # after a space (or at the start) outside quotes ends the scan: the rest is a comment.
+fun yScan(t: &Bytes, a: U64, z: U64, st: U64): U64 {
+  var depth = st >> 8
+  var q = (st & 255u64).truncU8()
+  var k = a
+  var stop = false
+  while (k < z && !stop) decreases (z - k) {
+    val c = t[k]
+    if (q == 34u8) {
+      if (c == 92u8) { k = k + 2u64 } else { if (c == 34u8) { q = 0u8 }; k = k + 1u64 }
+    } else if (q == 39u8) {
+      if (c == 39u8) { if (k + 1u64 < z && t[k + 1u64] == 39u8) { k = k + 2u64 } else { q = 0u8; k = k + 1u64 } } else { k = k + 1u64 }
+    } else {
+      val prev = if (k == a) 32u8 else t[k - 1u64]
+      val tokStart = k == a || prev == 32u8 || prev == 9u8 || prev == 91u8 || prev == 123u8 || prev == 44u8 || prev == 58u8
+      if (c == 35u8 && (k == a || prev == 32u8 || prev == 9u8)) { stop = true }
+      else if ((c == 34u8 || c == 39u8) && tokStart && (depth > 0u64 || k == a)) { q = c }
+      else if (depth > 0u64 && (c == 91u8 || c == 123u8)) { depth = depth + 1u64 }
+      else if (depth == 0u64 && k == a && (c == 91u8 || c == 123u8)) { depth = 1u64 }
+      else if (depth > 0u64 && (c == 93u8 || c == 125u8)) { depth = depth - 1u64 }
+      k = k + 1u64
+    }
+  }
+  (depth << 8) | q.toU64()
+}
+
+// A block scalar header at t[v, z): | or > then +, - or a digit, then nothing but a comment. 0 if not;
+// else 1, or 2 when it keeps its final line breaks (+).
+fun yBlockHeader(t: &Bytes, v: U64, z: U64): U8 {
+  if (v >= z || (t[v] != 124u8 && t[v] != 62u8)) { return 0u8 }
+  var k = v + 1u64
+  var keep = false
+  var n = 0u64
+  while (k < z && n < 2u64 && (t[k] == 43u8 || t[k] == 45u8 || (t[k] >= 49u8 && t[k] <= 57u8))) decreases (z - k) {
+    if (t[k] == 43u8) { keep = true }
+    k = k + 1u64; n = n + 1u64
+  }
+  if (k < z && !yWs(t[k])) { return 0u8 }
+  while (k < z && yWs(t[k])) decreases (z - k) { k = k + 1u64 }
+  if (k < z && t[k] != 35u8) { return 0u8 }
+  if (keep) 2u8 else 1u8
+}
+
+/// Tidy YAML: see above. Output uses line feeds and ends with one.
+export fun yamlFmt(t: &Bytes): Bytes {
+  var out = Bytes()
+  var lv = Buf<U64>()        // indent levels: (original column, new column) pairs
+  var opens = false          // the last content line ended with "key:" or "-": a nested block follows
+  var blanks = 0u64          // blank lines waiting to be written
+  var started = false
+  var flowSt = 0u64          // open flow brackets / quote from earlier lines (yScan state)
+  var contNew = 0u64         // where their following lines go
+  var blkPending = false     // the last line opened a block scalar; its first line decides its indent
+  var blk = false
+  var blkThr = 0u64          // block lines are indented more than this (original columns)
+  var blkBase = 0u64         // original indent of its first line
+  var blkNew = 0u64          // new indent of its lines
+  var blkKeep = false
+  var s = 0u64
+  while (s < t.len) decreases (t.len - s) {
+    var e = s
+    while (e < t.len && t[e] != 10u8) decreases (t.len - e) { e = e + 1u64 }
+    val next = e + 1u64
+    var ind = 0u64
+    while (s + ind < e && t[s + ind] == 32u8) decreases (e - s - ind) { ind = ind + 1u64 }
+    val cs = s + ind
+    var ce = e
+    while (ce > cs && yWs(t[ce - 1u64])) decreases (ce) { ce = ce - 1u64 }
+    val blank = ce == cs
+    var done = false
+    // ── inside a literal or folded block ──
+    if (blkPending && !blank) {
+      blkPending = false
+      if (ind > blkThr) { blk = true; blkBase = ind }
+    }
+    if (blkPending || blk) {
+      if (blank && ind <= blkBase) { blanks = blanks + 1u64; done = true }
+      else if (blk && (ind > blkThr || blank)) {
+        for (k in 0u64 until blanks) { out.push(10u8) }
+        blanks = 0u64
+        ySpaces(out, blkNew + (if (ind > blkBase) ind - blkBase else 0u64))
+        var ee = e
+        if (ee > cs && t[ee - 1u64] == 13u8) { ee = ee - 1u64 }
+        out.append(t.sub(cs, ee - cs))
+        out.push(10u8)
+        done = true
+      } else {
+        blk = false
+        if (blkKeep) { for (k in 0u64 until blanks) { out.push(10u8) }; blanks = 0u64 }
+      }
+    }
+    if (!done && flowSt != 0u64) {
+      // ── a later line of a flow collection or quoted text ──
+      if (blank) { out.push(10u8) }
+      else {
+        ySpaces(out, contNew)
+        out.append(t.sub(cs, ce - cs))
+        out.push(10u8)
+        flowSt = yScan(t, cs, ce, flowSt)
+      }
+      done = true
+    }
+    if (!done && blank) { blanks = blanks + 1u64; done = true }
+    if (!done) {
+      if (started && blanks > 0u64) { out.push(10u8) }
+      blanks = 0u64
+      started = true
+      val c0 = t[cs]
+      if (c0 == 35u8) {
+        // ── a comment line: placed with the level it belongs to ──
+        var nc = 0u64
+        var k = lv.len
+        var found = false
+        while (k >= 2u64 && !found) decreases (k) {
+          k = k - 2u64
+          if (lv[k] <= ind) {
+            found = true
+            nc = lv[k + 1u64]
+            if (lv[k] < ind && k + 2u64 == lv.len && opens) { nc = nc + 2u64 }
+          }
+        }
+        ySpaces(out, nc)
+        out.append(t.sub(cs, ce - cs))
+        out.push(10u8)
+      } else if (ind == 0u64 && ce - cs >= 3u64 && ((c0 == 45u8 && t[cs + 1u64] == 45u8 && t[cs + 2u64] == 45u8) ||
+          (c0 == 46u8 && t[cs + 1u64] == 46u8 && t[cs + 2u64] == 46u8)) && (ce - cs == 3u64 || yWs(t[cs + 3u64]))) {
+        // ── --- or ...: a new document ──
+        lv.clear()
+        opens = false
+        out.append(t.sub(cs, ce - cs))
+        out.push(10u8)
+      } else if (ind == 0u64 && c0 == 37u8) {
+        out.append(t.sub(cs, ce - cs))   // a %YAML or %TAG directive
+        out.push(10u8)
+      } else {
+        // ── a content line: find its level ──
+        while (lv.len >= 2u64 && lv[lv.len - 2u64] > ind) decreases (lv.len) { lv.truncate(lv.len - 2u64) }
+        if (lv.len == 0u64 || lv[lv.len - 2u64] < ind) {
+          val nn = if (lv.len == 0u64) 0u64 else lv[lv.len - 1u64] + 2u64
+          lv.push(ind); lv.push(nn)
+        }
+        val nw = lv[lv.len - 1u64]
+        ySpaces(out, nw)
+        var col = nw
+        var p = cs
+        var owner = nw          // new column a nested block or continuation hangs from
+        var ownerOrig = ind     // the same, in original columns
+        var afterDash = false
+        var lineDone = false
+        // "- " entries, any number of them on one line
+        while (!lineDone && yDash(t[p], yAt(t, p + 1u64, ce))) decreases (ce - p) {
+          out.push(45u8)
+          owner = col; ownerOrig = p - s
+          afterDash = true
+          if (p + 1u64 >= ce) { lineDone = true; p = ce }
+          else {
+            var q = p + 1u64
+            while (q < ce && yWs(t[q])) decreases (ce - q) { q = q + 1u64 }
+            out.push(32u8)
+            col = col + 2u64
+            lv.push(q - s); lv.push(col)
+            p = q
+          }
+        }
+        if (lineDone) { opens = true }
+        else {
+          // a key? (plain or quoted, then ": " or ":" at the end)
+          var keyEnd = ce   // index of the mapping colon, or ce when there is none
+          var keyTextEnd = ce
+          val c = t[p]
+          if (c == 34u8 || c == 39u8) {
+            val st = yScan(t, p, ce, 0u64)
+            if (st == 0u64) {
+              // closed on this line: where?
+              var k = p + 1u64
+              var closeAt = ce
+              while (k < ce && closeAt == ce) decreases (ce - k) {
+                if (c == 34u8 && t[k] == 92u8) { k = k + 2u64 }
+                else if (c == 39u8 && t[k] == 39u8 && k + 1u64 < ce && t[k + 1u64] == 39u8) { k = k + 2u64 }
+                else if (t[k] == c) { closeAt = k }
+                else { k = k + 1u64 }
+              }
+              if (closeAt < ce) {
+                var r = closeAt + 1u64
+                while (r < ce && yWs(t[r])) decreases (ce - r) { r = r + 1u64 }
+                if (r < ce && yColon(t[r], yAt(t, r + 1u64, ce))) { keyEnd = r; keyTextEnd = closeAt + 1u64 }
+              }
+            }
+          } else if (c != 91u8 && c != 123u8 && c != 63u8 && c != 124u8 && c != 62u8) {
+            var k = p
+            var stop = false
+            while (k < ce && !stop) decreases (ce - k) {
+              if (t[k] == 35u8 && k > p && yWs(t[k - 1u64])) { stop = true }
+              else if (yColon(t[k], yAt(t, k + 1u64, ce))) { keyEnd = k; stop = true }
+              else { k = k + 1u64 }
+            }
+            if (keyEnd < ce) {
+              keyTextEnd = keyEnd
+              while (keyTextEnd > p && yWs(t[keyTextEnd - 1u64])) decreases (keyTextEnd) { keyTextEnd = keyTextEnd - 1u64 }
+            }
+          }
+          var v = p
+          if (keyEnd < ce) {
+            out.append(t.sub(p, keyTextEnd - p))
+            out.push(58u8)
+            owner = col; ownerOrig = p - s
+            v = keyEnd + 1u64
+            while (v < ce && yWs(t[v])) decreases (ce - v) { v = v + 1u64 }
+            if (v < ce) { out.push(32u8) }
+          }
+          if (v >= ce) { opens = true }
+          else {
+            opens = false
+            out.append(t.sub(v, ce - v))
+            // node properties (&anchor, !tag) before the value
+            var w = v
+            var more = true
+            while (more && w < ce && (t[w] == 38u8 || t[w] == 33u8)) decreases (ce - w) {
+              while (w < ce && !yWs(t[w])) decreases (ce - w) { w = w + 1u64 }
+              while (w < ce && yWs(t[w])) decreases (ce - w) { w = w + 1u64 }
+              more = w < ce
+            }
+            val bh = yBlockHeader(t, w, ce)
+            if (bh != 0u8) {
+              blkPending = true
+              blkThr = ownerOrig
+              blkNew = if (keyEnd < ce || !afterDash) owner + 2u64 else col
+              blkKeep = bh == 2u8
+              blkBase = 0u64
+            } else if (w < ce) {
+              val st = yScan(t, w, ce, 0u64)
+              if (st != 0u64) { flowSt = st; contNew = (if (keyEnd < ce || !afterDash) owner else col - 2u64) + 2u64 }
+            }
+          }
+        }
+        out.push(10u8)
+      }
+    }
+    s = next
+  }
+  if (blkKeep && (blk || blkPending)) { for (k in 0u64 until blanks) { out.push(10u8) } }
+  out
+}
+
+// What is not layout: every byte but spaces, tabs, CRs and line feeds.
+fun yInk(b: &Bytes): Bytes {
+  var out = Bytes()
+  for (i in 0u64 until b.len) { val c = b[i]; if (c != 32u8 && c != 9u8 && c != 13u8 && c != 10u8) { out.push(c) } }
+  out
+}
+// Random bytes as YAML-shaped text: each byte becomes one of the bytes YAML cares about.
+fun yamlish(b: &Bytes): Bytes {
+  val abc = b"  \n-:#|>'\"[]{,a1\n  - k: v\n    }x"
+  var out = Bytes.zeros(b.len)
+  for (i in 0u64 until b.len) { out[i] = abc[(b[i] % 32u8).toU64()] }
+  out
+}
+// Tidying twice gives the same as tidying once.
+law yaml_fmt_idempotent(b: Bytes): yamlFmt(yamlFmt(yamlish(b))) == yamlFmt(yamlish(b)) && yamlFmt(yamlFmt(b)) == yamlFmt(b)
+// Only spaces and line breaks change: every other byte is kept, in order.
+law yaml_fmt_only_layout(b: Bytes): yInk(yamlFmt(yamlish(b))) == yInk(yamlish(b)) && yInk(yamlFmt(b)) == yInk(b)

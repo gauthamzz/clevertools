@@ -329,3 +329,83 @@ law mono_length(pcm: Bytes): pcmMono(whole4(pcm), 2u32).len * 2u64 == whole4(pcm
 law silence_shorter(pcm: Bytes, t: U16): pcmCutSilence(whole4(pcm), 2u32, t.toU32(), 4u32, 1u32).len <= whole4(pcm).len
 law silence_whole_frames(pcm: Bytes, t: U16): pcmCutSilence(whole4(pcm), 2u32, t.toU32(), 4u32, 1u32).len % 4u64 == 0u64
 law silence_threshold_zero_keeps_sound(pcm: Bytes): pcmQuietFrames(whole4(pcm), 2u32, 0u32) != 0u64 || pcmCutSilence(whole4(pcm), 2u32, 0u32, 4u32, 1u32) == whole4(pcm)
+
+// ════════════════════════════════════════════════════════════════════════
+// Contact sheet layout: n frames in a grid of `cols` columns, each tile w × h pixels,
+// `gap` pixels around and between tiles, and a `head` band at the top for the title.
+// Inputs are clamped (at most 16 columns, 500 frames, 4095-pixel tiles, 255-pixel gaps and header),
+// so no sum or product can overflow a U32.
+// ════════════════════════════════════════════════════════════════════════
+
+fun shCols(n: U32, want: U32): U32 {
+  val k = if (want < 1u32) 1u32 else if (want > 16u32) 16u32 else want
+  val m = if (n < 1u32) 1u32 else if (n > 500u32) 500u32 else n
+  if (k > m) m else k
+}
+fun shTile(v: U32): U32 = v & 4095u32
+fun shGap(v: U32): U32 = v & 255u32
+fun shRows(n: U32, cols: U32): U32 = (n + cols - 1u32) / cols
+fun shW(cols: U32, w: U32, gap: U32): U32 = cols * w + (cols + 1u32) * gap
+fun shH(rows: U32, h: U32, gap: U32, head: U32): U32 = head + rows * h + (rows + 1u32) * gap
+fun shX(col: U32, w: U32, gap: U32): U32 = gap + col * (w + gap)
+fun shY(row: U32, h: U32, gap: U32, head: U32): U32 = head + gap + row * (h + gap)
+
+// Proven for every size: a tile in any column stays inside the sheet, with its gap on the right.
+law sheet_col_inside(col: U32, cols: U32, w: U32, g: U32):
+  (col & 15u32) >= ((cols & 15u32) + 1u32) ||
+  shX(col & 15u32, w & 4095u32, g & 255u32) + (w & 4095u32) + (g & 255u32) <= shW((cols & 15u32) + 1u32, w & 4095u32, g & 255u32)
+// Proven: a tile in any row stays inside the sheet, below the header.
+law sheet_row_inside(row: U32, rows: U32, h: U32, g: U32, hd: U32):
+  (row & 511u32) >= ((rows & 511u32) + 1u32) ||
+  (shY(row & 511u32, h & 4095u32, g & 255u32, hd & 255u32) >= (hd & 255u32) &&
+   shY(row & 511u32, h & 4095u32, g & 255u32, hd & 255u32) + (h & 4095u32) + (g & 255u32) <= shH((rows & 511u32) + 1u32, h & 4095u32, g & 255u32, hd & 255u32))
+// Proven: the next column (or row) starts after the tile before it ends, so tiles never overlap.
+law sheet_cols_apart(col: U32, w: U32, g: U32): shX((col & 15u32) + 1u32, w & 4095u32, g & 255u32) >= shX(col & 15u32, w & 4095u32, g & 255u32) + (w & 4095u32)
+  proof by bv
+law sheet_rows_apart(row: U32, h: U32, g: U32, hd: U32): shY((row & 511u32) + 1u32, h & 4095u32, g & 255u32, hd & 255u32) >= shY(row & 511u32, h & 4095u32, g & 255u32, hd & 255u32) + (h & 4095u32)
+
+/// The layout as little-endian U32s: cols, rows, sheet width, sheet height, then x and y of each tile in order.
+export fun sheetLayout(n: U32, want: U32, w: U32, h: U32, gap: U32, head: U32): Bytes {
+  val m = if (n < 1u32) 1u32 else if (n > 500u32) 500u32 else n
+  val cols = shCols(m, want)
+  val rows = shRows(m, cols)
+  val tw = shTile(w)
+  val th = shTile(h)
+  val g = shGap(gap)
+  val hd = shGap(head)
+  var out = Buf<U8>()
+  push32(out, cols); push32(out, rows); push32(out, shW(cols, tw, g)); push32(out, shH(rows, th, g, hd))
+  for (i in 0u32 until m) {
+    push32(out, shX(i % cols, tw, g))
+    push32(out, shY(i / cols, th, g, hd))
+  }
+  out
+}
+
+// Tested on random sizes: every tile is inside the sheet, tiles are in reading order,
+// and no two tiles overlap; there are always exactly enough rows.
+fun shAt(b: &Bytes, k: U32): U32 = rd32(b, (k * 4u32).toU64())
+fun sheetOk(n: U32, want: U32, w: U32, h: U32, gap: U32, head: U32): Bool {
+  val L = sheetLayout(n, want, w, h, gap, head)
+  val m = if (n < 1u32) 1u32 else if (n > 500u32) 500u32 else n
+  val cols = shAt(L, 0u32)
+  val rows = shAt(L, 1u32)
+  val W = shAt(L, 2u32)
+  val H = shAt(L, 3u32)
+  val tw = shTile(w)
+  val th = shTile(h)
+  if (L.len != (16u32 + m * 8u32).toU64() || cols < 1u32 || cols > 16u32 || (rows - 1u32) * cols >= m || rows * cols < m) { return false }
+  for (i in 0u32 until m) {
+    val x = shAt(L, 4u32 + 2u32 * i)
+    val y = shAt(L, 5u32 + 2u32 * i)
+    if (x + tw > W || y + th > H || y < shGap(head)) { return false }
+    if (i > 0u32) {
+      val px = shAt(L, 2u32 + 2u32 * i)
+      val py = shAt(L, 3u32 + 2u32 * i)
+      // the tile before is either to the left on the same row, or on the row above
+      if (!((y == py && x >= px + tw) || (y >= py + th))) { return false }
+    }
+  }
+  true
+}
+law sheet_layout_ok(n: U16, c: U8, w: U16, h: U16, g: U8, hd: U8): sheetOk((n % 600u16).toU32(), (c % 20u8).toU32(), w.toU32(), h.toU32(), g.toU32(), hd.toU32())

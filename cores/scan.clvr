@@ -1,5 +1,5 @@
 @limits(heap = 1024 MiB)  // big files: up to 1 GiB of working memory (the default is 64 MiB)
-// CleverHub byte-scanning core: comparing files, hex dumps and line diffs.
+// CleverTools byte-scanning core: comparing files, hex dumps and line diffs.
 // Compiled to app/cores/scan.mjs and scan.wasm (see cores/build.sh).
 // Everything here is pure: bytes in, numbers or bytes out. No I/O.
 // Used by: files-compare (firstDiff), dev-hex-viewer (hexDump), pdf-compare (lcsOps).

@@ -72,7 +72,7 @@ for (const f of files) {
   console.log(pose.padEnd(14), `${info.width}×${info.height}`);
 }
 await writeFile(path.join(POSES, 'poses.json'), JSON.stringify({
-  about: 'CleverHub sprout pose library. Generated with Codex image generation from design/brand/mascot-hero.webp + moods/idle.png, cleaned by design/thumbs/poses.mjs. Every pose holds its prop on the viewer\'s right ("facing": "right"); mirror it for the other side.',
+  about: 'CleverTools sprout pose library. Generated with Codex image generation from design/brand/mascot-hero.webp + moods/idle.png, cleaned by design/thumbs/poses.mjs. Every pose holds its prop on the viewer\'s right ("facing": "right"); mirror it for the other side.',
   poses: manifest,
 }, null, 2));
 console.log(`${manifest.length} poses → design/brand/poses/poses.json`);

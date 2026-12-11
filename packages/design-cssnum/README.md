@@ -10,7 +10,7 @@ cnScale(3000i64, 1u64, 1600u64) == 2i64   // 3000 × 1 / 1600 = 1.875, to the ne
 ```
 
 Rounding is always to the nearest, halves away from zero (what JavaScript's `toFixed` does for exact values).
-It is the number layer of the CleverHub CSS makers (box-shadow, border-radius, glass, patterns) and size
+It is the number layer of the CleverTools CSS makers (box-shadow, border-radius, glass, patterns) and size
 calculators (px/rem/pt, vw/vh, grid, print size): every number in their CSS comes from `cssNumText`.
 
 Generated from `cores/design.clvr` by `packages/sync.mjs`. Edit it there.

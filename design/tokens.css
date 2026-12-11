@@ -5,7 +5,7 @@
 @font-face { font-family: "Public Sans"; font-style: normal; font-weight: 600; font-display: swap; src: url("/design/fonts/PublicSans-SemiBold.woff2") format("woff2"); }
 @font-face { font-family: "Public Sans"; font-style: normal; font-weight: 700; font-display: swap; src: url("/design/fonts/PublicSans-Bold.woff2") format("woff2"); }
 @font-face { font-family: "Public Sans"; font-style: italic; font-weight: 700; font-display: swap; src: url("/design/fonts/PublicSans-BoldItalic.woff2") format("woff2"); }
-/* CleverHub tokens · v3 "Sprout": the mascot's lime on night black / warm white. Reasoning: DESIGN.md */
+/* CleverTools tokens · v3 "Sprout": the mascot's lime on night black / warm white. Reasoning: DESIGN.md */
 
 /* Public Sans is loaded by a non-blocking <link> in each page's <head> (an @import here held back the whole first paint, ~2.7 s on a slow line).
    Until it arrives, text is drawn in Arial stretched to Public Sans's measurements, so lines wrap the same and nothing moves when it swaps in.

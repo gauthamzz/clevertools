@@ -823,7 +823,7 @@ async function readFontFile(file) {
     if (!sfnt.length) fail('This web font is damaged, so we can’t read it.');
   }
   const info = Object.fromEntries(dec(A.fontInfo(sfnt)).split('\n').filter(Boolean).map(l => { const t = l.indexOf('\t'); return [l.slice(0, t), l.slice(t + 1)]; }));
-  const family = `cleverhub-font-${++fontSeq}`;
+  const family = `clevertools-font-${++fontSeq}`;
   let loaded = false;
   try { const face = new FontFace(family, b.buffer.slice(b.byteOffset, b.byteOffset + b.length)); await face.load(); document.fonts.add(face); loaded = true; } catch { /* the details are still shown */ }
   const r = { kind, info, family, loaded };

@@ -57,7 +57,7 @@
    "index": true,
    "query": "Trim a video",
    "hubLine": "keep only the part you want",
-   "title": "Trim a video: cut the start and end, in your browser",
+   "title": "Trim a video: cut the start and end in your browser",
    "description": "Trim a video to keep only the part you want: type where it starts and ends, in minutes and seconds. Free, and your video never leaves your device.",
    "answer": "This cuts a video shorter. Type where the part you want starts and ends, like 0:05 to 1:30, and you get a new video with only that part.",
    "notes": [
@@ -107,7 +107,7 @@
   "media-video-audio": {
    "query": "Extract audio from video",
    "hubLine": "keep just the sound, as MP3, M4A or WAV",
-   "title": "Extract audio from video: MP4 to MP3, free, no upload",
+   "title": "Extract audio from video: MP4 to MP3, no upload",
    "description": "Save just the sound from a video as MP3, M4A or WAV, such as a song or a talk. Works with MP4, MOV, WebM and MKV. Free, and nothing is uploaded.",
    "answer": "Choose a video, and this saves only its sound: a song from a concert clip, a speech, or a grandchild’s voice. Choose MP3 (plays on everything), M4A (the same quality as the video, and fastest) or WAV (for editing programs).",
    "notes": [
@@ -181,7 +181,7 @@
   "media-video-convert": {
    "query": "Convert video to MP4",
    "hubLine": "MP4 plays on nearly everything",
-   "title": "Convert video to MP4 or WebM, private, works offline",
+   "title": "Convert video to MP4 or WebM, works offline",
    "description": "Convert a MOV, MKV or WebM video to MP4, which plays on phones, computers and TVs, or to WebM for websites. Free, and the video stays on your device.",
    "answer": "Choose a video, such as a .mov from an iPhone or an .mkv, and this changes it to MP4, which plays on nearly every phone, computer and TV. Or choose WebM, which suits websites.",
    "notes": [

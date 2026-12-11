@@ -1,5 +1,5 @@
 @limits(heap = 768 MiB)
-// CleverHub photo core: the pixel and byte work behind the Photos & pictures tools.
+// CleverTools photo core: the pixel and byte work behind the Photos & pictures tools.
 // Compiled with `clever js` to app/cores/photo.mjs (see cores/build.sh).
 // Everything here is pure: bytes in, bytes or numbers out.
 //

@@ -2,7 +2,7 @@
 
 Query strings, read and written like URLSearchParams. Pure CleverLang: bytes and numbers in, bytes and numbers out, no I/O.
 
-The source is `src/dev-query.clvr`. It is generated from the `pkg:dev-query` block in CleverHub's `cores/dev.clvr` (`node packages/sync.mjs`), so the code published here is the code the app runs.
+The source is `src/dev-query.clvr`. It is generated from the `pkg:dev-query` block in CleverTools's `cores/dev.clvr` (`node packages/sync.mjs`), so the code published here is the code the app runs.
 
 ## Exports
 
@@ -43,6 +43,6 @@ The source is `src/dev-query.clvr`. It is generated from the `pkg:dev-query` blo
 | `qs_read_examples` | tested on random inputs (clever test) | Reading is the same as the browser's rules on these examples. |
 | `qs_write_examples` | tested on random inputs (clever test) | Reading is the same as the browser's rules on these examples. |
 
-"Proven for all inputs" laws are checked by Clever's SAT-backed kernel for every possible value. "Tested" laws are checked on random inputs (1,000 per law in CleverHub's build).
+"Proven for all inputs" laws are checked by Clever's SAT-backed kernel for every possible value. "Tested" laws are checked on random inputs (1,000 per law in CleverTools's build).
 
 License: MIT.

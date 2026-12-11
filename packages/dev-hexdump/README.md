@@ -2,7 +2,7 @@
 
 Hex dump of bytes, xxd style. Pure CleverLang: bytes and numbers in, bytes and numbers out, no I/O.
 
-The source is `src/dev-hexdump.clvr`. It is generated from the `pkg:dev-hexdump` block in CleverHub's `cores/dev.clvr` (`node packages/sync.mjs`), so the code published here is the code the app runs.
+The source is `src/dev-hexdump.clvr`. It is generated from the `pkg:dev-hexdump` block in CleverTools's `cores/dev.clvr` (`node packages/sync.mjs`), so the code published here is the code the app runs.
 
 ## Exports
 
@@ -22,6 +22,6 @@ The source is `src/dev-hexdump.clvr`. It is generated from the `pkg:dev-hexdump`
 | `hd_text_column` | tested on random inputs (clever test) | The text column shows each byte as itself when it is printable, else as a dot, and every line has the same layout (78 characters for a full line, the text column shorter on the last). |
 | `hd_example` | tested on random inputs (clever test) | (see the source) |
 
-"Proven for all inputs" laws are checked by Clever's SAT-backed kernel for every possible value. "Tested" laws are checked on random inputs (1,000 per law in CleverHub's build).
+"Proven for all inputs" laws are checked by Clever's SAT-backed kernel for every possible value. "Tested" laws are checked on random inputs (1,000 per law in CleverTools's build).
 
 License: MIT.

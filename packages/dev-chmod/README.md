@@ -2,7 +2,7 @@
 
 Unix file permissions: 755 and rwxr-xr-x, both ways. Pure CleverLang: bytes and numbers in, bytes and numbers out, no I/O.
 
-The source is `src/dev-chmod.clvr`. It is generated from the `pkg:dev-chmod` block in CleverHub's `cores/dev.clvr` (`node packages/sync.mjs`), so the code published here is the code the app runs.
+The source is `src/dev-chmod.clvr`. It is generated from the `pkg:dev-chmod` block in CleverTools's `cores/dev.clvr` (`node packages/sync.mjs`), so the code published here is the code the app runs.
 
 ## Exports
 
@@ -35,6 +35,6 @@ The source is `src/dev-chmod.clvr`. It is generated from the `pkg:dev-chmod` blo
 | `cm_total` | tested on random inputs (clever test) | Reading never fails on any input, spaces included: the answer is always a mode or "not permissions". |
 | `cm_rejects_examples` | proven (decide, fixed examples) | Examples: empty, too short or long, 8 and 9, letters out of place, a type letter ls does not use, other control bytes around the text; and spaces, tabs and line breaks around it are fine. |
 
-"Proven for all inputs" laws are checked by Clever's SAT-backed kernel for every possible value. "Tested" laws are checked on random inputs (1,000 per law in CleverHub's build).
+"Proven for all inputs" laws are checked by Clever's SAT-backed kernel for every possible value. "Tested" laws are checked on random inputs (1,000 per law in CleverTools's build).
 
 License: MIT.

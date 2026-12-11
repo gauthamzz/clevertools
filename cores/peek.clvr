@@ -1,5 +1,5 @@
 @limits(heap = 1024 MiB)
-// CleverHub peek: facts about a picture read from its first bytes only (pass the first 64 KiB),
+// CleverTools peek: facts about a picture read from its first bytes only (pass the first 64 KiB),
 // so the home page can say "7360 × 4912" and show the camera's own small preview the moment a
 // photo is dropped, without decoding 36 million pixels. Pure: bytes in, numbers out.
 // Used by app/analyze.js (lib.core('peek')).

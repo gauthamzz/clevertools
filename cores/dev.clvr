@@ -1,5 +1,5 @@
 @limits(heap = 1024 MiB)  // big files: up to 1 GiB of working memory (the default is 64 MiB)
-// CleverHub "For programmers" core: encoders and decoders, IPv4/CIDR arithmetic, MD5 and SHA-256.
+// CleverTools "For programmers" core: encoders and decoders, IPv4/CIDR arithmetic, MD5 and SHA-256.
 // Compiled with `clever js` to app/cores/dev.mjs (cores/build.sh dev).
 // Everything here is pure: bytes in, numbers or bytes out. No I/O.
 //

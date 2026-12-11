@@ -2,7 +2,7 @@
 
 Hex and Base64 / Base64url (RFC 4648) for keys and random bytes. Pure CleverLang: bytes and numbers in, bytes and numbers out, no I/O.
 
-The source is `src/util-keytext.clvr`. It is generated from the `pkg:util-keytext` block in CleverHub's `cores/safety.clvr` (`node packages/sync.mjs`), so the code published here is the code the app runs.
+The source is `src/util-keytext.clvr`. It is generated from the `pkg:util-keytext` block in CleverTools's `cores/safety.clvr` (`node packages/sync.mjs`), so the code published here is the code the app runs.
 
 ## Exports
 
@@ -35,6 +35,6 @@ The source is `src/util-keytext.clvr`. It is generated from the `pkg:util-keytex
 | `kt_rfc4648_vectors` | checked examples (decide) | The test vectors printed in RFC 4648 §10. |
 | `kt_more_vectors` | checked examples (decide) | More vectors (checked against node's Buffer): high bits, every padding length in both alphabets, and decoding. |
 
-"Proven for all inputs" laws are checked by Clever's SAT-backed kernel for every possible value. "Checked examples" are fixed input/output pairs evaluated by the kernel. "Tested" laws are checked on random inputs (1,000 per law in CleverHub's build).
+"Proven for all inputs" laws are checked by Clever's SAT-backed kernel for every possible value. "Checked examples" are fixed input/output pairs evaluated by the kernel. "Tested" laws are checked on random inputs (1,000 per law in CleverTools's build).
 
 License: MIT.

@@ -1,5 +1,5 @@
 @limits(heap = 1024 MiB)  // big files: up to 1 GiB of working memory (the default is 64 MiB)
-// CleverHub writing tools: the byte-level cores behind app/jobs/text.js.
+// CleverTools writing tools: the byte-level cores behind app/jobs/text.js.
 // Compiled with `clever js` to app/cores/text.mjs (see cores/build.sh text).
 // Everything here is pure: UTF-8 bytes in, numbers or UTF-8 bytes out.
 //

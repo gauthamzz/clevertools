@@ -76,7 +76,7 @@ export function unitFamily({ ROOT, SEO, JOBS, paths }) {
       + (qs ? `<section class="seo" aria-labelledby="f-q"><h2 id="f-q">Questions people ask</h2>${qs}</section>` : '')
       + (sibs.length ? `<section class="seo" aria-labelledby="f-more"><h2 id="f-more">More ${esc(d.kind === 'data' ? 'file size' : d.kind)} charts</h2><ul>${sibs.map(([s, x]) => `<li><a href="${hub}${s}/">${esc(x.h1)}</a>: ${esc(x.description.split('. ')[0].replace(/\.$/, ''))}</li>`).join('')}<li><a href="${paths.tool('calc-units')}">Convert any unit</a>: length, weight, temperature, speed, area, volume and file sizes</li></ul></section>` : '')
 ;
-    out.push({ slug, path, def: d, body, title: `${d.title} | CleverHub`, description: d.description, h1: d.h1, tool: d.tool, kind: d.kind, cat: 'calc',
+    out.push({ slug, path, def: d, body, title: `${d.title} | CleverTools`, description: d.description, h1: d.h1, tool: d.tool, kind: d.kind, cat: 'calc',
       preset: { tool: d.tool, set, name: d.h1, sub } });
   }
   return out;

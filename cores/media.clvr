@@ -1,5 +1,5 @@
 @limits(heap = 1024 MiB)  // big files: up to 1 GiB of working memory (the default is 64 MiB)
-// CleverHub sound core: WAV (RIFF) headers and 16-bit PCM sample work.
+// CleverTools sound core: WAV (RIFF) headers and 16-bit PCM sample work.
 // Compiled with `clever js` to app/cores/media.mjs (see cores/build.sh).
 // Everything here is pure: bytes in, bytes or numbers out. No I/O.
 //

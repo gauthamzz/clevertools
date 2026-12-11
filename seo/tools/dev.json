@@ -108,7 +108,7 @@
    "index": true,
    "query": "JWT decoder",
    "hubLine": "read a token and check its signature",
-   "title": "JWT decoder: read the payload and check the signature",
+   "title": "JWT decoder: read the payload, check the signature",
    "description": "Decode a JSON Web Token: header, payload, expiry and issuer. Check HS256, HS384 and HS512 signatures with the secret. Your token is never sent.",
    "answer": "Paste a JWT and you see what it says: how it was signed, when it was made and when it runs out, who it is for, and the full header and payload. Add the secret to check an HS256, HS384 or HS512 signature.",
    "notes": [

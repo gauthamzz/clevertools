@@ -1,7 +1,7 @@
 {
-  "site": "https://cleverhubapp.pages.dev",
-  "siteNote": "PLACEHOLDER DOMAIN. Set the real production origin here (no trailing slash) and rebuild: every canonical, og:url, sitemap URL, robots Sitemap line and JSON-LD @id reads this one value.",
-  "name": "CleverHub",
+  "site": "https://clevertools.app",
+  "siteNote": "The production origin (no trailing slash). Every canonical, og:url, sitemap URL, robots Sitemap line and JSON-LD @id reads this one value: change it here and rebuild.",
+  "name": "CleverTools",
   "locale": "en_GB",
   "language": "en-GB",
   "twitter": null,

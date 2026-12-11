@@ -2,7 +2,7 @@
 
 Punycode (RFC 3492): read the "xn--" form of web addresses written in other alphabets. Pure CleverLang: bytes and numbers in, bytes and numbers out, no I/O.
 
-The source is `src/util-punycode.clvr`. It is generated from the `pkg:util-punycode` block in CleverHub's `cores/safety.clvr` (`node packages/sync.mjs`), so the code published here is the code the app runs.
+The source is `src/util-punycode.clvr`. It is generated from the `pkg:util-punycode` block in CleverTools's `cores/safety.clvr` (`node packages/sync.mjs`), so the code published here is the code the app runs.
 
 ## Exports
 
@@ -22,6 +22,6 @@ The source is `src/util-punycode.clvr`. It is generated from the `pkg:util-punyc
 | `pu_unchanged_unless_valid` | tested on random inputs (clever test) | The same with "xn--" in front of random text, so the decoder's failure paths are reached too. |
 | `pu_known_addresses` | checked examples (decide) | Real addresses, as every browser writes them (münchen, bücher, пример, 例え, and a fake "apple" in Cyrillic letters). |
 
-"Proven for all inputs" laws are checked by Clever's SAT-backed kernel for every possible value. "Checked examples" are fixed input/output pairs evaluated by the kernel. "Tested" laws are checked on random inputs (1,000 per law in CleverHub's build).
+"Proven for all inputs" laws are checked by Clever's SAT-backed kernel for every possible value. "Checked examples" are fixed input/output pairs evaluated by the kernel. "Tested" laws are checked on random inputs (1,000 per law in CleverTools's build).
 
 License: MIT.

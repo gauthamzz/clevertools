@@ -1,5 +1,5 @@
 @limits(heap = 1024 MiB)
-// CleverHub stretch: the search at the heart of WSOLA (change the speed of a recording, keep the pitch).
+// CleverTools stretch: the search at the heart of WSOLA (change the speed of a recording, keep the pitch).
 // For every 50 ms window of the output, find where in the input the next window best continues the
 // sound, by cross-correlation. This is the hot loop of “Change the speed” and “Change the pitch”
 // (about a billion multiply-adds for a 3-minute song); the overlap-add stays in app/jobs/media.js.

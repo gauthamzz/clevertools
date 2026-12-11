@@ -2,7 +2,7 @@
 
 Cron schedules: read the five fields and find the next run times. Pure CleverLang: bytes and numbers in, bytes and numbers out, no I/O.
 
-The source is `src/dev-cron.clvr`. It is generated from the `pkg:dev-cron` block in CleverHub's `cores/dev.clvr` (`node packages/sync.mjs`), so the code published here is the code the app runs.
+The source is `src/dev-cron.clvr`. It is generated from the `pkg:dev-cron` block in CleverTools's `cores/dev.clvr` (`node packages/sync.mjs`), so the code published here is the code the app runs.
 
 ## Exports
 
@@ -46,6 +46,6 @@ The source is `src/dev-cron.clvr`. It is generated from the `pkg:dev-cron` block
 | `cr_value_examples` | tested on random inputs (clever test) | One piece: numbers in range, and names in any case (JAN = 1, SUN = 0 and 7 = Sunday too). |
 | `cr_next_examples` | tested on random inputs (clever test) | The next runs of some well-known schedules. |
 
-"Proven for all inputs" laws are checked by Clever's SAT-backed kernel for every possible value. "Tested" laws are checked on random inputs (1,000 per law in CleverHub's build).
+"Proven for all inputs" laws are checked by Clever's SAT-backed kernel for every possible value. "Tested" laws are checked on random inputs (1,000 per law in CleverTools's build).
 
 License: MIT.

@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// CleverHub static build: one real HTML page per tool, hub and info page, written to site/ (the deploy root).
+// CleverTools static build: one real HTML page per tool, hub and info page, written to site/ (the deploy root).
 // Every page is app/index.html (the approved shell) with its own head and the right view filled in, so search engines
 // and link previews see real content without JavaScript, and the app takes the page over with no visible change.
 //   node seo/build.mjs            build site/ (dev: site/app/* and site/design are symlinks to the real files)
@@ -24,7 +24,7 @@ if (slugs.missing.length) console.warn(`Slugs kept for tools that no longer exis
 const paths = { tool: id => toolPath(slugs, id), hub: cat => hubPath(slugs, cat), home: '/', all: '/all-tools/', help: '/help/' };
 const kit = makeKit({ ROOT, CATS, JOBS, paths });
 // Pages that aren't a tool or a kind of tool (routes.json "pages": the app's P.named())
-const PAGES = { home: '/', recent: '/recent/', all: '/all-tools/', help: '/help/', about: '/about/', privacy: '/how-your-files-stay-private/', proofs: '/how-we-check-the-tools/', compare: '/cleverhub-or-an-online-converter/' };
+const PAGES = { home: '/', recent: '/recent/', all: '/all-tools/', help: '/help/', about: '/about/', privacy: '/how-your-files-stay-private/', proofs: '/how-we-check-the-tools/', compare: '/clevertools-or-an-online-converter/' };
 // The look's own drawing code (app/store.js), run here with no browser, so built pages hold exactly what the app draws:
 // when the app boots it sees the same fingerprint (data-sig) and leaves the page alone (no flash, no jump).
 const store = await import(pathToFileURL(join(ROOT, 'app', 'store.js')).href);
@@ -111,7 +111,7 @@ const words = html => textOf(html).split(' ').filter(w => /[\p{L}\p{N}]/u.test(w
 const fit = (cands, lo, hi) => cands.find(c => c.length >= lo && c.length <= hi) || cands.filter(c => c.length <= hi).sort((a, b) => b.length - a.length)[0] || cands[cands.length - 1].slice(0, hi);
 const crumbs = list => ({ '@type': 'BreadcrumbList', '@id': `${SITE}${list[list.length - 1][1]}#breadcrumb`, itemListElement: list.map(([name, p], i) => ({ '@type': 'ListItem', position: i + 1, name, item: `${SITE}${p}` })) });
 const ORG = { '@type': 'Organization', '@id': `${SITE}/#org`, name: config.name, url: `${SITE}/`, logo: { '@type': 'ImageObject', url: `${SITE}/icon-512.png`, width: 512, height: 512 },
-  description: 'CleverHub makes free, simple tools for PDFs, photos, writing and numbers that work inside the web browser, so files are not uploaded.' }; // owner: add sameAs and a contactPoint once there are real ones
+  description: 'CleverTools makes free, simple tools for PDFs, photos, writing and numbers that work inside the web browser, so files are not uploaded.' }; // owner: add sameAs and a contactPoint once there are real ones
 const LASTMOD = '__LASTMOD__'; // filled in per page from seo/lastmod.json once the page's content hash is known
 const img = p => { const k = ogImage(p); return k ? { '@type': 'ImageObject', url: `${SITE}/og/${k}.jpg`, width: 1200, height: 630 } : undefined; };
 const WEBSITE = { '@type': 'WebSite', '@id': `${SITE}/#website`, name: config.name, url: `${SITE}/`, inLanguage: config.language, publisher: { '@id': `${SITE}/#org` } };
@@ -142,11 +142,11 @@ function shell(p) {
     `<meta property="og:type" content="website">`,
     `<meta property="og:site_name" content="${esc(config.name)}">`,
     `<meta property="og:locale" content="${config.locale}">`,
-    `<meta property="og:title" content="${esc(p.ogTitle || p.title.replace(/ \| CleverHub$/, ''))}">`,
+    `<meta property="og:title" content="${esc(p.ogTitle || p.title.replace(/ \| CleverTools$/, ''))}">`,
     `<meta property="og:description" content="${esc(p.description)}">`,
     p.canonical !== false ? `<meta property="og:url" content="${SITE}${p.canonical || p.path}">` : '',
     ...(ogImage(p) ? [`<meta property="og:image" content="${SITE}/og/${ogImage(p)}.jpg">`, '<meta property="og:image:type" content="image/jpeg">', '<meta property="og:image:width" content="1200">', '<meta property="og:image:height" content="630">',
-      `<meta property="og:image:alt" content="${esc(p.ogAlt || p.title.replace(/ \| CleverHub$/, ''))}">`, '<meta name="twitter:card" content="summary_large_image">'] : ['<meta name="twitter:card" content="summary">']),
+      `<meta property="og:image:alt" content="${esc(p.ogAlt || p.title.replace(/ \| CleverTools$/, ''))}">`, '<meta name="twitter:card" content="summary_large_image">'] : ['<meta name="twitter:card" content="summary">']),
     p.jsonld ? `<script type="application/ld+json">${JSON.stringify({ '@context': 'https://schema.org', '@graph': p.jsonld }).replace(/</g, '\\u003c')}</script>` : '',
   ].filter(Boolean).join('\n');
   h = h.replace(/<meta name="description"[^>]*>\s*<title>[^<]*<\/title>/, () => head);
@@ -199,10 +199,10 @@ const homeParts = (page, cat) => store.homeParts({ all: kit.all, counts: kit.cou
 // Home (Discover)
 pages.push({ home: homeParts('feed'),
   path: '/', page: 'home', view: 'home', nav: 'home', chip: 'all', index: true,
-  lede: `CleverHub has ${JOBS.size} free tools for PDFs, photos, writing, sums and more. They work inside your web browser, so your files are not uploaded, and there is nothing to sign up for.`,
-  title: 'CleverHub: free tools for PDFs, photos and more, no upload',
+  lede: `CleverTools has ${JOBS.size} free tools for PDFs, photos, writing, sums and more. They work inside your web browser, so your files are not uploaded, and there is nothing to sign up for.`,
+  title: 'CleverTools: free tools for PDFs, photos and more, no upload',
   description: `${JOBS.size} free tools for PDFs, photos, writing, sums and more. They work in your web browser, so your files are never uploaded. No sign-up.`,
-  jsonld: [ORG, WEBSITE, { '@type': 'WebPage', '@id': `${SITE}/#page`, url: `${SITE}/`, name: 'CleverHub', isPartOf: { '@id': `${SITE}/#website` }, about: { '@id': `${SITE}/#org` }, primaryImageOfPage: img({ page: 'home' }), dateModified: LASTMOD, inLanguage: config.language,
+  jsonld: [ORG, WEBSITE, { '@type': 'WebPage', '@id': `${SITE}/#page`, url: `${SITE}/`, name: 'CleverTools', isPartOf: { '@id': `${SITE}/#website` }, about: { '@id': `${SITE}/#org` }, primaryImageOfPage: img({ page: 'home' }), dateModified: LASTMOD, inLanguage: config.language,
     mainEntity: { '@type': 'ItemList', name: 'Kinds of tools', numberOfItems: kit.cats.length, itemListElement: kit.cats.map(([k, c], i) => ({ '@type': 'ListItem', position: i + 1, url: `${SITE}${paths.hub(k)}`, name: c.name })) } }],
 });
 
@@ -215,7 +215,7 @@ for (const [cat, c] of kit.cats) {
   pages.push({
     path: paths.hub(cat), page: 'hub', id: cat, view: 'home', nav: '', chip: cat, index: true, home: homeParts('hub', cat), list, lede: hc?.lede?.replace('{n}', n),
     crumbs: [['Home', '/'], [c.name, paths.hub(cat)]],
-    title: hc?.title ? `${hc.title} | CleverHub` : fit([`${n} free ${H.noun}, no upload | CleverHub`, `Free ${H.noun} | CleverHub`], 30, 65),
+    title: hc?.title ? `${hc.title} | CleverTools` : fit([`${n} free ${H.noun}, no upload | CleverTools`, `Free ${H.noun} | CleverTools`], 30, 65),
     description: hc?.description ? hc.description.replace('{n}', n) : fit(descs, 110, 160),
     seo: hubGuide(cat, hc, { JOBS, curated, paths }) + (cat === 'calc' ? familyLinks(FAMILY, 'Conversion charts', 'seo-charts', 'Charts to print or keep, worked out with the same numbers our converters use:') : ''),
     jsonld: [WEBSITE, { '@type': 'CollectionPage', '@id': `${SITE}${paths.hub(cat)}#page`, url: `${SITE}${paths.hub(cat)}`, name: H.h1, isPartOf: { '@id': `${SITE}/#website` }, breadcrumb: { '@id': `${SITE}${paths.hub(cat)}#breadcrumb` }, primaryImageOfPage: img({ page: 'hub', id: cat }), dateModified: LASTMOD, inLanguage: config.language,
@@ -226,8 +226,8 @@ for (const [cat, c] of kit.cats) {
 pages.push({
   path: '/all-tools/', page: 'all', view: 'home', nav: 'all', chip: 'all', index: true, home: homeParts('all'), list: kit.all,
   lede: `All ${JOBS.size} tools on one page, kind by kind. To find one quickly, type what you want to do in the search box at the top.`, crumbs: [['Home', '/'], ['All tools', '/all-tools/']],
-  title: `All ${JOBS.size} free tools in one list | CleverHub`,
-  description: 'Every CleverHub tool in one list: PDFs, photos, writing, tables, numbers, sound and video and more. All free, and nothing you use is uploaded.',
+  title: `All ${JOBS.size} free tools in one list | CleverTools`,
+  description: 'Every CleverTools tool in one list: PDFs, photos, writing, tables, numbers, sound and video and more. All free, and nothing you use is uploaded.',
   jsonld: [WEBSITE, { '@type': 'CollectionPage', '@id': `${SITE}/all-tools/#page`, url: `${SITE}/all-tools/`, name: 'All tools', isPartOf: { '@id': `${SITE}/#website` }, breadcrumb: { '@id': `${SITE}/all-tools/#breadcrumb` }, inLanguage: config.language }, crumbs([['Home', '/'], ['All tools', '/all-tools/']])],
 });
 // Recently used: personal (kept in this browser), so a real page people can open and bookmark, but never indexed
@@ -235,19 +235,19 @@ pages.push({
   path: PAGES.recent, page: 'recent', view: 'home', nav: 'recent', chip: 'all', index: false, why: 'personal: this browser’s own list', home: homeParts('recent'),
   lede: 'Tools you use are kept here, on this computer, so you can find them again. The list stays in this web browser and is never sent anywhere.',
   crumbs: [['Home', '/'], ['Recently used', PAGES.recent]],
-  title: 'Recently used tools | CleverHub',
-  description: 'The CleverHub tools you used last on this computer. The list is kept in this web browser only and is never sent anywhere.',
+  title: 'Recently used tools | CleverTools',
+  description: 'The CleverTools tools you used last on this computer. The list is kept in this web browser only and is never sent anywhere.',
   jsonld: [WEBSITE, { '@type': 'WebPage', '@id': `${SITE}${PAGES.recent}#page`, url: `${SITE}${PAGES.recent}`, name: 'Recently used', isPartOf: { '@id': `${SITE}/#website` }, breadcrumb: { '@id': `${SITE}${PAGES.recent}#breadcrumb` }, inLanguage: config.language }, crumbs([['Home', '/'], ['Recently used', PAGES.recent]])],
 });
 pages.push({
   path: '/help/', page: 'help', view: 'help', nav: 'help', chip: 'all', index: true, crumbs: [['Home', '/'], ['Help', '/help/']],
-  title: 'Help: are my files safe, and is it free? | CleverHub',
-  description: 'Answers about CleverHub: your files never leave this computer, every tool is free with no sign-up, and how to make the words on the screen bigger.',
-  seo: `<section class="seo" aria-labelledby="h-more"><h2 id="h-more">More answers</h2><div class="seo__q"><h3>Where does my new copy go?</h3><p>When you press Save, your web browser puts the new copy where downloads usually go, often the Downloads folder. Your original file stays as it was.</p></div><div class="seo__q"><h3>What if a tool can’t use my file?</h3><p>It tells you what kind of file you gave it, and shows the tools that can use that file instead.</p></div><div class="seo__q"><h3>Can I use it on a phone or tablet?</h3><p>Yes. The same tools work in the web browser on a phone or tablet, with the main links along the bottom of the screen.</p></div><p><a href="/how-your-files-stay-private/">How your files stay private</a> explains what goes over the internet and how to check it yourself. <a href="/about/">About CleverHub</a> says who makes the tools simple and how they are checked.</p></section>`,
+  title: 'Help: are my files safe, and is it free? | CleverTools',
+  description: 'Answers about CleverTools: your files never leave this computer, every tool is free with no sign-up, and how to make the words on the screen bigger.',
+  seo: `<section class="seo" aria-labelledby="h-more"><h2 id="h-more">More answers</h2><div class="seo__q"><h3>Where does my new copy go?</h3><p>When you press Save, your web browser puts the new copy where downloads usually go, often the Downloads folder. Your original file stays as it was.</p></div><div class="seo__q"><h3>What if a tool can’t use my file?</h3><p>It tells you what kind of file you gave it, and shows the tools that can use that file instead.</p></div><div class="seo__q"><h3>Can I use it on a phone or tablet?</h3><p>Yes. The same tools work in the web browser on a phone or tablet, with the main links along the bottom of the screen.</p></div><p><a href="/how-your-files-stay-private/">How your files stay private</a> explains what goes over the internet and how to check it yourself. <a href="/about/">About CleverTools</a> says who makes the tools simple and how they are checked.</p></section>`,
   jsonld: [WEBSITE, { '@type': 'WebPage', '@id': `${SITE}/help/#page`, url: `${SITE}/help/`, name: 'Help', isPartOf: { '@id': `${SITE}/#website` }, breadcrumb: { '@id': `${SITE}/help/#breadcrumb` }, inLanguage: config.language }, crumbs([['Home', '/'], ['Help', '/help/']])],
 });
 
-// Trust pages: who CleverHub is for and how to check that files stay private. Every claim was checked in this build's
+// Trust pages: who CleverTools is for and how to check that files stay private. Every claim was checked in this build's
 // iteration (2026-12-09): requests recorded in headless Chrome while /pdf/compress/ worked on a 147 KB PDF.
 const PRIV = PAGES.privacy, ABOUT = PAGES.about;
 const nVerified = [...JOBS.values()].filter(j => j.verified).length;
@@ -261,34 +261,34 @@ const infoPage = ({ path, name, h1, title, description, type = 'WebPage', body }
 });
 pages.push(infoPage({
   path: PRIV, name: 'How your files stay private', h1: 'How your files stay private',
-  title: 'How your files stay private, and how to check | CleverHub',
-  description: 'CleverHub tools open your files in your own web browser and make the new copy there. Nothing is uploaded. Here is how it works and how to check it yourself.',
-  body: ps(['Every CleverHub tool does its work inside the web browser on your own computer, tablet or phone. Your file is opened there, the new copy is made there, and it is not uploaded to CleverHub or to anyone else.'])
+  title: 'How your files stay private, and how to check | CleverTools',
+  description: 'CleverTools tools open your files in your own web browser and make the new copy there. Nothing is uploaded. Here is how it works and how to check it yourself.',
+  body: ps(['Every CleverTools tool does its work inside the web browser on your own computer, tablet or phone. Your file is opened there, the new copy is made there, and it is not uploaded to CleverTools or to anyone else.'])
     + sec('p-what', 'What happens when you choose a file', ps(['Your web browser reads the file from your device into its own memory. The tool changes it there, and when you press Save, the new copy goes into your Downloads folder, or wherever you choose. Your original file is not changed.', 'When you close the page, the copy in the browser’s memory is gone.']))
-    + sec('p-net', 'What does go over the internet', ps(['Only things coming to you: the pages, the pictures on them, and the code that does the work. Some tools also fetch a free, widely used code library from jsDelivr (cdn.jsdelivr.net) the first time you use them, such as the PDF reader or the part that opens iPhone photos. That is code coming to your browser. Nothing from your file goes the other way.', 'Like every website, the computer that sends you the pages can see that a page was asked for. It never sees your files or what you type into a tool. CleverHub has no adverts and no tracking scripts.']))
+    + sec('p-net', 'What does go over the internet', ps(['Only things coming to you: the pages, the pictures on them, and the code that does the work. Some tools also fetch a free, widely used code library from jsDelivr (cdn.jsdelivr.net) the first time you use them, such as the PDF reader or the part that opens iPhone photos. That is code coming to your browser. Nothing from your file goes the other way.', 'Like every website, the computer that sends you the pages can see that a page was asked for. It never sees your files or what you type into a tool. CleverTools has no adverts and no tracking scripts.']))
     + sec('p-keep', 'What is kept on your device', `<p>A few small settings are kept in this web browser so it remembers you next time. They are never sent anywhere:</p><ul><li>your text size and light or dark choice;</li><li>the “Recently used” list: which tools you used and when, not your files.</li></ul><p>To remove them, clear this site’s data in your browser’s settings.</p>`)
     + sec('p-check', 'Check it yourself', `<ol><li>Open the tool you want and let the page finish loading.</li><li>Turn off Wi-Fi, or put your device in aeroplane mode.</li><li>Choose your file. The tool still works, because the work happens on your device.</li></ol><p>A few tools fetch an extra part only when a particular file needs it. With the internet off, such a tool may stop or do less than usual. It still never sends your file.</p>`)
     + sec('p-how', 'How we checked', ps([`On 9 December 2026 we made a 147 KB PDF smaller with <a href="${paths.tool('pdf-small')}">Compress a PDF</a> and recorded every request the web browser made while it worked. None of them carried the PDF or anything from it: each one only fetched the tool’s own code or a picture for the page.`]))
-    + sec('p-more', 'More about CleverHub', `<ul><li><a href="${ABOUT}">About CleverHub</a>: who it is for and how the tools are checked</li><li><a href="${PAGES.compare}">CleverHub or an online converter?</a>: what happens to your file with each</li><li><a href="/help/">Help</a>: is it free, and how to make the words bigger</li></ul>`),
+    + sec('p-more', 'More about CleverTools', `<ul><li><a href="${ABOUT}">About CleverTools</a>: who it is for and how the tools are checked</li><li><a href="${PAGES.compare}">CleverTools or an online converter?</a>: what happens to your file with each</li><li><a href="/help/">Help</a>: is it free, and how to make the words bigger</li></ul>`),
 }));
 pages.push(infoPage({
-  path: ABOUT, name: 'About', h1: 'About CleverHub', type: 'AboutPage',
-  title: 'About CleverHub: simple tools that keep files private | CleverHub',
-  description: `CleverHub is ${JOBS.size} free tools for everyday jobs with PDFs, photos, words and numbers, made to be simple to use. Nothing is uploaded, and there is no sign-up.`,
-  body: ps([`CleverHub is ${JOBS.size} free tools for everyday jobs: making a PDF smaller to email it, opening a photo from an iPhone, counting the words in a letter, working out a BMI. Each tool does one job, and its name says what that job is.`])
+  path: ABOUT, name: 'About', h1: 'About CleverTools', type: 'AboutPage',
+  title: 'About CleverTools: simple tools, private files | CleverTools',
+  description: `CleverTools is ${JOBS.size} free tools for everyday jobs with PDFs, photos, words and numbers, made to be simple to use. Nothing is uploaded, and there is no sign-up.`,
+  body: ps([`CleverTools is ${JOBS.size} free tools for everyday jobs: making a PDF smaller to email it, opening a photo from an iPhone, counting the words in a letter, working out a BMI. Each tool does one job, and its name says what that job is.`])
     + sec('a-who', 'Who it is for', ps(['People who want things to be simple: many of them over 50, and anyone short of time. The writing is larger than on most websites, the buttons are big, and many tools start as soon as you choose your file. Where there is a technical word, such as “compress”, we say what it means.']))
     + sec('a-private', 'Your files stay with you', ps([`Every tool works inside your web browser, so your files are not uploaded. <a href="${PRIV}">How your files stay private</a> explains what does and does not go over the internet, and how to check it yourself.`]))
-    + sec('a-checked', 'How the tools are checked', ps([`${nVerified} tools show a line that says how they were checked (<a href="${PAGES.proofs}">see every one</a>). For example, the length converter says: “Proven: inches to millimetres is exact (1 inch = 25.4 mm) and goes back to the same number.”`, `Much of the work with numbers and files is written in CleverLang, a programming language that checks rules about the code before it is used.${proofs ? ` ${proofs} of these rules are proven true for every possible input, and` : ''} CleverHub is not built if any rule fails.`]))
+    + sec('a-checked', 'How the tools are checked', ps([`${nVerified} tools show a line that says how they were checked (<a href="${PAGES.proofs}">see every one</a>). For example, the length converter says: “Proven: inches to millimetres is exact (1 inch = 25.4 mm) and goes back to the same number.”`, `Much of the work with numbers and files is written in CleverLang, a programming language that checks rules about the code before it is used.${proofs ? ` ${proofs} of these rules are proven true for every possible input, and` : ''} CleverTools is not built if any rule fails.`]))
     + sec('a-free', 'Is it free?', ps(['Yes. Every tool is free to use, with no account and no sign-up.'])),
 }));
-// An honest comparison: what happens to a file in CleverHub, and with a website that uploads it. Every CleverHub fact is from
+// An honest comparison: what happens to a file in CleverTools, and with a website that uploads it. Every CleverTools fact is from
 // the code or the privacy check above; the other side is described only as "a site that uploads your file", never by name.
 pages.push(infoPage({
-  path: PAGES.compare, name: 'CleverHub or an online converter?', h1: 'CleverHub or an online converter: what happens to your file',
-  title: 'Online converter or CleverHub: where your file goes | CleverHub',
-  description: 'Many free online converters upload your file to their computers. CleverHub works in your web browser instead. What that means, and when each is better.',
-  body: ps(['Most free online tools for PDFs, photos and videos work in one of two ways. Some send your file over the internet to their own computers, do the work there, and send a new copy back. Others, like CleverHub, do the work inside the web browser on your own computer, tablet or phone, so the file never leaves it. Here is what that difference means for you, including where an upload site can be the better choice.'])
-    + sec('c-table', 'Side by side', `<div class="seo__table"><table aria-labelledby="c-table"><thead><tr><th scope="col">What happens</th><th scope="col">A site that uploads your file</th><th scope="col">CleverHub</th></tr></thead><tbody>`
+  path: PAGES.compare, name: 'CleverTools or an online converter?', h1: 'CleverTools or an online converter: what happens to your file',
+  title: 'Online converter or CleverTools: where files go | CleverTools',
+  description: 'Many free online converters upload your file to their computers. CleverTools works in your web browser instead. What that means, and when each is better.',
+  body: ps(['Most free online tools for PDFs, photos and videos work in one of two ways. Some send your file over the internet to their own computers, do the work there, and send a new copy back. Others, like CleverTools, do the work inside the web browser on your own computer, tablet or phone, so the file never leaves it. Here is what that difference means for you, including where an upload site can be the better choice.'])
+    + sec('c-table', 'Side by side', `<div class="seo__table"><table aria-labelledby="c-table"><thead><tr><th scope="col">What happens</th><th scope="col">A site that uploads your file</th><th scope="col">CleverTools</th></tr></thead><tbody>`
       + [['Where your file goes', 'To the site’s own computers, over the internet', 'Nowhere: it stays on your device'],
          ['Who could see it', 'The site, and anyone it shares its computers with', 'Only you'],
          ['Waiting', 'Upload, wait in line, then download the result', 'No upload or download: the work starts at once'],
@@ -297,9 +297,9 @@ pages.push(infoPage({
          ['Sign-up and limits', 'Often a daily limit, or an account for big files', 'No account, no daily limit'],
          ['Your original file', 'You still have it', 'Never changed: you get a new copy']].map(r => `<tr><th scope="row">${esc(r[0])}</th><td>${esc(r[1])}</td><td>${esc(r[2])}</td></tr>`).join('')
       + `</tbody></table></div>`)
-    + sec('c-why', 'Why it matters for private papers', ps([`Bank statements, medical letters, passports and photos of your family are the files people most often need to shrink, join or convert. When a site uploads them, you are trusting it to delete them afterwards and to keep them safe until then. With CleverHub there is nothing to trust: the file is opened by your own web browser and the new copy is made there. <a href="${PRIV}">How your files stay private</a> shows how to check this yourself, by turning off Wi-Fi and seeing the tool still work.`]))
+    + sec('c-why', 'Why it matters for private papers', ps([`Bank statements, medical letters, passports and photos of your family are the files people most often need to shrink, join or convert. When a site uploads them, you are trusting it to delete them afterwards and to keep them safe until then. With CleverTools there is nothing to trust: the file is opened by your own web browser and the new copy is made there. <a href="${PRIV}">How your files stay private</a> shows how to check this yourself, by turning off Wi-Fi and seeing the tool still work.`]))
     + sec('c-speed', 'Is it faster?', ps([`For everyday files, usually yes, because there is no upload. A 10 MB scan takes time to send over a slow home connection, and the same again to download. In our own test, <a href="${paths.tool('pdf-small')}">Compress a PDF</a> made a 147 KB sample PDF into a 47 KB one, and checked every page looked the same, without the PDF going anywhere.`, 'For very big jobs, such as a long video, the speed depends on your device. A recent computer is quick; an old phone or tablet can take a while, and may run out of memory on a very large file.']))
-    + sec('c-limits', 'When an upload site can be the better choice', `<ul><li><strong>Reading the words in a scan.</strong> CleverHub cannot turn a scanned page, which is a picture, into words you can edit. Sites that do this (it is called OCR) usually need your file on their computers.</li><li><strong>Keeping a PDF’s layout in Word.</strong> <a href="${paths.tool('pdf-word')}">PDF to Word</a> gives you the words in tidy paragraphs, but not the pictures or the page layout.</li><li><strong>Very large files on a small device.</strong> If your phone struggles, use a computer, or a site with bigger computers if the file is not private.</li></ul>`)
+    + sec('c-limits', 'When an upload site can be the better choice', `<ul><li><strong>Reading the words in a scan.</strong> CleverTools cannot turn a scanned page, which is a picture, into words you can edit. Sites that do this (it is called OCR) usually need your file on their computers.</li><li><strong>Keeping a PDF’s layout in Word.</strong> <a href="${paths.tool('pdf-word')}">PDF to Word</a> gives you the words in tidy paragraphs, but not the pictures or the page layout.</li><li><strong>Very large files on a small device.</strong> If your phone struggles, use a computer, or a site with bigger computers if the file is not private.</li></ul>`)
     + sec('c-tell', 'How to tell which kind of site you are using', `<ol><li>Open the tool and let the page load.</li><li>Turn off Wi-Fi, or put your device in aeroplane mode.</li><li>Choose your file. If the tool still works, your file is not being uploaded. If it stops with an upload error, it was going to be sent away.</li></ol>`)
     + sec('c-more', 'Try it', `<ul><li><a href="${paths.tool('pdf-small')}">Make a PDF smaller</a></li><li><a href="${paths.tool('photo-heic')}">Turn iPhone photos into normal photos</a></li><li><a href="${paths.tool('pdf-join')}">Join PDFs into one</a></li><li><a href="${PAGES.proofs}">How we check the tools</a></li></ul>`),
 }));
@@ -308,12 +308,12 @@ pages.push(infoPage({
   const byCat = kit.cats.map(([k, c]) => [k, c, kit.all.filter(j => j.cat === k && j.verified)]).filter(([, , l]) => l.length);
   pages.push(infoPage({
     path: PAGES.proofs, name: 'How we check the tools', h1: 'How we check the tools',
-    title: 'How we check the tools are right: proofs and tests | CleverHub',
-    description: `${nVerified} CleverHub tools say how they were checked: proven true for every input with CleverLang, or tested on thousands of examples. Here is each one.`,
+    title: 'How we check the tools are right: proofs and tests | CleverTools',
+    description: `${nVerified} CleverTools tools say how they were checked: proven true for every input with CleverLang, or tested on thousands of examples. Here is each one.`,
     body: ps([`${nVerified} of the ${JOBS.size} tools carry a short note saying how we know they give the right answer. You see the same note on each tool’s own page, under “About this tool”. Here they all are, kind by kind.`])
-      + sec('c-words', 'What the words mean', `<dl><div><dt>Proven</dt><dd>A rule about the tool’s code is shown to hold for every possible input, not just the ones we tried. Most proofs are written in CleverLang, a programming language that checks such rules${proofs ? ` (${proofs} of them)` : ''}, and CleverHub is not built if one fails.</dd></div><div><dt>Tested</dt><dd>The tool was run on many examples, often thousands of made-up ones, and the rule in the note was checked on every answer.</dd></div><div><dt>Checked</dt><dd>The note says what was compared, such as every page of a PDF looking the same before and after.</dd></div></dl>`)
+      + sec('c-words', 'What the words mean', `<dl><div><dt>Proven</dt><dd>A rule about the tool’s code is shown to hold for every possible input, not just the ones we tried. Most proofs are written in CleverLang, a programming language that checks such rules${proofs ? ` (${proofs} of them)` : ''}, and CleverTools is not built if one fails.</dd></div><div><dt>Tested</dt><dd>The tool was run on many examples, often thousands of made-up ones, and the rule in the note was checked on every answer.</dd></div><div><dt>Checked</dt><dd>The note says what was compared, such as every page of a PDF looking the same before and after.</dd></div></dl>`)
       + byCat.map(([k, c, l]) => sec(`c-${k}`, `${c.name} (${l.length})`, `<ul>${l.map(j => `<li><a href="${paths.tool(j.id)}">${esc(j.name.replace(/\?$/, ''))}</a>: ${esc(j.verified)}</li>`).join('')}</ul>`)).join('')
-      + sec('c-more', 'More about CleverHub', `<ul><li><a href="${ABOUT}">About CleverHub</a>: who the tools are for and who makes them</li><li><a href="${PRIV}">How your files stay private</a>: what goes over the internet, and how to check it yourself</li></ul>`),
+      + sec('c-more', 'More about CleverTools', `<ul><li><a href="${ABOUT}">About CleverTools</a>: who the tools are for and who makes them</li><li><a href="${PRIV}">How your files stay private</a>: what goes over the internet, and how to check it yourself</li></ul>`),
   }));
 }
 
@@ -335,7 +335,7 @@ for (const j of JOBS.values()) {
   const name = names.get(j.name) > 1 ? `${j.name} (${c.short})` : j.name; // the same name in two hubs: say which
   const sep = /[?!]$/.test(name) ? ' ' : ': ';
   const cur = curated.tools[j.id], aka = akaFor(j, cur);
-  const autoTitle = fit([`${name}${sep}${sep === ' ' ? 'Free' : 'free'}, no upload | CleverHub`, `${name}${sep}${sep === ' ' ? 'Free' : 'free'} | CleverHub`, `${name} | CleverHub`].map(t => isFile(j) ? t : t.replace('no upload', 'in your browser')), 30, 65);
+  const autoTitle = fit([`${name}${sep}${sep === ' ' ? 'Free' : 'free'}, no upload | CleverTools`, `${name}${sep}${sep === ' ' ? 'Free' : 'free'} | CleverTools`, `${name} | CleverTools`].map(t => isFile(j) ? t : t.replace('no upload', 'in your browser')), 30, 65);
   const end = isFile(j) ? `Free, no sign-up, and your ${inputNoun(j)} never leaves your device.` : j.input?.type === 'text' ? 'Free, no sign-up, and nothing you type leaves your device.' : 'Free, no sign-up, and it works right in your web browser.';
   const fact = j.verified ? sentence(j.verified.replace(/^(Checked|Proven|Proved):\s*/i, '')) : '';
   const opts = (j.options || []).flatMap(o => (o.choices || []).map(x => x.label)).filter(Boolean).slice(0, 3);
@@ -344,7 +344,7 @@ for (const j of JOBS.values()) {
     `${help} ${fact} ${end}`, `${help} ${choice} ${end}`, `${j.name.replace(/\?$/, '')}: ${help.toLowerCase()} ${end}`, `${help} ${end}`,
     `${help} Free, and it stays on your device.`,
   ].map(s => s.replace(/\s+/g, ' ').trim()), 110, 160);
-  const title = cur?.title ? `${cur.title} | CleverHub` : autoTitle;
+  const title = cur?.title ? `${cur.title} | CleverTools` : autoTitle;
   const description = cur?.description || autoDescription;
   if (cur) {
     if (title.length < 30 || title.length > 65) warnings.push(`${j.id}: title is ${title.length} characters (30-65): ${title}`);
@@ -383,7 +383,7 @@ for (const p of pages.filter(p => p.page === 'tool' && p.index)) {
 // 404 and the old /app/ address
 const hubLinks = kit.cats.map(([k, c]) => `<li><a href="${paths.hub(k)}">${esc(c.name)}</a></li>`).join('');
 const notFound = { path: '/404.html', page: '404', nav: '', chip: 'all', index: false, canonical: false,
-  title: 'We can’t find that page | CleverHub', description: 'This page does not exist. Search for a tool, or choose a kind of tool below.',
+  title: 'We can’t find that page | CleverTools', description: 'This page does not exist. Search for a tool, or choose a kind of tool below.',
   seo: `<section class="seo"><h1>We can’t find that page</h1><p>The address may be mistyped, or the page has moved. Search for a tool, or choose a kind of tool:</p><ul>${hubLinks}<li><a href="/all-tools/">All tools</a></li></ul></section>` };
 const legacy = { ...pages[0], path: '/app/', page: 'legacy', canonical: '/', index: false, jsonld: null }; // the app boots, then moves #tool= links to their new address
 
@@ -395,7 +395,7 @@ mkdirSync(join(OUT, 'app'), { recursive: true });
 // (prototype.html, screens.html…) or the big source folders. Asset folders get a small noindex page instead of a file list.
 const linkFiles = (from, to, ok) => { mkdirSync(join(OUT, to), { recursive: true }); const up = '../'.repeat(to.split('/').length + 1); // site/<to>/ back to the project root
   for (const f of readdirSync(join(ROOT, from))) if (ok(f)) symlinkSync(`${up}${from}/${f}`, join(OUT, to, f));
-  writeFileSync(join(OUT, to, 'index.html'), '<!doctype html><meta charset="utf-8"><meta name="robots" content="noindex"><title>CleverHub</title><p><a href="/">CleverHub home</a></p>\n'); };
+  writeFileSync(join(OUT, to, 'index.html'), '<!doctype html><meta charset="utf-8"><meta name="robots" content="noindex"><title>CleverTools</title><p><a href="/">CleverTools home</a></p>\n'); };
 linkFiles('design', 'design', f => /\.(css|js)$/.test(f));
 linkFiles('design/fonts', 'design/fonts', f => /\.(woff2|md)$/.test(f));
 linkFiles('design/brand', 'design/brand', f => /^(app-icon\.png|drop-hero\.webp)$/.test(f));
@@ -452,7 +452,7 @@ for (const [cat, c] of kit.cats) {
   llms.push(`## ${c.name}`, '', `- [All ${(HUB[cat]?.noun || `${c.name} tools`)}](${SITE}${paths.hub(cat)})`, ...ready.map(p => { const j = JOBS.get(p.id), cu = curated.tools[p.id]; return `- [${cu?.query || j.name}](${SITE}${p.path}): ${cu?.answer?.split(/(?<=\.) /)[0] || helpOf(j)}`; }), '');
 }
 if (FAMILY.length) llms.push('## Conversion charts', '', ...FAMILY.map(f => `- [${f.h1} chart](${SITE}${f.path}): ${f.description.split('. ')[0]}.`), '');
-llms.push('## More', '', `- [All tools, A to Z](${SITE}/all-tools/)`, `- [Help: are my files safe?](${SITE}/help/)`, `- [How your files stay private](${SITE}${PAGES.privacy}): what goes over the internet and how to check it`, `- [How we check the tools](${SITE}${PAGES.proofs}): the proof or test behind each tool`, `- [CleverHub or an online converter?](${SITE}${PAGES.compare}): what happens to your file with each, and when an upload site is the better choice`, '');
+llms.push('## More', '', `- [All tools, A to Z](${SITE}/all-tools/)`, `- [Help: are my files safe?](${SITE}/help/)`, `- [How your files stay private](${SITE}${PAGES.privacy}): what goes over the internet and how to check it`, `- [How we check the tools](${SITE}${PAGES.proofs}): the proof or test behind each tool`, `- [CleverTools or an online converter?](${SITE}${PAGES.compare}): what happens to your file with each, and when an upload site is the better choice`, '');
 writeFileSync(join(OUT, 'llms.txt'), llms.join('\n'));
 // _redirects (Cloudflare Pages, Netlify): the old app address is not a page. Old links like /app/#tool=pdf-small keep their
 // #… part through the redirect (browsers carry it over), and the app on / moves them to the clean address (app/paths.js fromHash).

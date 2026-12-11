@@ -1,4 +1,4 @@
-/* CleverHub components · v4 — one layer, no overrides. Load tokens.css first.
+/* CleverTools components · v4 — one layer, no overrides. Load tokens.css first.
    Spacing rhythm (tokens.css): label→control --gap-tight · items --gap-item · fields --gap-field
    · blocks in a box --gap-block · page sections --gap-section · inside boxes --pad-box.
    Tools build results from the .ui-* pieces at the bottom — never inline sizes, gaps, fonts or colours. */

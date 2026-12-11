@@ -1,5 +1,5 @@
 @limits(heap = 1024 MiB)  // big files: up to 1 GiB of working memory (the default is 64 MiB)
-// CleverHub paper core: the number work behind the "Things to print" tools (app/jobs/paper.js).
+// CleverTools paper core: the number work behind the "Things to print" tools (app/jobs/paper.js).
 //   calendar maths (weekdays, leap years, month lengths, ISO week numbers, a month laid out in weeks),
 //   children's maths questions from a seed (always correct, never negative unless asked, division always exact),
 //   cutting a big poster into sheets, and grid line positions in whole micrometres.

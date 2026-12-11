@@ -1,4 +1,4 @@
-// CleverHub result views: purpose-made ways to show what a tool made (PDF pages, split parts, before/after photos,
+// CleverTools result views: purpose-made ways to show what a tool made (PDF pages, split parts, before/after photos,
 // a gallery, sound waveforms, readable text, tables, JSON, colours, codes, numbers, changes).
 // Styles: design/results.css (rv-* classes, built on the ui-* tokens). No inline looks: only data custom properties.
 //

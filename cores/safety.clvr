@@ -1,5 +1,5 @@
 @limits(heap = 1024 MiB)  // big files: up to 1 GiB of working memory (the default is 64 MiB)
-// CleverHub "Passwords & privacy" cores: fair random picks, PIN checks, Base32 and the HOTP/TOTP code.
+// CleverTools "Passwords & privacy" cores: fair random picks, PIN checks, Base32 and the HOTP/TOTP code.
 // Compiled with `clever js` to app/cores/safety.mjs (see cores/build.sh). Pure: no randomness in here.
 // The browser supplies random numbers from crypto.getRandomValues; this file decides what to do with them.
 

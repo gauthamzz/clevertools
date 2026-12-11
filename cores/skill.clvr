@@ -1,5 +1,5 @@
 @limits(heap = 1024 MiB)
-// CleverHub skill core: scoring for the typing test and the reaction time test (jobs/skill.js).
+// CleverTools skill core: scoring for the typing test and the reaction time test (jobs/skill.js).
 // Pure: bytes and numbers in, numbers out. Compiled by cores/build.sh to app/cores/skill.mjs (+ .wasm).
 //
 // Packing used by the exports (all numbers are 32-bit little-endian):

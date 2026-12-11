@@ -4,7 +4,7 @@
    "index": true,
    "query": "Excel to CSV",
    "hubLine": "one CSV file for each sheet",
-   "title": "Excel to CSV converter: XLSX to CSV, free, no upload",
+   "title": "Excel to CSV converter: XLSX to CSV, no upload",
    "description": "Turn an Excel file (.xlsx, .xls or .ods) into CSV files, one for each sheet, ready for other programs. Free, and your spreadsheet never leaves your device.",
    "answer": "This turns an Excel spreadsheet into CSV files, a plain kind of table that almost every program can open. Each sheet becomes its own CSV file.",
    "notes": [

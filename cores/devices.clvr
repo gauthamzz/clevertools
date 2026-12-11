@@ -1,5 +1,5 @@
 @limits(heap = 1024 MiB)
-// CleverHub "Test & measure": the number work behind the keyboard, mouse, screen and touch testers
+// CleverTools "Test & measure": the number work behind the keyboard, mouse, screen and touch testers
 // (app/jobs/check.js). Pure: packed numbers in, packed numbers out. Built by cores/build.sh devices.
 //
 // Formats

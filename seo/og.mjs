@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Share pictures (Open Graph, 1200×630 JPEG) for every indexable page, made with headless Chrome from the tool's own
-// thumbnail (app/thumbs/, owned by the thumbnail agent: read only), the plain tool name and the CleverHub mark.
+// thumbnail (app/thumbs/, owned by the thumbnail agent: read only), the plain tool name and the CleverTools mark.
 //   node seo/og.mjs           make the missing or changed ones into seo/og/ (the build copies them to site/og/)
 //   node seo/og.mjs --all     remake every one
 // Only pages whose name, line or thumbnail changed are remade (hashes in seo/og/index.json).
@@ -45,7 +45,7 @@ p { font-size: 28px; line-height: 1.3; color: #3D3D3D; margin-top: 18px; display
 .solid { background: ${color}; }
 .four { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
 .four img { width: 253px; height: 142px; object-fit: cover; border-radius: 14px; display: block; }
-</style></head><body><div class="text"><div class="brand"><img src="${fileUrl(join(ROOT, 'design', 'brand', 'app-icon.png'))}">CleverHub</div><div style="align-self:center"><h1>${esc(title)}</h1>${line ? `<p>${esc(line)}</p>` : ''}</div><span class="pill">Free · nothing is uploaded</span></div><div class="art">${art}</div></body></html>`;
+</style></head><body><div class="text"><div class="brand"><img src="${fileUrl(join(ROOT, 'design', 'brand', 'app-icon.png'))}">CleverTools</div><div style="align-self:center"><h1>${esc(title)}</h1>${line ? `<p>${esc(line)}</p>` : ''}</div><span class="pill">Free · nothing is uploaded</span></div><div class="art">${art}</div></body></html>`;
 }
 
 // What to make: every curated tool, each hub, and one for home (also used by All tools and Help)

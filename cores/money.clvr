@@ -1,4 +1,4 @@
-// CleverHub money, QR and barcode core.
+// CleverTools money, QR and barcode core.
 // Compiled with `clever js` to app/cores/money.mjs (see cores/build.sh).
 // Everything here is pure: bytes and numbers in, bytes and numbers out. No I/O.
 //

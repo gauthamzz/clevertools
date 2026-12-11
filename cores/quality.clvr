@@ -1,5 +1,5 @@
 @limits(heap = 1024 MiB)
-// CleverHub quality core: how alike two pictures look, as one number.
+// CleverTools quality core: how alike two pictures look, as one number.
 // Compiled with `clever js` / `clever wasm` to app/cores/quality.{mjs,wasm} by cores/build.sh.
 // Used through app/quality.js (ssim(a, b) → 0..1), so tools can prove "it looks the same" with a measurement.
 //

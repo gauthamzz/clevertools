@@ -1,5 +1,5 @@
 @limits(heap = 1024 MiB)
-// CleverHub planning core: tournament brackets, round-robin schedules, cut lists, exact splits,
+// CleverTools planning core: tournament brackets, round-robin schedules, cut lists, exact splits,
 // calendar files (.ics), WhatsApp links and braille. Pure: bytes and numbers in, bytes and numbers out.
 // Compiled by cores/build.sh to app/cores/plan.mjs (+ .wasm). Used by app/jobs/plan.js.
 // Numbers travel as little-endian U32 (or U64) inside Bytes.

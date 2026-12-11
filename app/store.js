@@ -1,4 +1,4 @@
-// The CleverHub look (app-store style). Styles: design/store.css, all under html[data-ui="store"] (always set in app/index.html).
+// The CleverTools look (app-store style). Styles: design/store.css, all under html[data-ui="store"] (always set in app/index.html).
 // app.js keeps every flow (drop → suggestions → run → result → keep going); this file only draws:
 //   the Discover page (title, featured card, three small editorial cards, icon lists, picture shelves),
 //   category / all / search / recently-used pages, the icon rows used everywhere, and the tool's product-page header.

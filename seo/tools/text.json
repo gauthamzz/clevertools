@@ -42,7 +42,7 @@
     },
     {
      "q": "Is my text saved or sent anywhere?",
-     "a": "No. It is counted by this web browser and is not sent to CleverHub or anyone else."
+     "a": "No. It is counted by this web browser and is not sent to CleverTools or anyone else."
     }
    ],
    "related": [
@@ -129,7 +129,7 @@
   "text-dedupe": {
    "query": "Remove duplicate lines",
    "hubLine": "keep the first of each line",
-   "title": "Remove duplicate lines from a list, free, no sign-up",
+   "title": "Remove duplicate lines from a list, no sign-up",
    "description": "Remove repeated lines from a list and keep the first of each, in the same order. Capitals and extra spaces can be ignored. Free, nothing is sent.",
    "answer": "Paste a list, such as names, email addresses or a shopping list, and this takes out every line that repeats an earlier one. The first of each stays, in its place, so the order is kept.",
    "notes": [

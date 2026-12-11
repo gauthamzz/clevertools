@@ -1,4 +1,4 @@
-// CleverHub tool registry. Every tool registers itself here with one shape (see TOOL CONTRACT below).
+// CleverTools tool registry. Every tool registers itself here with one shape (see TOOL CONTRACT below).
 // Category files in app/jobs/*.js each call register(...). The page renders any tool from its definition.
 
 /*

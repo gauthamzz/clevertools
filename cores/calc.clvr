@@ -1,5 +1,5 @@
 @limits(heap = 1024 MiB)  // big files: up to 1 GiB of working memory (the default is 64 MiB)
-// CleverHub calc core: exact calendar maths, Roman numerals, numbers in words,
+// CleverTools calc core: exact calendar maths, Roman numerals, numbers in words,
 // fractions, primes, GCD/LCM and exact inch/millimetre conversion.
 // Compiled with `clever js` to app/cores/calc.mjs (see cores/build.sh). Pure: numbers in, numbers or bytes out.
 

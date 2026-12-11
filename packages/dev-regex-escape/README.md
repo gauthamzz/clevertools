@@ -2,7 +2,7 @@
 
 Escape text for a regular expression. Pure CleverLang: bytes and numbers in, bytes and numbers out, no I/O.
 
-The source is `src/dev-regex-escape.clvr`. It is generated from the `pkg:dev-regex-escape` block in CleverHub's `cores/dev.clvr` (`node packages/sync.mjs`), so the code published here is the code the app runs.
+The source is `src/dev-regex-escape.clvr`. It is generated from the `pkg:dev-regex-escape` block in CleverTools's `cores/dev.clvr` (`node packages/sync.mjs`), so the code published here is the code the app runs.
 
 ## Exports
 
@@ -24,6 +24,6 @@ The source is `src/dev-regex-escape.clvr`. It is generated from the `pkg:dev-reg
 | `re_plain_text_unchanged` | tested on random inputs (clever test) | Escaping text that has no special characters changes nothing. |
 | `re_examples` | tested on random inputs (clever test) | (see the source) |
 
-"Proven for all inputs" laws are checked by Clever's SAT-backed kernel for every possible value. "Tested" laws are checked on random inputs (1,000 per law in CleverHub's build).
+"Proven for all inputs" laws are checked by Clever's SAT-backed kernel for every possible value. "Tested" laws are checked on random inputs (1,000 per law in CleverTools's build).
 
 License: MIT.

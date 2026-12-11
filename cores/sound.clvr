@@ -1,5 +1,5 @@
 @limits(heap = 1024 MiB)  // whole sound files go through pitchTrack
-// CleverHub "Test & measure" sound core: loudness, pitch, musical notes, and game controller stick statistics.
+// CleverTools "Test & measure" sound core: loudness, pitch, musical notes, and game controller stick statistics.
 // Compiled to app/cores/sound.mjs and app/cores/sound.wasm by cores/build.sh. Pure: bytes in, numbers or bytes out.
 //
 // PCM is 16-bit little-endian, one channel. Levels are "centi-dB below full scale": 0 is as loud as a

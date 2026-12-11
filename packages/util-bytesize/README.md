@@ -2,7 +2,7 @@
 
 File sizes in plain words (512 bytes, 12 KB, 3.4 MB, 1.2 GB), shares of a total, averages and biggest-first order, all in whole-number maths. Pure CleverLang: bytes and numbers in, bytes and numbers out, no I/O.
 
-The source is `src/util-bytesize.clvr`. It is generated from the `pkg:util-bytesize` block in CleverHub's `cores/files.clvr` (`node packages/sync.mjs`), so the code published here is the code the app runs.
+The source is `src/util-bytesize.clvr`. It is generated from the `pkg:util-bytesize` block in CleverTools's `cores/files.clvr` (`node packages/sync.mjs`), so the code published here is the code the app runs.
 
 ## Exports
 
@@ -42,6 +42,6 @@ The source is `src/util-bytesize.clvr`. It is generated from the `pkg:util-bytes
 | `bs_order_examples` | checked examples (decide) | Worked examples: biggest first, equal sizes in the order given, sizes above 4 GB, odd and even list lengths, and the total of a list. |
 | `bs_order_long` | checked examples (decide) | Long lists (7 and 300 files of sizes 0 … n−1) come out as n−1 … 0, and their total is n(n−1)/2. |
 
-"Proven for all inputs" laws are checked by Clever's SAT-backed kernel for every possible value. "Checked examples" are fixed input/output pairs evaluated by the kernel. "Tested" laws are checked on random inputs (1,000 per law in CleverHub's build).
+"Proven for all inputs" laws are checked by Clever's SAT-backed kernel for every possible value. "Checked examples" are fixed input/output pairs evaluated by the kernel. "Tested" laws are checked on random inputs (1,000 per law in CleverTools's build).
 
 License: MIT.

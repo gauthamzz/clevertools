@@ -864,7 +864,7 @@ async function makeDoc(kind, o) {
   const t = D.noPrices ? null : await totals(items, taxPct);
   const { PDFDocument, StandardFonts, rgb } = await pdfLib();
   const doc = await PDFDocument.create();
-  doc.setTitle(`${D.title} ${o.number || ''}`.trim()); doc.setProducer('CleverHub'); doc.setCreator('CleverHub');
+  doc.setTitle(`${D.title} ${o.number || ''}`.trim()); doc.setProducer('CleverTools'); doc.setCreator('CleverTools');
   const font = await doc.embedFont(StandardFonts.Helvetica), bold = await doc.embedFont(StandardFonts.HelveticaBold);
   const W = 595.28, H = 841.89, M = 50, ink = rgb(0.1, 0.1, 0.12), grey = rgb(0.42, 0.42, 0.45), line = rgb(0.82, 0.82, 0.85), accent = rgb(0.2, 0.36, 0.16);
   const curSym = CUR[o.cur]?.sym || '£';

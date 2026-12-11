@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#FFFFFF" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#0F0F0F" media="(prefers-color-scheme: dark)">
-<title>CleverHub</title>
+<title>CleverTools</title>
 <script>try{const r=document.documentElement,t=localStorage.getItem('ch-theme'),s=localStorage.getItem('ch-text');if(t)r.dataset.theme=t;if(s&&s!=='normal')r.dataset.text=s}catch{}</script>
 <noscript><link rel="stylesheet" href="tokens.css">
 <link rel="stylesheet" href="components.css">
@@ -161,7 +161,7 @@ let current = null, timer = null;
 function renderTool(t) {
   current = t; clearInterval(timer);
   const c = CATS[t.cat], k = copyFor(t);
-  document.title = `${t.name} · CleverHub`;
+  document.title = `${t.name} · CleverTools`;
   $('#tool-title').textContent = t.name;
   $('#byline').innerHTML = `<span class="card__dot" style="--c:${c.color}" aria-hidden="true"><svg class="icon"><use href="#${c.icon}"/></svg></span><span><strong>${c.name}</strong><span class="meta">Free · Takes about ${t.time.toLowerCase()}</span></span>`;
   $('#settings').hidden = !k.settings; $('#settings').open = false;

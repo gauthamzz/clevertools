@@ -1,4 +1,4 @@
-# CleverHub tools (496)
+# CleverTools tools (496)
 
 Every tool runs in the browser. Nothing is uploaded.
 

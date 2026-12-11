@@ -1,4 +1,4 @@
-/* CleverHub · the "store" look, the only look. app/index.html and every built page always load it and set html[data-ui="store"]
+/* CleverTools · the "store" look, the only look. app/index.html and every built page always load it and set html[data-ui="store"]
    (the prefix stays so these rules win over components.css, which they build on).
    Borrowed from app-store layouts, made ours: a sidebar with the search at the top, big page titles, one wide featured card,
    small editorial cards, icon lists with an Open pill, picture shelves, and a product-page tool header.
@@ -825,7 +825,7 @@ html[data-ui="store"] .seo:has(#seo-related):not(.seo--related) ul > li:has(a:fo
 html[data-ui="store"] .seo .seo__sep { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } /* the ": " stays for plain text and screen readers */
 html[data-ui="store"] [data-seo] { max-width: none; gap: 0; margin-top: var(--s-6); } /* as wide as the tool box above; each section is its own card */
 
-/* Footer: the brand on the left, two quiet link columns (kinds of tools; CleverHub) on a soft card, no underlines */
+/* Footer: the brand on the left, two quiet link columns (kinds of tools; CleverTools) on a soft card, no underlines */
 html[data-ui="store"] .site-foot {
   margin-top: var(--s-8); margin-bottom: var(--s-6); padding: var(--s-6); border: 0; border-radius: var(--st-r); background: var(--st-card);
   display: grid; grid-template-columns: minmax(14rem, 1fr) 2fr 1fr; gap: var(--s-6) var(--s-7); align-items: start;

@@ -1,4 +1,4 @@
-/* CleverHub result views (app/views.js). Built on tokens.css; rv-* classes only.
+/* CleverTools result views (app/views.js). Built on tokens.css; rv-* classes only.
    Every view fits a 375px phone, works with the keyboard, and keeps still when reduced motion is asked for. */
 
 .rv { width: min(100%, var(--w-result)); display: grid; gap: var(--gap-block); justify-items: center; text-align: left; min-width: 0; }

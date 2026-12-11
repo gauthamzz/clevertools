@@ -1,4 +1,4 @@
-// CleverHub square tool icons, for the "store" look (?ui=store, design/store.css).
+// CleverTools square tool icons, for the "store" look (?ui=store, design/store.css).
 // Reads design/thumbs/manifest.json (same pose per tool as the card thumbnail) and writes
 //   app/thumbs/icon/<tool-id>.webp   256×256, no rounded corners (the app rounds them in CSS)
 //

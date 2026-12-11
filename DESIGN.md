@@ -1,4 +1,4 @@
-# CleverHub design system · v2.1 "Plain + YouTube"
+# CleverTools design system · v2.1 "Plain + YouTube"
 
 Free tools that run in the browser (make a PDF smaller, turn iPhone photos into normal photos, join PDFs…). The work is done by CleverLang code compiled to WebAssembly, on the person's own computer. Nothing is uploaded.
 

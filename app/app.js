@@ -1,4 +1,4 @@
-// CleverHub app: the home page ("bring any file"), every tool page, search and browsing.
+// CleverTools app: the home page ("bring any file"), every tool page, search and browsing.
 // Tools come from app/jobs/*.js through the registry; this file renders any of them from its definition.
 import { JOBS, CATS, optionDefaults } from './registry.js';
 import { analyze, textItem, suggest, summarize, isImage } from './analyze.js';
@@ -923,7 +923,7 @@ function renderChrome(active = chip) {
 function renderHome({ page } = {}) {
   if (page) homePage = page;
   show('home');
-  if (!P.on) document.title = 'CleverHub · Free tools for PDFs, photos, text and more'; // built pages keep their own title
+  if (!P.on) document.title = 'CleverTools · Free tools for PDFs, photos, text and more'; // built pages keep their own title
   if (!flow || flow.el !== $('#home-flow') || (flow.job && !flow.fromHome)) { if (flow) flow.token++; flow = new Flow($('#home-flow')); }
   const { all, counts } = renderChrome(homePage === 'hub' ? chip : 'all');
   const now = query ? 'search' : homePage;
@@ -953,7 +953,7 @@ function renderTool(id, waited = false) {
   if (!j) { if (P.on) go('/', true); else location.hash = ''; return; }
   renderChrome(j.cat);
   show('tool');
-  if (!P.on) document.title = `${j.name} · CleverHub`; // built pages keep their own title
+  if (!P.on) document.title = `${j.name} · CleverTools`; // built pages keep their own title
   const time = j.time === 'Instant' ? 'Instant' : `About ${j.time.toLowerCase().replace(/(\d+) (sec|min)\b/, (_, n, u) => `${n} ${u === 'sec' ? 'second' : 'minute'}${n === '1' ? '' : 's'}`)}`;
   const pre = P.on ? P.preset() : null; // a preset page has its own heading and line (the same as the built page)
   store.renderTool(j, pre?.tool === j.id ? { time, name: pre.name, sub: pre.sub } : { time, aka: P.aka(j.id) }); // header, About, Information (the same as the built page)
@@ -973,7 +973,7 @@ function route() {
   const q = new URLSearchParams(location.search).get('q');
   if (q != null && !h) { query = q; $('#q') && ($('#q').value = q); }
   if (h.startsWith('tool=')) { chip = 'all'; return renderTool(h.slice(5)); } // the sidebar marks a kind only on its own page
-  if (h === 'help') { chip = 'all'; show('help'); document.title = 'Help · CleverHub'; return; }
+  if (h === 'help') { chip = 'all'; show('help'); document.title = 'Help · CleverTools'; return; }
   if (h.startsWith('cat=')) { chip = h.slice(4); return renderHome({ page: 'hub' }); }
   if (h === 'all') { chip = 'all'; return renderHome({ page: 'all' }); }
   if (h === 'recent') { chip = 'all'; return renderHome({ page: 'recent' }); }

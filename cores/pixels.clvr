@@ -1,5 +1,5 @@
 @limits(heap = 1024 MiB)  // a 36-megapixel photo is 144 MB of RGBA; the default heap is 64 MiB
-// CleverHub pixel loops that used to run in the page's JavaScript.
+// CleverTools pixel loops that used to run in the page's JavaScript.
 // Compiled to app/cores/pixels.mjs and pixels.wasm (see cores/build.sh). Pure: bytes in, bytes or numbers out.
 // Pictures are RGBA, 4 bytes a pixel, rows top to bottom.
 // Used by: pdf-clean-scan (greyLut), pdf-images (rgbToRgba, bitsToRgba), photo-signature (paperLevel, recolour, alphaBox),

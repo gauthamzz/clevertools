@@ -104,7 +104,7 @@
    "index": true,
    "query": "Compress a photo",
    "hubLine": "make a photo smaller to send",
-   "title": "Compress a photo (make it smaller), free and private",
+   "title": "Compress a photo (make it smaller), free, private",
    "description": "Compress a photo so it is quicker to send by email or WhatsApp, checked to look the same as before. Free, and your photos never leave your device.",
    "answer": "This makes the file of a photo smaller, so it sends faster by email or WhatsApp and takes less room. By default the photo keeps its size in pixels: only the file gets smaller.",
    "notes": [
@@ -128,7 +128,7 @@
    "index": true,
    "query": "Resize an image",
    "hubLine": "change the size in pixels or by percent",
-   "title": "Resize an image in pixels or percent, free, no upload",
+   "title": "Resize an image in pixels or percent, no upload",
    "description": "Resize a picture for email, a website or a thumbnail, by percent, by the long side, or to an exact width and height. Free, and nothing is uploaded.",
    "answer": "This changes how many pixels a picture has, to make it smaller for email or a website, or a set size for a form. You can resize many pictures at once.",
    "notes": [
@@ -168,7 +168,7 @@
    "index": true,
    "query": "Crop a photo",
    "hubLine": "keep only the part you want",
-   "title": "Crop a photo to any shape or square, free, no upload",
+   "title": "Crop a photo to any shape or square, no upload",
    "description": "Crop a photo by dragging a box over the part to keep: any shape, square, 4:3, 6×4 print or phone screen. Free, and your photo stays on your device.",
    "answer": "This cuts away the edges of a photo so only the part you want is left. Drag the box over the photo, or pick a shape so it fits a print or a screen.",
    "notes": [
@@ -322,7 +322,7 @@
   "photo-favicon": {
    "query": "Favicon generator",
    "hubLine": "a favicon.ico and phone icon from one picture",
-   "title": "Favicon generator: make favicon.ico, in your browser",
+   "title": "Favicon generator: make favicon.ico in your browser",
    "description": "Make a favicon.ico for your website from one picture, with 16, 32, 48 and 64 pixel sizes, plus the 180 pixel icon phones use. Free, nothing is uploaded.",
    "answer": "This makes the small icon a website shows in the browser tab (a favicon). From one picture you get favicon.ico, which holds 16, 32, 48 and 64 pixel sizes, plus apple-touch-icon.png (180 pixels) and a 512 pixel icon.",
    "notes": [
@@ -648,7 +648,7 @@
   },
   "photo-print": {
    "query": "Resize a photo for printing",
-   "title": "Resize a photo for printing: 6×4, 7×5, A4 at 300 dpi",
+   "title": "Resize a photo to print: 6×4, 7×5, A4 at 300 dpi",
    "description": "Make a photo exactly the right shape and pixels to print at 6×4, 7×5, 10×8, A4, A5, A6 or square, at 300 dpi. Free, and nothing is uploaded.",
    "hubLine": "the right shape and pixels for a print size",
    "answer": "This makes a photo exactly the right shape and number of pixels for the print size you choose, at 300 dots per inch. A 6 × 4 inch print becomes 1800 × 1200 pixels and an A4 print 3508 × 2480. It saves a JPG marked as 300 dpi.",

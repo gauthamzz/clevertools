@@ -332,7 +332,7 @@ register({
     if (it.kind === 'unknown' || it.kind === 'font' || (it.kind === 'text' && BY_EXT[e])) { if (BY_EXT[e]) [what, opens] = BY_EXT[e]; }
     if (head[0] === 0x4d && head[1] === 0x5a) { what = 'a Windows program'; opens = 'Windows runs it. Only open it if you trust where it came from.'; }
     if (head[0] === 0xcf && head[1] === 0xfa && head[2] === 0xed && head[3] === 0xfe) { what = 'a Mac program'; opens = 'A Mac. Only open it if you trust where it came from.'; }
-    if (head[0] === 0x43 && head[1] === 0x48 && head[2] === 0x4c && head[3] === 0x4b) { what = 'a file locked with a password (by CleverHub)'; opens = 'Our “Unlock a file” tool, with the password.'; }
+    if (head[0] === 0x43 && head[1] === 0x48 && head[2] === 0x4c && head[3] === 0x4b) { what = 'a file locked with a password (by CleverTools)'; opens = 'Our “Unlock a file” tool, with the password.'; }
     if (!what || it.kind === 'unknown' && !BY_EXT[e]) { what = e ? `a .${e} file we don’t recognise` : 'a file we don’t recognise'; opens = 'We’re not sure. Search the web for “open .' + (e || 'file') + ' file”, or ask the person who sent it.'; }
     const warn = [];
     const exp = EXPECT[it.kind];

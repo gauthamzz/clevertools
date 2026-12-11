@@ -22,7 +22,7 @@ const pdfBlob = async doc => new Blob([await doc.save({ useObjectStreams: true }
 async function newDoc(title) {
   const P = await L.pdfLib();
   const doc = await P.PDFDocument.create();
-  doc.setTitle(title); doc.setCreator('CleverHub'); doc.setProducer('CleverHub');
+  doc.setTitle(title); doc.setCreator('CleverTools'); doc.setProducer('CleverTools');
   const font = await doc.embedFont(P.StandardFonts.Helvetica), bold = await doc.embedFont(P.StandardFonts.HelveticaBold);
   const grey = v => P.rgb(v, v, v);
   // Text helpers: left, centred and right aligned at a baseline

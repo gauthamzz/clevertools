@@ -2,7 +2,7 @@
 
 Unbiased random strings from an alphabet (rejection sampling). Pure CleverLang: bytes and numbers in, bytes and numbers out, no I/O.
 
-The source is `src/dev-pick.clvr`. It is generated from the `pkg:dev-pick` block in CleverHub's `cores/dev.clvr` (`node packages/sync.mjs`), so the code published here is the code the app runs.
+The source is `src/dev-pick.clvr`. It is generated from the `pkg:dev-pick` block in CleverTools's `cores/dev.clvr` (`node packages/sync.mjs`), so the code published here is the code the app runs.
 
 ## Exports
 
@@ -26,6 +26,6 @@ The source is `src/dev-pick.clvr`. It is generated from the `pkg:dev-pick` block
 | `pk_count_utf8` | tested on random inputs (clever test) | The same for alphabets of 1- to 3-byte UTF-8 characters, checked against the characters as they were made (character k of pkUtf8(abc) is pkUtf8Char(abc[k])), so it does not rely on how the alphabet is split. |
 | `pk_skips_high_draws` | tested on random inputs (clever test) | A draw at or above the limit is skipped, never mapped (that is where the bias would come from). |
 
-"Proven for all inputs" laws are checked by Clever's SAT-backed kernel for every possible value. "Tested" laws are checked on random inputs (1,000 per law in CleverHub's build).
+"Proven for all inputs" laws are checked by Clever's SAT-backed kernel for every possible value. "Tested" laws are checked on random inputs (1,000 per law in CleverTools's build).
 
 License: MIT.

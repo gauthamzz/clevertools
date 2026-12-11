@@ -2,7 +2,7 @@
 
 Text to Unicode code points and back (UTF-8). Pure CleverLang: bytes and numbers in, bytes and numbers out, no I/O.
 
-The source is `src/dev-codepoints.clvr`. It is generated from the `pkg:dev-codepoints` block in CleverHub's `cores/dev.clvr` (`node packages/sync.mjs`), so the code published here is the code the app runs.
+The source is `src/dev-codepoints.clvr`. It is generated from the `pkg:dev-codepoints` block in CleverTools's `cores/dev.clvr` (`node packages/sync.mjs`), so the code published here is the code the app runs.
 
 ## Exports
 
@@ -32,6 +32,6 @@ The source is `src/dev-codepoints.clvr`. It is generated from the `pkg:dev-codep
 | `cp_reads_by_the_table` | tested on random inputs (clever test) | On any bytes (not only good UTF-8): each place that starts a well-formed character of Table 3-7 gives that character's code, and each other byte gives one U+FFFD (65533). Checked against a plain reading that uses the table itself, on bytes that mix stray continuation bytes, lead bytes and ASCII. |
 | `cp_rejects` | tested on random inputs (clever test) | Numbers that are not characters are refused, at their own position. |
 
-"Proven for all inputs" laws are checked by Clever's SAT-backed kernel for every possible value. "Tested" laws are checked on random inputs (1,000 per law in CleverHub's build).
+"Proven for all inputs" laws are checked by Clever's SAT-backed kernel for every possible value. "Tested" laws are checked on random inputs (1,000 per law in CleverTools's build).
 
 License: MIT.

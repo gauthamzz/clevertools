@@ -419,7 +419,7 @@
   "calc-area": {
    "query": "Square feet to square metres",
    "hubLine": "and acres, hectares and square yards",
-   "title": "Square feet to square metres converter, works offline",
+   "title": "Square feet to square metres, works offline",
    "description": "Change square feet to square metres for rooms, flooring and homes, and acres to hectares for land. 100 sq ft is 9.29 m². Free, in your browser.",
    "answer": "This changes an area from one unit to another: square feet, square metres, square yards, acres, hectares, square miles and more. Use it for rooms and flooring, house listings, gardens and land.",
    "notes": [
@@ -493,7 +493,7 @@
   "calc-average": {
    "query": "Average calculator",
    "hubLine": "mean, median and weighted average",
-   "title": "Average calculator: mean and median, in your browser",
+   "title": "Average calculator: mean and median in your browser",
    "description": "Find the average (mean), the median and more of a list of numbers, or a weighted average. Paste numbers separated by commas or lines. Free.",
    "answer": "Type or paste your numbers, separated by commas, spaces or new lines, and this shows the average (the mean) and the median, along with other useful figures. Add a second list of weights for a weighted average, such as marks that count for different amounts.",
    "notes": [

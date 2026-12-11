@@ -34,7 +34,7 @@ function whenShown(sel, fn) {
 // ── Screen calibration (shared by the ruler and the ring circle) ──
 // Saved as the core's CSS pixels per mm × 10,000, with the pixel ratio and screen it was measured on.
 // Zooming the page changes the pixel ratio; the physical pixels per mm stay the same, so the saved value is scaled by it.
-const CAL_KEY = 'cleverhub.screen-mm';
+const CAL_KEY = 'clevertools.screen-mm';
 function loadCal() {
   try {
     const c = JSON.parse(localStorage.getItem(CAL_KEY) || 'null');

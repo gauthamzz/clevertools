@@ -54,7 +54,7 @@
   "files-what": {
    "query": "What is this file?",
    "hubLine": "what kind of file it is and what opens it",
-   "title": "What is this file? Find a file type, in your browser",
+   "title": "What is this file? Find a file type in your browser",
    "description": "Find out what kind of file you have from what is inside it, not just its name, and which programs open it, in plain words. Free, and nothing is uploaded.",
    "answer": "Choose a file you can’t open, and this tells you what kind of file it really is, by looking at what is inside it rather than trusting its name. It says in plain words what the file is for, and which programs open it.",
    "notes": [

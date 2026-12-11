@@ -1,5 +1,5 @@
 {
-  "about": "CleverHub sprout pose library. Generated with Codex image generation from design/brand/mascot-hero.webp + moods/idle.png, cleaned by design/thumbs/poses.mjs. Every pose holds its prop on the viewer's right (\"facing\": \"right\"); mirror it for the other side.",
+  "about": "CleverTools sprout pose library. Generated with Codex image generation from design/brand/mascot-hero.webp + moods/idle.png, cleaned by design/thumbs/poses.mjs. Every pose holds its prop on the viewer's right (\"facing\": \"right\"); mirror it for the other side.",
   "poses": [
     {
       "pose": "broom",

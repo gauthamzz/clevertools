@@ -1,4 +1,4 @@
-// CleverHub thumbnail generator.
+// CleverTools thumbnail generator.
 // Reads design/thumbs/manifest.json (one entry per tool) and writes
 //   app/thumbs/<tool-id>.webp   640×360, the card thumbnail (keep name and size stable: also used as og:image)
 //   app/thumbs/og/<tool-id>.jpg 1200×630, the social-share version (no time badge, so no clear corner)

@@ -91,8 +91,8 @@ export function typedNoun(j) {
 }
 export function privacy(j) {
   const t = j.input?.type, noun = inputNoun(j);
-  if (t === 'files') return `Your ${noun} is opened by the web browser on this device and the work is done there. It is not uploaded to CleverHub or anyone else.`;
-  if (t === 'text') return 'What you type or paste stays in this web browser. It is not sent to CleverHub or anyone else.';
+  if (t === 'files') return `Your ${noun} is opened by the web browser on this device and the work is done there. It is not uploaded to CleverTools or anyone else.`;
+  if (t === 'text') return 'What you type or paste stays in this web browser. It is not sent to CleverTools or anyone else.';
   return '';
 }
 export function seoTool(j, { CATS, paths, kit, cur }) {

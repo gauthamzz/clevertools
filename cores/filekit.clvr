@@ -1,5 +1,5 @@
 @limits(heap = 1024 MiB)  // big files: up to 1 GiB of working memory (the default is 64 MiB)
-// CleverHub file kit: the byte-level cores the browser app calls.
+// CleverTools file kit: the byte-level cores the browser app calls.
 // Compiled with `clever js` to app/cores/filekit.mjs (see cores/build.sh).
 // Everything here is pure: bytes in, numbers or bytes out. No I/O.
 

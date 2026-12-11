@@ -1,5 +1,5 @@
 {
-  "_note": "Family 4.2: picture format pairs. Each page is the real picture converter (photo-convert) set to this pair. Every 'tested' number was measured with the tool itself in Chrome on 10 Dec 2026 (research/seo-log.md, iteration 6). The samples: our example picture (app/samples/sample-photo.jpg, 2400 x 2400) saved as JPG, PNG, WebP and BMP, and a 1440 x 900 screenshot of a CleverHub page.",
+  "_note": "Family 4.2: picture format pairs. Each page is the real picture converter (photo-convert) set to this pair. Every 'tested' number was measured with the tool itself in Chrome on 10 Dec 2026 (research/seo-log.md, iteration 6). The samples: our example picture (app/samples/sample-photo.jpg, 2400 x 2400) saved as JPG, PNG, WebP and BMP, and a 1440 x 900 screenshot of a CleverTools page.",
   "tested": "10 December 2026",
   "formats": {
     "jpg": { "name": "JPG", "what": "JPG (also written JPEG) is the usual kind of file for photos. Phones, cameras and most websites use it, and every computer can open it. It keeps the file small by leaving out detail the eye barely notices, so each time a JPG is saved again it loses a little more." },

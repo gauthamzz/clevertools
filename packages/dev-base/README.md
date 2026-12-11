@@ -2,7 +2,7 @@
 
 Whole numbers of any size in any base from 2 to 36. Pure CleverLang: bytes and numbers in, bytes and numbers out, no I/O.
 
-The source is `src/dev-base.clvr`. It is generated from the `pkg:dev-base` block in CleverHub's `cores/dev.clvr` (`node packages/sync.mjs`), so the code published here is the code the app runs.
+The source is `src/dev-base.clvr`. It is generated from the `pkg:dev-base` block in CleverTools's `cores/dev.clvr` (`node packages/sync.mjs`), so the code published here is the code the app runs.
 
 ## Exports
 
@@ -36,6 +36,6 @@ The source is `src/dev-base.clvr`. It is generated from the `pkg:dev-base` block
 | `nb_rejects_bad_base` | tested on random inputs (clever test) | Anything that is not a number in the base, or a base outside 2..36, gives an empty answer (the app shows an error). |
 | `nb_rejects_empty` | tested on random inputs (clever test) | An empty number, or a base outside 2..36, is refused at position 1. |
 
-"Proven for all inputs" laws are checked by Clever's SAT-backed kernel for every possible value. "Tested" laws are checked on random inputs (1,000 per law in CleverHub's build).
+"Proven for all inputs" laws are checked by Clever's SAT-backed kernel for every possible value. "Tested" laws are checked on random inputs (1,000 per law in CleverTools's build).
 
 License: MIT.

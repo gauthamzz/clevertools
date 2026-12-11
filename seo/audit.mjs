@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// CleverHub SEO audit: crawls the built site WITHOUT JavaScript (as Bing, AI search and link previews see it) and scores
+// CleverTools SEO audit: crawls the built site WITHOUT JavaScript (as Bing, AI search and link previews see it) and scores
 // 11 categories from research/seo.md section 5. Run the build first, and serve site/ (python3 -m http.server 4792 -d site).
 //   node seo/audit.mjs [--base http://localhost:4792] [--max 2000] [--json] [--min 80] [--quiet]
 import { writeFileSync, mkdirSync, readFileSync, existsSync } from 'node:fs';
@@ -135,13 +135,13 @@ for (const x of indexable) {
   const t = x.title || '', d = x.desc || '';
   check('titles', 'title present', !!t, x.path, 2);
   check('titles', 'title 30-65 chars', t.length >= 30 && t.length <= 65, x.path);
-  check('titles', 'title ends with | CleverHub', /\| CleverHub$/.test(t) || x.type === 'home', x.path);
+  check('titles', 'title ends with | CleverTools', /\| CleverTools$/.test(t) || x.type === 'home', x.path);
   check('titles', 'description 110-160 chars', d.length >= 110 && d.length <= 160, x.path);
   check('titles', 'title unique', tCount.get(t) === 1, x.path, 2);
   check('titles', 'description unique', dCount.get(d) === 1, x.path, 2);
   const wc = count(t.toLowerCase().split(/[^\p{L}\p{N}]+/u).filter(w => w.length > 3), w => w);
   check('titles', 'no word 3+ times in title', ![...wc.values()].some(n => n >= 3), x.path);
-  check('titles', 'no ALL CAPS or hype words', !/\b(best|#1|ultimate|top-rated)\b/i.test(t) && !/\b[A-Z]{6,}\b/.test(t.replace(/CleverHub/g, '')), x.path);
+  check('titles', 'no ALL CAPS or hype words', !/\b(best|#1|ultimate|top-rated)\b/i.test(t) && !/\b[A-Z]{6,}\b/.test(t.replace(/CleverTools/g, '')), x.path);
   // the words people search for: a tool's title must share a word with its address (/pdf/compress/ → "Compress a PDF…")
   if (x.type === 'tool') { const sw = x.path.split('/').filter(Boolean).join('-').split('-').filter(w => w.length > 2 || (w.length === 2 && !['to', 'of', 'in', 'on', 'or', 'an', 'by', 'at', 'up', 'it', 'is', 'my'].includes(w))); check('titles', 'tool title contains a word from its address (the search phrase)', sw.some(w => t.toLowerCase().includes(w)), x.path, 2); }
   check('titles', 'product names keep their capitals (PDF, JPG, HEIC, MP3…)', !/\b(pdf|pdfs|jpg|jpeg|png|heic|mp3|mp4|csv|bmi|qr|gif|zip)\b/.test(`${t} ${d}`.replace(/https?:\S+|\.[a-z0-9]+\b/g, '')), x.path);
@@ -338,7 +338,7 @@ writeFileSync(latestFile, JSON.stringify(report, null, 1));
 if (flag('json')) console.log(JSON.stringify(report));
 else {
   const d = (a, b) => b == null ? '' : `${a - b >= 0 ? '+' : ''}${(a - b).toFixed(1)}`;
-  console.log(`CleverHub SEO audit · ${BASE} (as ${SITE}) · ${pages.size} URLs crawled, ${info.length} pages, ${indexable.length} indexable${SITE.includes('.example') ? ' · PLACEHOLDER domain' : ''}`);
+  console.log(`CleverTools SEO audit · ${BASE} (as ${SITE}) · ${pages.size} URLs crawled, ${info.length} pages, ${indexable.length} indexable${SITE.includes('.example') ? ' · PLACEHOLDER domain' : ''}`);
   console.log('─'.repeat(64));
   for (const k of Object.keys(W)) console.log(`${NAMES[k].padEnd(32)} ${String(W[k]).padStart(3)}  ${scores[k].toFixed(1).padStart(6)}  ${d(scores[k], prev?.scores?.[k]).padStart(6)}`);
   console.log('─'.repeat(64));

@@ -1,5 +1,5 @@
 @limits(heap = 1024 MiB)
-// CleverHub puzzles: Sudoku (solve, count answers, make), mazes, word searches and bingo cards.
+// CleverTools puzzles: Sudoku (solve, count answers, make), mazes, word searches and bingo cards.
 // Compiled to app/cores/puzzles.mjs and app/cores/puzzles.wasm by cores/build.sh; called from app/jobs/puzzles.js
 // through lib.coreWorker('puzzles'). Pure: numbers and bytes in, bytes out. Every random choice comes from a seed
 // the page draws with crypto.getRandomValues, so the same seed always gives the same puzzle.

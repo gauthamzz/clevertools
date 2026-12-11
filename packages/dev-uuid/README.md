@@ -2,7 +2,7 @@
 
 UUID version 4 and 7 (RFC 9562) from given random bytes. Pure CleverLang: bytes and numbers in, bytes and numbers out, no I/O.
 
-The source is `src/dev-uuid.clvr`. It is generated from the `pkg:dev-uuid` block in CleverHub's `cores/dev.clvr` (`node packages/sync.mjs`), so the code published here is the code the app runs.
+The source is `src/dev-uuid.clvr`. It is generated from the `pkg:dev-uuid` block in CleverTools's `cores/dev.clvr` (`node packages/sync.mjs`), so the code published here is the code the app runs.
 
 ## Exports
 
@@ -30,6 +30,6 @@ The source is `src/dev-uuid.clvr`. It is generated from the `pkg:dev-uuid` block
 | `uu_short_random` | tested on random inputs (clever test) | (see the source) |
 | `uu_v7_sorts_by_time` | tested on random inputs (clever test) | A later time gives a UUID that sorts later as text. |
 
-"Proven for all inputs" laws are checked by Clever's SAT-backed kernel for every possible value. "Tested" laws are checked on random inputs (1,000 per law in CleverHub's build).
+"Proven for all inputs" laws are checked by Clever's SAT-backed kernel for every possible value. "Tested" laws are checked on random inputs (1,000 per law in CleverTools's build).
 
 License: MIT.

@@ -1,4 +1,4 @@
-// CleverHub shell: icons, thumbnail drawings, tool data, masthead, Display panel.
+// CleverTools shell: icons, thumbnail drawings, tool data, masthead, Display panel.
 // Shared by specimen.html and screens.html.
 (() => {
   const root = document.documentElement;
@@ -97,7 +97,7 @@
   function mast() {
     const home = document.body?.dataset.page ? '/' : '/app/'; // pages built by seo/build.mjs live at clean addresses
     return `<header class="mast"><div class="mast__in">
-      <a class="logo" href="${home}" data-home><img class="logo__mark" src="/design/brand/app-icon.png" alt="" width="44" height="44"><span class="logo__word">CleverHub</span></a>
+      <a class="logo" href="${home}" data-home><img class="logo__mark" src="/design/brand/app-icon.png" alt="" width="44" height="44"><span class="logo__word">CleverTools</span></a>
       <form class="search" role="search" action="${home}" data-search-form>
         <label class="vh" for="q">Search tools</label>
         <input id="q" name="q" type="search" placeholder="Find a tool" autocomplete="off" enterkeyhint="search">

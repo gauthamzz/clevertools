@@ -31,6 +31,7 @@ big=$(find dist -type f -size +25M)
 [ -z "$big" ] || { echo "Files over 25 MiB: $big"; exit 1; }
 echo "dist/ ready: $n files, $(du -sh dist | cut -f1)"
 [ "$1" = "--no-push" ] && exit 0
+# The Pages project keeps its old name (cleverhubapp); clevertools.app is attached to it as a custom domain in Cloudflare.
 npx --yes wrangler pages project list >/dev/null 2>&1 || true
 npx --yes wrangler pages project create cleverhubapp --production-branch main 2>/dev/null || true
 npx --yes wrangler pages deploy dist --project-name cleverhubapp --branch main --commit-dirty=true

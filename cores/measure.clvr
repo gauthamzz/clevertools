@@ -1,5 +1,5 @@
 @limits(heap = 1024 MiB)
-// CleverHub measuring tools: the number work behind app/jobs/measure.js (cat 'check').
+// CleverTools measuring tools: the number work behind app/jobs/measure.js (cat 'check').
 // Compiled with `clever js` to app/cores/measure.mjs (see cores/build.sh measure).
 // Everything is whole numbers in fixed units, so nothing depends on floating point:
 //   lengths in micrometres (µm) or millimetres, screen diagonals in hundredths of an inch,

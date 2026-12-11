@@ -1,5 +1,5 @@
 @limits(heap = 1024 MiB)  // big files: up to 1 GiB of working memory (the default is 64 MiB)
-// CleverHub "Files & folders" cores: SHA-256, CRC-32, MD5 and the batch-rename pattern.
+// CleverTools "Files & folders" cores: SHA-256, CRC-32, MD5 and the batch-rename pattern.
 // Compiled with `clever js` to app/cores/files.mjs (see cores/build.sh). Pure: bytes in, bytes or numbers out.
 //
 // The SHA-256 below is the CleverLang crypto library's lib/crypto/src/hash/sha256.clvr (FIPS 180-4),
@@ -399,7 +399,7 @@ law schedule_spec(w2: U32, w7: U32, w15: U32, w16: U32): schedule(w2, w7, w15, w
   proof by bv
 
 // ═════════════════════════════════════════════════════════════════════════════
-// CleverHub exports
+// CleverTools exports
 // ═════════════════════════════════════════════════════════════════════════════
 
 fun toBytes32(a: &Array<U8, 32>): Bytes {

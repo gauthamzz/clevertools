@@ -19,7 +19,7 @@
   "questions": [
    {
     "q": "Is it safe to use these PDF tools for a bank statement or a medical letter?",
-    "a": "Your PDF is opened by your own web browser, and the new copy is made there. It is not uploaded to CleverHub or to anyone else, so a private document stays on your device."
+    "a": "Your PDF is opened by your own web browser, and the new copy is made there. It is not uploaded to CleverTools or to anyone else, so a private document stays on your device."
    },
    {
     "q": "Can I change the words in a PDF?",

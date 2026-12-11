@@ -1,5 +1,5 @@
 @limits(heap = 1024 MiB)
-// CleverHub look core: film looks for photos (a colour grade in whole numbers) and reading font files.
+// CleverTools look core: film looks for photos (a colour grade in whole numbers) and reading font files.
 // Compiled with `clever js` to app/cores/look.mjs, to app/cores/look.wasm (wasm SIMD) and, for the `par(gpu)`
 // kernel, to app/cores/look.wgsl (WebGPU) by cores/build.sh. Pure: bytes and numbers in, bytes and numbers out.
 //

@@ -1,5 +1,5 @@
 @limits(heap = 64 MiB)
-// CleverHub small rule engines that used to be JavaScript: file permissions, IP address blocks and IPv6 forms,
+// CleverTools small rule engines that used to be JavaScript: file permissions, IP address blocks and IPv6 forms,
 // and splitting a bill to the penny. Small inputs, so the point is the laws, most of them proven for every input.
 // Compiled to app/cores/rules.mjs and rules.wasm (see cores/build.sh). Pure.
 // Used by: dev-chmod (modeLetters, modeFromLetters), dev-ip-range-cidr (cidrBlocks), dev-ipv6 (ipv6Short, ipv6Full,

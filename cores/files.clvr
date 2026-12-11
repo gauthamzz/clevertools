@@ -1030,3 +1030,262 @@ fun allSafe(r: &Bytes): Bool {
   }
   true
 }
+
+// pkg:util-bytesize begin
+// ── File sizes in plain words, shares of a total, and biggest-first order ──────────────────
+// Decimal units, as phones and email limits use them: 1 KB = 1000 bytes, 1 MB = 1000 KB, 1 GB = 1000 MB.
+// Everything is whole-number maths on byte counts, so nothing is lost to floating point.
+
+/// a / b rounded to the nearest whole number, halves up (b > 0). Never overflows.
+fun bsDivRound(a: U64, b: U64): U64 = a / b + (if ((a % b) >= b - (a % b)) 1u64 else 0u64)
+// The result is the nearest whole number to a / b, halves going up: 2·a lies within b of 2·q·b.
+// Proven for every pair of numbers below 256 (a solver cannot finish wider division), and tested on random 64-bit pairs.
+law bs_div_round_nearest(a: U8, b: U8): b == 0u8 || bsNearest(bsDivRound(a.toU64(), b.toU64()), a.toU64(), b.toU64())
+  proof by bv
+law bs_div_round_nearest_wide(a: U64, b: U64): b == 0u64 || bsNearest(bsDivRound(a, b), a, b)
+// q is the nearest whole number to a / b, halves up: 2·q·b lies in (2·a − b, 2·a + b]. Worked in 128 bits, so it never overflows.
+fun bsNearest(q: U64, a: U64, b: U64): Bool {
+  val q2b = q.toU128() * b.toU128() * 2u128
+  val a2 = a.toU128() * 2u128
+  q2b <= a2 + b.toU128() && a2 < q2b + b.toU128()
+}
+
+fun bsDigits(out: &mut Buf<U8>, n: U64) {
+  var p = 1u64
+  while (n / p >= 10u64) decreases (n - p) { p = p * 10u64 }
+  var q = p
+  while (q > 0u64) decreases (q) {
+    out.push((48u64 + (n / q) % 10u64).truncU8())
+    q = q / 10u64
+  }
+}
+fun bsTenths(out: &mut Buf<U8>, t: U64) {
+  bsDigits(out, t / 10u64)
+  out.push(46u8)
+  out.push((48u64 + t % 10u64).truncU8())
+}
+
+/// A size in plain words: "512 bytes", "12 KB", "3.4 MB", "15 MB", "1.2 GB".
+/// Under 10 MB and from 1 GB on, one decimal place; between, whole megabytes. The unit is picked after
+/// rounding, so 999,600 bytes is "1.0 MB", never "1000 KB" (the old JS size() said "1000 KB" there).
+export fun sizeText(n: U64): Bytes {
+  var out = Bytes()
+  if (n < 1000u64) { bsDigits(out, n); out.append(b" bytes") }
+  else if (n < 999_500u64) { bsDigits(out, bsDivRound(n, 1000u64)); out.append(b" KB") }
+  else if (n < 9_950_000u64) { bsTenths(out, bsDivRound(n, 100_000u64)); out.append(b" MB") }
+  else if (n < 999_500_000u64) { bsDigits(out, bsDivRound(n, 1_000_000u64)); out.append(b" MB") }
+  else { bsTenths(out, bsDivRound(n, 100_000_000u64)); out.append(b" GB") }
+  out
+}
+
+/// Read a size written by sizeText back as a number of bytes (the middle of what it stands for).
+/// Returns 0xFFFF_FFFF_FFFF_FFFF when the text is not a size.
+fun sizeValue(t: &Bytes): U64 {
+  var whole = 0u64
+  var tenths = 0u64
+  var dot = false
+  var i = 0u64
+  while (i < t.len && ((t[i] >= 48u8 && t[i] <= 57u8) || t[i] == 46u8)) decreases (t.len - i) {
+    if (t[i] == 46u8) { dot = true }
+    else if (dot) { tenths = (t[i] - 48u8).toU64() }
+    else { whole = whole * 10u64 + (t[i] - 48u8).toU64() }
+    i = i + 1u64
+  }
+  val unit = if (bsHas(t, i, b" bytes")) 1u64 else if (bsHas(t, i, b" KB")) 1000u64
+    else if (bsHas(t, i, b" MB")) 1_000_000u64 else if (bsHas(t, i, b" GB")) 1_000_000_000u64 else 0u64
+  if (unit == 0u64) { return 0xFFFF_FFFF_FFFF_FFFFu64 }
+  whole * unit + tenths * (unit / 10u64)
+}
+fun bsHas(t: &Bytes, at: U64, lit: &Bytes): Bool {
+  if (t.len != at + lit.len) { return false }
+  for (k in 0u64 until lit.len) {
+    if (t[at + k] != lit[k]) { return false }
+  }
+  true
+}
+/// How far the shown size may be from the real one: half of the last digit shown.
+fun sizeSlack(n: U64): U64 =
+  if (n < 1000u64) 0u64 else if (n < 999_500u64) 500u64 else if (n < 9_950_000u64) 50_000u64
+  else if (n < 999_500_000u64) 500_000u64 else 50_000_000u64
+/// The whole number in front of the unit, and whether the unit is GB.
+fun bsWhole(t: &Bytes): U64 {
+  var w = 0u64
+  var i = 0u64
+  while (i < t.len && t[i] >= 48u8 && t[i] <= 57u8 && w < 1_000_000_000_000u64) decreases (t.len - i) { w = w * 10u64 + (t[i] - 48u8).toU64(); i = i + 1u64 }
+  w
+}
+fun bsIsGb(t: &Bytes): Bool = t.len >= 3u64 && t[t.len - 2u64] == 71u8 && t[t.len - 1u64] == 66u8
+fun bsDist(a: U64, b: U64): U64 = if (a >= b) a - b else b - a
+
+// Tested on thousands of random sizes up to 18 billion GB: reading the words back gives the real size,
+// to within half of the last digit shown (exact for sizes under 1000 bytes) …
+law bs_size_round_trip(n: U64): bsDist(sizeValue(sizeText(n)), n) <= sizeSlack(n)
+law bs_size_round_trip_small(n: U32): bsDist(sizeValue(sizeText(n.toU64())), n.toU64()) <= sizeSlack(n.toU64())
+// … the number in front is always below 1000, except for gigabytes (so never "1000 KB" or "1000 MB") …
+law bs_size_short(n: U64): bsIsGb(sizeText(n)) || bsWhole(sizeText(n)) < 1000u64
+law bs_size_short_small(n: U32): bsIsGb(sizeText(n.toU64())) || bsWhole(sizeText(n.toU64())) < 1000u64
+// … and a bigger file never shows as a smaller size.
+law bs_size_monotone(a: U32, b: U32): a > b || sizeValue(sizeText(a.toU64())) <= sizeValue(sizeText(b.toU64()))
+// Worked examples at every unit boundary (rounding halves up), up to the largest 64-bit size.
+law bs_size_examples(): bsHas(sizeText(0u64), 0u64, b"0 bytes") && bsHas(sizeText(999u64), 0u64, b"999 bytes") &&
+  bsHas(sizeText(1000u64), 0u64, b"1 KB") && bsHas(sizeText(1_500u64), 0u64, b"2 KB") && bsHas(sizeText(1_499u64), 0u64, b"1 KB") &&
+  bsHas(sizeText(999_499u64), 0u64, b"999 KB") && bsHas(sizeText(999_500u64), 0u64, b"1.0 MB") &&
+  bsHas(sizeText(1_250_000u64), 0u64, b"1.3 MB") && bsHas(sizeText(1_249_999u64), 0u64, b"1.2 MB") &&
+  bsHas(sizeText(9_949_999u64), 0u64, b"9.9 MB") && bsHas(sizeText(9_950_000u64), 0u64, b"10 MB") &&
+  bsHas(sizeText(9_999_999u64), 0u64, b"10 MB") && bsHas(sizeText(25_400_000u64), 0u64, b"25 MB") &&
+  bsHas(sizeText(25_500_000u64), 0u64, b"26 MB") && bsHas(sizeText(999_499_999u64), 0u64, b"999 MB") &&
+  bsHas(sizeText(999_500_000u64), 0u64, b"1.0 GB") && bsHas(sizeText(1_000_000_000u64), 0u64, b"1.0 GB") &&
+  bsHas(sizeText(1_249_999_999u64), 0u64, b"1.2 GB") && bsHas(sizeText(123_456_789_012u64), 0u64, b"123.5 GB") &&
+  bsHas(sizeText(0xFFFF_FFFF_FFFF_FFFFu64), 0u64, b"18446744073.7 GB")
+  proof by decide
+
+/// A part's share of a total in tenths of a percent (0..1000), rounded halves up. 0 when the total is 0.
+export fun sharePermille(part: U64, total: U64): U64 {
+  if (total == 0u64) { return 0u64 }
+  val num = part.toU128() * 1000u128
+  val t = total.toU128()
+  (num / t + (if ((num % t) >= t - (num % t)) 1u128 else 0u128)).truncU64()
+}
+// Tested on random sizes: a part of the total is never more than 100%, the whole is exactly 100%,
+// and a bigger part never gets a smaller share.
+law bs_share_at_most_all(p: U64, t: U64): p > t || sharePermille(p, t) <= 1000u64
+law bs_share_whole(t: U64): t == 0u64 || sharePermille(t, t) == 1000u64
+law bs_share_monotone(p: U32, q: U32, t: U32): p > q || sharePermille(p.toU64(), t.toU64()) <= sharePermille(q.toU64(), t.toU64())
+// Tested: the share is the nearest tenth of a percent, halves up: 2·share·total lies in (2000·part − total, 2000·part + total].
+law bs_share_nearest(p: U64, t: U64): t == 0u64 || p > t || bsNearest128(sharePermille(p, t), p.toU128() * 1000u128, t.toU128())
+fun bsNearest128(q: U64, a: U128, b: U128): Bool = q.toU128() * b * 2u128 <= a * 2u128 + b && a * 2u128 < q.toU128() * b * 2u128 + b
+// Worked examples: 1/3 is 33.3%, 2/3 is 66.7%, exactly 0.05% rounds up to 0.1%, just under it rounds down, the whole is 100%.
+law bs_share_examples(): sharePermille(1u64, 3u64) == 333u64 && sharePermille(2u64, 3u64) == 667u64 && sharePermille(1u64, 2000u64) == 1u64 &&
+  sharePermille(1u64, 2001u64) == 0u64 && sharePermille(5u64, 0u64) == 0u64 && sharePermille(7u64, 7u64) == 1000u64 &&
+  sharePermille(0xFFFF_FFFF_FFFF_FFFEu64, 0xFFFF_FFFF_FFFF_FFFFu64) == 1000u64
+  proof by decide
+
+/// The average size, rounded to a whole byte (halves up). 0 for no files.
+export fun avgSize(total: U64, count: U64): U64 = if (count == 0u64) 0u64 else bsDivRound(total, count)
+// Tested on random totals: the average is the total divided by the number of files, rounded to the nearest byte
+// (halves up), so n files of the average size come to the total within half a byte per file; no files gives 0.
+law bs_avg_nearest(total: U64, count: U64): (count == 0u64 && avgSize(total, count) == 0u64) || (count > 0u64 && bsNearest(avgSize(total, count), total, count))
+// Worked examples: 2.5 rounds up to 3, 4.5 up to 5, 2.33 down to 2, and no files gives 0.
+law bs_avg_examples(): avgSize(10u64, 4u64) == 3u64 && avgSize(9u64, 2u64) == 5u64 && avgSize(7u64, 3u64) == 2u64 && avgSize(5u64, 0u64) == 0u64
+  proof by decide
+
+fun bsLe64(b: &Bytes, i: U64): U64 {
+  var v = 0u64
+  for (k in 0u64 until 8u64) { v = v | (b[i * 8u64 + k].toU64() << (8u64 * k)) }
+  v
+}
+/// The total of n sizes given as 8-byte little-endian numbers.
+export fun sizeTotal(sizes: &Bytes): U64 {
+  var t = 0u64
+  for (i in 0u64 until sizes.len / 8u64) { t = t + bsLe64(sizes, i) }
+  t
+}
+
+/// The order to list files in, biggest first: their positions (0, 1, 2 …) as 4-byte little-endian numbers.
+/// Files of the same size keep the order they were given in. A plain merge sort.
+export fun sizeOrder(sizes: &Bytes): Bytes {
+  val n = sizes.len / 8u64
+  var idx = Buf<U64>()
+  for (i in 0u64 until n) { idx.push(i) }
+  var tmp = Buf<U64>()
+  for (i in 0u64 until n) { tmp.push(0u64) }
+  var width = 1u64
+  while (width < n) decreases (n - width) {
+    var lo = 0u64
+    while (lo < n) decreases (n - lo) {
+      val mid = if (lo + width < n) lo + width else n
+      val hi = if (mid + width < n) mid + width else n
+      var a = lo
+      var b = mid
+      for (k in lo until hi) {
+        // take from the left run unless the right one is strictly bigger: that keeps equal sizes in order
+        if (a < mid && (b >= hi || bsLe64(sizes, idx[a]) >= bsLe64(sizes, idx[b]))) { tmp[k] = idx[a]; a = a + 1u64 }
+        else { tmp[k] = idx[b]; b = b + 1u64 }
+      }
+      lo = hi
+    }
+    for (k in 0u64 until n) { idx[k] = tmp[k] }
+    width = width * 2u64
+  }
+  var out = Bytes()
+  for (k in 0u64 until n) {
+    val v = idx[k]
+    out.push(v.truncU8()); out.push((v >> 8u64).truncU8()); out.push((v >> 16u64).truncU8()); out.push((v >> 24u64).truncU8())
+  }
+  out
+}
+fun bsLe32(b: &Bytes, i: U64): U64 =
+  b[i * 4u64].toU64() | (b[i * 4u64 + 1u64].toU64() << 8u64) | (b[i * 4u64 + 2u64].toU64() << 16u64) | (b[i * 4u64 + 3u64].toU64() << 24u64)
+// Random sizes with many repeats, so equal sizes are tested too.
+fun bsSample(x: &Bytes): Bytes {
+  var out = Bytes()
+  for (i in 0u64 until x.len) {
+    val v = (x[i] % 7u8).toU64() * 1000u64 + (if (x[i] > 200u8) 0xFFFF_FFFF_FFu64 else 0u64)
+    for (k in 0u64 until 8u64) { out.push((v >> (8u64 * k)).truncU8()) }
+  }
+  out
+}
+// The order is a true ordering: biggest first, equal sizes in their first order, and every file exactly once.
+fun bsOrderOk(x: &Bytes): Bool {
+  val s = bsSample(x)
+  val o = sizeOrder(s)
+  val n = s.len / 8u64
+  if (o.len != n * 4u64) { return false }
+  var seen = Buf<Bool>()
+  for (i in 0u64 until n) { seen.push(false) }
+  for (k in 0u64 until n) {
+    val v = bsLe32(o, k)
+    if (v >= n || seen[v]) { return false }
+    seen[v] = true
+    if (k > 0u64) {
+      val u = bsLe32(o, k - 1u64)
+      val a = bsLe64(s, u)
+      val b = bsLe64(s, v)
+      if (a < b || (a == b && u > v)) { return false }
+    }
+  }
+  true
+}
+// Tested on thousands of random lists: biggest first, nothing lost or repeated, ties kept in the order given.
+law bs_order_sorted_stable_permutation(x: Bytes): bsOrderOk(x)
+// sizes: 8-byte little-endian numbers; want: the expected positions, one byte each.
+fun bsOrderIs(sizes: &Bytes, want: &Bytes): Bool {
+  val o = sizeOrder(sizes)
+  if (o.len != want.len * 4u64) { return false }
+  for (k in 0u64 until want.len) {
+    if (bsLe32(o, k) != want[k].toU64()) { return false }
+  }
+  true
+}
+// Worked examples: biggest first, equal sizes in the order given, sizes above 4 GB, odd and even list lengths,
+// and the total of a list.
+law bs_order_examples(): bsOrderIs(x"05000000000000000900000000000000010000000000000009000000000000000000000001000000", x"0401030002") && bsOrderIs(x"0100000000000000020000000000000003000000000000000400000000000000050000000000000006000000000000000700000000000000", x"06050403020100") &&
+  bsOrderIs(x"030000000000000003000000000000000300000000000000", x"000102") && bsOrderIs(x"", x"") && bsOrderIs(x"2a00000000000000", x"00") && bsOrderIs(x"02000000000000000100000000000000", x"0001") && bsOrderIs(x"01000000000000000200000000000000", x"0100") &&
+  sizeTotal(x"050000000000000009000000000000000000000001000000") == 0x1_0000_000Eu64 && sizeTotal(x"") == 0u64
+  proof by decide
+// n files of sizes 0, 1, 2 … n−1: the order must be n−1 … 0. Long lists check every byte of the positions written out
+// (a folder can hold more than 255 files).
+fun bsCountUp(n: U64): Bytes {
+  var out = Bytes()
+  for (i in 0u64 until n) {
+    for (k in 0u64 until 8u64) { out.push((i >> (8u64 * k)).truncU8()) }
+  }
+  out
+}
+fun bsReversed(n: U64): Bool {
+  val o = sizeOrder(bsCountUp(n))
+  if (o.len != n * 4u64) { return false }
+  for (k in 0u64 until n) {
+    if (bsLe32(o, k) != n - 1u64 - k) { return false }
+  }
+  sizeTotal(bsCountUp(n)) == n * (n - 1u64) / 2u64
+}
+// Long lists (7 and 300 files of sizes 0 … n−1) come out as n−1 … 0, and their total is n(n−1)/2.
+law bs_order_long(): bsReversed(7u64) && bsReversed(300u64)
+  proof by decide
+// pkg:util-bytesize end
+
+/// Do files of this total size fit in one email? Most allow about 20–25 MB; we use 20 MB to be safe.
+export fun emailFits(total: U64): Bool = total <= 20_000_000u64
+law email_fits_limit(): emailFits(0u64) && emailFits(20_000_000u64) && !emailFits(20_000_001u64)
+  proof by decide

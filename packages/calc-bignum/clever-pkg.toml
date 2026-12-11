@@ -1,0 +1,6 @@
+[registry]
+name = "@gauthamzz/calc_bignum"
+version = "0.1.0"
+description = "Big whole numbers as decimal text: multiply and divide by small numbers, exact factorials, trailing zeros; laws: agrees with 64-bit maths, divide undoes multiply, n! = n x (n-1)!, Legendre's zero count, exact canonical form (tested)."
+license = "MIT"
+keywords = ["bignum", "big integer", "factorial", "decimal", "arbitrary precision", "laws"]

@@ -1,5 +1,7 @@
-// Design & colour tools. Colour maths (hex, HSL/HSV, WCAG contrast, colour-blindness, clamp()) runs in the
-// CleverLang core cores/design.clvr, with proven laws. Pictures and CSS previews are made here with canvas and SVG.
+// Design & colour tools. Colour maths (hex, HSL/HSV, WCAG contrast, colour-blindness, clamp()), the CSS makers
+// (shadows, corners, glass, neo-brutalism, grain, patterns, spacing) and the size calculators (px/rem/pt, vw/vh, grid,
+// print size) run in the CleverLang core cores/design.clvr, in fixed-point numbers, with laws. Pictures and CSS
+// previews are made here with canvas and SVG.
 import { register } from '../registry.js';
 import * as lib from '../lib.js';
 
@@ -11,6 +13,14 @@ const fail = lib.fail;
 const num = (v, d) => (v == null || v === '' || !Number.isFinite(+v) ? d : +v);
 const r2 = (x, n = 2) => +(+x).toFixed(n);
 const fmt = (x, n = 2) => String(r2(x, n));
+// Fixed-point numbers for the core: 1/1000 (sizes in px, strengths), 1/100 (page widths) and 1/1000000 (screen units).
+// Kept inside ±10^15 units so a huge typed number never wraps round when it becomes a 64-bit integer.
+const fixed = (v, d, k) => BigInt(Math.round(Math.min(1e15, Math.max(-1e15, num(v, d) * k))));
+const milli = (v, d) => fixed(v, d, 1000);
+const micro = (v, d) => fixed(v, d, 1e6);
+const per1000 = (pct, d) => Math.min(1000, Math.max(0, Math.round(num(pct, d) * 10)));   // a 0–100 % slider → opacity in 1/1000
+const centi = (v, d) => BigInt(Math.round(Math.min(1e12, Math.max(-1e12, num(v, d) * 100))));   // page widths up to 10^10 px
+const fromCenti = x => Number(x) / 100;
 const CHECKER = 'repeating-conic-gradient(#d9d9d9 0 25%, #fff 0 50%) 0 0/20px 20px';
 const isImg = items => items.length === 1 && lib.IMAGE_KINDS.has(items[0].kind) && items[0].kind !== 'svg';
 const isSvg = items => items.length >= 1 && items.every(i => i.kind === 'svg');
@@ -396,15 +406,14 @@ register({
   id: 'design-shadow', cat: 'design', name: 'Make a shadow for a box', help: 'CSS box-shadow, shown as you change it', glyph: '▢',
   words: 'box shadow generator css drop shadow elevation layered smooth',
   live: true,
+  verified: 'Checked on thousands of random examples: the CSS says exactly the sizes, colour and strength you chose, and the soft layered shadow grows step by step up to your full shadow.',
   options: [rangeOpt('x', 'Across', 0, -50, 50, 1, 'px'), rangeOpt('y', 'Down', 12, -50, 50, 1, 'px'), rangeOpt('blur', 'Blur', 32, 0, 100, 1, 'px'),
     rangeOpt('spread', 'Spread', -6, -50, 50, 1, 'px'), { id: 'colour', label: 'Shadow colour', type: 'color', default: '#000000' },
     rangeOpt('alpha', 'Strength', 25, 0, 100, 1, '%'),
     { id: 'style', label: 'Kind', type: 'select', default: 'one', choices: [{ value: 'one', label: 'One shadow' }, { value: 'layered', label: 'Soft and natural (layered)' }, { value: 'inset', label: 'Pressed in (inset)' }] }],
   async run({ options: o }) {
-    const c = fromHex(o.colour), a = num(o.alpha, 25) / 100, x = num(o.x, 0), y = num(o.y, 12), b = num(o.blur, 32), s = num(o.spread, -6);
-    let v;
-    if (o.style === 'layered') v = [1, 2, 4, 8, 16].map(k => `${r2(x * k / 16, 1)}px ${r2(y * k / 16, 1)}px ${r2(b * k / 16, 1)}px ${r2(s * k / 16, 1)}px ${rgbStr(c, r2(a / 2.2, 3))}`).join(',\n    ');
-    else v = `${o.style === 'inset' ? 'inset ' : ''}${x}px ${y}px ${b}px ${s}px ${rgbStr(c, a)}`;
+    const c = fromHex(o.colour), style = { layered: 1, inset: 2 }[o.style] ?? 0;
+    const v = dec((await api()).boxShadow(milli(o.x, 0), milli(o.y, 12), milli(o.blur, 32), milli(o.spread, -6), c.r, c.g, c.b, per1000(o.alpha, 25), style));
     return {
       value: `box-shadow: ${v};`,
       html: box(`<div class="ui-demo" style="box-shadow:${v.replace(/\n\s*/g, ' ')}"></div>`),
@@ -417,16 +426,14 @@ register({
   id: 'design-text-shadow', cat: 'design', name: 'Make a shadow for text', help: 'CSS text-shadow, glow or outline', glyph: 'Sh',
   words: 'text shadow generator css glow neon outline letterpress',
   live: true,
+  verified: 'Checked on thousands of random examples: the CSS says exactly the sizes and strength you chose, and the outline is eight copies, one in every direction, the same distance away.',
   options: [{ id: 'text', label: 'Your words', type: 'text', default: 'Hello there' }, rangeOpt('x', 'Across', 2, -30, 30, 1, 'px'), rangeOpt('y', 'Down', 3, -30, 30, 1, 'px'),
     rangeOpt('blur', 'Blur', 6, 0, 60, 1, 'px'), { id: 'colour', label: 'Shadow colour', type: 'color', default: '#000000' }, rangeOpt('alpha', 'Strength', 40, 0, 100, 1, '%'),
     { id: 'ink', label: 'Text colour', type: 'color', default: '#1f2a44' },
     { id: 'style', label: 'Kind', type: 'select', default: 'one', choices: [{ value: 'one', label: 'Shadow' }, { value: 'glow', label: 'Glow' }, { value: 'outline', label: 'Outline' }] }],
   async run({ options: o }) {
-    const c = fromHex(o.colour), a = num(o.alpha, 40) / 100, x = num(o.x, 2), y = num(o.y, 3), b = num(o.blur, 6);
-    let v;
-    if (o.style === 'glow') v = `0 0 ${b}px ${rgbStr(c, a)}, 0 0 ${b * 2}px ${rgbStr(c, a)}`;
-    else if (o.style === 'outline') { const w = Math.max(1, Math.round(b / 4)); v = [[w, 0], [-w, 0], [0, w], [0, -w], [w, w], [-w, -w], [w, -w], [-w, w]].map(([p, q]) => `${p}px ${q}px 0 ${rgbStr(c, a)}`).join(', '); }
-    else v = `${x}px ${y}px ${b}px ${rgbStr(c, a)}`;
+    const c = fromHex(o.colour), style = { glow: 1, outline: 2 }[o.style] ?? 0;
+    const v = dec((await api()).textShadow(milli(o.x, 2), milli(o.y, 3), milli(o.blur, 6), c.r, c.g, c.b, per1000(o.alpha, 40), style));
     return {
       value: `text-shadow: ${v};`,
       html: box(`<div class="ui-display" style="color:${hex(fromHex(o.ink))};text-shadow:${v}">${esc(o.text || 'Hello there')}</div>`),
@@ -439,13 +446,13 @@ register({
   id: 'design-radius', cat: 'design', name: 'Round the corners of a box', help: 'CSS border-radius, each corner if you like', glyph: '╭╮',
   words: 'border radius generator rounded corners css',
   live: true,
+  verified: 'Checked on thousands of random examples: one number is used only when all four corners are the same, and no corner is ever below zero.',
   options: [rangeOpt('tl', 'Top left', 24, 0, 150, 1, 'px'), rangeOpt('tr', 'Top right', 24, 0, 150, 1, 'px'), rangeOpt('br', 'Bottom right', 24, 0, 150, 1, 'px'), rangeOpt('bl', 'Bottom left', 24, 0, 150, 1, 'px'),
     { id: 'unit', label: 'Measure in', type: 'select', default: 'px', choices: [{ value: 'px', label: 'Pixels (px)' }, { value: '%', label: 'Percent of the box (%)' }] }],
   async run({ options: o }) {
-    const u = o.unit === '%' ? '%' : 'px', k = u === '%' ? 1 / 3 : 1;
-    const vals = [o.tl, o.tr, o.br, o.bl].map(v => `${Math.round(num(v, 0) * k)}${u}`);
-    const v = new Set(vals).size === 1 ? vals[0] : vals.join(' ');
-    return { value: `border-radius: ${v};`, html: box(`<div class="ui-demo ui-demo--fill" style="border-radius:${vals.join(' ')}"></div>`) };
+    const C = await api(), pct = o.unit === '%', corners = [o.tl, o.tr, o.br, o.bl].map(v => milli(v, 0));
+    const v = dec(C.radiusCss(...corners, pct, false)), all = dec(C.radiusCss(...corners, pct, true));
+    return { value: `border-radius: ${v};`, html: box(`<div class="ui-demo ui-demo--fill" style="border-radius:${all}"></div>`) };
   },
 });
 
@@ -455,12 +462,12 @@ register({
   id: 'design-glass', cat: 'design', name: 'Make a frosted glass panel', help: 'The see-through blurred look (glassmorphism)', glyph: '▦',
   words: 'glassmorphism glass frosted blur backdrop-filter css generator',
   live: true,
+  verified: 'Checked on thousands of random examples: the glass is exactly as see-through as you chose, and the bright edge is always a little more solid than the glass.',
   options: [rangeOpt('blur', 'Blur', 12, 0, 40, 1, 'px'), rangeOpt('alpha', 'How see-through', 20, 0, 80, 1, '%'), { id: 'colour', label: 'Glass colour', type: 'color', default: '#ffffff' },
     rangeOpt('radius', 'Corner roundness', 16, 0, 48, 1, 'px'), { id: 'edge', label: 'Thin bright edge', type: 'check', default: true }],
   async run({ options: o }) {
-    const c = fromHex(o.colour), a = num(o.alpha, 20) / 100, bl = num(o.blur, 12), rad = num(o.radius, 16);
-    const lines = [`background: ${rgbStr(c, a)};`, `backdrop-filter: blur(${bl}px) saturate(160%);`, `-webkit-backdrop-filter: blur(${bl}px) saturate(160%);`, `border-radius: ${rad}px;`,
-      ...(o.edge ? [`border: 1px solid ${rgbStr(c, Math.min(1, a + 0.15))};`] : []), 'box-shadow: 0 8px 32px rgb(0 0 0 / 15%);'];
+    const c = fromHex(o.colour);
+    const lines = dec((await api()).glassCss(milli(o.blur, 12), per1000(o.alpha, 20), c.r, c.g, c.b, milli(o.radius, 16), !!o.edge)).split('\n');
     return {
       text: lines.join('\n'),
       html: box(`<div class="ui-demo ui-demo--card" style="${lines.join('')}"><h4>Frosted glass</h4><p>The background shows through, softly blurred.</p></div>`, { bg: COLOURFUL, fg: '#fff' }),
@@ -492,15 +499,16 @@ register({
   id: 'design-brutal', cat: 'design', name: 'Make a bold outlined card (neo-brutalism)', help: 'Thick black lines and hard shadows', glyph: '▙',
   words: 'neo brutalism neobrutalism brutalist css card button generator hard shadow',
   live: true,
+  verified: 'Checked on thousands of random examples: the lines, corners and shadow are the sizes you chose, and the button shadow is half the card shadow.',
   options: [{ id: 'colour', label: 'Card colour', type: 'color', default: '#ffde59' }, { id: 'accent', label: 'Button colour', type: 'color', default: '#ff5c8a' },
     rangeOpt('border', 'Line thickness', 3, 1, 8, 1, 'px'), rangeOpt('offset', 'Shadow offset', 6, 0, 16, 1, 'px'), rangeOpt('radius', 'Corner roundness', 8, 0, 24, 1, 'px')],
   async run({ options: o }) {
-    const bw = num(o.border, 3), off = num(o.offset, 6), rad = num(o.radius, 8);
-    const card = `background: ${o.colour}; border: ${bw}px solid #000; border-radius: ${rad}px; box-shadow: ${off}px ${off}px 0 #000;`;
-    const btn = `background: ${o.accent}; color: #000; font-weight: 800; border: ${bw}px solid #000; border-radius: ${rad}px; box-shadow: ${Math.round(off / 2)}px ${Math.round(off / 2)}px 0 #000; padding: 0.6em 1.2em;`;
+    const C = await api(), c = fromHex(o.colour), k = fromHex(o.accent);
+    const css = part => dec(C.brutalCss(c.r, c.g, c.b, k.r, k.g, k.b, milli(o.border, 3), milli(o.offset, 6), milli(o.radius, 8), part));
+    const card = css(0), btn = css(1);
     const safe = s => s.replace(/[^#0-9a-z:;.%()\s-]/gi, '');
     return {
-      text: `.card {\n  ${card.split('; ').join(';\n  ')}\n  padding: 1.5rem;\n}\n.card button {\n  ${btn.split('; ').join(';\n  ')}\n}\n.card button:active {\n  transform: translate(${Math.round(off / 2)}px, ${Math.round(off / 2)}px);\n  box-shadow: none;\n}`,
+      text: css(2),
       html: box(`<div class="ui-demo ui-demo--card" style="${safe(card)}"><h4>Bold and simple</h4><p>Hard shadows, thick lines, bright colours.</p><span style="${safe(btn)}">Click me</span></div>`, { bg: '#fffaf0', fg: '#000' }),
     };
   },
@@ -567,42 +575,32 @@ register({
 });
 
 // ══ 15. CSS noise ═════════════════════════════════════════════════
-const noiseSvg = (freq, oct, alpha, size = 300) => `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}"><filter id="n"><feTurbulence type="fractalNoise" baseFrequency="${freq}" numOctaves="${oct}" stitchTiles="stitch"/><feColorMatrix type="saturate" values="0"/></filter><rect width="100%" height="100%" filter="url(#n)" opacity="${alpha}"/></svg>`;
 register({
   id: 'design-css-noise', cat: 'design', name: 'Add grain to a CSS background', help: 'A subtle noise texture, all in CSS', glyph: '░',
   words: 'css noise grain texture feturbulence svg filter background generator',
   live: true,
+  verified: 'Proven for every setting: a bigger grain never gives a finer pattern, and the pattern always stays in the range browsers draw well.',
   options: [{ id: 'colour', label: 'Background colour', type: 'color', default: '#2f56a6' }, rangeOpt('freq', 'Grain size (small to big)', 80, 20, 150, 5), rangeOpt('oct', 'Detail', 3, 1, 6),
     rangeOpt('alpha', 'Strength', 50, 5, 100, 1, '%')],
   async run({ options: o }) {
-    const svg = noiseSvg(r2(1.7 - num(o.freq, 80) / 100, 2), num(o.oct, 3), num(o.alpha, 50) / 100);
+    const svg = dec((await api()).noiseSvg(Math.min(4e9, Math.max(0, Math.round(num(o.freq, 80) * 1000))), Math.min(100, Math.max(0, Math.round(num(o.oct, 3)))), milli(o.alpha, 50)));
     const url = `url("data:image/svg+xml,${encodeURIComponent(svg)}")`;
     return { text: `background-color: ${o.colour};\nbackground-image: ${url};\nbackground-blend-mode: overlay;`, html: box(`<strong class="ui-big">Grainy</strong>`, { bg: esc(`${url} ${o.colour}`), fg: '#fff', extra: 'background-blend-mode:overlay' }) };
   },
 });
 
 // ══ 16. CSS patterns ══════════════════════════════════════════════
-function cssPattern(kind, a, b, s) {
-  const h = s / 2;
-  switch (kind) {
-    case 'stripes': return `background: repeating-linear-gradient(90deg, ${a} 0 ${h}px, ${b} ${h}px ${s}px);`;
-    case 'diagonal': return `background: repeating-linear-gradient(45deg, ${a} 0 ${h}px, ${b} ${h}px ${s}px);`;
-    case 'checks': return `background: repeating-conic-gradient(${a} 0 25%, ${b} 0 50%) 0 0 / ${s}px ${s}px;`;
-    case 'dots': return `background-color: ${b};\nbackground-image: radial-gradient(circle, ${a} 22%, transparent 24%);\nbackground-size: ${s}px ${s}px;`;
-    case 'grid': return `background-color: ${b};\nbackground-image: linear-gradient(${a} 2px, transparent 2px), linear-gradient(90deg, ${a} 2px, transparent 2px);\nbackground-size: ${s}px ${s}px;`;
-    case 'zigzag': return `background-color: ${b};\nbackground-image: linear-gradient(135deg, ${a} 25%, transparent 25%), linear-gradient(225deg, ${a} 25%, transparent 25%), linear-gradient(45deg, ${a} 25%, transparent 25%), linear-gradient(315deg, ${a} 25%, ${b} 25%);\nbackground-position: ${h}px 0, ${h}px 0, 0 0, 0 0;\nbackground-size: ${s}px ${s}px;`;
-    default: return `background: repeating-radial-gradient(circle, ${a} 0 ${h / 2}px, ${b} ${h / 2}px ${h}px);`;
-  }
-}
 const PATTERNS = [['stripes', 'Stripes'], ['diagonal', 'Diagonal stripes'], ['checks', 'Checks'], ['dots', 'Polka dots'], ['grid', 'Graph paper grid'], ['zigzag', 'Zigzag'], ['rings', 'Ripples']];
 register({
   id: 'design-css-pattern', cat: 'design', name: 'Make a pattern in pure CSS', help: 'Stripes, checks, dots and grids with no pictures', glyph: '▤',
   words: 'css patterns background pattern stripes checkerboard polka dots grid zigzag gradient',
   live: true,
+  verified: 'Checked on thousands of random sizes: every pattern repeats at exactly the size you chose, and stripes are split exactly in half.',
   options: [{ id: 'kind', label: 'Pattern', type: 'select', default: 'dots', choices: PATTERNS.map(([value, label]) => ({ value, label })) },
     { id: 'a', label: 'Pattern colour', type: 'color', default: '#2f56a6' }, { id: 'b', label: 'Background colour', type: 'color', default: '#eef2fb' }, rangeOpt('size', 'Size', 32, 8, 120, 2, 'px')],
   async run({ options: o }) {
-    const css = cssPattern(o.kind, o.a, o.b, num(o.size, 32));
+    const a = fromHex(o.a), b = fromHex(o.b), kind = PATTERNS.findIndex(p => p[0] === o.kind);
+    const css = dec((await api()).cssPattern(kind < 0 ? 6 : kind, a.r, a.g, a.b, b.r, b.g, b.b, milli(o.size, 32)));
     const inline = css.replace(/\/\*.*?\*\//g, '').replace(/\n/g, '');
     return { text: css, html: `<div class="ui-sample ui-sample--tall" style="${inline.replace(/"/g, '')}"></div>` };
   },
@@ -926,17 +924,20 @@ register({
   id: 'design-spacing', cat: 'design', name: 'Work out spacing sizes', help: 'A set of gaps and margins that fit together', glyph: '↔',
   words: 'spacing scale calculator design tokens margin padding gap 4px 8px t-shirt sizes',
   live: true,
+  verified: 'Proven: each step is always bigger than the one before. Worked out for every base up to 500 px: your smallest step is always in the set, and the rem sizes are exact, with no rounding.',
   options: [{ id: 'base', label: 'Smallest step', type: 'select', default: '8', choices: [{ value: '4', label: '4 px' }, { value: '8', label: '8 px' }, { value: '6', label: '6 px' }, { value: '10', label: '10 px' }] },
     { id: 'how', label: 'How the sizes grow', type: 'select', default: 'tshirt', choices: [{ value: 'linear', label: 'Evenly (1×, 2×, 3×, 4×…)' }, { value: 'tshirt', label: 'Common steps (½, 1, 1½, 2, 3, 4, 6, 8…)' }, { value: 'double', label: 'Doubling (1, 2, 4, 8…)' }, { value: 'fib', label: 'Natural (1, 2, 3, 5, 8, 13…)' }] }],
   async run({ options: o }) {
-    const b = num(o.base, 8);
-    const m = { linear: [1, 2, 3, 4, 5, 6, 7, 8, 10, 12], tshirt: [0.5, 1, 1.5, 2, 3, 4, 6, 8, 12, 16], double: [0.5, 1, 2, 4, 8, 16, 32], fib: [1, 2, 3, 5, 8, 13, 21] }[o.how] || [1, 2, 3, 4];
+    const C = await api(), base = BigInt(Math.max(0, Math.round(num(o.base, 8) * 1000))), how = { linear: 0, tshirt: 1, double: 2, fib: 3 }[o.how] ?? 4;
     const names = ['3xs', '2xs', 'xs', 's', 'm', 'l', 'xl', '2xl', '3xl', '4xl'];
-    const steps = m.map((k, i) => ({ n: o.how === 'tshirt' || m.length <= names.length ? names[i] || `${i}` : `${i}`, px: b * k }));
+    const steps = Array.from({ length: C.spacingCount(how) }, (_, i) => {
+      const m = C.spacingPx(base, how, i);
+      return { n: names[i], px: dec(C.cssNumText(BigInt(m), 3)), w: Number(m) / 1000, rem: dec(C.cssNumText(BigInt(C.spacingRem(base, how, i)), 4)) };
+    });
     return {
-      html: `<div class="ui-pairs ui-pairs--center">${steps.map(s => `<span class="ui-mono">${s.n} · ${s.px}px</span><span class="ui-bar" style="width:${Math.min(s.px * 2, 480)}px"></span>`).join('')}</div>`,
-      table: { head: ['Name', 'px', 'rem'], rows: steps.map(s => [s.n, String(s.px), fmt(s.px / 16, 4)]) },
-      text: `:root {\n${steps.map(s => `  --space-${s.n}: ${fmt(s.px / 16, 4)}rem; /* ${s.px}px */`).join('\n')}\n}`,
+      html: `<div class="ui-pairs ui-pairs--center">${steps.map(s => `<span class="ui-mono">${s.n} · ${s.px}px</span><span class="ui-bar" style="width:${Math.min(s.w * 2, 480)}px"></span>`).join('')}</div>`,
+      table: { head: ['Name', 'px', 'rem'], rows: steps.map(s => [s.n, s.px, s.rem]) },
+      text: dec(C.spacingCss(base, how)),
     };
   },
 });
@@ -1175,15 +1176,18 @@ register({
   id: 'design-px-rem', cat: 'design', name: 'Convert px to rem', help: 'And rem, em and pt back to pixels', glyph: 'rem',
   words: 'px to rem converter rem to px em pt points pixels css units root font size',
   live: true,
+  verified: 'Checked on thousands of random examples: the pixels, rem and points always describe the same size (1pt is 4/3 px, 1rem is the root size), and pixels to rem or points and back gives the same size, to the last decimal shown.',
   options: [{ id: 'v', label: 'Size', type: 'text', default: '24px', placeholder: '24px, 1.5rem or 12pt', help: 'Type a number with px, rem, em or pt' }, { id: 'root', label: 'Root font size', type: 'number', default: 16, min: 1, max: 100, unit: 'px' }],
   async run({ options: o }) {
-    const root = num(o.root, 16) || 16, m = String(o.v || '').trim().toLowerCase().match(/^(-?[\d.]+)\s*(px|rem|em|pt|%)?$/);
-    if (!m || !Number.isFinite(+m[1])) fail('Type a size like 24px, 1.5rem or 12pt.');
-    const n = +m[1], u = m[2] || 'px', px = u === 'px' ? n : u === 'pt' ? n * 4 / 3 : u === '%' ? n / 100 * root : n * root;
-    const value = u === 'px' ? `${r2(px / root, 4)}rem` : `${r2(px, 3)}px`;
+    const C = await api(), root = num(o.root, 16) > 0 ? Math.min(1000, Math.max(0.001, +num(o.root, 16).toFixed(3))) : 16, rootM = BigInt(Math.round(root * 1000));
+    const out = dec(C.pxRem(enc(String(o.v ?? '')), rootM));
+    if (!out) fail('Type a size like 24px, 1.5rem or 12pt.');
+    if (out === 'too big') fail('That size is too big. Use a number up to a million.');
+    const [u, px, rem, pt, pct] = out.split('\n');
     return {
-      value, rows: [['Pixels', `${r2(px, 3)}px`], ['rem', `${r2(px / root, 4)}rem`], ['em (inside a ' + root + 'px parent)', `${r2(px / root, 4)}em`], ['Points (print)', `${r2(px * 0.75, 3)}pt`], ['Percent of root', `${r2(px / root * 100, 2)}%`]],
-      table: { head: ['px', 'rem'], rows: [10, 12, 14, 16, 18, 20, 24, 28, 32, 40, 48, 64].map(p => [`${p}px`, `${r2(p / root, 4)}rem`]) },
+      value: u === 'px' ? `${rem}rem` : `${px}px`,
+      rows: [['Pixels', `${px}px`], ['rem', `${rem}rem`], ['em (inside a ' + root + 'px parent)', `${rem}em`], ['Points (print)', `${pt}pt`], ['Percent of root', `${pct}%`]],
+      table: { head: ['px', 'rem'], rows: [10, 12, 14, 16, 18, 20, 24, 28, 32, 40, 48, 64].map(p => [`${p}px`, `${dec(C.remText(BigInt(p * 1000), rootM))}rem`]) },
     };
   },
 });
@@ -1191,16 +1195,19 @@ register({
   id: 'design-viewport', cat: 'design', name: 'Convert screen units (vw, vh)', help: 'How many pixels is 50vw on a phone?', glyph: 'vw',
   words: 'viewport units converter vw vh vmin vmax px calculator dvh',
   live: true,
+  verified: 'Checked on thousands of random examples: every answer is the nearest to the exact size (1vw is 1% of the screen width, 1vh 1% of its height), turning a size into pixels and back gives the same size, and vmin is never more than vw or vh.',
   options: [{ id: 'n', label: 'Amount', type: 'number', default: 50 }, { id: 'u', label: 'Unit', type: 'select', default: 'vw', choices: ['vw', 'vh', 'vmin', 'vmax', 'px'].map(v => ({ value: v, label: v })) },
     { id: 'w', label: 'Screen width', type: 'number', default: 1440, min: 1, unit: 'px' }, { id: 'h', label: 'Screen height', type: 'number', default: 900, min: 1, unit: 'px' }],
   async run({ options: o }) {
-    const n = num(o.n, 50);
-    const conv = (W, H) => { const unit = { vw: W / 100, vh: H / 100, vmin: Math.min(W, H) / 100, vmax: Math.max(W, H) / 100, px: 1 }; return { px: n * unit[o.u], unit }; };
-    const w = num(o.w, 1440), h = num(o.h, 900), { px, unit } = conv(w, h);
+    const C = await api(), n = num(o.n, 50), nM = micro(o.n, 50), U = ['vw', 'vh', 'vmin', 'vmax', 'px'], from = Math.max(0, U.indexOf(o.u));
+    const side = (v, d) => Math.min(100000, Math.max(1, Math.round(num(v, d))));
+    const w = side(o.w, 1440), h = side(o.h, 900);
+    const conv = (to, W, H, d) => dec(C.vpConvert(nM, from, to, W, H, d));
+    if (!conv(4, w, h, 2)) fail('That amount is too big. Use a number up to 100,000.');
     return {
-      value: o.u === 'px' ? `${r2(px / unit.vw, 3)}vw` : `${r2(px, 2)}px`,
-      rows: [['Pixels', `${r2(px, 2)}px`], ['vw', `${r2(px / unit.vw, 3)}vw`], ['vh', `${r2(px / unit.vh, 3)}vh`], ['vmin', `${r2(px / unit.vmin, 3)}vmin`], ['vmax', `${r2(px / unit.vmax, 3)}vmax`]],
-      table: { head: ['Screen', 'Size', `${n}${o.u} is`], rows: [['iPhone', 390, 844], ['Android phone', 412, 915], ['iPad', 820, 1180], ['Laptop', 1440, 900], ['Desktop', 1920, 1080]].map(([nm, W, H]) => [nm, `${W} × ${H}`, `${r2(conv(W, H).px, 1)}px`]) },
+      value: from === 4 ? `${conv(0, w, h, 3)}vw` : `${conv(4, w, h, 2)}px`,
+      rows: [['Pixels', `${conv(4, w, h, 2)}px`], ...U.slice(0, 4).map((u, i) => [u, `${conv(i, w, h, 3)}${u}`])],
+      table: { head: ['Screen', 'Size', `${n}${U[from]} is`], rows: [['iPhone', 390, 844], ['Android phone', 412, 915], ['iPad', 820, 1180], ['Laptop', 1440, 900], ['Desktop', 1920, 1080]].map(([nm, W, H]) => [nm, `${W} × ${H}`, `${conv(4, W, H, 1)}px`]) },
     };
   },
 });
@@ -1208,18 +1215,23 @@ register({
   id: 'design-grid', cat: 'design', name: 'Fit sizes to an 8px grid', help: 'Snap sizes and work out column widths', glyph: '#8',
   words: '8px grid 4px grid snap baseline layout columns gutter calculator',
   live: true,
+  verified: 'Proven for every size up to 4 million px: the grid lines below and above are on the grid and one step apart. Checked on thousands of random pages: the columns and gaps add up to exactly the page width, and the suggested page width really puts every column on the grid.',
   options: [{ id: 'v', label: 'Size to snap', type: 'number', default: 45, unit: 'px' }, { id: 'g', label: 'Grid', type: 'select', default: '8', choices: [{ value: '8', label: '8 px' }, { value: '4', label: '4 px' }] },
     { id: 'width', label: 'Page width', type: 'number', default: 1200, unit: 'px' }, { id: 'cols', label: 'Columns', type: 'number', default: 12, min: 1, max: 48 }, { id: 'gap', label: 'Gap between columns', type: 'number', default: 24, unit: 'px' }],
   async run({ options: o }) {
-    const g = num(o.g, 8), v = num(o.v, 45), lo = Math.floor(v / g) * g, hi = Math.ceil(v / g) * g, near = v - lo <= hi - v ? lo : hi;
-    const W = num(o.width, 1200), n = Math.max(1, Math.round(num(o.cols, 12))), gap = num(o.gap, 24), col = (W - gap * (n - 1)) / n;
-    if (col <= 0) fail('The gaps take up the whole page. Use fewer columns or smaller gaps.');
-    const span = k => r2(col * k + gap * (k - 1), 2);
+    const C = await api(), g = num(o.g, 8) === 4 ? 4 : 8, vM = milli(o.v, 45);
+    const snap = which => dec(C.cssNumText(C.gridSnap(vM, g, which), 3));
+    const W = centi(o.width, 1200), n = Math.min(1000, Math.max(1, Math.round(num(o.cols, 12)))), gap = centi(o.gap, 24);
+    const cols = Array.from({ length: n }, (_, i) => C.gridCol(W, n, gap, i));
+    if (cols.every(c => c <= 0n)) fail('The gaps take up the whole page. Use fewer columns or smaller gaps.');
+    const px = c => `${dec(C.cssNumText(c, 2))}px`;
+    const near = snap(2), lo = snap(0), hi = snap(1);
     return {
-      value: `${near}px`, sub: near === v ? `${v}px is already on the ${g}px grid.` : `Nearest on the grid: ${lo}px below or ${hi}px above.`,
-      rows: [['Column width', `${r2(col, 2)}px`], ['Column width on the grid', col % g === 0 ? 'Yes' : `No. Try a page width of ${Math.round((Math.round(col / g) * g) * n + gap * (n - 1))}px`]],
-      table: { head: ['Columns spanned', 'Width'], rows: [1, 2, 3, 4, 6, 8, 12].filter(k => k <= n).map(k => [String(k), `${span(k)}px`]) },
-      html: `<div class="ui-cols" style="grid-template-columns:repeat(${n},1fr);gap:${Math.min(12, gap / 2)}px">${'<span></span>'.repeat(Math.min(n, 48))}</div>`,
+      value: `${near}px`, sub: C.gridSnap(vM, g, 2) === vM ? `${near}px is already on the ${g}px grid.` : `Nearest on the grid: ${lo}px below or ${hi}px above.`,
+      rows: [['Column width', px(C.gridSpan(W, n, gap, 1))],
+        ['Column width on the grid', C.gridOnGrid(W, n, gap, g) ? 'Yes' : `No. Try a page width of ${C.gridSuggest(W, n, gap, g)}px`]],
+      table: { head: ['Columns spanned', 'Width'], rows: [1, 2, 3, 4, 6, 8, 12].filter(k => k <= n).map(k => [String(k), px(C.gridSpan(W, n, gap, k))]) },
+      html: `<div class="ui-cols" style="grid-template-columns:repeat(${n},1fr);gap:${Math.min(12, fromCenti(gap) / 2)}px">${'<span></span>'.repeat(Math.min(n, 48))}</div>`,
     };
   },
 });
@@ -1263,16 +1275,20 @@ register({
   id: 'design-dpi', cat: 'design', name: 'Work out the print size of a picture', help: 'How big it prints, and how many pixels you need', glyph: 'DPI',
   words: 'dpi ppi print size calculator resolution pixels inches cm photo print poster',
   live: true,
+  verified: 'Proven for every picture up to 65,535 pixels a side: a print is called sharp enough exactly when your picture has at least the pixels the table says it needs, and a bigger picture is never called soft where a smaller one is sharp. Checked on random sizes: the pixels needed are the fewest that are enough.',
   options: [{ id: 'w', label: 'Picture width', type: 'number', default: 4032, min: 1, unit: 'px' }, { id: 'h', label: 'Picture height', type: 'number', default: 3024, min: 1, unit: 'px' },
     { id: 'dpi', label: 'Print quality', type: 'select', default: '300', choices: [{ value: '300', label: 'Photo quality (300 dpi)' }, { value: '200', label: 'Good (200 dpi)' }, { value: '150', label: 'Posters seen from afar (150 dpi)' }, { value: '72', label: 'Screen (72 dpi)' }] }],
   async run({ options: o }) {
-    const w = num(o.w, 4032), h = num(o.h, 3024), d = num(o.dpi, 300), inch = [w / d, h / d], cm = inch.map(x => x * 2.54);
-    const paper = [['6 × 4 in photo', 6, 4], ['7 × 5 in photo', 7, 5], ['A4', 11.69, 8.27], ['A3', 16.54, 11.69], ['A2 poster', 23.39, 16.54]];
-    const fitsP = ([, a, b]) => Math.max(w, h) >= Math.max(a, b) * d && Math.min(w, h) >= Math.min(a, b) * d;
+    const C = await api(), whole = (v, def) => BigInt(Math.min(1e9, Math.max(0, Math.round(num(v, def)))));
+    const w = whole(o.w, 4032), h = whole(o.h, 3024), d = Math.min(100000, Math.max(1, Math.round(num(o.dpi, 300))));
+    const t = (x, k) => dec(C.cssNumText(x, k));
+    const cm = (px, dpi) => t(C.dpiCm(px, dpi), 1), inch = px => t(C.dpiInches(px, d), 2);
+    // paper sizes in 1/100 inch
+    const paper = [['6 × 4 in photo', 600n, 400n], ['7 × 5 in photo', 700n, 500n], ['A4', 1169n, 827n], ['A3', 1654n, 1169n], ['A2 poster', 2339n, 1654n]];
     return {
-      headline: `${fmt(cm[0], 1)} × ${fmt(cm[1], 1)} cm`, value: `${fmt(cm[0], 1)} × ${fmt(cm[1], 1)} cm`, sub: `${fmt(inch[0], 2)} × ${fmt(inch[1], 2)} inches at ${d} dpi`,
-      table: { head: ['Print', 'Pixels needed at ' + d + ' dpi', 'Your picture'], rows: paper.map(p => [p[0], `${Math.round(p[1] * d)} × ${Math.round(p[2] * d)}`, fitsP(p) ? 'Sharp enough' : 'Will look soft']) },
-      rows: [['Megapixels', fmt(w * h / 1e6, 1)], ['Biggest sharp print (300 dpi)', `${fmt(w / 300 * 2.54, 1)} × ${fmt(h / 300 * 2.54, 1)} cm`]],
+      headline: `${cm(w, d)} × ${cm(h, d)} cm`, value: `${cm(w, d)} × ${cm(h, d)} cm`, sub: `${inch(w)} × ${inch(h)} inches at ${d} dpi`,
+      table: { head: ['Print', 'Pixels needed at ' + d + ' dpi', 'Your picture'], rows: paper.map(([nm, a, b]) => [nm, `${C.dpiNeed(a, d)} × ${C.dpiNeed(b, d)}`, C.dpiFits(w, h, a, b, d) ? 'Sharp enough' : 'Will look soft']) },
+      rows: [['Megapixels', t(C.megapixels(w, h), 1)], ['Biggest sharp print (300 dpi)', `${cm(w, 300)} × ${cm(h, 300)} cm`]],
     };
   },
 });

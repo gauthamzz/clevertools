@@ -1,0 +1,6 @@
+[registry]
+name = "@gauthamzz/util_bytesize"
+version = "0.1.0"
+description = "Byte counts as decimal KB/MB/GB text, percent shares, averages, stable biggest-first order; laws: words read back to within half the last digit, never '1000 KB', nearest rounding (bv), stable sort permutation"
+license = "MIT"
+keywords = ["filesize", "bytes", "humanize", "sort", "percent"]

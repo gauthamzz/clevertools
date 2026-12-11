@@ -889,15 +889,16 @@ register({
   input: { type: 'text', label: 'Type or paste your text', placeholder: 'He said "hello"' }, live: true,
   options: [{ id: 'dir', label: 'Which way', type: 'choice', default: 'escape', choices: [{ value: 'escape', label: 'Escape', help: 'Text → JSON string' }, { value: 'unescape', label: 'Unescape', help: 'JSON string → text' }] },
     { id: 'quotes', label: 'Put quotes around it', type: 'check', default: false }],
+  verified: 'Proven for every character: escaping never leaves a bare quote, backslash or control character, and each escape reads back as the character it came from. Checked on thousands of random texts: escaping and then unescaping gives back exactly your text, and the result is always valid JSON. Any character written as \\uXXXX (emoji as a pair) reads back as that character, and a broken escape is kept just as you typed it.',
   async run({ text, options }) {
     if (!text) return { headline: 'Type something above' };
+    const core = await api(), b = enc(text);
     if (options.dir === 'unescape') {
-      const s = text.trim(), body = /^".*"$/s.test(s) ? s : `"${s.replace(/(^|[^\\])"/g, '$1\\"')}"`;
-      try { return { headline: 'Unescaped', text: JSON.parse(body) }; }
-      catch { fail('This isn’t a valid JSON string. Check that every backslash is followed by ", \\, /, b, f, n, r, t or u.'); }
+      if (Number(core.jsonUnqBad(b))) fail('This isn’t a valid JSON string. Check that every backslash is followed by ", \\, /, b, f, n, r, t or u.');
+      return { headline: 'Unescaped', text: dec(core.jsonUnq(b)) };
     }
-    const out = JSON.stringify(text);
-    return { headline: 'Escaped', text: options.quotes ? out : out.slice(1, -1) };
+    const out = dec(core.jsonEscape(b));
+    return { headline: 'Escaped', text: options.quotes ? `"${out}"` : out };
   },
 });
 
@@ -1180,29 +1181,6 @@ function parseXml(text) {
   }
   return doc;
 }
-function xmlPretty(doc, ind = '  ', original = '') {
-  const out = [];
-  const t = s => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-  const a = s => t(s).replace(/"/g, '&quot;');
-  const walk = (n, d) => {
-    const pad = ind.repeat(d);
-    if (n.nodeType === 1) {
-      const attrs = [...n.attributes].map(x => ` ${x.name}="${a(x.value)}"`).join('');
-      const kids = [...n.childNodes].filter(k => !(k.nodeType === 3 && !k.nodeValue.trim()));
-      if (!kids.length) out.push(`${pad}<${n.nodeName}${attrs}/>`);
-      else if (kids.length === 1 && kids[0].nodeType === 3) out.push(`${pad}<${n.nodeName}${attrs}>${t(kids[0].nodeValue.trim())}</${n.nodeName}>`);
-      else { out.push(`${pad}<${n.nodeName}${attrs}>`); kids.forEach(k => walk(k, d + 1)); out.push(`${pad}</${n.nodeName}>`); }
-    } else if (n.nodeType === 3) out.push(pad + t(n.nodeValue.trim()));
-    else if (n.nodeType === 4) out.push(`${pad}<![CDATA[${n.nodeValue}]]>`);
-    else if (n.nodeType === 8) out.push(`${pad}<!--${n.nodeValue}-->`);
-    else if (n.nodeType === 7) out.push(`${pad}<?${n.target} ${n.data}?>`);
-    else if (n.nodeType === 10) out.push(`<!DOCTYPE ${n.name}${n.publicId ? ` PUBLIC "${n.publicId}" "${n.systemId}"` : n.systemId ? ` SYSTEM "${n.systemId}"` : ''}>`);
-  };
-  const decl = original.replace(/^﻿/, '').match(/^\s*(<\?xml[^?]*\?>)/);
-  if (decl) out.push(decl[1]);
-  doc.childNodes.forEach(n => walk(n, 0));
-  return out.join('\n') + '\n';
-}
 const XML_INPUT = { type: 'text', label: 'Paste your XML, or choose an XML file', accept: '.xml,.svg,.rss,.atom,.xhtml,.kml,.gpx,text/xml,application/xml', placeholder: '<people><person name="Ann"/></people>' };
 const isXml = items => items.length === 1 && (items[0].kind === 'xml' || (items[0].pasted && /^\s*<[?!A-Za-z]/.test(items[0].text || '') && /<\/[A-Za-z]|\/>/.test(items[0].text || '')));
 register({
@@ -1211,10 +1189,12 @@ register({
   input: XML_INPUT, action: 'Check and lay it out',
   options: [{ id: 'indent', label: 'Indent', type: 'select', default: '  ', choices: [{ value: '  ', label: '2 spaces' }, { value: '    ', label: '4 spaces' }, { value: '\t', label: 'Tabs' }] }],
   fits: items => isXml(items) ? 85 : 0, title: () => 'Check it and make it easy to read',
+  verified: 'Checked on thousands of random examples: only the spaces, tabs and line breaks next to tags change, every tag, attribute, comment and CDATA section comes out byte for byte as it went in, and laying it out twice gives the same result.',
   async run(c) {
     const text = await getText(c);
     if (!text.trim()) fail('Paste some XML, or choose an XML file.');
-    const doc = parseXml(text), out = xmlPretty(doc, c.options.indent || '  ', text);
+    const ind = c.options.indent || '  ', doc = parseXml(text), core = await api();
+    const out = dec(core.xmlPretty(enc(text.replace(/^\uFEFF/, '')), ind === '\t' ? 0 : ind.length));
     return { headline: 'This XML is correct', sub: `The main element is <${doc.documentElement.nodeName}>. ${plural(doc.getElementsByTagName('*').length, 'element')} in all.`, text: out, files: [{ blob: textBlob(out, 'application/xml'), name: `${nameOf(c) === 'table' ? 'data' : nameOf(c)}-pretty.xml` }] };
   },
 });
@@ -1248,30 +1228,36 @@ register({
 // ══ Statistics ══
 
 // Numbers from text: one per line, or separated by spaces, commas or semicolons. "1,234" is one number when commas aren't separators.
-function numbersFrom(text) {
-  const t = String(text || '');
-  const otherSeps = /[\n;\t]|\s/.test(t.trim());
-  const tokens = t.split(/[\s;]+/).filter(Boolean).flatMap(tok => otherSeps && /^[-+]?[£$€]?\d{1,3}(,\d{3})+(\.\d+)?%?$/.test(tok) ? [tok.replace(/,/g, '')] : tok.split(',').filter(Boolean));
+// The data core reads the text (statTokens: each piece as a plain number, or "!" and the piece when it isn't one);
+// JavaScript's Number() turns each plain number into a double, and the core does all the statistics.
+async function numbersFrom(text) {
+  const lines = dec((await api()).statTokens(enc(String(text || '')))).split('\n').filter(Boolean);
   const nums = [], skipped = [];
-  for (const tok of tokens) { const n = toNum(tok); if (Number.isNaN(n)) skipped.push(tok); else nums.push(n); }
+  for (const l of lines) if (l[0] === '!') skipped.push(l.slice(1)); else nums.push(Number(l));
   return { nums, skipped };
 }
-const sum = a => { let s = 0, c = 0; for (const x of a) { const y = x - c, t = s + y; c = (t - s) - y; s = t; } return s; }; // Kahan
-const mean = a => sum(a) / a.length;
-const variance = (a, sample) => { const m = mean(a); return sum(a.map(x => (x - m) ** 2)) / (a.length - (sample ? 1 : 0)); };
-function percentile(sorted, p) { // Excel PERCENTILE.INC: linear between closest ranks
-  if (!sorted.length) return NaN;
-  const h = (sorted.length - 1) * p / 100, lo = Math.floor(h);
-  return sorted[lo] + (h - lo) * ((sorted[Math.min(lo + 1, sorted.length - 1)]) - sorted[lo]);
+// Only for fits() on the home page, which is synchronous and can't wait for the core: a quick guess that pasted
+// text is a list of numbers, by the same rules (the old JavaScript reader). The tools themselves use the core.
+function looksLikeNumbers(t) {
+  const otherSeps = /[\n;\t]|\s/.test(t.trim());
+  const tokens = t.split(/[\s;]+/).filter(Boolean).flatMap(tok => otherSeps && /^[-+]?[£$€]?\d{1,3}(,\d{3})+(\.\d+)?%?$/.test(tok) ? [tok.replace(/,/g, '')] : tok.split(',').filter(Boolean));
+  const bad = tokens.filter(tok => Number.isNaN(toNum(tok))).length, good = tokens.length - bad;
+  return good >= 2 && bad <= good * 0.1;
 }
-function modes(a) {
-  const m = new Map(); for (const x of a) m.set(x, (m.get(x) || 0) + 1);
-  let top = 0; for (const n of m.values()) if (n > top) top = n;
-  return top < 2 ? null : { values: [...m].filter(([, n]) => n === top).map(([v]) => v).sort((x, y) => x - y), times: top };
+// Lists of numbers travel to the core as 8 bytes each (the double, little-endian).
+const f64Bytes = nums => { const b = new Uint8Array(nums.length * 8), v = new DataView(b.buffer); nums.forEach((x, i) => v.setFloat64(i * 8, x, true)); return b; };
+const f64List = u => { const v = new DataView(u.buffer, u.byteOffset, u.byteLength); return Array.from({ length: u.byteLength >> 3 }, (_, i) => v.getFloat64(i * 8, true)); };
+// statsSummary's 16 numbers, by name.
+const STAT = ['n', 'sum', 'mean', 'min', 'max', 'range', 'median', 'q1', 'q3', 'p90', 'p95', 'ss', 'varP', 'varS', 'sdP', 'sdS'];
+async function statsFor(text) {
+  const r = await numbersFrom(text);
+  if (!r.nums.length) return null;
+  const core = await api(), xs = f64Bytes(r.nums), v = f64List(core.statsSummary(xs)), st = {};
+  STAT.forEach((k, i) => { st[k] = v[i]; });
+  return { ...r, core, xs, st };
 }
-const looksNumbers = items => { const t = pastedText(items); if (!t) return false; const { nums, skipped } = numbersFrom(t); return nums.length >= 2 && skipped.length <= nums.length * 0.1; };
+const looksNumbers = items => { const t = pastedText(items); return !!t && looksLikeNumbers(t); };
 const NUM_INPUT = { type: 'text', label: 'Type or paste your numbers', placeholder: '12, 15, 9, 21, 15\nor one number on each line', hint: 'One per line, or separated by spaces or commas.' };
-const needNums = text => { const r = numbersFrom(text); if (!r.nums.length) return null; return r; };
 const skippedNote = s => s.length ? ` Skipped ${plural(s.length, 'word')} that ${s.length === 1 ? 'isn’t a number' : 'aren’t numbers'}: ${s.slice(0, 5).map(x => `“${truncate(x, 15)}”`).join(', ')}${s.length > 5 ? '…' : ''}.` : '';
 
 register({
@@ -1279,19 +1265,20 @@ register({
   words: 'statistics calculator mean median mode average standard deviation variance percentiles quartiles min max sum range count',
   input: NUM_INPUT, live: true,
   fits: items => looksNumbers(items) ? 85 : 0, title: () => 'Work out the average and more',
+  verified: 'Checked on thousands of random lists: the smallest number ≤ the median ≤ the largest, the average is never outside them, the total of whole numbers is exact (small numbers next to a huge one are not lost), and the spread is zero only when every number is the same.',
   async run({ text }) {
-    const r = needNums(text);
+    const r = await statsFor(text);
     if (!r) return { headline: 'Type some numbers above' };
-    const a = r.nums, s = a.slice().sort((x, y) => x - y), mo = modes(a);
+    const { st } = r, n = r.nums.length, [times, ...mo] = f64List(r.core.statsModes(r.xs));
     const rows = [
-      ['How many', a.length.toLocaleString()], ['Total (sum)', fmt(sum(a))], ['Average (mean)', fmt(mean(a))], ['Middle value (median)', fmt(percentile(s, 50))],
-      ['Most common (mode)', mo ? `${mo.values.slice(0, 6).map(fmt).join(', ')}${mo.values.length > 6 ? '…' : ''} (${mo.times} times)` : 'No number appears more than once'],
-      ['Smallest', fmt(s[0])], ['Largest', fmt(s.at(-1))], ['Range (largest − smallest)', fmt(s.at(-1) - s[0])],
-      ['Standard deviation (sample)', a.length > 1 ? fmt(Math.sqrt(variance(a, true))) : '–'], ['Standard deviation (whole population)', fmt(Math.sqrt(variance(a, false)))],
-      ['Variance (sample)', a.length > 1 ? fmt(variance(a, true)) : '–'],
-      ['Lower quartile (25th percentile)', fmt(percentile(s, 25))], ['Upper quartile (75th percentile)', fmt(percentile(s, 75))], ['90th percentile', fmt(percentile(s, 90))],
+      ['How many', n.toLocaleString()], ['Total (sum)', fmt(st.sum)], ['Average (mean)', fmt(st.mean)], ['Middle value (median)', fmt(st.median)],
+      ['Most common (mode)', mo.length ? `${mo.slice(0, 6).map(fmt).join(', ')}${mo.length > 6 ? '…' : ''} (${times} times)` : 'No number appears more than once'],
+      ['Smallest', fmt(st.min)], ['Largest', fmt(st.max)], ['Range (largest − smallest)', fmt(st.range)],
+      ['Standard deviation (sample)', n > 1 ? fmt(st.sdS) : '–'], ['Standard deviation (whole population)', fmt(st.sdP)],
+      ['Variance (sample)', n > 1 ? fmt(st.varS) : '–'],
+      ['Lower quartile (25th percentile)', fmt(st.q1)], ['Upper quartile (75th percentile)', fmt(st.q3)], ['90th percentile', fmt(st.p90)],
     ];
-    return { headline: `Average ${fmt(mean(a))}`, sub: `From ${plural(a.length, 'number')}.${skippedNote(r.skipped)}`, rows };
+    return { headline: `Average ${fmt(st.mean)}`, sub: `From ${plural(n, 'number')}.${skippedNote(r.skipped)}`, rows };
   },
 });
 
@@ -1300,16 +1287,17 @@ register({
   words: 'standard deviation calculator sd stdev sigma variance spread sample population',
   input: NUM_INPUT, live: true,
   options: [{ id: 'kind', label: 'Your numbers are', type: 'choice', default: 'sample', choices: [{ value: 'sample', label: 'A sample', help: 'Some of a bigger group (most common)' }, { value: 'pop', label: 'The whole group', help: 'Every member is included' }] }],
+  verified: 'Checked on thousands of random lists: the spread is never negative and is zero only when every number is the same, doubling every number exactly doubles it, and the sample and whole-group answers come from the same sum of squares.',
   async run({ text, options }) {
-    const r = needNums(text);
+    const r = await statsFor(text);
     if (!r) return { headline: 'Type some numbers above' };
     const a = r.nums, sample = options.kind !== 'pop';
     if (sample && a.length < 2) return { headline: 'Type at least two numbers' };
-    const m = mean(a), v = variance(a, sample), sd = Math.sqrt(v);
+    const m = r.st.mean, v = sample ? r.st.varS : r.st.varP, sd = sample ? r.st.sdS : r.st.sdP;
     return {
       headline: `Standard deviation ${fmt(sd)}`, value: String(+sd.toPrecision(12)),
       sub: `${sample ? 'Sample' : 'Whole group'}, from ${plural(a.length, 'number')}.${skippedNote(r.skipped)}`,
-      rows: [['Average (mean)', fmt(m)], ['Sum of squared differences from the mean', fmt(sum(a.map(x => (x - m) ** 2)))], [`Divided by ${sample ? 'n − 1' : 'n'}`, `${sample ? a.length - 1 : a.length}`], ['Variance', fmt(v)], ['Standard deviation (square root of the variance)', fmt(sd)],
+      rows: [['Average (mean)', fmt(m)], ['Sum of squared differences from the mean', fmt(r.st.ss)], [`Divided by ${sample ? 'n − 1' : 'n'}`, `${sample ? a.length - 1 : a.length}`], ['Variance', fmt(v)], ['Standard deviation (square root of the variance)', fmt(sd)],
         ['About 68% of values are between', `${fmt(m - sd)} and ${fmt(m + sd)}`]],
     };
   },
@@ -1321,16 +1309,17 @@ register({
   input: NUM_INPUT, live: true,
   options: [{ id: 'p', label: 'Which percentile', type: 'number', default: 90, min: 0, max: 100, unit: '%' },
     { id: 'x', label: 'And where does this value rank? (optional)', type: 'number', default: '' }],
+  verified: 'Checked on thousands of random lists: a higher percentile is never smaller, the 0th is your smallest number and the 100th your largest, and the answer always lies between two of your numbers. A value between the two middle numbers ranks at exactly 50%.',
   async run({ text, options }) {
-    const r = needNums(text);
+    const r = await statsFor(text);
     if (!r) return { headline: 'Type some numbers above' };
     const p = Number(options.p);
     if (!Number.isFinite(p) || p < 0 || p > 100) fail('Type a percentile from 0 to 100.');
-    const s = r.nums.slice().sort((x, y) => x - y), v = percentile(s, p);
-    const rows = [['How many numbers', s.length.toLocaleString()], ['25th percentile', fmt(percentile(s, 25))], ['50th percentile (median)', fmt(percentile(s, 50))], ['75th percentile', fmt(percentile(s, 75))], ['95th percentile', fmt(percentile(s, 95))]];
+    const { st, core, xs } = r, [v] = f64List(core.statsPercentile(xs, f64Bytes([p])));
+    const rows = [['How many numbers', r.nums.length.toLocaleString()], ['25th percentile', fmt(st.q1)], ['50th percentile (median)', fmt(st.median)], ['75th percentile', fmt(st.q3)], ['95th percentile', fmt(st.p95)]];
     if (options.x !== '' && options.x != null && Number.isFinite(Number(options.x))) {
-      const x = Number(options.x), below = s.filter(n => n < x).length, eq = s.filter(n => n === x).length;
-      rows.unshift([`Rank of ${fmt(x)}`, `${fmt((below + eq / 2) / s.length * 100)}% of the numbers are below it`]);
+      const x = Number(options.x), [rank] = f64List(core.statsRank(xs, f64Bytes([x])));
+      rows.unshift([`Rank of ${fmt(x)}`, `${fmt(rank)}% of the numbers are below it`]);
     }
     return { headline: `${fmt(p)}th percentile: ${fmt(v)}`, value: String(+v.toPrecision(12)), sub: `About ${fmt(p)}% of your numbers are at or below ${fmt(v)}.${skippedNote(r.skipped)}`, rows };
   },

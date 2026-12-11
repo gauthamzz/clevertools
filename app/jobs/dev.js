@@ -273,16 +273,19 @@ tool({
   words: 'ascii codes decimal character codes char code text to ascii ascii to text ord chr',
   input: { type: 'text', label: 'Type or paste your text or numbers', placeholder: 'Hello' }, live: true,
   options: [dirOpt('Text → numbers', 'Numbers → text'), { id: 'sep', label: 'Between numbers', type: 'select', default: ' ', choices: [{ value: ' ', label: 'A space' }, { value: ', ', label: 'A comma' }, { value: '\n', label: 'A new line' }] }],
+  verified: 'Proven for every one of the 1,112,064 characters: its code turns back into exactly that character, written as standard UTF-8 (the shortest form). Checked on thousands of random texts: text to codes and back gives the same text.',
   async run({ text, options }) {
     if (!text) return EMPTY;
+    const a = await api(), tb = enc(text);
     if (options.dir === 'enc') {
-      const codes = [...text].map(c => c.codePointAt(0));
-      return { text: codes.join(options.sep), sub: codes.some(c => c > 127) ? 'Letters beyond plain English (like é or emoji) are not ASCII; they show as their Unicode number.' : `${plural(codes.length, 'character')}.` };
+      return { text: dec(a.codePoints(tb, enc(options.sep))), sub: tb.some(b => b > 127) ? 'Letters beyond plain English (like é or emoji) are not ASCII; they show as their Unicode number.' : `${plural(Number(a.charCount(tb)), 'character')}.` };
     }
-    const nums = text.split(/[^0-9]+/).filter(Boolean).map(Number);
-    const bad = nums.find(n => n > 0x10ffff);
-    if (bad != null) throw new Error(`${bad} is too big to be a character code.`);
-    return { text: String.fromCodePoint(...nums) };
+    const bad = Number(a.codesCheck(tb));
+    if (bad) {
+      const n = BigInt(dec(tb.slice(bad - 1)).match(/^\d+/)[0]);
+      throw new Error(n > 0x10ffffn ? `${n} is too big to be a character code.` : `${n} isn’t a character code: 55296 to 57343 are only used in pairs, inside other codes.`);
+    }
+    return { text: dec(a.fromCodePoints(tb)) };
   },
 });
 
@@ -297,37 +300,39 @@ tool({
   },
 });
 
-// Number bases, any size (BigInt)
+// Number bases, any size: the digits are converted by the CleverLang core (long division, no size limit).
 const DIGITS = '0123456789abcdefghijklmnopqrstuvwxyz';
-function parseBig(s, base) {
+// → { neg, digits (Uint8Array, no sign or 0x prefix), conv(base) → digits in that base, no leading zeros }
+async function parseBig(s, base) {
+  const a = await api();
   let t = s.trim().toLowerCase().replace(/[\s_,']/g, '');
   let neg = false;
   if (t[0] === '-') { neg = true; t = t.slice(1); } else if (t[0] === '+') t = t.slice(1);
   const pre = { 16: /^0x/, 8: /^0o/, 2: /^0b/ }[base];
   if (pre) t = t.replace(pre, '');
   if (!t) throw new Error('Type a number.');
-  let v = 0n; const B = BigInt(base);
-  for (const c of t) {
-    const d = DIGITS.indexOf(c);
-    if (d < 0 || d >= base) throw new Error(`“${c}” isn’t a digit in base ${base}. ${base <= 10 ? `Use only 0 to ${base - 1}.` : `Use 0–9 and a–${DIGITS[base - 1]}.`}`);
-    v = v * B + BigInt(d);
+  const tb = enc(t), bad = Number(a.baseCheck(tb, base));
+  if (bad) {
+    const c = [...dec(tb.slice(bad - 1))][0];
+    throw new Error(`“${c}” isn’t a digit in base ${base}. ${base <= 10 ? `Use only 0 to ${base - 1}.` : `Use 0–9 and a–${DIGITS[base - 1]}.`}`);
   }
-  return neg ? -v : v;
+  const conv = b => dec(a.baseConvert(tb, base, b));
+  return { neg: neg && conv(10) !== '0', conv, group: (s, n, sep) => dec(a.digitsGroup(enc(s), n, sep.charCodeAt(0))) };
 }
-const group = (s, n, sep = ' ') => s.replace(new RegExp(`\\B(?=(.{${n}})+$)`, 'g'), sep);
 tool({
   id: 'dev-number-base', name: 'Convert numbers between bases', help: 'Binary, octal, decimal, hex and base 36, any size', glyph: '2↔16',
   words: 'number base converter binary octal decimal hexadecimal hex base36 radix bin oct dec bigint',
   live: true,
   options: [{ id: 'n', label: 'Number', type: 'text', default: '255', placeholder: '255' },
     { id: 'from', label: 'It is written in', type: 'select', default: '10', choices: [['10', 'Decimal (base 10)'], ['16', 'Hex (base 16)'], ['2', 'Binary (base 2)'], ['8', 'Octal (base 8)'], ['36', 'Base 36'], ...[3, 4, 5, 6, 7, 9, 12, 20, 32].map(b => [String(b), `Base ${b}`])].map(([value, label]) => ({ value, label })) }],
+  verified: 'Checked on thousands of random numbers of every size, in every pair of bases from 2 to 36: converting and converting back always gives the same number, and it agrees with ordinary arithmetic. Proven for every digit and letter: each one stands for exactly one value.',
   async run({ options }) {
     if (!String(options.n || '').trim()) return { sub: 'Type a number above.' };
-    const v = parseBig(String(options.n), Number(options.from));
-    const s = b => (v < 0n ? '-' : '') + (v < 0n ? -v : v).toString(b);
+    const v = await parseBig(String(options.n), Number(options.from));
+    const sign = v.neg ? '-' : '', s = b => sign + v.conv(b), bin = v.conv(2);
     return {
-      value: s(10), sub: `${v < 0n ? '' : `${plural((v === 0n ? 1 : v.toString(2).length), 'bit')}. `}Copy any line below.`,
-      rows: [['Decimal', s(10)], ['Hex', s(16).toUpperCase()], ['Binary', group(s(2), 4)], ['Octal', s(8)], ['Base 36', s(36)], ['With commas', v.toLocaleString('en-US')]],
+      value: s(10), sub: `${v.neg ? '' : `${plural(bin.length, 'bit')}. `}Copy any line below.`,
+      rows: [['Decimal', s(10)], ['Hex', s(16).toUpperCase()], ['Binary', sign + v.group(bin, 4, ' ')], ['Octal', s(8)], ['Base 36', s(36)], ['With commas', sign + v.group(v.conv(10), 3, ',')]],
     };
   },
 });
@@ -359,13 +364,10 @@ tool({
 
 // ══ IDs and random strings ═════════════════════════════════════════════
 
-function uuid7() {
-  const b = crypto.getRandomValues(new Uint8Array(16));
-  let ms = BigInt(Date.now());
-  for (let i = 5; i >= 0; i--) { b[i] = Number(ms & 0xffn); ms >>= 8n; }
-  b[6] = (b[6] & 0x0f) | 0x70; b[8] = (b[8] & 0x3f) | 0x80;
-  const h = lib.hex(b);
-  return `${h.slice(0, 8)}-${h.slice(8, 12)}-${h.slice(12, 16)}-${h.slice(16, 20)}-${h.slice(20)}`;
+// A UUID from 16 random bytes (the browser's crypto); the core sets the time (v7), version and variant bits.
+async function uuid(ver, upper, dashes) {
+  const a = await api();
+  return dec(a.uuidText(a.uuidBytes(crypto.getRandomValues(new Uint8Array(16)), Date.now(), ver), upper, dashes));
 }
 const countOpt = (d = 1) => ({ id: 'count', label: 'How many', type: 'number', default: d, min: 1, max: 500 });
 const clampCount = n => Math.max(1, Math.min(500, Math.round(Number(n) || 1)));
@@ -379,22 +381,31 @@ tool({
   live: true,
   options: [{ id: 'v', label: 'Kind', type: 'choice', default: '4', choices: [{ value: '4', label: 'Version 4', help: 'Completely random' }, { value: '7', label: 'Version 7', help: 'Starts with the time, so they sort in order' }] },
     countOpt(), { id: 'upper', label: 'Capital letters', type: 'check', default: false }, { id: 'nodash', label: 'Leave out the dashes', type: 'check', default: false }],
+  verified: 'Proven for every possible random byte and every time up to the year 10889: the version digit is exactly 4 or 7, the variant bits are exactly right, and a version 7 UUID holds the time exactly, so later ones sort later. Checked on thousands of random examples: every other random bit is kept, and the text has the standard 8-4-4-4-12 shape.',
   async run({ options }) {
-    const list = Array.from({ length: clampCount(options.count) }, () => {
-      let u = options.v === '7' ? uuid7() : crypto.randomUUID();
-      if (options.nodash) u = u.replace(/-/g, '');
-      return options.upper ? u.toUpperCase() : u;
-    });
+    const list = [];
+    for (let i = clampCount(options.count); i > 0; i--) list.push(await uuid(options.v === '7' ? 7 : 4, !!options.upper, !options.nodash));
     return listResult(list, 'UUID');
   },
 });
 
-function randomFrom(alphabet, n) { const a = [...alphabet]; let s = ''; for (let i = 0; i < n; i++) s += a[lib.randomInt(a.length)]; return s; }
+// n characters from the alphabet, picked by the core from the browser's random bytes, with no bias.
+async function randomFrom(alphabet, n) {
+  const a = await api(), abc = enc(alphabet);
+  if (Number(a.pickCount(abc)) > 65536) throw new Error('Use at most 65,536 characters to choose from.');
+  let s = '', got = 0;
+  while (got < n) { // a shorter answer means the random bytes ran out (many draws thrown away): ask for the rest
+    const part = dec(a.pickChars(abc, n - got, crypto.getRandomValues(new Uint8Array(2 * (n - got) + 64))));
+    s += part; got += [...part].length;
+  }
+  return s;
+}
+const PICK_PROVEN = 'Proven for every alphabet size: the random numbers that are kept split evenly over your characters, so each one is exactly as likely as any other (no “modulo bias”). Checked on thousands of random examples: each kept number picks the character it should, only your characters are used, and the length is right.';
 const NANO = { url: 'useandom-26T198340PX75pxJACKVERYMINDBUSHWOLF_GQZbfghjklqvwyzrict', num: '0123456789', lower: '0123456789abcdefghijklmnopqrstuvwxyz', nolook: '346789ABCDEFGHJKLMNPQRTUVWXYabcdefghijkmnpqrtwxyz' };
 tool({
   id: 'dev-nanoid', name: 'Make a Nano ID', help: 'Short random IDs that are safe in web addresses', glyph: 'nano',
   words: 'nanoid nano id short id generator random url safe',
-  live: true,
+  live: true, verified: PICK_PROVEN,
   options: [{ id: 'len', label: 'Length', type: 'number', default: 21, min: 2, max: 256 },
     { id: 'abc', label: 'Characters', type: 'select', default: 'url', choices: [{ value: 'url', label: 'Letters, digits, - and _ (standard)' }, { value: 'lower', label: 'Lower-case letters and digits' }, { value: 'num', label: 'Digits only' }, { value: 'nolook', label: 'No look-alikes (no 0/O, 1/l/I)' }, { value: 'own', label: 'My own (type them below)' }] },
     { id: 'own', label: 'Your own characters', type: 'text', default: '', placeholder: 'abcdef123456' }, countOpt()],
@@ -402,14 +413,16 @@ tool({
     const abc = options.abc === 'own' ? options.own : NANO[options.abc];
     if (!abc || new Set(abc).size < 2) throw new Error('Type at least two different characters to choose from.');
     const n = Math.max(1, Math.min(256, Math.round(options.len || 21)));
-    return listResult(Array.from({ length: clampCount(options.count) }, () => randomFrom(abc, n)), 'ID');
+    const list = [];
+    for (let i = clampCount(options.count); i > 0; i--) list.push(await randomFrom(abc, n));
+    return listResult(list, 'ID');
   },
 });
 
 tool({
   id: 'dev-random-string', name: 'Make a random string', help: 'Random letters and digits for test data, tokens and names', glyph: 'a7Q',
   words: 'random string generator random text characters token test data',
-  live: true,
+  live: true, verified: PICK_PROVEN,
   options: [{ id: 'len', label: 'Length', type: 'number', default: 16, min: 1, max: 4096 },
     { id: 'lower', label: 'Lower-case letters (a–z)', type: 'check', default: true }, { id: 'upper', label: 'Capital letters (A–Z)', type: 'check', default: true },
     { id: 'digits', label: 'Digits (0–9)', type: 'check', default: true }, { id: 'symbols', label: 'Symbols (!@#…)', type: 'check', default: false }, countOpt()],
@@ -417,7 +430,9 @@ tool({
     const abc = (options.lower ? 'abcdefghijklmnopqrstuvwxyz' : '') + (options.upper ? 'ABCDEFGHIJKLMNOPQRSTUVWXYZ' : '') + (options.digits ? '0123456789' : '') + (options.symbols ? '!@#$%^&*()-_=+[]{};:,.?/' : '');
     if (!abc) throw new Error('Tick at least one kind of character.');
     const n = Math.max(1, Math.min(4096, Math.round(options.len || 16)));
-    return listResult(Array.from({ length: clampCount(options.count) }, () => randomFrom(abc, n)), 'string');
+    const list = [];
+    for (let i = clampCount(options.count); i > 0; i--) list.push(await randomFrom(abc, n));
+    return listResult(list, 'string');
   },
 });
 
@@ -608,9 +623,10 @@ tool({
   words: 'regex escape regexp escape special characters literal quote',
   input: { type: 'text', label: 'Text to match exactly', placeholder: 'price: $5.00 (approx.)' }, live: true,
   options: [{ id: 'slash', label: 'Also escape / (for /…/ patterns)', type: 'check', default: true }],
+  verified: 'Proven for every character: only . * + ? ^ $ { } ( ) | [ ] \\ and / count as special; letters, digits, spaces and other alphabets never do. Checked on thousands of random texts: every special character gets a \\, and the pattern stands for exactly your text, so two different texts never give the same pattern.',
   async run({ text, options }) {
     if (!text) return EMPTY;
-    const out = text.replace(options.slash ? /[.*+?^${}()|[\]\\/]/g : /[.*+?^${}()|[\]\\]/g, '\\$&');
+    const out = dec((await api()).regexEscape(enc(text), !!options.slash));
     return { value: out, sub: 'This pattern matches your text exactly, and nothing else.' };
   },
 });
@@ -700,6 +716,17 @@ function toURL(t) {
   throw new Error('This isn’t a web address we can read. It should look like https://example.com/page.');
 }
 const DEFAULT_PORT = { 'http:': '80', 'https:': '443', 'ftp:': '21', 'ws:': '80', 'wss:': '443' };
+// Query strings and %XX codes are read and written by the CleverLang core, by the same rules browsers use
+// (the parts of the address itself, host, port and path, come from the browser's URL reader).
+const decQuery = b => new TextDecoder('utf-8', { ignoreBOM: true }).decode(b);
+// The name=value pairs of a query string (without the ?), as [name bytes, value bytes].
+async function queryPairsBytes(q) {
+  const a = await api(), qb = enc(q);
+  return Array.from({ length: Number(a.queryCount(qb)) }, (_, k) => [a.queryName(qb, k), a.queryValue(qb, k)]);
+}
+const queryPairs = async q => (await queryPairsBytes(q)).map(([k, v]) => [decQuery(k), decQuery(v)]);
+const pctDecode = async s => dec((await api()).urlDecode(enc(s)));
+const QUERY_PROVEN = 'Checked on thousands of random names and values, with every kind of character: what is written reads back exactly, adding a parameter never changes the others, and the result never holds a raw & = # or space that would break the address.';
 const URL_RE = /^(https?:\/\/|www\.)\S+$/i;
 tool({
   id: 'dev-url-parse', name: 'Take a web address apart', help: 'Its site, path, query and every parameter, one by one', glyph: 'URL',
@@ -707,13 +734,14 @@ tool({
   input: { type: 'text', label: 'Paste a web address', placeholder: 'https://shop.example.com:8080/search?q=red+shoes&size=9#results' }, live: true,
   fits: items => fitText(items, URL_RE, 60),
   title: () => 'Take this web address apart',
+  verified: QUERY_PROVEN,
   async run({ text }) {
     const u = toURL(text || '');
     if (!u) return EMPTY;
     const rows = [['Protocol', u.protocol.replace(/:$/, '')], ['Site (host)', u.hostname], ['Port', u.port || `${DEFAULT_PORT[u.protocol] || '(none)'} (the usual one)`],
-      ['Path', decodeURIComponent(u.pathname)], ['Query', u.search || '(none)'], ['Fragment (#)', u.hash ? decodeURIComponent(u.hash) : '(none)'], ['Origin', u.origin]];
-    if (u.username) rows.splice(1, 0, ['User name', decodeURIComponent(u.username)], ['Password', u.password ? '(included in the address)' : '(none)']);
-    const params = [...u.searchParams];
+      ['Path', await pctDecode(u.pathname)], ['Query', u.search || '(none)'], ['Fragment (#)', u.hash ? await pctDecode(u.hash) : '(none)'], ['Origin', u.origin]];
+    if (u.username) rows.splice(1, 0, ['User name', await pctDecode(u.username)], ['Password', u.password ? '(included in the address)' : '(none)']);
+    const params = await queryPairs(u.search.slice(1));
     return { headline: u.hostname, sub: params.length ? plural(params.length, 'parameter') : 'No parameters.', rows, table: params.length ? { head: ['Name', 'Value'], rows: params } : undefined };
   },
 });
@@ -723,23 +751,26 @@ tool({
   words: 'query string parser builder url parameters search params urlsearchparams encode decode querystring',
   input: { type: 'text', label: 'A query string, an address, or name=value lines', placeholder: 'q=red shoes&size=9&page=2' }, live: true,
   options: [dirOpt('Read it (query → list)', 'Build it (lines → query)', 'To build, write one name=value or name: value per line, or a JSON object.')],
+  verified: QUERY_PROVEN,
   async run({ text, options }) {
     const t = (text || '').trim();
     if (!t) return EMPTY;
     if (options.dir === 'enc') {
       let q = t;
       try { if (/^[a-z][\w+.-]*:\/\//i.test(t)) q = new URL(t).search; } catch {}
-      const params = [...new URLSearchParams(q.replace(/^.*?\?/, ''))];
+      const params = await queryPairs(q.replace(/^.*?\?/, '').replace(/^\?/, ''));
       const obj = {};
       for (const [k, v] of params) obj[k] = k in obj ? [].concat(obj[k], v) : v;
       return { headline: plural(params.length, 'parameter'), table: { head: ['Name', 'Value'], rows: params }, text: JSON.stringify(obj, null, 2) };
     }
-    const sp = new URLSearchParams();
+    const a = await api();
+    let q = new Uint8Array(0);
+    const add = (k, v) => { q = a.queryAppend(q, enc(k), enc(v)); };
     if (/^\{[\s\S]*\}$/.test(t)) {
       let o; try { o = JSON.parse(t); } catch { throw new Error('This looks like JSON but has a mistake in it.'); }
-      for (const [k, v] of Object.entries(o)) for (const x of [].concat(v)) sp.append(k, typeof x === 'object' ? JSON.stringify(x) : String(x));
-    } else for (const line of t.split(/\n|&/)) { const m = line.match(/^\s*([^=:]+?)\s*[=:]\s*(.*?)\s*$/); if (m) sp.append(m[1], m[2]); else if (line.trim()) sp.append(line.trim(), ''); }
-    return { value: `?${sp.toString()}`, sub: plural([...sp].length, 'parameter') };
+      for (const [k, v] of Object.entries(o)) for (const x of [].concat(v)) add(k, typeof x === 'object' ? JSON.stringify(x) : String(x));
+    } else for (const line of t.split(/\n|&/)) { const m = line.match(/^\s*([^=:]+?)\s*[=:]\s*(.*?)\s*$/); if (m) add(m[1], m[2]); else if (line.trim()) add(line.trim(), ''); }
+    return { value: `?${dec(q)}`, sub: plural(Number(a.queryCount(q)), 'parameter') };
   },
 });
 
@@ -753,10 +784,15 @@ tool({
     { id: 'campaign', label: 'Campaign name', type: 'text', default: '', placeholder: 'spring_sale' },
     { id: 'term', label: 'Search words (optional)', type: 'text', default: '' }, { id: 'content', label: 'Which link or advert (optional)', type: 'text', default: '' },
     { id: 'id', label: 'Campaign ID (optional)', type: 'text', default: '' }],
+  verified: QUERY_PROVEN,
   async run({ options: o }) {
     if (!o.url) return { sub: 'Type your web address above.' };
-    const u = toURL(o.url);
-    for (const k of ['source', 'medium', 'campaign', 'term', 'content', 'id']) { u.searchParams.delete(`utm_${k}`); if (o[k]?.trim()) u.searchParams.set(`utm_${k}`, o[k].trim()); }
+    const u = toURL(o.url), a = await api(), KEYS = ['source', 'medium', 'campaign', 'term', 'content', 'id'];
+    // keep the address's own parameters byte for byte (old utm_ ones go), then add the new utm_ ones at the end
+    let q = new Uint8Array(0);
+    for (const [k, v] of await queryPairsBytes(u.search.slice(1))) if (!KEYS.some(x => decQuery(k) === `utm_${x}`)) q = a.queryAppend(q, k, v);
+    for (const k of KEYS) if (o[k]?.trim()) q = a.queryAppend(q, enc(`utm_${k}`), enc(o[k].trim()));
+    u.search = q.length ? `?${dec(q)}` : '';
     const missing = ['source', 'medium', 'campaign'].filter(k => !o[k]?.trim());
     return { value: u.toString(), sub: missing.length ? `Analytics tools expect a ${missing.join(', ')} too.` : 'Ready to use.' };
   },
@@ -1174,7 +1210,7 @@ tool({
   },
 });
 
-// ══ Cron ═══════════════════════════════════════════════════════════════
+// ══ Cron═══════════════════════════════════════════════════════════════
 
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 const DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
@@ -1182,50 +1218,36 @@ const CRON_FIELDS = [
   { key: 'minute', min: 0, max: 59 }, { key: 'hour', min: 0, max: 23 }, { key: 'dom', min: 1, max: 31, label: 'day of the month' },
   { key: 'month', min: 1, max: 12, names: MONTHS.map(m => m.slice(0, 3).toLowerCase()) }, { key: 'dow', min: 0, max: 7, names: DAYS.map(d => d.slice(0, 3).toLowerCase()), label: 'day of the week' },
 ];
-const MACROS = { '@yearly': '0 0 1 1 *', '@annually': '0 0 1 1 *', '@monthly': '0 0 1 * *', '@weekly': '0 0 * * 0', '@daily': '0 0 * * *', '@midnight': '0 0 * * *', '@hourly': '0 * * * *' };
-function cronField(src, f) {
-  const set = new Set(), name = f.label || f.key;
-  const num = v => {
-    const i = f.names ? f.names.indexOf(v.toLowerCase()) : -1;
-    const n = i >= 0 ? i + (f.key === 'month' ? 1 : 0) : /^\d+$/.test(v) ? Number(v) : NaN;
-    if (!(n >= f.min && n <= f.max)) throw new Error(`“${v}” can’t be a ${name}. Use ${f.min} to ${f.max}${f.names ? ` or names like ${f.names[0].toUpperCase()}` : ''}.`);
-    return n;
-  };
-  for (const part of src.split(',')) {
-    const m = part.match(/^(\*|\?|[\w]+(?:-[\w]+)?)(?:\/(\d+))?$/);
-    if (!m) throw new Error(`We couldn’t read “${part}” in the ${name} part.`);
-    const step = m[2] ? Number(m[2]) : 1;
-    if (!(step >= 1)) throw new Error(`The step after / in the ${name} part must be 1 or more.`);
-    let lo, hi;
-    if (m[1] === '*' || m[1] === '?') { lo = f.min; hi = f.key === 'dow' ? 6 : f.max; }
-    else if (m[1].includes('-')) { [lo, hi] = m[1].split('-').map(num); if (lo > hi) throw new Error(`In the ${name} part, ${lo}-${hi} goes backwards.`); }
-    else { lo = num(m[1]); hi = m[2] ? (f.key === 'dow' ? 6 : f.max) : lo; }
-    for (let v = lo; v <= hi; v += step) set.add(f.key === 'dow' && v === 7 ? 0 : v);
+// Reading the schedule and finding the next times run in the CleverLang core; the words stay here.
+const NEVER = 0xffffffffffffffffn;
+async function parseCron(expr) {
+  const a = await api(), t = enc(expr), r = BigInt(a.cronCheck(t));
+  if (r === 9n) return { reboot: true };
+  if (r) {
+    const code = Number(r & 255n), f = CRON_FIELDS[Number((r >> 8n) & 255n)], name = f?.label || f?.key, bad = dec(a.cronBadText(t));
+    if (code === 1) throw new Error(r >> 32n === 6n ? 'This has 6 parts. Standard cron has 5: minute, hour, day of the month, month, day of the week. (Some systems put seconds first; remove them.)' : 'A cron schedule has 5 parts separated by spaces: minute, hour, day of the month, month and day of the week. Like: 30 9 * * 1-5');
+    if (code === 2) throw new Error(`We couldn’t read “${bad}” in the ${name} part.`);
+    if (code === 3) throw new Error(`The step after / in the ${name} part must be 1 or more.`);
+    if (code === 4) throw new Error(`“${bad}” can’t be a ${name}. Use ${f.min} to ${f.max}${f.names ? ` or names like ${f.names[0].toUpperCase()}` : ''}.`);
+    throw new Error(`In the ${name} part, ${(r >> 16n) & 255n}-${(r >> 24n) & 255n} goes backwards.`);
   }
-  return { set, any: src === '*' || src === '?', src };
+  const parts = dec(a.cronText(t)).split(' ');
+  return { t, ...Object.fromEntries(CRON_FIELDS.map((f, i) => {
+    const m = BigInt(a.cronField(t, i));
+    return [f.key, { set: new Set(Array.from({ length: 60 }, (_, v) => v).filter(v => (m >> BigInt(v)) & 1n)), any: m >> 63n === 1n, src: parts[i] }];
+  })) };
 }
-function parseCron(expr) {
-  let t = expr.trim().replace(/\s+/g, ' ');
-  if (t === '@reboot') return { reboot: true };
-  t = MACROS[t.toLowerCase()] || t;
-  const parts = t.split(' ');
-  if (parts.length === 6) throw new Error('This has 6 parts. Standard cron has 5: minute, hour, day of the month, month, day of the week. (Some systems put seconds first; remove them.)');
-  if (parts.length !== 5) throw new Error('A cron schedule has 5 parts separated by spaces: minute, hour, day of the month, month and day of the week. Like: 30 9 * * 1-5');
-  return Object.fromEntries(CRON_FIELDS.map((f, i) => [f.key, cronField(parts[i], f)]));
-}
-function nextRuns(c, n, from = new Date()) {
-  const d = new Date(from); d.setSeconds(0, 0); d.setMinutes(d.getMinutes() + 1);
-  const out = [];
-  const dayOk = x => {
-    const dm = c.dom.set.has(x.getDate()), dw = c.dow.set.has(x.getDay());
-    return c.dom.any && c.dow.any ? true : c.dom.any ? dw : c.dow.any ? dm : dm || dw;
-  };
-  for (let guard = 0; out.length < n && guard < 200000; guard++) {
-    if (!c.month.set.has(d.getMonth() + 1)) { d.setMonth(d.getMonth() + 1, 1); d.setHours(0, 0, 0, 0); continue; }
-    if (!dayOk(d)) { d.setDate(d.getDate() + 1); d.setHours(0, 0, 0, 0); continue; }
-    if (!c.hour.set.has(d.getHours())) { d.setHours(d.getHours() + 1, 0, 0, 0); continue; }
-    if (!c.minute.set.has(d.getMinutes())) { d.setMinutes(d.getMinutes() + 1, 0, 0); continue; }
-    out.push(new Date(d)); d.setMinutes(d.getMinutes() + 1, 0, 0);
+// The next n times, as Dates on this computer's clock. The core counts minutes on a plain calendar.
+async function nextRuns(c, n, from = new Date()) {
+  const a = await api(), out = [];
+  let skipped = 0;
+  let m = BigInt(Math.floor(Date.UTC(from.getFullYear(), from.getMonth(), from.getDate(), from.getHours(), from.getMinutes()) / 60000));
+  while (out.length < n) {
+    m = a.cronNext(c.t, m);
+    if (m === NEVER) break;
+    const u = new Date(Number(m) * 60000), d = new Date(u.getUTCFullYear(), u.getUTCMonth(), u.getUTCDate(), u.getUTCHours(), u.getUTCMinutes());
+    if (d.getHours() === u.getUTCHours() && d.getMinutes() === u.getUTCMinutes()) out.push(d); // a time the clock skips (summer time starts) doesn't happen
+    else if (++skipped > 400) break; // only times the clock skips: stop rather than search for ever
   }
   return out;
 }
@@ -1237,26 +1259,26 @@ function fieldWords(fld, f, nameOf) {
   if (fld.any) return null;
   return listWords(fld.src.split(',').map(part => {
     const [range, step] = part.split('/');
-    const one = v => nameOf(cronField(v, f).set.values().next().value);
+    const one = v => nameOf(Number(f.api.cronValue(enc(v), CRON_FIELDS.findIndex(g => g.key === f.key))));
     if (range === '*' || range === '?') return `every ${step} ${f.unit || f.key}s`;
     if (range.includes('-')) { const [a, b] = range.split('-'); return `${step ? `every ${step} ${f.unit || f.key}s from ` : ''}${one(a)} to ${one(b)}`; }
     return step ? `every ${step} ${f.unit || f.key}s from ${one(range)}` : one(range);
   }));
 }
-function describeCron(c) {
+function describeCron(c, api) {
   const mins = [...c.minute.set], hours = [...c.hour.set];
   const simple = s => /^[\d,]+$/.test(s);
   let time;
   if (c.minute.any && c.hour.any) time = 'Every minute';
   else if (simple(c.minute.src) && simple(c.hour.src) && mins.length * hours.length <= 8) time = `At ${listWords(hours.flatMap(h => mins.map(m => `${two(h)}:${two(m)}`)))}`;
   else {
-    const mw = c.minute.any ? 'every minute' : /^\*\/\d+$/.test(c.minute.src) ? `every ${c.minute.src.slice(2)} minutes` : simple(c.minute.src) ? `at minute ${listWords(mins.map(String))}` : `at minutes ${fieldWords(c.minute, { ...CRON_FIELDS[0], unit: 'minute' }, String)}`;
+    const mw = c.minute.any ? 'every minute' : /^\*\/\d+$/.test(c.minute.src) ? `every ${c.minute.src.slice(2)} minutes` : simple(c.minute.src) ? `at minute ${listWords(mins.map(String))}` : `at minutes ${fieldWords(c.minute, { ...CRON_FIELDS[0], unit: 'minute', api }, String)}`;
     const hw = c.hour.any ? (simple(c.minute.src) ? 'past every hour' : '') : /^\*\/\d+$/.test(c.hour.src) ? `past every ${c.hour.src.slice(2)} hours` : /^\d+-\d+$/.test(c.hour.src) ? `between ${two(hours[0])}:00 and ${two(hours.at(-1))}:59` : `during the ${listWords(hours.map(h => `${two(h)}:00`))} hour${hours.length > 1 ? 's' : ''}`;
     time = `${mw[0].toUpperCase()}${mw.slice(1)}${hw ? ` ${hw}` : ''}`;
   }
-  const dom = fieldWords(c.dom, { ...CRON_FIELDS[2], unit: 'day' }, n => `the ${ord(n)}`);
-  const dow = fieldWords(c.dow, { ...CRON_FIELDS[4], unit: 'day' }, n => DAYS[n]);
-  const mon = fieldWords(c.month, { ...CRON_FIELDS[3], unit: 'month' }, n => MONTHS[n - 1]);
+  const dom = fieldWords(c.dom, { ...CRON_FIELDS[2], unit: 'day', api }, n => `the ${ord(n)}`);
+  const dow = fieldWords(c.dow, { ...CRON_FIELDS[4], unit: 'day', api }, n => DAYS[n]);
+  const mon = fieldWords(c.month, { ...CRON_FIELDS[3], unit: 'month', api }, n => MONTHS[n - 1]);
   let days = '';
   if (dom && dow) days = `, on ${dom} of the month, and also on every ${dow}`;
   else if (dom) days = `, on ${dom} of the month`;
@@ -1270,14 +1292,15 @@ tool({
   input: { type: 'text', label: 'Your cron schedule', placeholder: '*/15 9-17 * * 1-5' }, live: true,
   fits: items => fitText(items, CRON_RE, 90),
   title: () => 'Explain this cron schedule',
+  verified: 'Checked on thousands of random schedules and times: the next time is always later than now, fits every part of the schedule, and is the very first one that does (no time is skipped). The calendar is checked the same way: every date is a real date, and days, dates and weekdays always match.',
   async run({ text }) {
     if (!text?.trim()) return EMPTY;
-    const c = parseCron(text);
+    const c = await parseCron(text);
     if (c.reboot) return { headline: 'Once, each time the computer starts up.' };
-    const runs = nextRuns(c, 5);
+    const runs = await nextRuns(c, 5);
     const parts = text.trim().split(/\s+/);
     return {
-      headline: describeCron(c), sub: runs.length ? 'Next times, in your time zone:' : 'This schedule never happens (for example, 30 February).',
+      headline: describeCron(c, await api()), sub: runs.length ? 'Next times, in your time zone:' : 'This schedule never happens (for example, 30 February).',
       rows: runs.map((d, i) => [i === 0 ? 'Next' : `Then`, `${d.toLocaleString(undefined, { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' })} (${relative(d.getTime())})`]),
       table: parts.length === 5 ? { head: ['Part', 'You wrote', 'Allowed'], rows: [['Minute', parts[0], '0–59'], ['Hour', parts[1], '0–23'], ['Day of the month', parts[2], '1–31'], ['Month', parts[3], '1–12 or JAN–DEC'], ['Day of the week', parts[4], '0–6 (0 is Sunday) or SUN–SAT']] } : undefined,
     };
@@ -1290,11 +1313,11 @@ const searchRows = (rows, q) => {
   const words = (q || '').toLowerCase().split(/\s+/).filter(Boolean);
   return words.length ? rows.filter(r => { const t = r.join(' ').toLowerCase(); return words.every(w => t.includes(w)); }) : rows;
 };
-const refTool = ({ id, name, help, words, glyph, placeholder, head, rows, fitsRe, best }) => tool({
-  id, name, help, words, glyph, input: { type: 'text', label: 'Search (or leave empty to see them all)', placeholder, file: false }, live: true,
+const refTool = ({ id, name, help, words, glyph, placeholder, head, rows, fitsRe, best, verified }) => tool({
+  id, name, help, words, glyph, verified, input: { type: 'text', label: 'Search (or leave empty to see them all)', placeholder, file: false }, live: true,
   fits: fitsRe ? items => fitText(items, fitsRe, 70) : undefined,
   async run({ text }) {
-    const list = searchRows(rows(), text);
+    const list = searchRows(await rows(), text);
     if (!list.length) return { headline: 'Nothing found', sub: `Nothing matches “${text.trim()}”. Try fewer or other words.` };
     return { ...(best ? best(list, text) : {}), sub: text?.trim() ? plural(list.length, 'result') : `All ${list.length}.`, table: { head, rows: list.map(r => r.map(String)) } };
   },
@@ -1473,28 +1496,17 @@ refTool({
   id: 'dev-ascii-table', name: 'See the ASCII table', help: 'Every ASCII character with its decimal, hex, octal and binary code', glyph: 'ASCII',
   words: 'ascii table chart character codes decimal hex octal binary control characters', placeholder: 'A  or  65  or  tab',
   head: ['Decimal', 'Hex', 'Octal', 'Binary', 'Character', 'Name'],
-  rows: () => Array.from({ length: 128 }, (_, i) => [i, i.toString(16).toUpperCase().padStart(2, '0'), i.toString(8).padStart(3, '0'), i.toString(2).padStart(8, '0'),
+  verified: 'The hex, octal and binary codes come from the CleverLang number converter, checked on thousands of random numbers in every base from 2 to 36.',
+  rows: async () => { const a = await api(), to = (i, b, n) => dec(a.baseConvert(enc(String(i)), 10, b)).toUpperCase().padStart(n, '0'); return Array.from({ length: 128 }, (_, i) => [i, to(i, 16, 2), to(i, 8, 3), to(i, 2, 8),
     i < 32 ? CTRL[i].split(' ')[0] : i === 32 ? '(space)' : i === 127 ? 'DEL' : String.fromCharCode(i),
-    i < 32 ? CTRL[i].split(' ').slice(1).join(' ') : i === 32 ? 'space' : i === 127 ? 'delete' : /[A-Z]/.test(String.fromCharCode(i)) ? 'capital letter' : /[a-z]/.test(String.fromCharCode(i)) ? 'small letter' : /\d/.test(String.fromCharCode(i)) ? 'digit' : 'symbol']),
+    i < 32 ? CTRL[i].split(' ').slice(1).join(' ') : i === 32 ? 'space' : i === 127 ? 'delete' : /[A-Z]/.test(String.fromCharCode(i)) ? 'capital letter' : /[a-z]/.test(String.fromCharCode(i)) ? 'small letter' : /\d/.test(String.fromCharCode(i)) ? 'digit' : 'symbol']); },
 });
 
-// chmod: 755 ↔ rwxr-xr-x
-function parseMode(t) {
-  const s = t.trim();
-  if (/^[0-7]{3,4}$/.test(s)) return parseInt(s, 8);
-  const m = s.match(/^[-dlbcps]?([r-][w-][xsS-][r-][w-][xsS-][r-][w-][xtT-])$/);
-  if (!m) throw new Error('Type a number like 755 or 0644, or letters like rwxr-xr-x.');
-  const p = m[1]; let v = 0;
-  for (let i = 0; i < 9; i++) if (p[i] !== '-' && p[i] !== 'S' && p[i] !== 'T') v |= 1 << (8 - i);
-  if (/[sS]/.test(p[2])) v |= 0o4000; if (/[sS]/.test(p[5])) v |= 0o2000; if (/[tT]/.test(p[8])) v |= 0o1000;
+// chmod: 755 ↔ rwxr-xr-x, read and written by the CleverLang core
+async function parseMode(t) {
+  const v = (await api()).modeParse(enc(t)) >>> 0;
+  if (v === 0xffffffff) throw new Error('Type a number like 755 or 0644, or letters like rwxr-xr-x.');
   return v;
-}
-function symbolic(v) {
-  const bits = 'rwxrwxrwx'.split('').map((c, i) => v & (1 << (8 - i)) ? c : '-');
-  if (v & 0o4000) bits[2] = bits[2] === 'x' ? 's' : 'S';
-  if (v & 0o2000) bits[5] = bits[5] === 'x' ? 's' : 'S';
-  if (v & 0o1000) bits[8] = bits[8] === 'x' ? 't' : 'T';
-  return bits.join('');
 }
 const permWords = n => [n & 4 && 'read', n & 2 && 'change', n & 1 && 'run (or open, for folders)'].filter(Boolean).join(', ') || 'nothing';
 tool({
@@ -1502,10 +1514,11 @@ tool({
   words: 'chmod calculator unix linux file permissions octal symbolic rwx 755 644 777 umask',
   input: { type: 'text', label: 'Permissions as a number or letters', placeholder: '755  or  rw-r--r--', file: false }, live: true,
   fits: items => fitText(items, /^(0?[0-7]{3}|[-d]?[r-][w-][xsS-][r-][w-][xsS-][r-][w-][xtT-])$/, 60),
+  verified: 'Proven for all 4,096 permission settings: the number and the letters always turn into each other and back exactly, each letter shows exactly its own permission, no two different spellings mean the same thing, and only the letters ls -l could show at each place are accepted.',
   async run({ text }) {
     if (!text?.trim()) return { sub: 'Type 755, 644 or rwxr-xr-x above.' };
-    const v = parseMode(text), num = (v & 0o7000 ? v.toString(8).padStart(4, '0') : (v & 0o777).toString(8).padStart(3, '0'));
-    const rows = [['Owner can', permWords(v >> 6 & 7)], ['Group can', permWords(v >> 3 & 7)], ['Everyone else can', permWords(v & 7)], ['As letters', symbolic(v)], ['Command', `chmod ${num} <file>`]];
+    const a = await api(), v = await parseMode(text), num = dec(a.modeNumber(v));
+    const rows = [['Owner can', permWords(v >> 6 & 7)], ['Group can', permWords(v >> 3 & 7)], ['Everyone else can', permWords(v & 7)], ['As letters', dec(a.modeLetters(v))], ['Command', `chmod ${num} <file>`]];
     if (v & 0o4000) rows.push(['Special', 'setuid: runs as the file’s owner']);
     if (v & 0o2000) rows.push(['Special', 'setgid: runs as the file’s group']);
     if (v & 0o1000) rows.push(['Special', 'sticky: only owners can delete files in this folder']);
@@ -1596,70 +1609,58 @@ tool({
   },
 });
 
-// SemVer 2.0.0
-const SEMVER = /^v?(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:-((?:0|[1-9]\d*|\d*[a-zA-Z-][0-9a-zA-Z-]*)(?:\.(?:0|[1-9]\d*|\d*[a-zA-Z-][0-9a-zA-Z-]*))*))?(?:\+([0-9a-zA-Z-]+(?:\.[0-9a-zA-Z-]+)*))?$/;
-function semver(s) {
-  const m = String(s).trim().match(SEMVER);
-  if (!m) throw new Error(`“${String(s).trim()}” isn’t a version number in SemVer form, like 1.4.2 or 2.0.0-beta.1.`);
-  return { major: +m[1], minor: +m[2], patch: +m[3], pre: m[4] ? m[4].split('.') : [], build: m[5] || '' };
+// SemVer 2.0.0: reading, comparing and bumping run in the CleverLang core (numbers of any size, compared exactly).
+async function semver(s) {
+  const a = await api(), t = enc(String(s).trim());
+  if (!a.semverCheck(t)) throw new Error(`“${String(s).trim()}” isn’t a version number in SemVer form, like 1.4.2 or 2.0.0-beta.1.`);
+  const part = k => dec(a.semverPart(t, k)), pre = part(3);
+  return { t, major: part(0), minor: part(1), patch: part(2), pre: pre ? pre.split('.') : [], build: part(4), text: part(5), bump: k => dec(a.semverBump(t, k)) };
 }
-const vstr = v => `${v.major}.${v.minor}.${v.patch}${v.pre.length ? `-${v.pre.join('.')}` : ''}`;
-function cmpv(a, b) {
-  for (const k of ['major', 'minor', 'patch']) if (a[k] !== b[k]) return a[k] < b[k] ? -1 : 1;
-  if (!a.pre.length || !b.pre.length) return a.pre.length === b.pre.length ? 0 : a.pre.length ? -1 : 1;
-  for (let i = 0; i < Math.max(a.pre.length, b.pre.length); i++) {
-    const x = a.pre[i], y = b.pre[i];
-    if (x === undefined) return -1; if (y === undefined) return 1;
-    const nx = /^\d+$/.test(x), ny = /^\d+$/.test(y);
-    if (nx && ny && +x !== +y) return +x < +y ? -1 : 1;
-    if (nx !== ny) return nx ? -1 : 1;
-    if (x !== y) return x < y ? -1 : 1;
-  }
-  return 0;
+// -1, 0 or 1, by semver.org precedence (version texts, already valid)
+async function cmpText(x, y) {
+  const c = (await api()).semverCompare(enc(x), enc(y));
+  if (c === 3) throw new Error(`We couldn’t read “${y}” in the range.`);
+  return c - 1;
 }
-// Ranges: ^1.2.3, ~1.2, >=1.0.0 <2.0.0, 1.x, 1.2.3 - 2.0.0, a || b
+// Ranges: ^1.2.3, ~1.2, >=1.0.0 <2.0.0, 1.x, 1.2.3 - 2.0.0, a || b. Numbers are BigInts, so any size works.
 function partial(s) {
   const m = s.replace(/^v/, '').match(/^(\d+|[xX*])(?:\.(\d+|[xX*]))?(?:\.(\d+|[xX*]))?(?:-([0-9A-Za-z.-]+))?$/);
   if (!m) throw new Error(`We couldn’t read “${s}” in the range.`);
-  const n = x => x === undefined || /[xX*]/.test(x) ? null : +x;
+  const n = x => x === undefined || /[xX*]/.test(x) ? null : BigInt(x);
   return { major: n(m[1]), minor: n(m[2]), patch: n(m[3]), pre: m[4] ? m[4].split('.') : [] };
 }
 const V = (a, b, c, pre = []) => ({ major: a, minor: b, patch: c, pre });
+const vText = w => `${w.major}.${w.minor}.${w.patch}${w.pre.length ? `-${w.pre.join('.')}` : ''}`;
 function comparators(set) {
   const out = [];
   const hy = set.match(/^\s*(\S+)\s+-\s+(\S+)\s*$/);
-  if (hy) { const a = partial(hy[1]), b = partial(hy[2]); out.push(['>=', V(a.major ?? 0, a.minor ?? 0, a.patch ?? 0, a.pre)]); out.push(b.minor == null ? ['<', V(b.major + 1, 0, 0, ['0'])] : b.patch == null ? ['<', V(b.major, b.minor + 1, 0, ['0'])] : ['<=', V(b.major, b.minor, b.patch, b.pre)]); return out; }
+  if (hy) { const a = partial(hy[1]), b = partial(hy[2]); out.push(['>=', V(a.major ?? 0n, a.minor ?? 0n, a.patch ?? 0n, a.pre)]); out.push(b.minor == null ? ['<', V(b.major + 1n, 0n, 0n, ['0'])] : b.patch == null ? ['<', V(b.major, b.minor + 1n, 0n, ['0'])] : ['<=', V(b.major, b.minor, b.patch, b.pre)]); return out; }
   for (const tok of set.trim().split(/\s+/).filter(Boolean)) {
     const m = tok.match(/^(\^|~|>=|<=|>|<|=)?(.+)$/), op = m[1] || '', p = partial(m[2]);
     const [a, b, c] = [p.major, p.minor, p.patch];
-    if (a == null) { out.push(['>=', V(0, 0, 0)]); continue; }
+    if (a == null) { out.push(['>=', V(0n, 0n, 0n)]); continue; }
     if (op === '^') {
-      out.push(['>=', V(a, b ?? 0, c ?? 0, p.pre)]);
-      out.push(['<', a > 0 || b == null ? V(a + 1, 0, 0, ['0']) : b > 0 || c == null ? V(0, b + 1, 0, ['0']) : V(0, 0, c + 1, ['0'])]);
-    } else if (op === '~') { out.push(['>=', V(a, b ?? 0, c ?? 0, p.pre)]); out.push(['<', b == null ? V(a + 1, 0, 0, ['0']) : V(a, b + 1, 0, ['0'])]); }
+      out.push(['>=', V(a, b ?? 0n, c ?? 0n, p.pre)]);
+      out.push(['<', a > 0n || b == null ? V(a + 1n, 0n, 0n, ['0']) : b > 0n || c == null ? V(0n, b + 1n, 0n, ['0']) : V(0n, 0n, c + 1n, ['0'])]);
+    } else if (op === '~') { out.push(['>=', V(a, b ?? 0n, c ?? 0n, p.pre)]); out.push(['<', b == null ? V(a + 1n, 0n, 0n, ['0']) : V(a, b + 1n, 0n, ['0'])]); }
     else if (b == null || c == null) {
-      const lo = V(a, b ?? 0, 0), hi = b == null ? V(a + 1, 0, 0, ['0']) : V(a, b + 1, 0, ['0']);
+      const lo = V(a, b ?? 0n, 0n), hi = b == null ? V(a + 1n, 0n, 0n, ['0']) : V(a, b + 1n, 0n, ['0']);
       if (op === '' || op === '=') { out.push(['>=', lo]); out.push(['<', hi]); }
       else if (op === '>') out.push(['>=', hi]); else if (op === '>=') out.push(['>=', lo]); else if (op === '<') out.push(['<', lo]); else out.push(['<', hi]);
     } else out.push([op || '=', V(a, b, c, p.pre)]);
   }
   return out;
 }
-function satisfies(v, range) {
-  return range.split('||').some(set => {
+async function satisfies(v, range) {
+  for (const set of range.split('||')) {
     const cs = comparators(set);
-    const ok = cs.every(([op, w]) => { const c = cmpv(v, w); return { '=': c === 0, '>': c > 0, '>=': c >= 0, '<': c < 0, '<=': c <= 0 }[op]; });
+    let ok = true;
+    for (const [op, w] of cs) { const c = await cmpText(v.text, vText(w)); if (!{ '=': c === 0, '>': c > 0, '>=': c >= 0, '<': c < 0, '<=': c <= 0 }[op]) ok = false; }
     // a pre-release only matches if a comparator names the same major.minor.patch with a pre-release
-    if (ok && v.pre.length) return cs.some(([, w]) => w.pre.length && w.pre[0] !== '0' && w.major === v.major && w.minor === v.minor && w.patch === v.patch);
-    return ok;
-  });
-}
-function bumpPre(v) {
-  const pre = v.pre.length ? [...v.pre] : ['0'];
-  const i = pre.findLastIndex(x => /^\d+$/.test(x));
-  if (!v.pre.length) return V(v.major, v.minor, v.patch + 1, ['0']);
-  if (i < 0) pre.push('0'); else pre[i] = String(+pre[i] + 1);
-  return V(v.major, v.minor, v.patch, pre);
+    if (ok && v.pre.length) { if (cs.some(([, w]) => w.pre.length && w.pre[0] !== '0' && `${w.major}.${w.minor}.${w.patch}` === `${v.major}.${v.minor}.${v.patch}`)) return true; }
+    else if (ok) return true;
+  }
+  return false;
 }
 tool({
   id: 'dev-semver', name: 'Compare and bump version numbers', help: 'SemVer: which is newer, the next version, and does it match ^1.2', glyph: '1.2.3',
@@ -1668,17 +1669,18 @@ tool({
   options: [{ id: 'other', label: 'Compare with (optional)', type: 'text', default: '', placeholder: '1.10.0' },
     { id: 'range', label: 'Does it match this range? (optional)', type: 'text', default: '', placeholder: '^1.2.0  or  >=1.0.0 <2.0.0' }],
   fits: items => fitText(items, /^v?\d+\.\d+\.\d+(-[\w.-]+)?(\+[\w.-]+)?$/, 85),
+  verified: 'Checked on thousands of random versions, including numbers too big for a calculator: comparing follows every semver.org rule (pre-releases come first, build labels are ignored), it never contradicts itself, every “next” version is newer, and the next patch is the very next release (only its pre-releases come in between). Checked for every possible character: each place accepts only what semver.org allows there (digits, or letters, digits and -).',
   async run({ text, options }) {
     if (!text?.trim()) return EMPTY;
-    const v = semver(text);
-    const rows = [['Major (breaking changes)', String(v.major)], ['Minor (new features)', String(v.minor)], ['Patch (bug fixes)', String(v.patch)]];
+    const v = await semver(text);
+    const rows = [['Major (breaking changes)', v.major], ['Minor (new features)', v.minor], ['Patch (bug fixes)', v.patch]];
     if (v.pre.length) rows.push(['Pre-release', v.pre.join('.')]);
     if (v.build) rows.push(['Build', `${v.build} (ignored when comparing)`]);
-    const next = v.pre.length ? [['Next release', vstr(V(v.major, v.minor, v.patch))]] : [['Next patch', vstr(V(v.major, v.minor, v.patch + 1))], ['Next minor', vstr(V(v.major, v.minor + 1, 0))], ['Next major', vstr(V(v.major + 1, 0, 0))]];
-    rows.push(...next, ['Next pre-release', vstr(bumpPre(v))]);
-    let headline = vstr(v);
-    if (options.other?.trim()) { const w = semver(options.other); const c = cmpv(v, w); headline = c === 0 ? `${vstr(v)} and ${vstr(w)} are the same version` : `${vstr(v)} is ${c < 0 ? 'older' : 'newer'} than ${vstr(w)}`; }
-    if (options.range?.trim()) rows.unshift([`Matches ${options.range.trim()}`, satisfies(v, options.range) ? 'Yes' : 'No']);
+    const next = v.pre.length ? [['Next release', v.bump(3)]] : [['Next patch', v.bump(2)], ['Next minor', v.bump(1)], ['Next major', v.bump(0)]];
+    rows.push(...next, ['Next pre-release', v.bump(4)]);
+    let headline = v.text;
+    if (options.other?.trim()) { const w = await semver(options.other); const c = await cmpText(v.text, w.text); headline = c === 0 ? `${v.text} and ${w.text} are the same version` : `${v.text} is ${c < 0 ? 'older' : 'newer'} than ${w.text}`; }
+    if (options.range?.trim()) rows.unshift([`Matches ${options.range.trim()}`, await satisfies(v, options.range) ? 'Yes' : 'No']);
     return { headline, rows };
   },
 });
@@ -1974,16 +1976,13 @@ tool({
   id: 'dev-hex-viewer', name: 'Look inside a file, byte by byte', help: 'A hex viewer: offset, hex and text, for the first 64 KB', glyph: 'HEX', time: '1 sec',
   words: 'hex viewer hex dump hexdump xxd binary file viewer bytes inspect file header magic number',
   input: { type: 'files', kinds: ['any'], multiple: false, label: 'Choose a file' },
+  verified: 'Checked on thousands of random files: reading the hex columns back gives exactly the file’s bytes, every line starts at the right place, and the text column shows each printable letter as itself and everything else as a dot.',
   fits: items => items.length === 1 && !items[0].pasted ? (items[0].kind === 'unknown' ? 45 : 15) : 0,
   async run({ files }) {
-    const f = files[0], b = await lib.bytes(f.slice(0, 65536)), lines = [];
-    for (let o = 0; o < b.length; o += 16) {
-      const row = b.subarray(o, o + 16), hx = [...row].map(x => x.toString(16).padStart(2, '0'));
-      lines.push(`${o.toString(16).padStart(8, '0')}  ${hx.slice(0, 8).join(' ').padEnd(23)}  ${hx.slice(8).join(' ').padEnd(23)}  |${[...row].map(x => x >= 32 && x < 127 ? String.fromCharCode(x) : '.').join('')}|`);
-    }
+    const f = files[0], b = await lib.bytes(f.slice(0, 65536)), a = await api();
     const [, ext, kind] = bytesKind(b);
-    const out = lines.join('\n');
-    return { headline: f.name, sub: `${lib.size(f.size)}${f.size > 65536 ? ' · showing the first 64 KB' : ''}${ext !== 'bin' ? ` · starts like a ${kind}` : ''}`, rows: [['First bytes', lib.hex(b.slice(0, 16)).replace(/(..)(?=.)/g, '$1 ')]], text: out, files: [{ blob: lib.textBlob(out), name: `${lib.baseName(f)}.hex.txt` }], label: { save: 'Save the hex dump' } };
+    const out = dec(a.hexDump(b, 0));
+    return { headline: f.name, sub: `${lib.size(f.size)}${f.size > 65536 ? ' · showing the first 64 KB' : ''}${ext !== 'bin' ? ` · starts like a ${kind}` : ''}`, rows: [['First bytes', dec(a.hexEncode(b.slice(0, 16), 32))]], text: out, files: [{ blob: lib.textBlob(out), name: `${lib.baseName(f)}.hex.txt` }], label: { save: 'Save the hex dump' } };
   },
 });
 

@@ -478,3 +478,679 @@ fun aspectTall(sw: U32, sh: U32, tw: U32, th: U32): Bool =
 law crop_good(a: U32, b: U32, c: U32, d: U32): goodOrTiny(side(a % 9000u32), side(b % 9000u32), side(c % 9000u32), side(d % 9000u32))
 fun goodOrTiny(sw: U32, sh: U32, tw: U32, th: U32): Bool =
   good(sw, sh, tw, th) || (if (wide(sw, sh, tw, th)) qW(sw, sh, tw, th) == 0u32 else qH(sw, sh, tw, th) == 0u32)
+
+// pkg:util-unitext begin
+// ── Text as Unicode letters, the way JavaScript sees it ─────────────────────────────────────
+// UTF-8 one code point at a time; the exact set of spaces JavaScript's trim() and \s remove;
+// which characters make up words (letters, digits, accents and _); and capital ↔ small letters
+// for the Latin (including Vietnamese and Pinyin), Greek, Cyrillic and Armenian alphabets and fullwidth letters.
+// Other scripts (Georgian, Cherokee, Glagolitic, Deseret …) and the few letters whose capital is
+// two letters (ß → SS) or another script's letter (µ, ı, ſ) keep their case. Bytes that are not valid UTF-8 count as one
+// character each (U+FFFD), so nothing is ever lost or invented.
+
+fun utCont(b: &Bytes, i: U64): Bool = i < b.len && (b[i] & 0xC0u8) == 0x80u8
+/// Length in bytes (1 to 4) of the character that starts at i.
+fun utLen(b: &Bytes, i: U64): U64 {
+  val c = b[i]
+  val want = if (c < 0x80u8) 1u64 else if (c >= 0xC2u8 && c <= 0xDFu8) 2u64
+    else if (c >= 0xE0u8 && c <= 0xEFu8) 3u64 else if (c >= 0xF0u8 && c <= 0xF4u8) 4u64 else 1u64
+  if (want == 1u64) { return 1u64 }
+  for (k in 1u64 until want) {
+    if (!utCont(b, i + k)) { return 1u64 }
+  }
+  want
+}
+/// The code point at i, n bytes long. A byte that is not valid UTF-8 gives U+FFFD.
+fun utCp(b: &Bytes, i: U64, n: U64): U32 {
+  val c = b[i].toU32()
+  if (n == 1u64) { return if (c < 0x80u32) c else 0xFFFDu32 }
+  if (n == 2u64) { return ((c & 0x1Fu32) << 6) | (b[i + 1u64].toU32() & 0x3Fu32) }
+  if (n == 3u64) { return ((c & 0x0Fu32) << 12) | ((b[i + 1u64].toU32() & 0x3Fu32) << 6) | (b[i + 2u64].toU32() & 0x3Fu32) }
+  ((c & 0x07u32) << 18) | ((b[i + 1u64].toU32() & 0x3Fu32) << 12) | ((b[i + 2u64].toU32() & 0x3Fu32) << 6) | (b[i + 3u64].toU32() & 0x3Fu32)
+}
+fun utPut(out: &mut Buf<U8>, cp: U32) {
+  if (cp < 0x80u32) { out.push(cp.truncU8()) }
+  else if (cp < 0x800u32) { out.push((0xC0u32 | (cp >> 6u32)).truncU8()); out.push((0x80u32 | (cp & 63u32)).truncU8()) }
+  else if (cp < 0x10000u32) {
+    out.push((0xE0u32 | (cp >> 12u32)).truncU8()); out.push((0x80u32 | ((cp >> 6u32) & 63u32)).truncU8())
+    out.push((0x80u32 | (cp & 63u32)).truncU8())
+  } else {
+    out.push((0xF0u32 | (cp >> 18u32)).truncU8()); out.push((0x80u32 | ((cp >> 12u32) & 63u32)).truncU8())
+    out.push((0x80u32 | ((cp >> 6u32) & 63u32)).truncU8()); out.push((0x80u32 | (cp & 63u32)).truncU8())
+  }
+}
+
+/// Exactly the characters JavaScript's trim() and \s treat as space (ECMAScript WhiteSpace and LineTerminator).
+export fun utIsSpace(cp: U32): Bool =
+  (cp >= 9u32 && cp <= 13u32) || cp == 32u32 || cp == 0xA0u32 || cp == 0x1680u32 || (cp >= 0x2000u32 && cp <= 0x200Au32) ||
+  cp == 0x2028u32 || cp == 0x2029u32 || cp == 0x202Fu32 || cp == 0x205Fu32 || cp == 0x3000u32 || cp == 0xFEFFu32
+
+/// Characters that are not part of a word: punctuation, symbols, emoji, spaces, controls, emoji joiners and
+/// style selectors. Everything else (letters, digits, accents and other marks of every script, and _) is.
+export fun utIsSep(cp: U32): Bool =
+  if (cp < 0x80u32) !((cp >= 48u32 && cp <= 57u32) || (cp >= 65u32 && cp <= 90u32) || (cp >= 97u32 && cp <= 122u32) || cp == 95u32)
+  else if (cp < 0xC0u32) !(cp == 0xAAu32 || cp == 0xB2u32 || cp == 0xB3u32 || cp == 0xB5u32 || cp == 0xB9u32 || cp == 0xBAu32 || (cp >= 0xBCu32 && cp <= 0xBEu32))
+  else if (cp < 0x2000u32)
+    cp == 0xD7u32 || cp == 0xF7u32 || (cp >= 0x2C2u32 && cp <= 0x2C5u32) || (cp >= 0x2D2u32 && cp <= 0x2DFu32) ||
+    (cp >= 0x2E5u32 && cp <= 0x2EBu32) || cp == 0x2EDu32 || (cp >= 0x2EFu32 && cp <= 0x2FFu32) || cp == 0x375u32 || cp == 0x37Eu32 ||
+    cp == 0x384u32 || cp == 0x385u32 || cp == 0x387u32 || cp == 0x482u32 || cp == 0x55Au32 || cp == 0x55Bu32 || cp == 0x55Cu32 ||
+    cp == 0x55Du32 || cp == 0x55Eu32 || cp == 0x55Fu32 || cp == 0x589u32 || cp == 0x58Au32 || cp == 0x5BEu32 || cp == 0x5C0u32 ||
+    cp == 0x5C3u32 || cp == 0x5C6u32 || cp == 0x5F3u32 || cp == 0x5F4u32 || cp == 0x60Cu32 || cp == 0x61Bu32 || cp == 0x61Fu32 ||
+    (cp >= 0x66Au32 && cp <= 0x66Du32) || cp == 0x6D4u32 || cp == 0x964u32 || cp == 0x965u32 || cp == 0x970u32 || cp == 0xE3Fu32 ||
+    cp == 0xE4Fu32 || cp == 0xE5Au32 || cp == 0xE5Bu32 || cp == 0x1680u32
+  else if (cp < 0x3000u32)
+    (cp <= 0x206Fu32) || (cp >= 0x20A0u32 && cp <= 0x214Fu32) ||
+    (cp >= 0x2190u32 && cp <= 0x2BFFu32 && !(cp >= 0x2460u32 && cp <= 0x249Bu32) && !(cp >= 0x24EAu32 && cp <= 0x24FFu32) &&
+      !(cp >= 0x2776u32 && cp <= 0x2793u32)) ||
+    (cp >= 0x2E00u32 && cp <= 0x2E7Fu32)
+  else if (cp < 0x10000u32)
+    (cp >= 0x3000u32 && cp <= 0x3004u32) || (cp >= 0x3008u32 && cp <= 0x3020u32) || cp == 0x3030u32 || (cp >= 0x303Du32 && cp <= 0x303Fu32) ||
+    cp == 0x309Bu32 || cp == 0x309Cu32 || cp == 0x30A0u32 || cp == 0x30FBu32 || (cp >= 0xE000u32 && cp <= 0xF8FFu32) ||
+    (cp >= 0xFE00u32 && cp <= 0xFE19u32) || (cp >= 0xFE30u32 && cp <= 0xFE6Fu32) || cp == 0xFEFFu32 ||
+    (cp >= 0xFF01u32 && cp <= 0xFF0Fu32) || (cp >= 0xFF1Au32 && cp <= 0xFF20u32) || (cp >= 0xFF3Bu32 && cp <= 0xFF40u32) ||
+    (cp >= 0xFF5Bu32 && cp <= 0xFF65u32) || (cp >= 0xFFE0u32 && cp <= 0xFFFFu32)
+  else
+    (cp >= 0x1D100u32 && cp <= 0x1D1FFu32) || (cp >= 0x1F000u32 && cp <= 0x1FAFFu32) || (cp >= 0xE0000u32 && cp <= 0xE01EFu32) ||
+    cp >= 0xF0000u32
+
+// Proven: every space is a separator (spaces never end up inside a word) …
+law ut_space_is_sep(cp: U32): !utIsSpace(cp) || utIsSep(cp)
+  proof by bv
+// … and among plain ASCII, exactly letters, digits and _ make up words.
+law ut_ascii_words(c: U8): c >= 128u8 || (utIsSep(c.toU32()) == !((c >= 48u8 && c <= 57u8) || (c >= 65u8 && c <= 90u8) || (c >= 97u8 && c <= 122u8) || c == 95u8))
+  proof by bv
+
+/// The capital form of a small letter (other characters come back unchanged).
+export fun utUpper(cp: U32): U32 =
+  if (cp >= 97u32 && cp <= 122u32) cp - 32u32
+  else if (cp < 0xE0u32) cp
+  else if (cp <= 0xFEu32) (if (cp == 0xF7u32) cp else cp - 32u32)
+  else if (cp == 0xFFu32) 0x178u32
+  else if (cp < 0x100u32) cp
+  else if (cp <= 0x12Fu32 || (cp >= 0x132u32 && cp <= 0x137u32) || (cp >= 0x14Au32 && cp <= 0x177u32)) (if ((cp & 1u32) == 1u32) cp - 1u32 else cp)
+  else if ((cp >= 0x139u32 && cp <= 0x148u32) || (cp >= 0x179u32 && cp <= 0x17Eu32)) (if ((cp & 1u32) == 0u32) cp - 1u32 else cp)
+  // Latin Extended-B pairs (Vietnamese ơ ư, Pinyin ǎ ǐ ǒ ǔ, Romanian ș ț, Livonian …) and Coptic letters in Greek
+  else if ((cp >= 0x1A0u32 && cp <= 0x1A5u32) || (cp >= 0x1DEu32 && cp <= 0x1EFu32) || (cp >= 0x1F8u32 && cp <= 0x21Fu32) ||
+    (cp >= 0x222u32 && cp <= 0x233u32) || (cp >= 0x246u32 && cp <= 0x24Fu32) || (cp >= 0x3D8u32 && cp <= 0x3EFu32)) (if ((cp & 1u32) == 1u32) cp - 1u32 else cp)
+  else if (cp == 0x1B0u32) 0x1AFu32
+  else if (cp >= 0x1CDu32 && cp <= 0x1DCu32) (if ((cp & 1u32) == 0u32) cp - 1u32 else cp)
+  else if (cp == 0x3ACu32) 0x386u32
+  else if (cp >= 0x3ADu32 && cp <= 0x3AFu32) cp - 37u32
+  else if (cp >= 0x3B1u32 && cp <= 0x3CBu32 && cp != 0x3C2u32) cp - 32u32
+  else if (cp == 0x3CCu32) 0x38Cu32
+  else if (cp == 0x3CDu32 || cp == 0x3CEu32) cp - 63u32
+  else if (cp >= 0x430u32 && cp <= 0x44Fu32) cp - 32u32
+  else if (cp >= 0x450u32 && cp <= 0x45Fu32) cp - 80u32
+  else if ((cp >= 0x460u32 && cp <= 0x481u32) || (cp >= 0x48Au32 && cp <= 0x4BFu32) || (cp >= 0x4D0u32 && cp <= 0x52Fu32)) (if ((cp & 1u32) == 1u32) cp - 1u32 else cp)
+  else if (cp >= 0x4C1u32 && cp <= 0x4CEu32) (if ((cp & 1u32) == 0u32) cp - 1u32 else cp)
+  else if (cp >= 0x561u32 && cp <= 0x586u32) cp - 48u32
+  else if ((cp >= 0x1E00u32 && cp <= 0x1E95u32) || (cp >= 0x1EA0u32 && cp <= 0x1EFFu32)) (if ((cp & 1u32) == 1u32) cp - 1u32 else cp)
+  else if (cp >= 0xFF41u32 && cp <= 0xFF5Au32) cp - 32u32
+  else cp
+
+/// The small form of a capital letter (other characters come back unchanged).
+export fun utLower(cp: U32): U32 =
+  if (cp >= 65u32 && cp <= 90u32) cp + 32u32
+  else if (cp < 0xC0u32) cp
+  else if (cp <= 0xDEu32) (if (cp == 0xD7u32) cp else cp + 32u32)
+  else if (cp < 0x100u32) cp
+  else if (cp <= 0x12Fu32 || (cp >= 0x132u32 && cp <= 0x137u32) || (cp >= 0x14Au32 && cp <= 0x177u32)) (if ((cp & 1u32) == 0u32) cp + 1u32 else cp)
+  else if (cp == 0x178u32) 0xFFu32
+  else if ((cp >= 0x139u32 && cp <= 0x148u32) || (cp >= 0x179u32 && cp <= 0x17Eu32)) (if ((cp & 1u32) == 1u32) cp + 1u32 else cp)
+  else if ((cp >= 0x1A0u32 && cp <= 0x1A5u32) || (cp >= 0x1DEu32 && cp <= 0x1EFu32) || (cp >= 0x1F8u32 && cp <= 0x21Fu32) ||
+    (cp >= 0x222u32 && cp <= 0x233u32) || (cp >= 0x246u32 && cp <= 0x24Fu32) || (cp >= 0x3D8u32 && cp <= 0x3EFu32)) (if ((cp & 1u32) == 0u32) cp + 1u32 else cp)
+  else if (cp == 0x1AFu32) 0x1B0u32
+  else if (cp >= 0x1CDu32 && cp <= 0x1DCu32) (if ((cp & 1u32) == 1u32) cp + 1u32 else cp)
+  else if (cp == 0x386u32) 0x3ACu32
+  else if (cp >= 0x388u32 && cp <= 0x38Au32) cp + 37u32
+  else if (cp == 0x38Cu32) 0x3CCu32
+  else if (cp == 0x38Eu32 || cp == 0x38Fu32) cp + 63u32
+  else if (cp >= 0x391u32 && cp <= 0x3ABu32 && cp != 0x3A2u32) cp + 32u32
+  else if (cp >= 0x400u32 && cp <= 0x40Fu32) cp + 80u32
+  else if (cp >= 0x410u32 && cp <= 0x42Fu32) cp + 32u32
+  else if ((cp >= 0x460u32 && cp <= 0x481u32) || (cp >= 0x48Au32 && cp <= 0x4BFu32) || (cp >= 0x4D0u32 && cp <= 0x52Fu32)) (if ((cp & 1u32) == 0u32) cp + 1u32 else cp)
+  else if (cp >= 0x4C1u32 && cp <= 0x4CEu32) (if ((cp & 1u32) == 1u32) cp + 1u32 else cp)
+  else if (cp >= 0x531u32 && cp <= 0x556u32) cp + 48u32
+  else if ((cp >= 0x1E00u32 && cp <= 0x1E95u32) || (cp >= 0x1EA0u32 && cp <= 0x1EFFu32)) (if ((cp & 1u32) == 0u32) cp + 1u32 else cp)
+  else if (cp >= 0xFF21u32 && cp <= 0xFF3Au32) cp + 32u32
+  else cp
+
+// Proven for every code point: making a letter capital and then small again gives the letter back
+// (when the capital is a different character), and the same the other way round …
+// (Written with u standing for the result, so the solver sees each table once instead of one inside the other.)
+law ut_upper_lower(cp: U32, u: U32): u != utUpper(cp) || u == cp || utLower(u) == cp
+  proof by bv
+law ut_lower_upper(cp: U32, l: U32): l != utLower(cp) || l == cp || utUpper(l) == cp
+  proof by bv
+// … doing it twice changes nothing more, and case never turns a word character into a separator.
+law ut_case_idempotent(cp: U32, u: U32, l: U32): (u != utUpper(cp) || utUpper(u) == u) && (l != utLower(cp) || utLower(l) == l)
+  proof by bv
+law ut_case_keeps_words(cp: U32, u: U32, l: U32): (u != utUpper(cp) || utIsSep(u) == utIsSep(cp)) && (l != utLower(cp) || utIsSep(l) == utIsSep(cp))
+  proof by bv
+// Every branch of the tables, checked against the Unicode case pairs (Python's and JavaScript's toUpperCase agree on
+// each): small → capital → small. Digits, symbols, ß µ ı ſ ς, and scripts left out on purpose (Georgian, Cherokee, Chinese) keep their case.
+fun utPair(lo: U32, up: U32): Bool = utUpper(lo) == up && utLower(up) == lo && utUpper(up) == up && utLower(lo) == lo
+fun utSame(c: U32): Bool = utUpper(c) == c && utLower(c) == c
+// One case pair from every branch of the tables, checked against Unicode, and characters that must keep their case.
+law ut_case_pairs(): utPair(0x61u32, 0x41u32) && utPair(0x7Au32, 0x5Au32) && utPair(0xE9u32, 0xC9u32) && utPair(0xE0u32, 0xC0u32) && utPair(0xFEu32, 0xDEu32) && utPair(0xFFu32, 0x178u32) &&
+  utPair(0x101u32, 0x100u32) && utPair(0x12Fu32, 0x12Eu32) && utPair(0x133u32, 0x132u32) && utPair(0x137u32, 0x136u32) && utPair(0x13Au32, 0x139u32) && utPair(0x148u32, 0x147u32) &&
+  utPair(0x14Bu32, 0x14Au32) && utPair(0x177u32, 0x176u32) && utPair(0x17Au32, 0x179u32) && utPair(0x17Eu32, 0x17Du32) && utPair(0x1A1u32, 0x1A0u32) && utPair(0x1A5u32, 0x1A4u32) &&
+  utPair(0x1B0u32, 0x1AFu32) && utPair(0x1CEu32, 0x1CDu32) && utPair(0x1DCu32, 0x1DBu32) && utPair(0x1DFu32, 0x1DEu32) && utPair(0x1EFu32, 0x1EEu32) && utPair(0x1F9u32, 0x1F8u32) &&
+  utPair(0x219u32, 0x218u32) && utPair(0x21Bu32, 0x21Au32) && utPair(0x21Fu32, 0x21Eu32) && utPair(0x223u32, 0x222u32) && utPair(0x233u32, 0x232u32) && utPair(0x247u32, 0x246u32) &&
+  utPair(0x24Fu32, 0x24Eu32) && utPair(0x3ACu32, 0x386u32) && utPair(0x3ADu32, 0x388u32) && utPair(0x3AFu32, 0x38Au32) && utPair(0x3B1u32, 0x391u32) && utPair(0x3C9u32, 0x3A9u32) &&
+  utPair(0x3CBu32, 0x3ABu32) && utPair(0x3CCu32, 0x38Cu32) && utPair(0x3CDu32, 0x38Eu32) && utPair(0x3CEu32, 0x38Fu32) && utPair(0x3D9u32, 0x3D8u32) && utPair(0x3EFu32, 0x3EEu32) &&
+  utPair(0x430u32, 0x410u32) && utPair(0x44Fu32, 0x42Fu32) && utPair(0x450u32, 0x400u32) && utPair(0x45Fu32, 0x40Fu32) && utPair(0x461u32, 0x460u32) && utPair(0x481u32, 0x480u32) &&
+  utPair(0x48Bu32, 0x48Au32) && utPair(0x4BFu32, 0x4BEu32) && utPair(0x4C2u32, 0x4C1u32) && utPair(0x4CEu32, 0x4CDu32) && utPair(0x4D1u32, 0x4D0u32) && utPair(0x52Fu32, 0x52Eu32) &&
+  utPair(0x561u32, 0x531u32) && utPair(0x586u32, 0x556u32) && utPair(0x1E01u32, 0x1E00u32) && utPair(0x1E95u32, 0x1E94u32) && utPair(0x1EA1u32, 0x1EA0u32) && utPair(0x1EFFu32, 0x1EFEu32) &&
+  utPair(0xFF41u32, 0xFF21u32) && utPair(0xFF5Au32, 0xFF3Au32) &&
+  utSame(0x30u32) && utSame(0x5Fu32) && utSame(0xD7u32) && utSame(0xF7u32) && utSame(0xDFu32) && utSame(0xB5u32) && utSame(0x131u32) && utSame(0x17Fu32) && utSame(0x3C2u32) && utSame(0x10D0u32) && utSame(0x13A0u32) && utSame(0x1F600u32) && utSame(0x4E00u32) && utSame(0x20ACu32)
+  proof by decide
+// Plain ASCII matches the textbook rule exactly.
+law ut_ascii_case(c: U8): c >= 128u8 || (utUpper(c.toU32()) == (if (c >= 97u8 && c <= 122u8) c.toU32() - 32u32 else c.toU32()) &&
+  utLower(c.toU32()) == (if (c >= 65u8 && c <= 90u8) c.toU32() + 32u32 else c.toU32()))
+  proof by bv
+
+/// Is the text all spaces (or empty), like JavaScript's !s.trim()?
+fun utBlank(b: &Bytes, from: U64, to: U64): Bool {
+  var i = from
+  while (i < to) decreases (to - i) {
+    val n = utLen(b, i)
+    if (!utIsSpace(utCp(b, i, n))) { return false }
+    i = i + n
+  }
+  true
+}
+/// Where the text starts and ends once the spaces at both ends are taken off (JavaScript's trim()).
+fun utTrimStart(b: &Bytes, from: U64, to: U64): U64 {
+  var i = from
+  while (i < to) decreases (to - i) {
+    val n = utLen(b, i)
+    if (!utIsSpace(utCp(b, i, n))) { return i }
+    i = i + n
+  }
+  to
+}
+fun utTrimEnd(b: &Bytes, from: U64, to: U64): U64 {
+  var end = from
+  var i = from
+  while (i < to) decreases (to - i) {
+    val n = utLen(b, i)
+    if (!utIsSpace(utCp(b, i, n))) { end = i + n }
+    i = i + n
+  }
+  end
+}
+/// The text with the spaces at both ends taken off (JavaScript's trim()).
+export fun trimText(b: &Bytes): Bytes {
+  val s = utTrimStart(b, 0u64, b.len)
+  val e = utTrimEnd(b, s, b.len)
+  var out = Bytes()
+  for (i in s until e) { out.push(b[i]) }
+  out
+}
+/// The text with every space taken out: what stays the same when only the spacing changes.
+fun utNoSpace(b: &Bytes): Bytes {
+  var out = Bytes()
+  var i = 0u64
+  while (i < b.len) decreases (b.len - i) {
+    val n = utLen(b, i)
+    if (!utIsSpace(utCp(b, i, n))) { for (k in 0u64 until n) { out.push(b[i + k]) } }
+    i = i + n
+  }
+  out
+}
+// Tested on random text: trimming twice is the same as once, and only spaces are taken off.
+law ut_trim_idempotent(b: Bytes): trimText(trimText(b)) == trimText(b)
+law ut_trim_only_spaces(b: Bytes): utNoSpace(trimText(b)) == utNoSpace(b)
+// pkg:util-unitext end
+
+// ── Instagram captions: keep the empty lines ─────────────────────────────────
+// Instagram drops empty lines. We fill each empty line in the middle with `fill` (an invisible
+// Braille blank, or a dot), take spaces off the ends of lines and the empty lines off both ends.
+
+/// Line break positions after CRLF and lone CR are made into LF.
+fun toLf(b: &Bytes): Bytes {
+  var out = Bytes()
+  var i = 0u64
+  while (i < b.len) decreases (b.len - i) {
+    if (b[i] == 13u8) { out.push(10u8); i = i + (if (i + 1u64 < b.len && b[i + 1u64] == 10u8) 2u64 else 1u64) }
+    else { out.push(b[i]); i = i + 1u64 }
+  }
+  out
+}
+/// End of the line [s, e) once spaces, tabs and no-break spaces are taken off its end.
+fun lineEnd(b: &Bytes, s: U64, e: U64): U64 {
+  var end = e
+  while (end > s && (b[end - 1u64] == 32u8 || b[end - 1u64] == 9u8 || (end - s >= 2u64 && b[end - 2u64] == 0xC2u8 && b[end - 1u64] == 0xA0u8))) decreases (end) {
+    end = end - (if (b[end - 1u64] == 0xA0u8) 2u64 else 1u64)
+  }
+  end
+}
+/// Each line as [start, end) after its end spaces are taken off.
+fun lines(t: &Bytes): Buf<U64> {
+  var out = Buf<U64>()
+  var s = 0u64
+  for (i in 0u64 until t.len + 1u64) {
+    if (i == t.len || t[i] == 10u8) {
+      out.push(s)
+      out.push(lineEnd(t, s, i))
+      s = i + 1u64
+    }
+  }
+  out
+}
+
+export fun captionFormat(text: &Bytes, fill: &Bytes): Bytes {
+  val t = toLf(text)
+  val ls = lines(t)
+  val count = ls.len / 2u64
+  var first = 0u64
+  while (first < count && utBlank(t, ls[2u64 * first], ls[2u64 * first + 1u64])) decreases (count - first) { first = first + 1u64 }
+  var last = count
+  while (last > first && utBlank(t, ls[2u64 * last - 2u64], ls[2u64 * last - 1u64])) decreases (last) { last = last - 1u64 }
+  var out = Bytes()
+  for (k in first until last) {
+    if (k > first) { out.push(10u8) }
+    val s = ls[2u64 * k]
+    val e = ls[2u64 * k + 1u64]
+    if (utBlank(t, s, e)) { out.append(fill) } else { for (i in s until e) { out.push(t[i]) } }
+  }
+  out
+}
+
+fun isFill(t: &Bytes, s: U64, e: U64, fill: &Bytes): Bool {
+  if (e - s != fill.len) { return false }
+  for (k in 0u64 until fill.len) {
+    if (t[s + k] != fill[k]) { return false }
+  }
+  true
+}
+/// The lines that have words in them, each with its end spaces taken off, joined by LF.
+/// When `skipFill`, lines that are exactly `fill` are left out too.
+fun wordLines(text: &Bytes, fill: &Bytes, skipFill: Bool): Bytes {
+  val t = toLf(text)
+  val ls = lines(t)
+  var out = Bytes()
+  for (k in 0u64 until ls.len / 2u64) {
+    val s = ls[2u64 * k]
+    val e = ls[2u64 * k + 1u64]
+    if (!utBlank(t, s, e) && !(skipFill && isFill(t, s, e, fill))) {
+      for (i in s until e) { out.push(t[i]) }
+      out.push(10u8)
+    }
+  }
+  out
+}
+fun noBlankLine(out: &Bytes): Bool {
+  if (out.len == 0u64) { return true }   // no text has no lines at all
+  val ls = lines(out)
+  for (k in 0u64 until ls.len / 2u64) {
+    if (utBlank(out, ls[2u64 * k], ls[2u64 * k + 1u64])) { return false }
+  }
+  true
+}
+// Tested on random captions (both fillers): no line is left empty (so Instagram has nothing to drop) …
+law caption_no_empty_line(b: Bytes): noBlankLine(captionFormat(b, b".")) && noBlankLine(captionFormat(b, x"e2a080"))
+// … every line with words is kept, in the same order, with only the spaces at its end taken off …
+law caption_keeps_words(b: Bytes): wordLines(captionFormat(b, x"e2a080"), x"e2a080", true) == wordLines(b, x"e2a080", true)
+  && wordLines(captionFormat(b, b"."), b".", true) == wordLines(b, b".", true)
+// … and doing it twice changes nothing more.
+law caption_idempotent(b: Bytes): captionFormat(captionFormat(b, b"."), b".") == captionFormat(b, b".")
+fun capIs(t: &Bytes, fill: &Bytes, want: &Bytes): Bool = sameB(captionFormat(t, fill), want)
+// Worked examples, each the exact output of the old JavaScript tool (checked by a script): Windows and old-Mac
+// line breaks, spaces and no-break spaces at line ends, empty lines at both ends and in the middle.
+law caption_examples(): capIs(x"0a0a", x"e2a080", x"") &&
+  capIs(x"0a0a", x"2e", x"") &&
+  capIs(x"6162630a", x"e2a080", x"616263") &&
+  capIs(x"6162630a", x"2e", x"616263") &&
+  capIs(x"0a200a6162630a0a0a6465660a", x"e2a080", x"6162630ae2a0800ae2a0800a646566") &&
+  capIs(x"0a200a6162630a0a0a6465660a", x"2e", x"6162630a2e0a2e0a646566") &&
+  capIs(x"78", x"e2a080", x"78") &&
+  capIs(x"78", x"2e", x"78") &&
+  capIs(x"20200a4669727374206c696e6520200a0a0a5365636f6e64c2a00a200a2373756e202377616c6b0a0a", x"e2a080", x"4669727374206c696e650ae2a0800ae2a0800a5365636f6e640ae2a0800a2373756e202377616c6b") &&
+  capIs(x"20200a4669727374206c696e6520200a0a0a5365636f6e64c2a00a200a2373756e202377616c6b0a0a", x"2e", x"4669727374206c696e650a2e0a2e0a5365636f6e640a2e0a2373756e202377616c6b") &&
+  capIs(x"610d0a0d0a62", x"e2a080", x"610ae2a0800a62") &&
+  capIs(x"610d0a0d0a62", x"2e", x"610a2e0a62") &&
+  capIs(x"610d620d0d0d63", x"e2a080", x"610a620ae2a0800ae2a0800a63") &&
+  capIs(x"610d620d0d0d63", x"2e", x"610a620a2e0a2e0a63") &&
+  capIs(x"6f6e650a090a74776f", x"e2a080", x"6f6e650ae2a0800a74776f") &&
+  capIs(x"6f6e650a090a74776f", x"2e", x"6f6e650a2e0a74776f") &&
+  capIs(b"", b".", b"") && capIs(b"", x"e2a080", b"")
+  proof by decide
+
+// ── Fixing the line breaks in a post ─────────────────────────────────────────
+// mode 0: a blank line after each line · 1: join broken lines into paragraphs ·
+// 2: at most one empty line in a row · 3: all on one line.
+// First, as before: CR LF and CR become LF, spaces and tabs at line ends go, and spaces at both ends go.
+
+/// A small letter (Unicode Ll) in the alphabets we know: one that has a capital, or ß, ĸ, ŉ, ſ, µ, ς.
+fun isSmallLetter(cp: U32): Bool =
+  (utUpper(cp) != cp && utLower(cp) == cp) || cp == 0xB5u32 || cp == 0xDFu32 || cp == 0x138u32 || cp == 0x149u32 || cp == 0x17Fu32 || cp == 0x3C2u32
+law small_letter_ascii(c: U8): c >= 128u8 || isSmallLetter(c.toU32()) == (c >= 97u8 && c <= 122u8)
+  proof by bv
+
+/// U+2028 or U+2029 (E2 80 A8 / E2 80 A9) starts at i.
+fun isLineSep(t: &Bytes, i: U64): Bool = i + 2u64 < t.len && t[i] == 0xE2u8 && t[i + 1u64] == 0x80u8 && (t[i + 2u64] == 0xA8u8 || t[i + 2u64] == 0xA9u8)
+fun tidyStart(text: &Bytes): Bytes {
+  val t = toLf(text)
+  var u = Bytes()
+  var s = 0u64
+  for (i in 0u64 until t.len + 1u64) {
+    // spaces and tabs go from the end of each line, as JavaScript's /[ \t]+$/gm does: before a line feed,
+    // before U+2028 and U+2029 (JavaScript's other line ends), and at the very end
+    if (i == t.len || t[i] == 10u8 || isLineSep(t, i)) {
+      var e = i
+      while (e > s && (t[e - 1u64] == 32u8 || t[e - 1u64] == 9u8)) decreases (e) { e = e - 1u64 }
+      for (k in s until e) { u.push(t[k]) }
+      if (i < t.len) { u.push(t[i]) }   // the line end itself (the rest of U+2028/9 follows as plain bytes)
+      s = i + 1u64
+    }
+  }
+  trimText(u)
+}
+/// Copy b[s..e), turning every run of spaces that holds a line break into one space.
+/// With `dehyphen`, a "-" at a line end followed by a small letter is joined up ("some-\nthing" → "something").
+fun flowInto(out: &mut Buf<U8>, b: &Bytes, s: U64, e: U64, dehyphen: Bool) {
+  var i = s
+  while (i < e) decreases (e - i) {
+    if (dehyphen && b[i] == 45u8 && i + 2u64 < e && b[i + 1u64] == 10u8 && isSmallLetter(utCp(b, i + 2u64, utLen(b, i + 2u64)))) {
+      i = i + 2u64
+    } else {
+      val n = utLen(b, i)
+      if (utIsSpace(utCp(b, i, n))) {
+        // the whole run of spaces
+        var j = i
+        var breaks = false
+        while (j < e && utIsSpace(utCp(b, j, utLen(b, j)))) decreases (e - j) {
+          if (b[j] == 10u8) { breaks = true }
+          j = j + utLen(b, j)
+        }
+        if (breaks) { out.push(32u8) } else { for (k in i until j) { out.push(b[k]) } }
+        i = j
+      } else {
+        for (k in 0u64 until n) { out.push(b[i + k]) }
+        i = i + n
+      }
+    }
+  }
+}
+export fun lineBreaks(text: &Bytes, mode: U32): Bytes {
+  val t = tidyStart(text)
+  var out = Bytes()
+  if (mode == 3u32) { flowInto(out, t, 0u64, t.len, false); return out }
+  if (mode == 2u32) {
+    var run = 0u64
+    for (i in 0u64 until t.len) {
+      if (t[i] == 10u8) { run = run + 1u64; if (run <= 2u64) { out.push(10u8) } } else { run = 0u64; out.push(t[i]) }
+    }
+    return out
+  }
+  if (mode == 1u32) {
+    // Paragraphs end at a run of spaces that holds two or more line breaks: from its first break to its last.
+    var ps = 0u64
+    var i = 0u64
+    while (i < t.len) decreases (t.len - i) {
+      val n = utLen(t, i)
+      if (utIsSpace(utCp(t, i, n))) {
+        var j = i
+        var firstLf = t.len
+        var lastLf = 0u64
+        var lfs = 0u64
+        while (j < t.len && utIsSpace(utCp(t, j, utLen(t, j)))) decreases (t.len - j) {
+          if (t[j] == 10u8) { if (lfs == 0u64) { firstLf = j }; lastLf = j; lfs = lfs + 1u64 }
+          j = j + utLen(t, j)
+        }
+        if (lfs >= 2u64) {
+          flowInto(out, t, ps, firstLf, true)
+          out.push(10u8); out.push(10u8)
+          ps = lastLf + 1u64
+        }
+        i = j
+      } else { i = i + n }
+    }
+    flowInto(out, t, ps, t.len, true)
+    return out
+  }
+  // mode 0: each line with words, a blank line between
+  val ls = lines(t)
+  var any = false
+  for (k in 0u64 until ls.len / 2u64) {
+    val s = ls[2u64 * k]
+    // the line as it was (lines() takes end spaces off, which tidyStart already did for spaces and tabs)
+    var e = s
+    while (e < t.len && t[e] != 10u8) decreases (t.len - e) { e = e + 1u64 }
+    if (!utBlank(t, s, e)) {
+      if (any) { out.push(10u8); out.push(10u8) }
+      for (i2 in s until e) { out.push(t[i2]) }
+      any = true
+    }
+  }
+  out
+}
+
+fun noHyphenNoSpace(b: &Bytes): Bytes {
+  val x = utNoSpace(b)
+  var out = Bytes()
+  for (i in 0u64 until x.len) {
+    if (x[i] != 45u8) { out.push(x[i]) }
+  }
+  out
+}
+fun hasTripleLf(b: &Bytes): Bool {
+  for (i in 2u64 until b.len) {
+    if (b[i] == 10u8 && b[i - 1u64] == 10u8 && b[i - 2u64] == 10u8) { return true }
+  }
+  false
+}
+fun hasLf(b: &Bytes): Bool {
+  for (i in 0u64 until b.len) {
+    if (b[i] == 10u8) { return true }
+  }
+  false
+}
+// Text with many line breaks and spaces, so the laws see real posts.
+fun posty(x: &Bytes): Bytes {
+  var out = Bytes()
+  for (i in 0u64 until x.len) {
+    val c = x[i] % 16u8
+    if (c < 3u8) { out.push(10u8) } else if (c == 3u8) { out.push(32u8) } else if (c == 4u8) { out.push(13u8) }
+    else if (c == 5u8) { out.push(45u8) } else if (c == 6u8) { out.push(0xC2u8); out.push(0xA0u8) } else if (c == 7u8) { out.push(9u8) }
+    else if (c == 8u8) { out.push(65u8 + x[i] % 26u8) } else { out.push(97u8 + x[i] % 26u8) }
+  }
+  out
+}
+// Tested on thousands of random posts: only the spacing changes, never the words …
+law breaks_only_spacing(x: Bytes): utNoSpace(lineBreaks(posty(x), 0u32)) == utNoSpace(posty(x)) &&
+  utNoSpace(lineBreaks(posty(x), 2u32)) == utNoSpace(posty(x)) && utNoSpace(lineBreaks(posty(x), 3u32)) == utNoSpace(posty(x)) &&
+  utNoSpace(lineBreaks(x, 0u32)) == utNoSpace(x) && utNoSpace(lineBreaks(x, 3u32)) == utNoSpace(x)
+// … joining lines may also join a word split with "-" at a line end, and nothing else …
+law breaks_join_only_spacing(x: Bytes): noHyphenNoSpace(lineBreaks(posty(x), 1u32)) == noHyphenNoSpace(posty(x)) &&
+  noHyphenNoSpace(lineBreaks(x, 1u32)) == noHyphenNoSpace(x)
+// … "one line" has no line breaks, "tidy" never leaves two empty lines in a row, and doing either again changes nothing.
+law breaks_one_line(x: Bytes): !hasLf(lineBreaks(posty(x), 3u32)) && lineBreaks(lineBreaks(posty(x), 3u32), 3u32) == lineBreaks(posty(x), 3u32)
+law breaks_tidy(x: Bytes): !hasTripleLf(lineBreaks(posty(x), 2u32)) && lineBreaks(lineBreaks(posty(x), 2u32), 2u32) == lineBreaks(posty(x), 2u32)
+law breaks_space_idempotent(x: Bytes): lineBreaks(lineBreaks(posty(x), 0u32), 0u32) == lineBreaks(posty(x), 0u32)
+fun brIs(t: &Bytes, mode: U32, want: &Bytes): Bool = sameB(lineBreaks(t, mode), want)
+// Worked examples in all four modes, each the exact output of the old JavaScript tool (checked by a script):
+// words split with "-" (joined only before a small letter), runs of empty lines, CR LF, U+2028.
+law breaks_examples(): brIs(x"610a0a62726f2d0a6b656e", 0u32, x"610a0a62726f2d0a0a6b656e") &&
+  brIs(x"610a0a62726f2d0a6b656e", 1u32, x"610a0a62726f6b656e") &&
+  brIs(x"610a0a62726f2d0a6b656e", 2u32, x"610a0a62726f2d0a6b656e") &&
+  brIs(x"610a0a62726f2d0a6b656e", 3u32, x"612062726f2d206b656e") &&
+  brIs(x"78", 0u32, x"78") &&
+  brIs(x"78", 1u32, x"78") &&
+  brIs(x"78", 2u32, x"78") &&
+  brIs(x"78", 3u32, x"78") &&
+  brIs(x"536f6d6520746578742074686174207761732062726f2d0a6b656e206163726f73730a6c696e65732e0a0a4e657720706172612d0a477261706820686572650a0a0a0a456e642020090a", 0u32, x"536f6d6520746578742074686174207761732062726f2d0a0a6b656e206163726f73730a0a6c696e65732e0a0a4e657720706172612d0a0a477261706820686572650a0a456e64") &&
+  brIs(x"536f6d6520746578742074686174207761732062726f2d0a6b656e206163726f73730a6c696e65732e0a0a4e657720706172612d0a477261706820686572650a0a0a0a456e642020090a", 1u32, x"536f6d6520746578742074686174207761732062726f6b656e206163726f7373206c696e65732e0a0a4e657720706172612d20477261706820686572650a0a456e64") &&
+  brIs(x"536f6d6520746578742074686174207761732062726f2d0a6b656e206163726f73730a6c696e65732e0a0a4e657720706172612d0a477261706820686572650a0a0a0a456e642020090a", 2u32, x"536f6d6520746578742074686174207761732062726f2d0a6b656e206163726f73730a6c696e65732e0a0a4e657720706172612d0a477261706820686572650a0a456e64") &&
+  brIs(x"536f6d6520746578742074686174207761732062726f2d0a6b656e206163726f73730a6c696e65732e0a0a4e657720706172612d0a477261706820686572650a0a0a0a456e642020090a", 3u32, x"536f6d6520746578742074686174207761732062726f2d206b656e206163726f7373206c696e65732e204e657720706172612d204772617068206865726520456e64") &&
+  brIs(x"610d0a6220200a0a0a0a63", 0u32, x"610a0a620a0a63") &&
+  brIs(x"610d0a6220200a0a0a0a63", 1u32, x"6120620a0a63") &&
+  brIs(x"610d0a6220200a0a0a0a63", 2u32, x"610a620a0a63") &&
+  brIs(x"610d0a6220200a0a0a0a63", 3u32, x"6120622063") &&
+  brIs(x"2009206c6f6e6520e280a82078", 0u32, x"6c6f6e65e280a82078") &&
+  brIs(x"2009206c6f6e6520e280a82078", 1u32, x"6c6f6e65e280a82078") &&
+  brIs(x"2009206c6f6e6520e280a82078", 2u32, x"6c6f6e65e280a82078") &&
+  brIs(x"2009206c6f6e6520e280a82078", 3u32, x"6c6f6e65e280a82078") &&
+  brIs(x"78202d0a79207a0a200a200a77", 0u32, x"78202d0a0a79207a0a0a77") &&
+  brIs(x"78202d0a79207a0a200a200a77", 1u32, x"782079207a0a0a77") &&
+  brIs(x"78202d0a79207a0a200a200a77", 2u32, x"78202d0a79207a0a0a77") &&
+  brIs(x"78202d0a79207a0a200a200a77", 3u32, x"78202d2079207a2077")
+  proof by decide
+
+// ── Hashtags ─────────────────────────────────────────────────────────────────
+// Phrases are split at commas, line breaks, # and ; (or at spaces when there are none of those).
+// Each phrase becomes one tag: its words joined, each word starting with a capital (#CamelCase),
+// or all small letters (#lowercase). Tags that only differ in capitals are kept once.
+
+fun isPhraseBreak(c: U8): Bool = c == 44u8 || c == 10u8 || c == 35u8 || c == 59u8
+fun lowerAll(b: &Bytes): Bytes {
+  var out = Bytes()
+  var i = 0u64
+  while (i < b.len) decreases (b.len - i) {
+    val n = utLen(b, i)
+    utPut(out, utLower(utCp(b, i, n)))
+    i = i + n
+  }
+  out
+}
+/// One phrase b[s..e) as a tag (without the #): word characters only, each word starting with a capital.
+fun camelOf(b: &Bytes, s: U64, e: U64): Bytes {
+  var out = Bytes()
+  var startOfWord = true
+  var i = s
+  while (i < e) decreases (e - i) {
+    val n = utLen(b, i)
+    val cp = utCp(b, i, n)
+    if (utIsSep(cp)) { startOfWord = true }
+    else {
+      if (startOfWord) { utPut(out, utUpper(cp)) } else { for (k in 0u64 until n) { out.push(b[i + k]) } }
+      startOfWord = false
+    }
+    i = i + n
+  }
+  out
+}
+fun sameB(a: &Bytes, b: &Bytes): Bool {
+  if (a.len != b.len) { return false }
+  for (k in 0u64 until a.len) {
+    if (a[k] != b[k]) { return false }
+  }
+  true
+}
+/// The hashtags for some words. lower: all small letters. oneLine: separated by spaces, else one per line.
+export fun hashtags(text: &Bytes, lower: Bool, oneLine: Bool): Bytes {
+  var breaks = false
+  for (i in 0u64 until text.len) {
+    if (isPhraseBreak(text[i])) { breaks = true }
+  }
+  var seen = Buf<Bytes>()
+  var out = Bytes()
+  var s = 0u64
+  var i = 0u64
+  while (i <= text.len) decreases (text.len + 1u64 - i) {
+    val n = if (i < text.len) utLen(text, i) else 1u64
+    val atEnd = i == text.len || (if (breaks) isPhraseBreak(text[i]) else utIsSpace(utCp(text, i, n)))
+    if (atEnd) {
+      val tag0 = camelOf(text, s, i)
+      if (tag0.len > 0u64) {
+        val key = lowerAll(tag0)
+        var dup = false
+        for (k in 0u64 until seen.len) {
+          if (sameB(seen[k], key)) { dup = true }
+        }
+        if (!dup) {
+          if (out.len > 0u64) { out.push(if (oneLine) 32u8 else 10u8) }
+          out.push(35u8)
+          if (lower) { out.append(key) } else { out.append(tag0) }
+          seen.push(key)
+        }
+      }
+      s = i + n
+    }
+    i = i + n
+  }
+  out
+}
+
+/// The tags in an output (split at spaces and line breaks), each without its #.
+fun tagsOf(out: &Bytes): Buf<Bytes> {
+  var r = Buf<Bytes>()
+  var cur = Bytes()
+  for (i in 0u64 until out.len + 1u64) {
+    if (i == out.len || out[i] == 32u8 || out[i] == 10u8) { r.push(cur); cur = Bytes() } else { cur.push(out[i]) }
+  }
+  r
+}
+fun tagsWellFormed(out: &Bytes): Bool {
+  if (out.len == 0u64) { return true }
+  val ts = tagsOf(out)
+  for (k in 0u64 until ts.len) {
+    val t = ts[k].share()
+    if (t.len < 2u64 || t[0u64] != 35u8) { return false }
+    var i = 1u64
+    while (i < t.len) decreases (t.len - i) {
+      val n = utLen(t, i)
+      if (utIsSep(utCp(t, i, n))) { return false }
+      i = i + n
+    }
+    for (j in 0u64 until k) {
+      if (sameB(lowerAll(ts[j]), lowerAll(t))) { return false }
+    }
+  }
+  true
+}
+fun wordy(x: &Bytes): Bytes {
+  var out = Bytes()
+  for (i in 0u64 until x.len) {
+    val c = x[i] % 20u8
+    if (c == 0u8) { out.push(44u8) } else if (c == 1u8) { out.push(32u8) } else if (c == 2u8) { out.push(10u8) }
+    else if (c == 3u8) { out.push(0xC3u8); out.push(0xA9u8) } else if (c == 4u8) { out.push(0xC3u8); out.push(0x89u8) }
+    else if (c == 5u8) { out.push(0xD0u8); out.push(0xB4u8) } else if (c == 6u8) { out.push(45u8) }
+    else if (c < 11u8) { out.push(65u8 + x[i] % 3u8) } else { out.push(97u8 + x[i] % 3u8) }
+  }
+  out
+}
+// Tested on thousands of random word lists: every tag is # and one unbroken word (no spaces or punctuation),
+// no two tags differ only in capitals …
+law hashtags_well_formed(x: Bytes): tagsWellFormed(hashtags(wordy(x), false, true)) && tagsWellFormed(hashtags(wordy(x), true, false)) &&
+  tagsWellFormed(hashtags(x, false, true))
+// … the small-letter style really has no capitals …
+law hashtags_lower_is_lower(x: Bytes): hashtags(wordy(x), true, true) == lowerAll(hashtags(wordy(x), true, true))
+// … and making hashtags from our own hashtags gives the same hashtags back.
+fun tagIs(t: &Bytes, lower: Bool, oneLine: Bool, want: &Bytes): Bool = sameB(hashtags(t, lower, oneLine), want)
+// Worked examples, the exact output of the old JavaScript tool (checked by a script): commas, line breaks, # and ;
+// split phrases, else spaces do; repeats that differ only in capitals are dropped; accents, Cyrillic, Vietnamese.
+// The last two are the deliberate change: an accent typed as a separate mark, and Hindi vowel signs, stay in the word.
+law hashtags_examples(): tagIs(x"2c2073756d6d657220666c6f77657273", false, true, x"2353756d6d6572466c6f77657273") &&
+  tagIs(x"2c2073756d6d657220666c6f77657273", true, false, x"2373756d6d6572666c6f77657273") &&
+  tagIs(x"6120622039", false, true, x"2341202342202339") &&
+  tagIs(x"6120622039", true, false, x"23610a23620a2339") &&
+  tagIs(x"78", false, true, x"2358") &&
+  tagIs(x"78", true, false, x"2378") &&
+  tagIs(x"3b3b", false, true, x"") &&
+  tagIs(x"3b3b", true, false, x"") &&
+  tagIs(x"67617264656e2c2073756d6d657220666c6f776572732c20746f6d61746f20706c616e74730a6e657720796f726b2063697479", false, true, x"2347617264656e202353756d6d6572466c6f776572732023546f6d61746f506c616e747320234e6577596f726b43697479") &&
+  tagIs(x"67617264656e2c2073756d6d657220666c6f776572732c20746f6d61746f20706c616e74730a6e657720796f726b2063697479", true, false, x"2367617264656e0a2373756d6d6572666c6f776572730a23746f6d61746f706c616e74730a236e6577796f726b63697479") &&
+  tagIs(x"47617264656e2067617264656e2047415244454e", false, true, x"2347617264656e") &&
+  tagIs(x"47617264656e2067617264656e2047415244454e", true, false, x"2367617264656e") &&
+  tagIs(x"23616c726561647920235461676765643b20636166c3a9206175206c616974", false, true, x"23416c726561647920235461676765642023436166c3a941754c616974") &&
+  tagIs(x"23616c726561647920235461676765643b20636166c3a9206175206c616974", true, false, x"23616c72656164790a237461676765640a23636166c3a961756c616974") &&
+  tagIs(x"c3bc6265722073747261c39f65", false, true, x"23c39c626572202353747261c39f65") &&
+  tagIs(x"c3bc6265722073747261c39f65", true, false, x"23c3bc6265720a2373747261c39f65") &&
+  tagIs(x"d0b4d0b5d0bdd18c20d180d0bed0b6d0b4d0b5d0bdd0b8d18f2c20d094d095d09dd0ac20d180d0bed0b6d0b4d0b5d0bdd0b8d18f", false, true, x"23d094d0b5d0bdd18cd0a0d0bed0b6d0b4d0b5d0bdd0b8d18f") &&
+  tagIs(x"d0b4d0b5d0bdd18c20d180d0bed0b6d0b4d0b5d0bdd0b8d18f2c20d094d095d09dd0ac20d180d0bed0b6d0b4d0b5d0bdd0b8d18f", true, false, x"23d0b4d0b5d0bdd18cd180d0bed0b6d0b4d0b5d0bdd0b8d18f") &&
+  tagIs(x"68656c6c6f2d776f726c6420666f6f5f6261722032303234", false, true, x"2348656c6c6f576f726c642023466f6f5f626172202332303234") &&
+  tagIs(x"68656c6c6f2d776f726c6420666f6f5f6261722032303234", true, false, x"2368656c6c6f776f726c640a23666f6f5f6261720a2332303234") &&
+  tagIs(x"2020", false, true, x"") &&
+  tagIs(x"2020", true, false, x"") &&
+  tagIs(x"c78e20c6a16e20c899", false, true, x"23c78d2023c6a06e2023c898") &&
+  tagIs(x"c78e20c6a16e20c899", true, false, x"23c78e0a23c6a16e0a23c899") &&
+  tagIs(x"f09f98802070617274792074696d652121", false, true, x"235061727479202354696d65") &&
+  tagIs(x"f09f98802070617274792074696d652121", true, false, x"2370617274790a2374696d65") &&
+  tagIs(x"63616665cc81206175206c616974", false, true, x"2343616665cc812023417520234c616974") &&
+  tagIs(x"e0a4a8e0a4aee0a4b8e0a58de0a4a4e0a58720e0a4a6e0a581e0a4a8e0a4bfe0a4afe0a4be", false, true, x"23e0a4a8e0a4aee0a4b8e0a58de0a4a4e0a5872023e0a4a6e0a581e0a4a8e0a4bfe0a4afe0a4be")
+  proof by decide
+law hashtags_idempotent(x: Bytes): hashtags(hashtags(wordy(x), false, true), false, true) == hashtags(wordy(x), false, true) &&
+  hashtags(hashtags(wordy(x), true, false), true, false) == hashtags(wordy(x), true, false)

@@ -765,3 +765,1343 @@ fun yamlish(b: &Bytes): Bytes {
 law yaml_fmt_idempotent(b: Bytes): yamlFmt(yamlFmt(yamlish(b))) == yamlFmt(yamlish(b)) && yamlFmt(yamlFmt(b)) == yamlFmt(b)
 // Only spaces and line breaks change: every other byte is kept, in order.
 law yaml_fmt_only_layout(b: Bytes): yInk(yamlFmt(yamlish(b))) == yInk(yamlish(b)) && yInk(yamlFmt(b)) == yInk(b)
+
+// ══ JSON strings: escape text for JSON, and read it back (tool data-json-escape) ══
+
+// pkg:data-jsonstr begin
+// Text inside the quotes of a JSON string, exactly as JavaScript's JSON.stringify writes it:
+// " and \ get a backslash, the bytes 8, 9, 10, 12 and 13 become \b \t \n \f \r, every other byte below 0x20
+// becomes \u00xx (lower-case hex), and every other byte (UTF-8 letters included) is kept as it is.
+
+fun jsonstrHexDigit(n: U8): U8 {
+  val d = n & 15u8
+  if (d < 10u8) 48u8 + d else 87u8 + d
+}
+// The value of a hex digit (either case), or 255 when it is not one.
+fun jsonstrHexVal(c: U8): U8 =
+  if (c >= 48u8 && c <= 57u8) c - 48u8 else if (c >= 97u8 && c <= 102u8) c - 87u8 else if (c >= 65u8 && c <= 70u8) c - 55u8 else 255u8
+// The letter after the backslash for a byte with a short escape, else 0.
+fun jsonstrShort(c: U8): U8 = when (c) {
+  8u8 -> 98u8
+  9u8 -> 116u8
+  10u8 -> 110u8
+  12u8 -> 102u8
+  13u8 -> 114u8
+  34u8 -> 34u8
+  92u8 -> 92u8
+  else -> 0u8
+}
+// The byte a short escape letter stands for (\/ included), else 0.
+fun jsonstrUnshort(l: U8): U8 = when (l) {
+  98u8 -> 8u8
+  116u8 -> 9u8
+  110u8 -> 10u8
+  102u8 -> 12u8
+  114u8 -> 13u8
+  34u8 -> 34u8
+  92u8 -> 92u8
+  47u8 -> 47u8
+  else -> 0u8
+}
+// How many bytes the escaped form of c takes: 1 (kept), 2 (short escape) or 6 (\u00xx).
+fun jsonstrEscLen(c: U8): U64 = if (jsonstrShort(c) != 0u8) 2u64 else if (c < 32u8) 6u64 else 1u64
+// Byte k of the escaped form of c (k below jsonstrEscLen(c)).
+fun jsonstrEscAt(c: U8, k: U64): U8 {
+  val n = jsonstrEscLen(c)
+  if (n == 1u64) c
+  else if (k == 0u64) 92u8
+  else if (n == 2u64) jsonstrShort(c)
+  else if (k == 1u64) 117u8
+  else if (k == 2u64 || k == 3u64) 48u8
+  else if (k == 4u64) jsonstrHexDigit(c >> 4u8)
+  else jsonstrHexDigit(c)
+}
+// The value of four hex digits, as a U32 above 0xFFFF when one of them is not a hex digit.
+fun jsonstrHex4(a: U8, b: U8, c: U8, d: U8): U32 {
+  val x = jsonstrHexVal(a)
+  val y = jsonstrHexVal(b)
+  val z = jsonstrHexVal(c)
+  val w = jsonstrHexVal(d)
+  if (x > 15u8 || y > 15u8 || z > 15u8 || w > 15u8) 0x10000u32
+  else (x.toU32() << 12u32) | (y.toU32() << 8u32) | (z.toU32() << 4u32) | w.toU32()
+}
+
+// A byte's escape never holds a control byte, and a kept byte never needs escaping.
+law jsonstr_escape_no_control(c: U8, k: U64): k >= jsonstrEscLen(c) || jsonstrEscAt(c, k) >= 32u8
+  proof by bv
+law jsonstr_kept_is_safe(c: U8): jsonstrEscLen(c) != 1u64 || (c >= 32u8 && c != 34u8 && c != 92u8)
+  proof by bv
+// Every escape is a backslash and a letter JSON knows.
+law jsonstr_escape_well_formed(c: U8): jsonstrEscLen(c) == 1u64 ||
+  (jsonstrEscAt(c, 0u64) == 92u8 && (jsonstrUnshort(jsonstrEscAt(c, 1u64)) != 0u8 || (jsonstrEscAt(c, 1u64) == 117u8 && jsonstrEscLen(c) == 6u64)))
+  proof by bv
+// Reading an escape back gives the byte it came from.
+law jsonstr_short_round_trip(c: U8): jsonstrEscLen(c) != 2u64 || jsonstrUnshort(jsonstrEscAt(c, 1u64)) == c
+  proof by bv
+law jsonstr_u_round_trip(c: U8): jsonstrEscLen(c) != 6u64 ||
+  (jsonstrEscAt(c, 2u64) == 48u8 && jsonstrEscAt(c, 3u64) == 48u8 && jsonstrHexVal(jsonstrEscAt(c, 4u64)) < 16u8 && jsonstrHexVal(jsonstrEscAt(c, 5u64)) < 16u8 &&
+   ((jsonstrHexVal(jsonstrEscAt(c, 4u64)) << 4u8) | jsonstrHexVal(jsonstrEscAt(c, 5u64))) == c)
+  proof by bv
+// The four-digit reader used by jsonUnescape agrees with the digits one at a time.
+law jsonstr_hex4_digits(a: U8, b: U8): jsonstrHexVal(a) > 15u8 || jsonstrHexVal(b) > 15u8 ||
+  jsonstrHex4(48u8, 48u8, a, b) == ((jsonstrHexVal(a) << 4u8) | jsonstrHexVal(b)).toU32()
+  proof by bv
+law jsonstr_hex_round_trip(n: U8): n > 15u8 || jsonstrHexVal(jsonstrHexDigit(n)) == n
+  proof by bv
+law jsonstr_hex_val_range(c: U8): jsonstrHexVal(c) == 255u8 || jsonstrHexVal(c) < 16u8
+  proof by bv
+
+/// Text → the inside of a JSON string (what JSON.stringify writes between the quotes).
+export fun jsonEscape(b: &Bytes): Bytes {
+  var out = Bytes()
+  for (i in 0u64 until b.len) {
+    val c = b[i]
+    for (k in 0u64 until jsonstrEscLen(c)) { out.push(jsonstrEscAt(c, k)) }
+  }
+  out
+}
+
+fun jsonstrPutCp(out: &mut Buf<U8>, cp: U32) {
+  if (cp < 0x80u32) { out.push(cp.truncU8()) }
+  else if (cp < 0x800u32) { out.push((0xC0u32 | (cp >> 6u32)).truncU8()); out.push((0x80u32 | (cp & 63u32)).truncU8()) }
+  else if (cp < 0x10000u32) {
+    out.push((0xE0u32 | (cp >> 12u32)).truncU8()); out.push((0x80u32 | ((cp >> 6u32) & 63u32)).truncU8()); out.push((0x80u32 | (cp & 63u32)).truncU8())
+  } else {
+    out.push((0xF0u32 | (cp >> 18u32)).truncU8()); out.push((0x80u32 | ((cp >> 12u32) & 63u32)).truncU8())
+    out.push((0x80u32 | ((cp >> 6u32) & 63u32)).truncU8()); out.push((0x80u32 | (cp & 63u32)).truncU8())
+  }
+}
+fun jsonstrAt(b: &Bytes, i: U64): U8 = if (i < b.len) b[i] else 0u8
+// The \uXXXX at i (i at the backslash), as a U32 above 0xFFFF when it is not one.
+fun jsonstrUAt(b: &Bytes, i: U64): U32 =
+  if (jsonstrAt(b, i) == 92u8 && jsonstrAt(b, i + 1u64) == 117u8)
+    jsonstrHex4(jsonstrAt(b, i + 2u64), jsonstrAt(b, i + 3u64), jsonstrAt(b, i + 4u64), jsonstrAt(b, i + 5u64))
+  else 0x10000u32
+
+/// 0 when `b` is correct inside a JSON string, else 1 + the place of the first mistake:
+/// a control byte, a backslash without a known letter after it, \u without 4 hex digits,
+/// or (unless `bareQuotes`) a " without a backslash.
+export fun jsonStrBad(b: &Bytes, bareQuotes: Bool): U64 {
+  var i = 0u64
+  while (i < b.len) decreases (b.len - i) {
+    val c = b[i]
+    if (c < 32u8 || (c == 34u8 && !bareQuotes)) { return i + 1u64 }
+    if (c == 92u8) {
+      val l = jsonstrAt(b, i + 1u64)
+      if (l == 117u8) {
+        if (jsonstrUAt(b, i) > 0xFFFFu32) { return i + 1u64 }
+        i = i + 6u64
+      } else if (jsonstrUnshort(l) != 0u8) { i = i + 2u64 }
+      else { return i + 1u64 }
+    } else { i = i + 1u64 }
+  }
+  0u64
+}
+
+/// The inside of a JSON string → the text. A \u pair of surrogates is one character; a lone surrogate
+/// becomes U+FFFD. Bytes that are not correct (see jsonStrBad) are kept as they are.
+export fun jsonUnescape(b: &Bytes): Bytes {
+  var out = Bytes()
+  var i = 0u64
+  while (i < b.len) decreases (b.len - i) {
+    val c = b[i]
+    if (c != 92u8) { out.push(c); i = i + 1u64 }
+    else {
+      val l = jsonstrAt(b, i + 1u64)
+      val u = jsonstrUAt(b, i)
+      if (l == 117u8 && u <= 0xFFFFu32) {
+        if (u >= 0xD800u32 && u <= 0xDBFFu32) {
+          val v = jsonstrUAt(b, i + 6u64)
+          if (v >= 0xDC00u32 && v <= 0xDFFFu32) {
+            jsonstrPutCp(out, 0x10000u32 + ((u - 0xD800u32) << 10u32) + (v - 0xDC00u32))
+            i = i + 12u64
+          } else { jsonstrPutCp(out, 0xFFFDu32); i = i + 6u64 }
+        } else if (u >= 0xDC00u32 && u <= 0xDFFFu32) { jsonstrPutCp(out, 0xFFFDu32); i = i + 6u64 }
+        else { jsonstrPutCp(out, u); i = i + 6u64 }
+      } else if (l != 117u8 && jsonstrUnshort(l) != 0u8) { out.push(jsonstrUnshort(l)); i = i + 2u64 }
+      else { out.push(c); i = i + 1u64 }
+    }
+  }
+  out
+}
+
+// Does the text hold a byte that must be escaped?
+fun jsonstrNeedsEscape(b: &Bytes): Bool {
+  for (i in 0u64 until b.len) { if (jsonstrEscLen(b[i]) != 1u64) { return true } }
+  false
+}
+fun jsonstrHas(b: &Bytes, c: U8): Bool {
+  for (i in 0u64 until b.len) { if (b[i] == c) { return true } }
+  false
+}
+
+// ── Laws over text: checked on random inputs by `clever test` ──
+// Escaping and reading back gives exactly the text you started with, for any bytes.
+law jsonstr_round_trip(x: Bytes): jsonUnescape(jsonEscape(x)) == x
+// The escaped text is correct JSON string content, and has no control bytes in it.
+law jsonstr_escaped_valid(x: Bytes): jsonStrBad(jsonEscape(x), false) == 0u64 && !jsonstrHas(jsonEscape(x), 10u8) && !jsonstrHas(jsonEscape(x), 0u8)
+// Text with nothing to escape comes out unchanged; anything else grows.
+law jsonstr_only_needed(x: Bytes): (jsonEscape(x) == x) == !jsonstrNeedsEscape(x) && jsonEscape(x).len >= x.len
+// Reading back never makes text longer (every escape stands for fewer bytes than it takes).
+law jsonstr_unescape_shrinks(b: Bytes): jsonUnescape(b).len <= b.len
+// The place of a mistake is inside the text.
+law jsonstr_bad_inside(b: Bytes): jsonStrBad(b, false) <= b.len && jsonStrBad(b, true) <= b.len && (jsonStrBad(b, false) != 0u64 || jsonStrBad(b, true) == 0u64)
+// Text without backslashes or control bytes reads back as itself when bare quotes are allowed.
+law jsonstr_plain_reads_as_is(b: Bytes): jsonstrHas(b, 92u8) || jsonUnescape(b) == b
+// The same answers as JSON.stringify and JSON.parse.
+law jsonstr_known(): jsonEscape(b"He said \"hi\"\n\ta\\b") == b"He said \\\"hi\\\"\\n\\ta\\\\b" &&
+  jsonEscape(x"00011f7f080c0d") == b"\\u0000\\u0001\\u001f\x7f\\b\\f\\r" &&
+  jsonEscape(b"caf\xc3\xa9 /") == b"caf\xc3\xa9 /" &&
+  jsonUnescape(b"\\u00e9\\u00C9\\/\\ud83d\\ude00") == b"\xc3\xa9\xc3\x89/\xf0\x9f\x98\x80" &&
+  jsonUnescape(b"\\ud800x\\udc00") == b"\xef\xbf\xbdx\xef\xbf\xbd" &&
+  jsonStrBad(b"ok \\n \\u0041", false) == 0u64 && jsonStrBad(b"a\\x", false) == 2u64 && jsonStrBad(b"\\u12g4", false) == 1u64 &&
+  jsonStrBad(b"a\"b", false) == 2u64 && jsonStrBad(b"a\"b", true) == 0u64 && jsonStrBad(b"a\nb", true) == 2u64 && jsonStrBad(b"\\", false) == 1u64
+
+// ── Helpers for the \uXXXX laws: code points from random bytes, written two ways ──
+// A code point from three bytes: plain ASCII, two-byte, three-byte (around the surrogates) and four-byte ones,
+// never a surrogate itself.
+fun jsonstrCpFrom(a: U8, b: U8, c: U8): U32 {
+  val v = (a.toU32() << 16u32) | (b.toU32() << 8u32) | c.toU32()
+  val cls = a & 3u8
+  if (cls == 0u8) v % 0x80u32
+  else if (cls == 1u8) 0x80u32 + v % 0x780u32
+  else if (cls == 2u8) { val w = 0x800u32 + v % 0xF000u32; if (w >= 0xD800u32 && w <= 0xDFFFu32) w + 0x800u32 else w }
+  else 0x10000u32 + (v >> 2u32) % 0x100000u32   // past the two class bits, so every bit of the plane varies
+}
+// UTF-8 bytes of a code point: count the bytes first, then fill them from the last one back.
+fun jsonstrUtf8(out: &mut Buf<U8>, cp: U32) {
+  val n = if (cp <= 0x7Fu32) 1u64 else if (cp <= 0x7FFu32) 2u64 else if (cp <= 0xFFFFu32) 3u64 else 4u64
+  var tmp = Bytes()
+  var v = cp
+  for (k in 1u64 until n) { tmp.push((0x80u32 + v % 64u32).truncU8()); v = v / 64u32 }
+  val lead = if (n == 1u64) 0u32 else if (n == 2u64) 0xC0u32 else if (n == 3u64) 0xE0u32 else 0xF0u32
+  out.push((lead + v).truncU8())
+  for (k in 0u64 until tmp.len) { out.push(tmp[tmp.len - 1u64 - k]) }
+}
+// \uXXXX with four hex digits, capitals or not.
+fun jsonstrPutU(out: &mut Buf<U8>, u: U32, upper: Bool) {
+  out.push(92u8); out.push(117u8)
+  for (k in 0u64 until 4u64) {
+    val d = ((u >> (12u32 - 4u32 * k.truncU32())) & 15u32).truncU8()
+    out.push(if (d < 10u8) 48u8 + d else if (upper) 55u8 + d else 87u8 + d)
+  }
+}
+// JSON's escape of a code point: one \uXXXX, or a surrogate pair above U+FFFF.
+fun jsonstrPutUEsc(out: &mut Buf<U8>, cp: U32, upper: Bool) {
+  if (cp < 0x10000u32) { jsonstrPutU(out, cp, upper) }
+  else { jsonstrPutU(out, 0xD800u32 + ((cp - 0x10000u32) / 1024u32), upper); jsonstrPutU(out, 0xDC00u32 + ((cp - 0x10000u32) % 1024u32), !upper) }
+}
+// From random bytes: the UTF-8 text (when esc is false) or the same text with code points written as \u escapes
+// (every one when all is true, else about half, chosen by a bit).
+fun jsonstrCpText(x: &Bytes, esc: Bool, all: Bool): Bytes {
+  var out = Bytes()
+  val n = if (x.len > 120u64) 40u64 else x.len / 3u64
+  for (i in 0u64 until n) {
+    val a = x[3u64 * i]
+    val cp = jsonstrCpFrom(a, x[3u64 * i + 1u64], x[3u64 * i + 2u64])
+    // a plain backslash would start an escape; write it as \\ in the escaped text
+    if (esc && (all || (a & 4u8) != 0u8)) { jsonstrPutUEsc(out, cp, (a & 8u8) != 0u8) }
+    else if (esc && cp == 92u32) { out.push(92u8); out.push(92u8) }
+    else { jsonstrUtf8(out, cp) }
+  }
+  out
+}
+fun jsonstrCat3(a: &Bytes, b: &Bytes, c: &Bytes): Bytes {
+  var out = Bytes()
+  out.append(a); out.append(b); out.append(c)
+  out
+}
+fun jsonstrIsHex(c: U8): Bool = (c >= 48u8 && c <= 57u8) || (c >= 97u8 && c <= 102u8) || (c >= 65u8 && c <= 70u8)
+
+// Every character written as \uXXXX (a surrogate pair above U+FFFF, capitals or not) reads back as its UTF-8 bytes:
+// one to four bytes, with every escape, or with only some of them.
+law jsonstr_u_escapes_read_back(x: Bytes): jsonUnescape(jsonstrCpText(x, true, true)) == jsonstrCpText(x, false, false) &&
+  jsonUnescape(jsonstrCpText(x, true, false)) == jsonstrCpText(x, false, false) && jsonStrBad(jsonstrCpText(x, true, true), false) == 0u64
+// The same at the edges where UTF-8 changes length (U+007F/0080, U+07FF/0800, U+FFFF/10000), next to the surrogates
+// and at the last code point U+10FFFF.
+law jsonstr_u_escapes_edges(): {
+  var e = Bytes()
+  var u = Bytes()
+  var cps = Buf<U32>()
+  cps.push(0x7Fu32); cps.push(0x80u32); cps.push(0x7FFu32); cps.push(0x800u32); cps.push(0xD7FFu32); cps.push(0xE000u32)
+  cps.push(0xFFFFu32); cps.push(0x10000u32); cps.push(0x10FFFFu32); cps.push(0u32); cps.push(0xFFu32); cps.push(0x100u32)
+  for (k in 0u64 until cps.len) {
+    val cp = cps[k]
+    jsonstrPutUEsc(e, cp, cp % 2u32 == 0u32)
+    jsonstrUtf8(u, cp)
+  }
+  jsonUnescape(e) == u && u.len == 1u64 + 2u64 + 2u64 + 3u64 + 3u64 + 3u64 + 3u64 + 4u64 + 4u64 + 1u64 + 2u64 + 2u64
+}
+// A raw control byte is a mistake at its own place, and reading back keeps it.
+law jsonstr_control_rejected(x: Bytes, c: U8): {
+  val e = jsonEscape(x)
+  val t = jsonstrCat3(e, { var m = Bytes(); m.push(c % 32u8); m }, e)
+  jsonStrBad(t, false) == e.len + 1u64 && jsonStrBad(t, true) == e.len + 1u64 && jsonUnescape(t) == jsonstrCat3(x, { var m = Bytes(); m.push(c % 32u8); m }, x)
+}
+// \u without four hex digits, a backslash at the very end, and a backslash before a letter JSON does not know are
+// mistakes at the backslash, and reading back keeps them exactly as typed.
+law jsonstr_bad_escapes_kept(x: Bytes, h: U32, l: U8): {
+  val e = jsonEscape(x)
+  // \u and four digits, at least one of them not hex (never a backslash, so nothing new starts inside)
+  var bad = Bytes()
+  bad.push(92u8); bad.push(117u8)
+  val spot = (h % 4u32).toU64()
+  for (k in 0u64 until 4u64) {
+    val c = ((h >> (8u32 * k.truncU32())) & 0xFFu32).truncU8()
+    val d = if (c == 92u8) 33u8 else c
+    bad.push(if (k == spot && jsonstrIsHex(d)) 103u8 else d)
+  }
+  var cut = Bytes()
+  cut.push(92u8); cut.push(117u8)
+  for (k in 0u64 until spot) { cut.push(jsonstrHexDigit(((h >> (4u32 * k.truncU32())) & 15u32).truncU8())) }
+  val known = l == 34u8 || l == 92u8 || l == 47u8 || l == 98u8 || l == 102u8 || l == 110u8 || l == 114u8 || l == 116u8 || l == 117u8
+  var unk = Bytes()
+  unk.push(92u8); unk.push(l)
+  jsonStrBad(jsonstrCat3(e, bad, e), false) == e.len + 1u64 && jsonUnescape(jsonstrCat3(e, bad, e)) == jsonstrCat3(x, bad, x) &&
+  jsonStrBad(jsonstrCat3(e, cut, Bytes()), false) == e.len + 1u64 && jsonUnescape(jsonstrCat3(e, cut, Bytes())) == jsonstrCat3(x, cut, Bytes()) &&
+  jsonStrBad(jsonstrCat3(e, b"\\", Bytes()), true) == e.len + 1u64 && jsonUnescape(jsonstrCat3(e, b"\\", Bytes())) == jsonstrCat3(x, b"\\", Bytes()) &&
+  (known || (jsonStrBad(jsonstrCat3(e, unk, e), true) == e.len + 1u64 && jsonUnescape(jsonstrCat3(e, unk, e)) == jsonstrCat3(x, unk, x)))
+}
+// pkg:data-jsonstr end
+
+// ── The escape tool's "Unescape" input: trimmed like JavaScript's trim(); "…" in quotes is read as one
+// JSON string, anything else as the inside of one, where a " on its own is just a quote. ──
+fun jsSpace(b: &Bytes, i: U64): U64 {
+  val c = b[i]
+  if (c == 32u8 || (c >= 9u8 && c <= 13u8)) { return 1u64 }
+  if (c == 0xC2u8 && i + 1u64 < b.len && b[i + 1u64] == 0xA0u8) { return 2u64 }
+  if (i + 2u64 < b.len) {
+    val c1 = b[i + 1u64]
+    val c2 = b[i + 2u64]
+    if (c == 0xE1u8 && c1 == 0x9Au8 && c2 == 0x80u8) { return 3u64 }
+    if (c == 0xE2u8 && c1 == 0x80u8 && ((c2 >= 0x80u8 && c2 <= 0x8Au8) || c2 == 0xA8u8 || c2 == 0xA9u8 || c2 == 0xAFu8)) { return 3u64 }
+    if (c == 0xE2u8 && c1 == 0x81u8 && c2 == 0x9Fu8) { return 3u64 }
+    if (c == 0xE3u8 && c1 == 0x80u8 && c2 == 0x80u8) { return 3u64 }
+    if (c == 0xEFu8 && c1 == 0xBBu8 && c2 == 0xBFu8) { return 3u64 }
+  }
+  0u64
+}
+// Length of the whitespace character that ends just before `end` (not before `from`), or 0.
+fun jsSpaceBefore(b: &Bytes, from: U64, end: U64): U64 {
+  for (k in 1u64 until 4u64) {
+    if (end >= from + k && jsSpace(b, end - k) == k) { return k }
+  }
+  0u64
+}
+fun jsTrimStart(b: &Bytes): U64 {
+  var i = 0u64
+  while (i < b.len && jsSpace(b, i) > 0u64) decreases (b.len - i) { i = i + jsSpace(b, i) }
+  i
+}
+fun jsTrimEnd(b: &Bytes, from: U64): U64 {
+  var e = b.len
+  while (e > from && jsSpaceBefore(b, from, e) > 0u64) decreases (e) { e = e - jsSpaceBefore(b, from, e) }
+  e
+}
+fun slice(b: &Bytes, from: U64, to: U64): Bytes {
+  var out = Bytes()
+  for (i in from until to) { out.push(b[i]) }
+  out
+}
+fun unqQuoted(b: &Bytes, s: U64, e: U64): Bool = e >= s + 2u64 && b[s] == QUOTE && b[e - 1u64] == QUOTE
+fun unqInside(b: &Bytes): Bytes {
+  val s = jsTrimStart(b)
+  val e = jsTrimEnd(b, s)
+  if (unqQuoted(b, s, e)) slice(b, s + 1u64, e - 1u64) else slice(b, s, e)
+}
+/// 0 when the typed text can be read as a JSON string (see above), else 1 + the place of the first mistake in it.
+export fun jsonUnqBad(b: &Bytes): U64 {
+  val s = jsTrimStart(b)
+  val e = jsTrimEnd(b, s)
+  val q = unqQuoted(b, s, e)
+  val r = jsonStrBad(unqInside(b), !q)
+  if (r == 0u64) 0u64 else r + s + (if (q) 1u64 else 0u64)
+}
+/// The text the typed JSON string stands for.
+export fun jsonUnq(b: &Bytes): Bytes = jsonUnescape(unqInside(b))
+
+fun hasJsSpaceAtEnds(x: &Bytes): Bool = x.len > 0u64 && (jsSpace(x, 0u64) > 0u64 || jsSpaceBefore(x, 0u64, x.len) > 0u64)
+fun quoted(x: &Bytes): Bytes {
+  var out = Bytes()
+  out.push(QUOTE)
+  out.append(x)
+  out.push(QUOTE)
+  out
+}
+// What the tool's Escape gives, Unescape reads back: with the quotes, or without them when the text has no space at either end.
+law unq_round_trip(x: Bytes): jsonUnq(quoted(jsonEscape(x))) == x && jsonUnqBad(quoted(jsonEscape(x))) == 0u64 &&
+  (hasJsSpaceAtEnds(x) || (jsonUnq(jsonEscape(x)) == x && jsonUnqBad(jsonEscape(x)) == 0u64))
+// The escaped text in quotes is valid JSON by the core's own JSON checker.
+law unq_escaped_is_json(x: Bytes): jsonCheck(quoted(jsonEscape(x))) == 0u64
+// A mistake is reported at a place inside the typed text.
+law unq_bad_inside(b: Bytes): jsonUnqBad(b) <= b.len
+law unq_known(): jsonUnq(b"  \"a\\\"b\\n\"  ") == b"a\"b\n" && jsonUnq(b"say \"hi\"\\t") == b"say \"hi\"\t" && jsonUnq(b"\"\"") == b"" &&
+  jsonUnq(b"\"") == b"\"" && jsonUnqBad(b"\"a\"b\"") == 3u64 && jsonUnqBad(b"a\"\"b") == 0u64 && jsonUnqBad(b"  a\\qb") == 4u64 &&
+  jsonUnq(x"c2a061e38080") == b"a"
+
+// ══ Statistics (tools data-stats, data-stdev, data-percentile) ══
+
+// pkg:data-stats begin
+// Statistics of a list of numbers: count, total, mean, median, quartiles and any percentile (Excel's
+// PERCENTILE.INC), smallest, largest, variance and standard deviation (sample and whole population), modes,
+// and the percent rank of a value. A list travels as 8 bytes per number (the F64 bits, little-endian);
+// bytes past the last whole number are ignored.
+
+fun statsNaN(): F64 = F64.fromBits(0x7FF8000000000000u64)
+fun statsN(xs: &Bytes): U64 = xs.len / 8u64
+fun statsAt(b: &Bytes, i: U64): F64 {
+  var u = 0u64
+  for (k in 0u64 until 8u64) { u = u | (b[i * 8u64 + k].toU64() << (8u64 * k)) }
+  F64.fromBits(u)
+}
+fun statsPush(out: &mut Buf<U8>, x: F64) {
+  val u = x.toBits()
+  for (k in 0u64 until 8u64) { out.push((u >> (8u64 * k)).truncU8()) }
+}
+// A key that sorts like the number: -0 counts as 0, and every NaN after +Infinity.
+fun statsKey(x: F64): U64 {
+  if (x != x) { return 0xFFFFFFFFFFFFFFFFu64 }
+  val u = if (x == 0.0f64) 0u64 else x.toBits()
+  if ((u >> 63u64) == 1u64) ~u else u | 0x8000000000000000u64
+}
+// The key order is the number order (checked on random numbers by `clever test`: bit-vector proofs cannot reason about F64).
+// -0 and 0 get one key; every NaN (either sign) comes after +Infinity, and -Infinity before every other number.
+law stats_key_special(): statsKey(F64.fromBits(0x8000000000000000u64)) == statsKey(0.0f64) &&
+  statsKey(statsNaN()) > statsKey(F64.fromBits(0x7FF0000000000000u64)) && statsKey(F64.fromBits(0xFFF8000000000001u64)) > statsKey(F64.fromBits(0x7FF0000000000000u64)) &&
+  statsKey(F64.fromBits(0x7FF0000000000000u64)) > statsKey(F64.fromBits(0x7FEFFFFFFFFFFFFFu64)) &&
+  statsKey(F64.fromBits(0xFFF0000000000000u64)) < statsKey(F64.fromBits(0xFFEFFFFFFFFFFFFFu64)) &&
+  statsKey(F64.fromBits(0x8000000000000001u64)) < statsKey(0.0f64) && statsKey(0.0f64) < statsKey(F64.fromBits(1u64)) &&
+  statsKey(-1.0f64) < statsKey(-0.5f64) && statsKey(-0.5f64) < statsKey(0.5f64) && statsKey(0.5f64) < statsKey(1.0f64)
+// For any two numbers a < b (random bit patterns, neighbours, and the same size with the other sign) the keys are in
+// the same order, and equal numbers have equal keys.
+fun statsKeyAgrees(a: F64, b: F64): Bool = (!(a < b) || statsKey(a) < statsKey(b)) && (!(b < a) || statsKey(b) < statsKey(a)) && (a != b || statsKey(a) == statsKey(b))
+law stats_key_order(u: U64, v: U64, d: U8): statsKeyAgrees(F64.fromBits(u), F64.fromBits(v)) && statsKeyAgrees(F64.fromBits(u), F64.fromBits(u ^ d.toU64())) &&
+  statsKeyAgrees(F64.fromBits(u), F64.fromBits(u ^ 0x8000000000000000u64)) && statsKeyAgrees(F64.fromBits(u >> 12u64), F64.fromBits(v >> 12u64)) &&
+  statsKeyAgrees(F64.fromBits(u | 0x8000000000000000u64), F64.fromBits((u | 0x8000000000000000u64) - (d.toU64() + 1u64)))
+
+// Stable merge sort of the positions 0..n-1 by key.
+fun statsSortIdx(keys: &Buf<U64>): Buf<U64> {
+  val n = keys.len
+  var a = Buf<U64>()
+  for (i in 0u64 until n) { a.push(i) }
+  var w = 1u64
+  while (w < n) decreases (n - w) {
+    var b = Buf<U64>()
+    var lo = 0u64
+    while (lo < n) decreases (n - lo) {
+      val mid = if (lo + w < n) lo + w else n
+      val hi = if (mid + w < n) mid + w else n
+      var i = lo
+      var j = mid
+      while (i < mid || j < hi) decreases (mid + hi - i - j) {
+        if (j >= hi || (i < mid && keys[a[i]] <= keys[a[j]])) { b.push(a[i]); i = i + 1u64 }
+        else { b.push(a[j]); j = j + 1u64 }
+      }
+      lo = hi
+    }
+    a = b
+    w = if (w > n) n else w * 2u64
+  }
+  a
+}
+
+/// The numbers from smallest to largest (equal numbers keep their order).
+export fun statsSorted(xs: &Bytes): Bytes {
+  var keys = Buf<U64>()
+  for (i in 0u64 until statsN(xs)) { keys.push(statsKey(statsAt(xs, i))) }
+  val idx = statsSortIdx(keys)
+  var out = Bytes()
+  for (i in 0u64 until idx.len) { statsPush(out, statsAt(xs, idx[i])) }
+  out
+}
+
+// The total, added with Kahan's compensation (the rounding error of each step is carried to the next).
+fun statsSum(xs: &Bytes): F64 {
+  var s = 0.0f64
+  var c = 0.0f64
+  for (i in 0u64 until statsN(xs)) {
+    val y = statsAt(xs, i) - c
+    val t = s + y
+    c = (t - s) - y
+    s = t
+  }
+  s
+}
+fun statsClamp(x: F64, lo: F64, hi: F64): F64 = if (x < lo) lo else if (x > hi) hi else x
+// The total of x / n: the mean when the plain total is too big to hold.
+fun statsSumOverN(xs: &Bytes): F64 {
+  val n = statsN(xs).toF64()
+  var s = 0.0f64
+  var c = 0.0f64
+  for (i in 0u64 until statsN(xs)) {
+    val y = statsAt(xs, i) / n - c
+    val t = s + y
+    c = (t - s) - y
+    s = t
+  }
+  s
+}
+fun statsFinite(x: F64): Bool = x - x == 0.0f64
+// The mean, kept between the smallest and largest (rounding could push it just outside them).
+// When the total is too big to hold, it is worked out as the total of x / n instead.
+fun statsMean(xs: &Bytes, s: &Bytes): F64 {
+  val total = statsSum(xs)
+  val m = if (statsFinite(total)) total / statsN(xs).toF64() else statsSumOverN(xs)
+  statsClamp(m, statsAt(s, 0u64), statsAt(s, statsN(s) - 1u64))
+}
+// The total of the squared differences from the mean.
+fun statsSquares(xs: &Bytes, m: F64): F64 {
+  var s = 0.0f64
+  var c = 0.0f64
+  for (i in 0u64 until statsN(xs)) {
+    val d = statsAt(xs, i) - m
+    val y = d * d - c
+    val t = s + y
+    c = (t - s) - y
+    s = t
+  }
+  s
+}
+
+// The position after `lo` for the percentile's straight line: the next one, or the last.
+fun statsNext(lo: U64, n: U64): U64 = if (lo + 1u64 < n) lo + 1u64 else n - 1u64
+law stats_next_inside(lo: U64, n: U64): lo >= n || (statsNext(lo, n) < n && statsNext(lo, n) >= lo && statsNext(lo, n) <= lo + 1u64)
+  proof by bv
+
+// Percentile p (0 to 100) of a sorted list, as Excel's PERCENTILE.INC: on the straight line between the two
+// closest ranks. Kept between those two values, so it never goes past them by rounding. NaN when p is outside 0..100.
+fun statsPct(s: &Bytes, p: F64): F64 {
+  val n = statsN(s)
+  if (n == 0u64 || !(p >= 0.0f64 && p <= 100.0f64)) { return statsNaN() }
+  val h = (n - 1u64).toF64() * p / 100.0f64
+  val lo0 = h.truncU64()
+  val lo = if (lo0 > n - 1u64) n - 1u64 else lo0
+  val a = statsAt(s, lo)
+  val b = statsAt(s, statsNext(lo, n))
+  val t = h - lo.toF64()
+  if (t == 0.0f64) { return a + 0.0f64 }
+  val d = b - a
+  // a + t(b - a); when b - a is too big to hold, a(1 - t) + bt, which cannot overflow
+  statsClamp(if (statsFinite(d)) a + t * d else a * (1.0f64 - t) + b * t, a, b)
+}
+
+// Fields of statsSummary, in order.
+// 0 count, 1 total, 2 mean, 3 smallest, 4 largest, 5 range, 6 median, 7 lower quartile, 8 upper quartile,
+// 9 90th percentile, 10 95th percentile, 11 sum of squared differences from the mean,
+// 12 variance (whole group), 13 variance (sample; NaN below 2 numbers), 14 standard deviation (whole group),
+// 15 standard deviation (sample; NaN below 2 numbers).
+/// Every summary number of the list, 16 numbers as above. Empty for an empty list.
+export fun statsSummary(xs: &Bytes): Bytes {
+  var out = Bytes()
+  val n = statsN(xs)
+  if (n == 0u64) { return out }
+  val s = statsSorted(xs)
+  val m = statsMean(xs, s)
+  val ss = statsSquares(xs, m)
+  val vp = ss / n.toF64()
+  val vs = if (n > 1u64) ss / (n - 1u64).toF64() else statsNaN()
+  val lo = statsAt(s, 0u64)
+  val hi = statsAt(s, n - 1u64)
+  statsPush(out, n.toF64())
+  statsPush(out, statsSum(xs))
+  statsPush(out, m)
+  statsPush(out, lo)
+  statsPush(out, hi)
+  statsPush(out, hi - lo)
+  statsPush(out, statsPct(s, 50.0f64))
+  statsPush(out, statsPct(s, 25.0f64))
+  statsPush(out, statsPct(s, 75.0f64))
+  statsPush(out, statsPct(s, 90.0f64))
+  statsPush(out, statsPct(s, 95.0f64))
+  statsPush(out, ss)
+  statsPush(out, vp)
+  statsPush(out, vs)
+  statsPush(out, vp.sqrt())
+  statsPush(out, vs.sqrt())
+  out
+}
+
+/// Percentile p of the list (p as one 8-byte number, 0 to 100). NaN for an empty list or p outside 0..100.
+export fun statsPercentile(xs: &Bytes, p: &Bytes): Bytes {
+  var out = Bytes()
+  statsPush(out, if (statsN(p) == 0u64) statsNaN() else statsPct(statsSorted(xs), statsAt(p, 0u64)))
+  out
+}
+
+/// The percent of the numbers below x (one 8-byte number), counting numbers equal to x as half below.
+export fun statsRank(xs: &Bytes, x: &Bytes): Bytes {
+  var out = Bytes()
+  val n = statsN(xs)
+  if (n == 0u64 || statsN(x) == 0u64) { statsPush(out, statsNaN()); return out }
+  val v = statsAt(x, 0u64)
+  var below = 0u64
+  var eq = 0u64
+  for (i in 0u64 until n) {
+    val y = statsAt(xs, i)
+    if (y < v) { below = below + 1u64 } else if (y == v) { eq = eq + 1u64 }
+  }
+  statsPush(out, (below.toF64() + eq.toF64() / 2.0f64) / n.toF64() * 100.0f64)
+  out
+}
+
+/// The most common numbers: first how many times they appear, then the numbers from smallest to largest.
+/// Empty when no number appears twice. -0 counts as 0.
+export fun statsModes(xs: &Bytes): Bytes {
+  var out = Bytes()
+  val s = statsSorted(xs)
+  val n = statsN(s)
+  var top = 0u64
+  var i = 0u64
+  while (i < n) decreases (n - i) {
+    var j = i + 1u64
+    while (j < n && statsAt(s, j) == statsAt(s, i)) decreases (n - j) { j = j + 1u64 }
+    if (j - i > top) { top = j - i }
+    i = j
+  }
+  if (top < 2u64) { return out }
+  statsPush(out, top.toF64())
+  i = 0u64
+  while (i < n) decreases (n - i) {
+    var j = i + 1u64
+    while (j < n && statsAt(s, j) == statsAt(s, i)) decreases (n - j) { j = j + 1u64 }
+    if (j - i == top) { statsPush(out, statsAt(s, i) + 0.0f64) }
+    i = j
+  }
+  out
+}
+
+// ── Helpers for the laws ──
+// Test lists: each pair of bytes is a whole number from -32768 to 32767, divided by 2^q (at most 40 numbers, to keep tests quick).
+fun statsLen(b: &Bytes): U64 = if (b.len > 80u64) 40u64 else b.len / 2u64
+fun statsFromInts(b: &Bytes, q: U8): Bytes {
+  var out = Bytes()
+  val d = (1u64 << (q % 8u8).toU64()).toF64()
+  for (i in 0u64 until statsLen(b)) {
+    val v = (b[2u64 * i].toU16() | (b[2u64 * i + 1u64].toU16() << 8u16)).truncI16()
+    statsPush(out, v.toF64() / d)
+  }
+  out
+}
+// Small whole numbers 0..7, so values repeat.
+// How many halvings to apply to a test list, taken from its last byte.
+fun statsQ(b: &Bytes): U8 = if (b.len > 0u64) b[b.len - 1u64] % 4u8 else 0u8
+// A percentile 0.00 .. 100.00 from two bytes of b.
+fun statsPAt(b: &Bytes, k: U64): F64 =
+  if (b.len > k + 1u64) ((b[k].toU16() | (b[k + 1u64].toU16() << 8u16)) % 10001u16).toF64() / 100.0f64 else 50.0f64
+fun statsFromSmall(b: &Bytes): Bytes {
+  var out = Bytes()
+  for (i in 0u64 until (if (b.len > 60u64) 60u64 else b.len)) { statsPush(out, (b[i] & 7u8).toF64()) }
+  out
+}
+fun statsOne(x: F64): Bytes {
+  var out = Bytes()
+  statsPush(out, x)
+  out
+}
+fun statsGet(r: &Bytes, k: U64): F64 = statsAt(r, k)
+fun statsP(xs: &Bytes, p: F64): F64 = statsAt(statsPercentile(xs, statsOne(p)), 0u64)
+fun statsR(xs: &Bytes, x: F64): F64 = statsAt(statsRank(xs, statsOne(x)), 0u64)
+fun statsMap(xs: &Bytes, mul: F64, add: F64): Bytes {
+  var out = Bytes()
+  for (i in 0u64 until statsN(xs)) { statsPush(out, statsAt(xs, i) * mul + add) }
+  out
+}
+fun statsReverse(xs: &Bytes): Bytes {
+  var out = Bytes()
+  val n = statsN(xs)
+  for (i in 0u64 until n) { statsPush(out, statsAt(xs, n - 1u64 - i)) }
+  out
+}
+fun statsCountOf(xs: &Bytes, v: F64): U64 {
+  var c = 0u64
+  for (i in 0u64 until statsN(xs)) { if (statsAt(xs, i) == v) { c = c + 1u64 } }
+  c
+}
+fun statsOrdered(s: &Bytes): Bool {
+  for (i in 1u64 until statsN(s)) { if (statsAt(s, i - 1u64) > statsAt(s, i)) { return false } }
+  true
+}
+// Same numbers, same number of times (bit for bit).
+fun statsSameMultiset(a: &Bytes, b: &Bytes): Bool {
+  if (statsN(a) != statsN(b)) { return false }
+  for (i in 0u64 until statsN(a)) {
+    var ca = 0u64
+    var cb = 0u64
+    val u = statsAt(a, i).toBits()
+    for (j in 0u64 until statsN(a)) {
+      if (statsAt(a, j).toBits() == u) { ca = ca + 1u64 }
+      if (statsAt(b, j).toBits() == u) { cb = cb + 1u64 }
+    }
+    if (ca != cb) { return false }
+  }
+  true
+}
+fun statsNear(a: F64, b: F64): Bool = (a - b).abs() <= 1e-9f64 * (1.0f64 + a.abs() + b.abs())
+fun statsIntSum(b: &Bytes): I64 {
+  var s = 0i64
+  for (i in 0u64 until statsLen(b)) {
+    s = s + (b[2u64 * i].toU16() | (b[2u64 * i + 1u64].toU16() << 8u16)).truncI16().toI64()
+  }
+  s
+}
+fun statsAllEqual(xs: &Bytes): Bool {
+  for (i in 1u64 until statsN(xs)) { if (statsAt(xs, i) != statsAt(xs, 0u64)) { return false } }
+  true
+}
+// Every mode appears `times` times, no number appears more often, the modes are in order, and every
+// number that appears `times` times is a mode.
+fun statsModesRight(xs: &Bytes): Bool {
+  val m = statsModes(xs)
+  val n = statsN(xs)
+  if (statsN(m) == 0u64) {
+    for (i in 0u64 until n) { if (statsCountOf(xs, statsAt(xs, i)) > 1u64) { return false } }
+    return true
+  }
+  val times = statsAt(m, 0u64)
+  if (times < 2.0f64) { return false }
+  for (k in 1u64 until statsN(m)) {
+    if (statsCountOf(xs, statsAt(m, k)).toF64() != times) { return false }
+    if (k > 1u64 && !(statsAt(m, k - 1u64) < statsAt(m, k))) { return false }
+  }
+  for (i in 0u64 until n) {
+    val c = statsCountOf(xs, statsAt(xs, i)).toF64()
+    if (c > times) { return false }
+    if (c == times && statsCountOf(m, statsAt(xs, i)) - (if (statsAt(m, 0u64) == statsAt(xs, i)) 1u64 else 0u64) != 1u64) { return false }
+  }
+  true
+}
+
+// ── Laws: checked on random lists by `clever test` ──
+// Sorting puts the numbers in order and keeps every one of them.
+law stats_sort_ordered(b: Bytes): statsOrdered(statsSorted(statsFromInts(b, statsQ(b)))) && statsSameMultiset(statsSorted(statsFromInts(b, statsQ(b))), statsFromInts(b, statsQ(b)))
+// smallest <= lower quartile <= median <= upper quartile <= 90th <= 95th <= largest, and the mean is between smallest and largest.
+law stats_order(b: Bytes): b.len < 2u64 || {
+  val r = statsSummary(statsFromInts(b, statsQ(b)))
+  statsGet(r, 3u64) <= statsGet(r, 7u64) && statsGet(r, 7u64) <= statsGet(r, 6u64) && statsGet(r, 6u64) <= statsGet(r, 8u64) &&
+  statsGet(r, 8u64) <= statsGet(r, 9u64) && statsGet(r, 9u64) <= statsGet(r, 10u64) && statsGet(r, 10u64) <= statsGet(r, 4u64) &&
+  statsGet(r, 3u64) <= statsGet(r, 2u64) && statsGet(r, 2u64) <= statsGet(r, 4u64) && statsGet(r, 5u64) == statsGet(r, 4u64) - statsGet(r, 3u64)
+}
+// The count is right and the total of whole numbers is exact.
+law stats_count_and_exact_total(b: Bytes): b.len < 2u64 ||
+  (statsGet(statsSummary(statsFromInts(b, 0u8)), 0u64) == statsLen(b).toF64() && statsGet(statsSummary(statsFromInts(b, 0u8)), 1u64) == statsIntSum(b).toF64())
+// The order of the numbers does not change the median, quartiles, smallest or largest.
+law stats_order_free(b: Bytes): b.len < 2u64 || {
+  val r = statsSummary(statsFromInts(b, statsQ(b)))
+  val v = statsSummary(statsReverse(statsFromInts(b, statsQ(b))))
+  statsGet(r, 6u64) == statsGet(v, 6u64) && statsGet(r, 7u64) == statsGet(v, 7u64) && statsGet(r, 8u64) == statsGet(v, 8u64) &&
+  statsGet(r, 3u64) == statsGet(v, 3u64) && statsGet(r, 4u64) == statsGet(v, 4u64) && statsNear(statsGet(r, 2u64), statsGet(v, 2u64))
+}
+// A higher percentile is never smaller; the 0th is the smallest and the 100th the largest.
+law stats_percentile_monotone(b: Bytes): b.len < 2u64 || {
+  val xs = statsFromInts(b, statsQ(b))
+  val a = statsPAt(b, 0u64)
+  val c = statsPAt(b, 2u64)
+  (a > c || statsP(xs, a) <= statsP(xs, c)) && statsP(xs, 0.0f64) == statsGet(statsSorted(xs), 0u64) &&
+  statsP(xs, 100.0f64) == statsGet(statsSorted(xs), statsN(xs) - 1u64)
+}
+// When the rank lands exactly on a number, the percentile is that number (so the median of an odd count is the middle one).
+law stats_percentile_hits_ranks(b: Bytes): b.len < 2u64 || {
+  val xs = statsFromInts(b, statsQ(b))
+  val n = statsN(xs)
+  val i = b[0u64].toU64() % n
+  n == 1u64 || statsP(xs, i.toF64() * 100.0f64 / (n - 1u64).toF64()) == statsGet(statsSorted(xs), i) ||
+    (i.toF64() * 100.0f64 / (n - 1u64).toF64() * (n - 1u64).toF64() / 100.0f64) != i.toF64()
+}
+// Percentiles outside 0..100 are refused (NaN), never made up.
+law stats_percentile_outside(b: Bytes, p: U16): statsP(statsFromInts(b, 0u8), 100.0f64 + 1.0f64 + p.toF64()) != statsP(statsFromInts(b, 0u8), 100.0f64 + 1.0f64 + p.toF64()) &&
+  statsP(statsFromInts(b, 0u8), -0.5f64 - p.toF64()) != statsP(statsFromInts(b, 0u8), -0.5f64 - p.toF64())
+// Variance is never negative, and it is 0 exactly when all the numbers are equal.
+law stats_variance_zero_iff_equal(b: Bytes): b.len < 2u64 || {
+  val xs = statsFromInts(b, statsQ(b))
+  val r = statsSummary(xs)
+  statsGet(r, 12u64) >= 0.0f64 && (statsGet(r, 12u64) == 0.0f64) == statsAllEqual(xs) && (statsGet(r, 14u64) == 0.0f64) == statsAllEqual(xs)
+}
+law stats_variance_constant(v: I16, n: U8): {
+  var xs = Bytes()
+  for (i in 0u64 until (n % 50u8).toU64() + 1u64) { statsPush(xs, v.toF64() / 8.0f64) }
+  statsGet(statsSummary(xs), 12u64) == 0.0f64 && statsGet(statsSummary(xs), 2u64) == v.toF64() / 8.0f64
+}
+// Sample against whole group: both come from the same total of squares, divided by n - 1 and by n.
+law stats_sample_vs_population(b: Bytes): b.len < 4u64 || {
+  val r = statsSummary(statsFromInts(b, statsQ(b)))
+  val n = statsGet(r, 0u64)
+  statsGet(r, 12u64) <= statsGet(r, 13u64) && statsNear(statsGet(r, 13u64) * (n - 1.0f64), statsGet(r, 11u64)) &&
+  statsNear(statsGet(r, 12u64) * n, statsGet(r, 11u64)) && statsGet(r, 14u64) == statsGet(r, 12u64).sqrt() && statsGet(r, 15u64) == statsGet(r, 13u64).sqrt()
+}
+// One number: no sample spread.
+law stats_one_number(v: I16): {
+  val r = statsSummary(statsOne(v.toF64()))
+  statsGet(r, 13u64) != statsGet(r, 13u64) && statsGet(r, 12u64) == 0.0f64 && statsGet(r, 6u64) == v.toF64() && statsGet(r, 2u64) == v.toF64()
+}
+// Doubling every number doubles the mean, median and spread and multiplies the variance by 4 (exactly: doubling is exact).
+law stats_scale(b: Bytes): b.len < 2u64 || {
+  val r = statsSummary(statsFromInts(b, statsQ(b)))
+  val d = statsSummary(statsMap(statsFromInts(b, statsQ(b)), 2.0f64, 0.0f64))
+  statsGet(d, 2u64) == 2.0f64 * statsGet(r, 2u64) && statsGet(d, 6u64) == 2.0f64 * statsGet(r, 6u64) &&
+  statsGet(d, 12u64) == 4.0f64 * statsGet(r, 12u64) && statsGet(d, 14u64) == 2.0f64 * statsGet(r, 14u64)
+}
+// Adding the same amount to every number moves the mean and median by it and leaves the spread alone.
+law stats_shift(b: Bytes, c: I16): b.len < 2u64 || {
+  val r = statsSummary(statsFromInts(b, 0u8))
+  val d = statsSummary(statsMap(statsFromInts(b, 0u8), 1.0f64, c.toF64()))
+  statsNear(statsGet(d, 2u64), statsGet(r, 2u64) + c.toF64()) && statsGet(d, 6u64) == statsGet(r, 6u64) + c.toF64() &&
+  statsNear(statsGet(d, 12u64), statsGet(r, 12u64))
+}
+// Modes are right, on lists with many repeats and on lists with few.
+law stats_modes_right(b: Bytes): statsModesRight(statsFromSmall(b)) && statsModesRight(statsFromInts(b, 0u8))
+// Percent rank: 0 below the smallest, 100 above the largest, never falls as the value rises, exactly 50 for a value between
+// the two middle numbers of an even-length list (when they differ).
+law stats_rank(b: Bytes, x1: I16): b.len < 2u64 || {
+  val xs = statsFromInts(b, 0u8)
+  val lo = x1.toF64()
+  val hi = x1.toF64() + statsPAt(b, 0u64) * 10.0f64
+  val n = statsN(xs)
+  val s = statsSorted(xs)
+  val m1 = statsAt(s, if (n >= 2u64) n / 2u64 - 1u64 else 0u64)
+  val m2 = statsAt(s, n / 2u64)
+  statsR(xs, -40000.0f64) == 0.0f64 && statsR(xs, 40000.0f64) == 100.0f64 && (lo > hi || statsR(xs, lo) <= statsR(xs, hi)) &&
+  statsR(xs, lo) >= 0.0f64 && statsR(xs, lo) <= 100.0f64 &&
+  (n % 2u64 == 1u64 || m1 == m2 || statsR(xs, (m1 + m2) / 2.0f64) == 50.0f64)
+}
+// The total is added with compensation: 1e16 + 1 + 1 + 1 + 1 is 1e16 + 4 (adding one at a time without it loses every 1),
+// and 2^53 followed by many -1, 0 and 1 (an even total, so the answer can be held exactly) is exact.
+law stats_sum_compensated(b: Bytes): {
+  var xs = Bytes()
+  statsPush(xs, 1e16f64)
+  for (k in 0u64 until 4u64) { statsPush(xs, 1.0f64) }
+  var ys = Bytes()
+  statsPush(ys, 9007199254740992.0f64)
+  var t = 0i64
+  for (i in 0u64 until (if (b.len > 200u64) 200u64 else b.len)) {
+    val v = (b[i] % 3u8).toI64() - 1i64
+    statsPush(ys, v.toF64())
+    t = t + v
+  }
+  if (t % 2i64 != 0i64) { statsPush(ys, 1.0f64); t = t + 1i64 }
+  statsSum(xs) == 1e16f64 + 4.0f64 && statsSum(ys) == 9007199254740992.0f64 + t.toF64() &&
+  statsGet(statsSummary(xs), 1u64) == 1e16f64 + 4.0f64
+}
+// Worked answers (checked against Excel and the old JavaScript).
+law stats_known(): {
+  val r = statsSummary(statsFromInts(x"02000400040004000500050007000900", 0u8))   // 2 4 4 4 5 5 7 9
+  val e = statsFromInts(x"01000200030004000500", 0u8)                              // 1 2 3 4 5
+  val f = statsFromInts(x"0100020003000400", 0u8)                                  // 1 2 3 4
+  statsGet(r, 2u64) == 5.0f64 && statsGet(r, 14u64) == 2.0f64 && statsGet(r, 13u64) == 32.0f64 / 7.0f64 && statsGet(r, 11u64) == 32.0f64 &&
+  statsGet(r, 6u64) == 4.5f64 && statsGet(r, 1u64) == 40.0f64 && statsGet(r, 7u64) == 4.0f64 && statsGet(r, 8u64) == 5.5f64 &&
+  statsP(f, 25.0f64) == 1.75f64 && statsP(f, 50.0f64) == 2.5f64 && statsP(e, 90.0f64) == 4.6f64 && statsP(e, 40.0f64) == 2.6f64 &&
+  statsR(e, 3.0f64) == 50.0f64 && statsR(e, 0.0f64) == 0.0f64 && statsR(f, 2.0f64) == 37.5f64 &&
+  statsModes(statsFromInts(x"02000400040004000500050007000900", 0u8)) == { var m = Bytes(); statsPush(m, 3.0f64); statsPush(m, 4.0f64); m } &&
+  statsModes(e).len == 0u64 && statsSummary(Bytes()).len == 0u64 && statsSorted(Bytes()).len == 0u64
+}
+// Huge numbers: the mean and median are right even when the total, or the gap between two numbers, is too big to hold.
+law stats_huge(): {
+  var xs = Bytes()
+  statsPush(xs, 1.5e308f64)
+  statsPush(xs, 1.5e308f64)
+  val r = statsSummary(xs)
+  var ys = Bytes()
+  statsPush(ys, 1.5e308f64)
+  statsPush(ys, 1.5e308f64)
+  statsPush(ys, 0.0f64)
+  statsPush(ys, 0.0f64)
+  var zs = Bytes()
+  statsPush(zs, -1.5e308f64)
+  statsPush(zs, 1.5e308f64)
+  statsGet(r, 2u64) == 1.5e308f64 && statsGet(r, 12u64) == 0.0f64 && statsGet(r, 6u64) == 1.5e308f64 &&
+  statsGet(statsSummary(ys), 2u64) == 7.5e307f64 && statsGet(statsSummary(zs), 6u64) == 0.0f64 &&
+  statsP(zs, 75.0f64) == 7.5e307f64 && statsGet(statsSummary(zs), 2u64) == 0.0f64
+}
+// pkg:data-stats end
+
+// ── Numbers as people type them, for the statistics tools ──
+// One per line, or separated by spaces, semicolons or commas. "1,234" is one number when something else
+// (a space, a line break, a semicolon) separates the numbers. A £, $, € or ¥ before a number and a %, £, $,
+// € or ¥ after it are dropped. The same rules as the tools had in JavaScript (numbersFrom and toNum).
+fun snDigit(c: U8): Bool = c >= 48u8 && c <= 57u8
+// Length of a separator at i: JavaScript whitespace or ';'. 0 when it is not one.
+fun snSep(b: &Bytes, i: U64): U64 = if (b[i] == 59u8) 1u64 else jsSpace(b, i)
+// Length of a currency sign at i before `end`: $ 1, £ ¥ 2, € 3. ¥ only when `yen`.
+fun snCur(b: &Bytes, i: U64, end: U64, yen: Bool): U64 {
+  if (i >= end) { return 0u64 }
+  val c = b[i]
+  if (c == 36u8) { return 1u64 }
+  if (c == 0xC2u8 && i + 1u64 < end && (b[i + 1u64] == 0xA3u8 || (yen && b[i + 1u64] == 0xA5u8))) { return 2u64 }
+  if (c == 0xE2u8 && i + 2u64 < end && b[i + 1u64] == 0x82u8 && b[i + 2u64] == 0xACu8) { return 3u64 }
+  0u64
+}
+// Length of a %, $, £, ¥ or € that ends just before `end` (not before `from`).
+fun snCurBefore(b: &Bytes, from: U64, end: U64): U64 {
+  if (end <= from) { return 0u64 }
+  val c = b[end - 1u64]
+  if (c == 37u8 || c == 36u8) { return 1u64 }
+  if (end - from >= 2u64 && b[end - 2u64] == 0xC2u8 && (c == 0xA3u8 || c == 0xA5u8)) { return 2u64 }
+  if (end - from >= 3u64 && b[end - 3u64] == 0xE2u8 && b[end - 2u64] == 0x82u8 && c == 0xACu8) { return 3u64 }
+  0u64
+}
+fun snDigitsFrom(b: &Bytes, i: U64, end: U64): U64 {
+  var j = i
+  while (j < end && snDigit(b[j])) decreases (end - j) { j = j + 1u64 }
+  j
+}
+// A whole piece written with thousands commas: [+-][£$€]d{1,3}(,ddd)+[.d+][%]
+fun snThousands(b: &Bytes, a: U64, z: U64): Bool {
+  var i = a
+  if (i < z && (b[i] == 43u8 || b[i] == 45u8)) { i = i + 1u64 }
+  i = i + snCur(b, i, z, false)
+  val d = snDigitsFrom(b, i, z)
+  if (d == i || d - i > 3u64) { return false }
+  i = d
+  var groups = 0u64
+  while (i < z && b[i] == 44u8) decreases (z - i) {
+    val e = snDigitsFrom(b, i + 1u64, z)
+    if (e - (i + 1u64) != 3u64) { return false }
+    i = e
+    groups = groups + 1u64
+  }
+  if (groups == 0u64) { return false }
+  if (i < z && b[i] == 46u8) {
+    val e = snDigitsFrom(b, i + 1u64, z)
+    if (e == i + 1u64) { return false }
+    i = e
+  }
+  if (i < z && b[i] == 37u8) { i = i + 1u64 }
+  i == z
+}
+// A plain number: [+-](d+[.]d* | .d+)([eE][+-]d+)
+fun snIsPlain(b: &Bytes, s: U64, e: U64): Bool {
+  var i = s
+  if (i < e && (b[i] == 43u8 || b[i] == 45u8)) { i = i + 1u64 }
+  val d1 = snDigitsFrom(b, i, e)
+  val n1 = d1 - i
+  i = d1
+  var n2 = 0u64
+  if (i < e && b[i] == 46u8) {
+    val d2 = snDigitsFrom(b, i + 1u64, e)
+    n2 = d2 - (i + 1u64)
+    i = d2
+  }
+  if (n1 == 0u64 && n2 == 0u64) { return false }
+  if (i < e && (b[i] == 101u8 || b[i] == 69u8)) {
+    i = i + 1u64
+    if (i < e && (b[i] == 43u8 || b[i] == 45u8)) { i = i + 1u64 }
+    val d3 = snDigitsFrom(b, i, e)
+    if (d3 == i) { return false }
+    i = d3
+  }
+  i == e
+}
+// One piece (no separators, no commas left): its plain number on a line, or "!" and the piece as typed.
+fun snPiece(out: &mut Buf<U8>, p: &Bytes) {
+  if (out.len > 0u64) { out.push(LF) }
+  val s = snCur(p, 0u64, p.len, true)
+  val e = p.len - snCurBefore(p, s, p.len)
+  if (e > s && snIsPlain(p, s, e)) { for (i in s until e) { out.push(p[i]) } }
+  else { out.push(33u8); out.append(p) }
+}
+
+/// The numbers in typed text, one per line: each as a plain number JavaScript's Number() reads
+/// ([+-]digits[.digits][e[+-]digits]), or "!" and the piece as typed when it is not a number.
+export fun statTokens(b: &Bytes): Bytes {
+  var out = Bytes()
+  val s0 = jsTrimStart(b)
+  val e0 = jsTrimEnd(b, s0)
+  var other = false
+  var k = s0
+  while (k < e0) decreases (e0 - k) {
+    val l = snSep(b, k)
+    if (l > 0u64) { other = true; k = e0 } else { k = k + 1u64 }
+  }
+  var i = 0u64
+  while (i < b.len) decreases (b.len - i) {
+    val l = snSep(b, i)
+    if (l > 0u64) { i = i + l }
+    else {
+      var z = i
+      while (z < b.len && snSep(b, z) == 0u64) decreases (b.len - z) { z = z + 1u64 }
+      if (other && snThousands(b, i, z)) {
+        var p = Bytes()
+        for (j in i until z) { if (b[j] != 44u8) { p.push(b[j]) } }
+        snPiece(out, p)
+      } else {
+        var a = i
+        while (a < z) decreases (z - a) {
+          var c = a
+          while (c < z && b[c] != 44u8) decreases (z - c) { c = c + 1u64 }
+          if (c > a) { snPiece(out, slice(b, a, c)) }
+          a = c + 1u64
+        }
+      }
+      i = z
+    }
+  }
+  out
+}
+
+// ── Laws ──
+// Text made of the characters people type in number lists (digits, separators, signs, £ € $ ¥ %, e, letters).
+fun numberish(b: &Bytes): Bytes {
+  var out = Bytes()
+  for (i in 0u64 until (if (b.len > 120u64) 120u64 else b.len)) {
+    val c = b[i] % 24u8
+    if (c < 10u8) { out.push(48u8 + c) }
+    else if (c == 10u8) { out.push(44u8) }
+    else if (c == 11u8) { out.push(46u8) }
+    else if (c == 12u8) { out.push(32u8) }
+    else if (c == 13u8) { out.push(LF) }
+    else if (c == 14u8) { out.push(59u8) }
+    else if (c == 15u8) { out.push(45u8) }
+    else if (c == 16u8) { out.push(43u8) }
+    else if (c == 17u8) { out.append(x"c2a3") }
+    else if (c == 18u8) { out.append(x"e282ac") }
+    else if (c == 19u8) { out.push(37u8) }
+    else if (c == 20u8) { out.push(101u8) }
+    else if (c == 21u8) { out.push(97u8) }
+    else if (c == 22u8) { out.append(x"c2a0") }
+    else { out.append(x"c2a5") }
+  }
+  out
+}
+fun snLineEnd(t: &Bytes, i: U64): U64 {
+  var j = i
+  while (j < t.len && t[j] != LF) decreases (t.len - j) { j = j + 1u64 }
+  j
+}
+fun snContains(b: &Bytes, p: &Bytes, from: U64, to: U64): Bool {
+  val m = to - from
+  if (m > b.len) { return false }
+  for (s in 0u64 until b.len - m + 1u64) {
+    var ok = true
+    for (k in 0u64 until m) { if (ok && b[s + k] != p[from + k]) { ok = false } }
+    if (ok) { return true }
+  }
+  false
+}
+// Every line is a plain number or a "!" piece that is found in the text as typed; no line is empty.
+fun snLinesRight(b: &Bytes): Bool {
+  val t = statTokens(b)
+  var i = 0u64
+  while (i < t.len) decreases (t.len - i) {
+    val e = snLineEnd(t, i)
+    if (e == i) { return false }
+    if (t[i] == 33u8) { if (e == i + 1u64 || !snContains(b, t, i + 1u64, e)) { return false } }
+    else if (!snIsPlain(t, i, e)) { return false }
+    i = e + 1u64
+  }
+  true
+}
+// Only the numbers, one per line.
+fun snNumbersOnly(t: &Bytes): Bytes {
+  var out = Bytes()
+  var i = 0u64
+  while (i < t.len) decreases (t.len - i) {
+    val e = snLineEnd(t, i)
+    if (t[i] != 33u8) { if (out.len > 0u64) { out.push(LF) }; for (k in i until e) { out.push(t[k]) } }
+    i = e + 1u64
+  }
+  out
+}
+fun snDec(out: &mut Buf<U8>, v: I64) {
+  if (v < 0i64) { out.push(45u8) }
+  val u = if (v < 0i64) (0i64 - v).truncU64() else v.truncU64()
+  var d = Bytes()
+  var x = u
+  if (x == 0u64) { d.push(48u8) }
+  while (x > 0u64) decreases (x) { d.push(48u8 + (x % 10u64).truncU8()); x = x / 10u64 }
+  for (k in 0u64 until d.len) { out.push(d[d.len - 1u64 - k]) }
+}
+// Whole numbers written with any of the separators, and their plain list.
+fun snIntsText(b: &Bytes, plain: Bool): Bytes {
+  var out = Bytes()
+  for (i in 0u64 until b.len / 2u64) {
+    val v = (b[2u64 * i].toU16() | (b[2u64 * i + 1u64].toU16() << 8u16)).truncI16().toI64()
+    if (i > 0u64) {
+      if (plain) { out.push(LF) }
+      else {
+        val k = b[2u64 * i] % 5u8
+        if (k == 0u8) { out.append(b", ") } else if (k == 1u8) { out.push(LF) } else if (k == 2u8) { out.append(b" ; ") }
+        else if (k == 3u8) { out.append(x"c2a0") } else { out.append(b"\r\n\t") }
+      }
+    }
+    snDec(out, v)
+  }
+  out
+}
+law sn_lines_right(b: Bytes): snLinesRight(numberish(b)) && snLinesRight(b)
+// Reading the numbers that came out again gives them back unchanged.
+law sn_idempotent(b: Bytes): statTokens(snNumbersOnly(statTokens(numberish(b)))) == snNumbersOnly(statTokens(numberish(b)))
+// Whole numbers, separated in any of the ways people type, all come out, in order, as written.
+law sn_ints_round_trip(b: Bytes): statTokens(snIntsText(b, false)) == snIntsText(b, true)
+// Worked answers, the same as the JavaScript the tools used before.
+law sn_known(): statTokens(b"12, 15, 9, 21, 15") == b"12\n15\n9\n21\n15" && statTokens(b"1,234 5") == b"1234\n5" &&
+  statTokens(b"1,234") == b"1\n234" && statTokens(b"1,5") == b"1\n5" && statTokens(b"-1,234.5%; 2") == b"-1234.5\n2" &&
+  statTokens(b"\xc2\xa312 45% $3 \xe2\x82\xac7 \xc2\xa58") == b"12\n45\n3\n7\n8" && statTokens(b"\xc2\xa51,234 x") == b"1\n234\n!x" &&
+  statTokens(b"a b") == b"!a\n!b" && statTokens(b"1e3 .5 5. +2 -0") == b"1e3\n.5\n5.\n+2\n-0" && statTokens(b"$ %") == b"!$\n!%" &&
+  statTokens(b"$5$ $$5 1,2345 6") == b"5\n!$$5\n1\n2345\n6" && statTokens(b"") == b"" && statTokens(b" ,, ;") == b"" &&
+  statTokens(b"1\xe2\x80\x8b2") == b"!1\xe2\x80\x8b2" && statTokens(b"1\xe2\x80\x832") == b"1\n2" && statTokens(b"1\xe3\x80\x802") == b"1\n2" && statTokens(b"e5 1e 1.2.3") == b"!e5\n!1e\n!1.2.3"
+
+// ══ XML layout (tool data-xml-format) ══
+
+// pkg:data-xmlpretty begin
+// Lays XML out one tag per line, indented by depth. Only whitespace between tags changes: every tag, comment,
+// CDATA section, <?…?> and <!DOCTYPE …> is copied exactly, and text keeps its characters (only the spaces and
+// line breaks at its two ends, which touch a tag, are dropped). An element holding only text stays on one line.
+// It never fails: text that is not XML is laid out as well as it can be (check XML first for a verdict).
+
+fun xmlprettyWs(c: U8): Bool = c == 32u8 || c == 9u8 || c == 10u8 || c == 13u8
+fun xmlprettyHas(b: &Bytes, off: U64, lit: &Bytes): Bool {
+  if (off + lit.len > b.len) { return false }
+  for (i in 0u64 until lit.len) { if (b[off + i] != lit[i]) { return false } }
+  true
+}
+// The end of `lit` found from `from` (the index after it), or b.len.
+fun xmlprettyFind(b: &Bytes, from: U64, lit: &Bytes): U64 {
+  var i = from
+  while (i < b.len) decreases (b.len - i) {
+    if (xmlprettyHas(b, i, lit)) { return i + lit.len }
+    i = i + 1u64
+  }
+  b.len
+}
+// The end (exclusive) of the markup starting with '<' at i; b.len when it is not closed.
+fun xmlprettyEnd(b: &Bytes, i: U64): U64 {
+  if (xmlprettyHas(b, i, b"<!--")) { return xmlprettyFind(b, i + 4u64, b"-->") }
+  if (xmlprettyHas(b, i, b"<![CDATA[")) { return xmlprettyFind(b, i + 9u64, b"]]>") }
+  if (xmlprettyHas(b, i, b"<?")) { return xmlprettyFind(b, i + 2u64, b"?>") }
+  // tags and <!DOCTYPE …>: a '>' outside quotes (and outside [ ] for a DOCTYPE) ends it
+  var q = 0u8
+  var depth = 0u64
+  var j = i + 1u64
+  while (j < b.len) decreases (b.len - j) {
+    val c = b[j]
+    if (q != 0u8) { if (c == q) { q = 0u8 } }
+    else if (c == 34u8 || c == 39u8) { q = c }
+    else if (c == 91u8) { depth = depth + 1u64 }
+    else if (c == 93u8 && depth > 0u64) { depth = depth - 1u64 }
+    else if (c == 62u8 && depth == 0u64) { return j + 1u64 }
+    j = j + 1u64
+  }
+  b.len
+}
+// 1 an opening tag, 2 a closing tag, 3 anything else (<x/>, comments, CDATA, <?…?>, <!…>).
+fun xmlprettyKind(b: &Bytes, i: U64, e: U64): U8 {
+  val n = if (i + 1u64 < e) b[i + 1u64] else 0u8
+  if (n == 47u8) { return 2u8 }
+  if (n == 33u8 || n == 63u8) { return 3u8 }
+  if (e >= i + 2u64 && b[e - 1u64] == 62u8 && b[e - 2u64] == 47u8) { return 3u8 }
+  1u8
+}
+fun xmlprettyNextLt(b: &Bytes, i: U64): U64 {
+  var j = i
+  while (j < b.len && b[j] != 60u8) decreases (b.len - j) { j = j + 1u64 }
+  j
+}
+fun xmlprettySkipWs(b: &Bytes, i: U64): U64 {
+  var j = i
+  while (j < b.len && xmlprettyWs(b[j])) decreases (b.len - j) { j = j + 1u64 }
+  j
+}
+fun xmlprettyTrimEnd(b: &Bytes, from: U64, to: U64): U64 {
+  var e = to
+  while (e > from && xmlprettyWs(b[e - 1u64])) decreases (e) { e = e - 1u64 }
+  e
+}
+fun xmlprettyLine(out: &mut Buf<U8>, depth: U64, ind: U8) {
+  if (out.len > 0u64) { out.push(10u8) }
+  for (k in 0u64 until depth) {
+    if (ind == 0u8) { out.push(9u8) } else { for (s in 0u64 until ind.toU64()) { out.push(32u8) } }
+  }
+}
+fun xmlprettyCopy(out: &mut Buf<U8>, b: &Bytes, from: U64, to: U64) {
+  for (k in from until to) { out.push(b[k]) }
+}
+
+/// The XML laid out one tag per line, `ind` spaces per level (0 = a tab). Ends with a line break.
+export fun xmlPretty(b: &Bytes, ind: U8): Bytes {
+  var out = Bytes()
+  var depth = 0u64
+  var i = 0u64
+  while (i < b.len) decreases (b.len - i) {
+    if (b[i] == 60u8) {
+      val e = xmlprettyEnd(b, i)
+      val te = if (e == b.len) xmlprettyTrimEnd(b, i, e) else e   // an unclosed last piece: drop the spaces after it
+      val kind = xmlprettyKind(b, i, e)
+      if (kind == 1u8) {
+        // <a>text</a> and <a></a> stay on one line
+        val t = xmlprettySkipWs(b, e)
+        val k = xmlprettyNextLt(b, t)
+        if (e < b.len && k + 1u64 < b.len && b[k + 1u64] == 47u8) {
+          val e2 = xmlprettyEnd(b, k)
+          xmlprettyLine(out, depth, ind)
+          xmlprettyCopy(out, b, i, e)
+          xmlprettyCopy(out, b, t, xmlprettyTrimEnd(b, t, k))
+          xmlprettyCopy(out, b, k, if (e2 == b.len) xmlprettyTrimEnd(b, k, e2) else e2)
+          i = e2
+        } else {
+          xmlprettyLine(out, depth, ind)
+          xmlprettyCopy(out, b, i, te)
+          depth = depth + 1u64
+          i = e
+        }
+      } else {
+        if (kind == 2u8 && depth > 0u64) { depth = depth - 1u64 }
+        xmlprettyLine(out, depth, ind)
+        xmlprettyCopy(out, b, i, te)
+        i = e
+      }
+    } else {
+      val k = xmlprettyNextLt(b, i)
+      val s = xmlprettySkipWs(b, i)
+      if (s < k) {
+        xmlprettyLine(out, depth, ind)
+        xmlprettyCopy(out, b, s, xmlprettyTrimEnd(b, s, k))
+      }
+      i = k
+    }
+  }
+  if (out.len > 0u64) { out.push(10u8) }
+  out
+}
+
+// ── Laws: checked on random inputs by `clever test` ──
+// The "ink": the text with every run of whitespace that touches a '<', a '>' or either end taken out.
+fun xmlprettyInk(b: &Bytes): Bytes {
+  var out = Bytes()
+  var i = 0u64
+  while (i < b.len) decreases (b.len - i) {
+    if (xmlprettyWs(b[i])) {
+      val e = xmlprettySkipWs(b, i)
+      val drop = i == 0u64 || e == b.len || b[i - 1u64] == 62u8 || b[e] == 60u8
+      if (!drop) { xmlprettyCopy(out, b, i, e) }
+      i = e
+    } else { out.push(b[i]); i = i + 1u64 }
+  }
+  out
+}
+// XML-like text from any bytes: nested tags with attributes, text, empty tags, comments, CDATA, <?…?> and spaces.
+// With `pieces` true it gives instead the list of markup pieces it wrote (each tag, comment, CDATA and <?…?>, each
+// followed by a 0 byte), in order, for the law that they all come out unchanged.
+fun xmlprettyGenOr(x: &Bytes, pieces: Bool): Bytes {
+  var out = Bytes()
+  var ps = Bytes()
+  var open = Bytes()
+  out.append(b"<?xml version=\"1.0\"?>")
+  ps.append(b"<?xml version=\"1.0\"?>"); ps.push(0u8)
+  for (i in 0u64 until (if (x.len > 120u64) 120u64 else x.len)) {
+    val c = x[i]
+    val op = c & 7u8
+    val name = 97u8 + (c >> 5u8)
+    var p = Bytes()
+    if (op == 0u8 || op == 1u8) {
+      p.push(60u8); p.push(name)
+      if ((c & 16u8) != 0u8) { p.append(if ((c & 8u8) != 0u8) b" k=\"a > b\" j='x'" else b"\n  k=\" <\n> \"\tj=' > '") }
+      p.push(62u8)
+      open.push(name)
+    } else if (op == 2u8 && open.len > 0u64) {
+      p.append(b"</"); p.push(open[open.len - 1u64]); p.push(62u8)
+      var o2 = Bytes()
+      for (k in 0u64 until open.len - 1u64) { o2.push(open[k]) }
+      open = o2
+    } else if (op == 3u8) { out.append(if ((c & 8u8) != 0u8) b" Ann &amp; Bob  " else b"x") }
+    else if (op == 4u8) { p.push(60u8); p.push(name); p.append(b"/>") }
+    else if (op == 5u8) {
+      // comments and CDATA with spaces, tabs and line breaks right next to '<' and '>' inside them
+      if ((c & 16u8) != 0u8) { p.append(if ((c & 8u8) != 0u8) b"<!--\n <b> \t\n-->" else b"<![CDATA[\t<x>\n  </x> ]]>") }
+      else { p.append(if ((c & 8u8) != 0u8) b"<!-- a <b> -->" else b"<![CDATA[ <x> ]]>") }
+    }
+    else if (op == 6u8) { out.append(if ((c & 8u8) != 0u8) b"\n  " else b" \t\r\n") }
+    else if (op == 7u8) { p.append(b"<?pi do it?>") }
+    if (p.len > 0u64) { out.append(p); ps.append(p); ps.push(0u8) }
+  }
+  for (k in 0u64 until open.len) {
+    out.append(b"</"); out.push(open[open.len - 1u64 - k]); out.push(62u8)
+    ps.append(b"</"); ps.push(open[open.len - 1u64 - k]); ps.push(62u8); ps.push(0u8)
+  }
+  if (pieces) ps else out
+}
+fun xmlprettyGen(x: &Bytes): Bytes = xmlprettyGenOr(x, false)
+// The markup pieces of a text (as xmlprettyGenOr lists them), found by a reader of its own: a comment runs to -->,
+// CDATA to ]]>, <?…?> to ?>, and a tag to the first '>' outside quotes. Text between pieces is skipped.
+fun xmlprettyPieces(t: &Bytes): Bytes {
+  var ps = Bytes()
+  var i = 0u64
+  while (i < t.len) decreases (t.len - i) {
+    if (t[i] != 60u8) { i = i + 1u64 }
+    else {
+      val close = if (xmlprettyHas(t, i, b"<!--")) b"-->" else if (xmlprettyHas(t, i, b"<![CDATA[")) b"]]>" else if (xmlprettyHas(t, i, b"<?")) b"?>" else b""
+      var j = i + 1u64
+      var q = 0u8
+      var done = false
+      while (j < t.len && !done) decreases (t.len - j) {
+        if (close.len > 0u64) {
+          if (j >= i + 2u64 && xmlprettyHas(t, j, close)) { j = j + close.len; done = true } else { j = j + 1u64 }
+        } else {
+          val c = t[j]
+          if (q != 0u8) { if (c == q) { q = 0u8 } }
+          else if (c == 34u8 || c == 39u8) { q = c }
+          else if (c == 62u8) { done = true }
+          j = j + 1u64
+        }
+      }
+      for (k in i until j) { ps.push(t[k]) }
+      ps.push(0u8)
+      i = j
+    }
+  }
+  ps
+}
+fun xmlprettyNoBlankLines(t: &Bytes): Bool {
+  var lineHasInk = false
+  for (i in 0u64 until t.len) {
+    if (t[i] == 10u8) { if (!lineHasInk) { return false }; lineHasInk = false }
+    else if (!xmlprettyWs(t[i])) { lineHasInk = true }
+  }
+  true
+}
+fun xmlprettyLastLineFlush(t: &Bytes): Bool {
+  if (t.len < 2u64) { return true }
+  var j = t.len - 1u64
+  while (j > 0u64 && t[j - 1u64] != 10u8) decreases (j) { j = j - 1u64 }
+  !xmlprettyWs(t[j])
+}
+fun xmlprettyEndsWithLf(t: &Bytes): Bool = t.len > 0u64 && t[t.len - 1u64] == 10u8 && (t.len < 2u64 || t[t.len - 2u64] != 10u8)
+// Only whitespace touching the tags changes.
+law xmlpretty_only_layout(b: Bytes, ind: U8): xmlprettyInk(xmlPretty(xmlprettyGen(b), ind % 5u8)) == xmlprettyInk(xmlprettyGen(b)) &&
+  xmlprettyInk(xmlPretty(b, ind % 5u8)) == xmlprettyInk(b)
+// Every tag (with its attributes, quotes and the spaces and line breaks inside it), comment, CDATA section and <?…?>
+// comes out byte for byte, in the same order: whitespace next to a '<' or '>' inside them is never touched.
+law xmlpretty_keeps_markup(b: Bytes, ind: U8): xmlprettyPieces(xmlprettyGen(b)) == xmlprettyGenOr(b, true) &&
+  xmlprettyPieces(xmlPretty(xmlprettyGen(b), ind % 5u8)) == xmlprettyGenOr(b, true)
+// Any bytes, and bytes drawn mostly from < > / ! ? - [ ] " = letters and spaces (so half-made tags, unclosed pieces and stray
+// '>' come up often): the result is empty or ends with one line break after a character that is not whitespace,
+// only whitespace touching the tags changes, and doing it twice changes nothing.
+fun xmlprettyRough(b: &Bytes): Bytes {
+  var out = Bytes()
+  val abc = b"<>/!?-[]\"=ab \n\t<>"
+  for (i in 0u64 until (if (b.len > 100u64) 100u64 else b.len)) { out.push(if (b[i] >= 160u8) b[i] else abc[b[i].toU64() % abc.len]) }
+  out
+}
+fun xmlprettyEndsClean(t: &Bytes): Bool = t.len == 0u64 || (t.len >= 2u64 && t[t.len - 1u64] == 10u8 && !xmlprettyWs(t[t.len - 2u64]))
+law xmlpretty_rough_input(b: Bytes, ind: U8): xmlprettyEndsClean(xmlPretty(b, ind % 5u8)) && xmlprettyEndsClean(xmlPretty(xmlprettyRough(b), ind % 5u8)) &&
+  xmlprettyInk(xmlPretty(xmlprettyRough(b), ind % 5u8)) == xmlprettyInk(xmlprettyRough(b)) &&
+  xmlPretty(xmlPretty(xmlprettyRough(b), ind % 5u8), ind % 5u8) == xmlPretty(xmlprettyRough(b), ind % 5u8)
+// Doing it twice changes nothing.
+law xmlpretty_idempotent(b: Bytes, ind: U8): xmlPretty(xmlPretty(xmlprettyGen(b), ind % 5u8), ind % 5u8) == xmlPretty(xmlprettyGen(b), ind % 5u8) &&
+  xmlPretty(xmlPretty(b, ind % 5u8), ind % 5u8) == xmlPretty(b, ind % 5u8)
+// Line breaks: the layout adds no empty lines (input without line breaks gives output without empty lines), the result ends
+// with one line break, and for whole XML the last line (the closing root tag) is not indented.
+fun xmlprettyNoLf(b: &Bytes): Bytes {
+  var out = Bytes()
+  for (i in 0u64 until b.len) { out.push(if (b[i] == 10u8 || b[i] == 13u8) 32u8 else b[i]) }
+  out
+}
+law xmlpretty_tidy_lines(b: Bytes): xmlprettyNoBlankLines(xmlPretty(xmlprettyNoLf(b), 2u8)) && xmlprettyNoBlankLines(xmlPretty(xmlprettyNoLf(xmlprettyGen(b)), 0u8)) &&
+  xmlprettyEndsWithLf(xmlPretty(xmlprettyGen(b), 2u8)) && xmlprettyLastLineFlush(xmlPretty(xmlprettyNoLf(xmlprettyGen(b)), 4u8))
+// Worked answers.
+law xmlpretty_known(): xmlPretty(b"<a><b>x</b><c/></a>", 2u8) == b"<a>\n  <b>x</b>\n  <c/>\n</a>\n" &&
+  xmlPretty(b"<a>\n<b>\n <c> hi there </c></b></a>", 0u8) == b"<a>\n\t<b>\n\t\t<c>hi there</c>\n\t</b>\n</a>\n" &&
+  xmlPretty(b"<?xml version=\"1.0\"?><r k='>'><!-- note --><x></x>Hello <b>you</b></r>", 4u8) ==
+    b"<?xml version=\"1.0\"?>\n<r k='>'>\n    <!-- note -->\n    <x></x>\n    Hello\n    <b>you</b>\n</r>\n" &&
+  xmlPretty(b"<!DOCTYPE r [ <!ENTITY e \"v\"> ]><r><![CDATA[ <not a tag> ]]></r>", 2u8) ==
+    b"<!DOCTYPE r [ <!ENTITY e \"v\"> ]>\n<r>\n  <![CDATA[ <not a tag> ]]>\n</r>\n" &&
+  xmlPretty(b"  ", 2u8) == b"" && xmlPretty(b"<a", 2u8) == b"<a\n"
+// pkg:data-xmlpretty end

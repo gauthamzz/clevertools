@@ -1,0 +1,6 @@
+[registry]
+name = "@gauthamzz/dev_hexdump"
+version = "0.1.0"
+description = "xxd-style hex dump; laws: hex columns read back to the bytes, offsets, printable text column (bv)"
+license = "MIT"
+keywords = ["hexdump", "xxd", "hex", "bytes"]

@@ -358,14 +358,18 @@ register({
   input: { type: 'files', kinds: ['any'], multiple: true, label: 'Choose files', noun: 'files' },
   fits: items => items.length >= 2 && !items[0].pasted ? 30 : 0,
   title: () => 'See which are biggest', helpFor: items => `The total size of all ${items.length}`,
+  verified: 'Checked on thousands of random lists: biggest first, files of the same size kept in your order, and no file left out or shown twice. Checked on thousands of random sizes: no file is more than 100% of the total, each share is rounded to the nearest 0.1%, and every size in words is right to the last digit shown.',
   async run({ items }) {
-    const total = items.reduce((s, i) => s + i.size, 0);
-    const sorted = [...items].sort((a, b) => b.size - a.size);
-    const email = total <= 20e6 ? 'Yes, they fit in one email (most allow about 20–25 MB).' : `No. Most emails allow about 20–25 MB. Put them in a ZIP folder or send a few at a time.`;
+    const api = await core(), sz = n => td.decode(api.sizeText(BigInt(n)));
+    const sizes = new Uint8Array(items.length * 8), dv = new DataView(sizes.buffer);
+    items.forEach((it, k) => dv.setBigUint64(k * 8, BigInt(it.size), true));
+    const total = Number(api.sizeTotal(sizes)), order = api.sizeOrder(sizes), ov = new DataView(order.buffer, order.byteOffset, order.byteLength);
+    const sorted = items.map((_, k) => items[ov.getUint32(k * 4, true)]);
+    const email = api.emailFits(BigInt(total)) ? 'Yes, they fit in one email (most allow about 20–25 MB).' : `No. Most emails allow about 20–25 MB. Put them in a ZIP folder or send a few at a time.`;
     return {
-      headline: L.size(total), sub: `${L.plural(items.length, 'file')} in all`,
-      rows: [['Biggest', `${sorted[0].name} (${L.size(sorted[0].size)})`], ['Smallest', `${sorted.at(-1).name} (${L.size(sorted.at(-1).size)})`], ['Average', L.size(Math.round(total / items.length))], ['Fit in one email?', email]],
-      table: { head: ['Name', 'Kind', 'Size', 'Share of the total'], rows: sorted.map(i => [i.file.webkitRelativePath || i.name, (NAMES[i.kind] || NAMES.unknown)[0], L.size(i.size), `${total ? Math.round(i.size / total * 1000) / 10 : 0}%`]) },
+      headline: sz(total), sub: `${L.plural(items.length, 'file')} in all`,
+      rows: [['Biggest', `${sorted[0].name} (${sz(sorted[0].size)})`], ['Smallest', `${sorted.at(-1).name} (${sz(sorted.at(-1).size)})`], ['Average', sz(api.avgSize(BigInt(total), BigInt(items.length)))], ['Fit in one email?', email]],
+      table: { head: ['Name', 'Kind', 'Size', 'Share of the total'], rows: sorted.map(i => [i.file.webkitRelativePath || i.name, (NAMES[i.kind] || NAMES.unknown)[0], sz(i.size), `${Number(api.sharePermille(BigInt(i.size), BigInt(total))) / 10}%`]) },
     };
   },
 });

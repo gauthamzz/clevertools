@@ -6,6 +6,8 @@ import { lazy, esm, pdfLib, pdfResult, textBlob, randomInt } from '../lib.js';
 const api = () => lazy('core:text', () => import('../lib.js').then(l => l.core('text')));
 const enc = s => new TextEncoder().encode(s);
 const dec = b => new TextDecoder().decode(b);
+// keeps a byte-order mark at the start (the line tools give back exactly the text they were given)
+const decRaw = b => new TextDecoder('utf-8', { ignoreBOM: true }).decode(b);
 const num = v => Number(v);
 const fmt = v => Number(v).toLocaleString();
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -282,92 +284,108 @@ tool({
   run: tidy(async t => dec((await api()).squeeze(enc(t)))),
 });
 
+const LINES_TESTED = 'Checked on thousands of random texts';
 tool({
   id: 'text-trim', name: 'Remove spaces at the start and end of lines', help: 'Trims each line', glyph: '|a|',
   words: 'trim whitespace leading trailing spaces strip lines indent', fits: fit(20),
+  verified: `${LINES_TESTED}: no line moves or goes, only spaces at the ends are taken off, and doing it twice changes nothing.`,
   options: [{ id: 'where', label: 'Remove spaces', type: 'choice', default: 'both', choices: [{ value: 'both', label: 'At both ends' }, { value: 'start', label: 'At the start only' }, { value: 'end', label: 'At the end only' }] }],
-  run: tidy((t, o) => lines(t).map(l => (o.where === 'start' ? l.trimStart() : o.where === 'end' ? l.trimEnd() : l.trim())).join('\n')),
+  run: tidy(async (t, o) => decRaw((await api()).trimLines(enc(t), o.where === 'start' ? 1 : o.where === 'end' ? 2 : 0))),
 });
 
 tool({
   id: 'text-empty-lines', name: 'Remove empty lines', help: 'Takes out blank lines', glyph: '⏎',
   words: 'remove empty lines blank lines delete blank rows', fits: fit(30),
+  verified: `${LINES_TESTED}: only empty lines and spaces go, every word stays in its place, and doing it twice changes nothing.`,
   options: [{ id: 'keep', label: 'Keep one empty line between paragraphs', type: 'check', default: false }],
-  run: tidy((t, o) => (o.keep ? t.replace(/[ \t]+$/gm, '').replace(/\n{3,}/g, '\n\n').replace(/^\n+|\n+$/g, '') : lines(t).filter(l => l.trim()).join('\n'))),
+  run: tidy(async (t, o) => { const a = await api(); return decRaw(o.keep ? a.squeezeBlankLines(enc(t)) : a.dropBlankLines(enc(t))); }),
 });
 
 tool({
   id: 'text-dedupe', name: 'Remove repeated lines', help: 'Keeps the first of each line', glyph: '≠',
   words: 'remove duplicate lines unique lines deduplicate dedupe list distinct', fits: fit(30),
+  verified: `${LINES_TESTED}: every different line is kept, the first time it comes and in its place; only repeats go, each one counted; and doing it twice changes nothing. It gives exactly what a slow, simple check gives.`,
   options: [{ id: 'icase', label: 'Treat capital and small letters as the same', type: 'check', default: true }, { id: 'trim', label: 'Ignore spaces at the ends of lines', type: 'check', default: true }, { id: 'blank', label: 'Keep empty lines', type: 'check', default: false }],
-  run: tidy((t, o) => {
-    const seen = new Set(), kept = [];
-    let gone = 0;
-    for (const l of lines(t)) {
-      if (!l.trim()) { if (o.blank) kept.push(l); continue; }
-      let k = o.trim ? l.trim() : l; if (o.icase) k = k.toLocaleLowerCase();
-      if (seen.has(k)) { gone++; continue; }
-      seen.add(k); kept.push(l);
-    }
-    return { ...out(kept.join('\n'), 'text.txt', gone ? `Removed ${words(gone, 'repeated line')}` : 'No repeated lines', 'Copy it, or save it as a file.') };
+  run: tidy(async (t, o) => {
+    const a = await api(), b = enc(t), flags = (o.icase ? 1 : 0) | (o.trim ? 2 : 0) | (o.blank ? 4 : 0);
+    const gone = num(a.dedupeRemoved(b, flags));
+    return out(decRaw(a.dedupeLines(b, flags)), 'text.txt', gone ? `Removed ${words(gone, 'repeated line')}` : 'No repeated lines', 'Copy it, or save it as a file.');
   }),
 });
 
-const firstNumber = l => { const m = l.replace(/[,\s](?=\d{3}\b)/g, '').match(/-?\d+(?:\.\d+)?/); return m ? parseFloat(m[0]) : NaN; };
+// The place of each line in the browser's alphabetical order (equal lines get the same place), 4 bytes a line.
+// Only the order of the language comes from the browser; the sorting itself is done in the core.
+function alphaRanks(t) {
+  const ls = t.split('\n'), col = new Intl.Collator(undefined, { numeric: true, sensitivity: 'base' });
+  const order = ls.map((_, i) => i).sort((i, j) => col.compare(ls[i], ls[j]));
+  const r = new Uint32Array(ls.length);
+  let k = 0;
+  order.forEach((i, q) => { if (q && col.compare(ls[order[q - 1]], ls[i]) !== 0) k++; r[i] = k; });
+  return new Uint8Array(r.buffer);
+}
+const SORT_MODES = { az: 0, za: 1, n: 2, nd: 3, len: 4, lend: 5 };
 tool({
   id: 'text-sort', name: 'Sort lines', help: 'A to Z, Z to A, or by number', glyph: 'A↓Z',
   words: 'sort lines alphabetical order alphabetize a-z z-a sort list numbers natural sort by length', fits: fit(30),
+  verified: `${LINES_TESTED}: the same lines come out, only in a new order, and they are always in order. Numbers are compared exactly, however long they are.`,
   options: [
     { id: 'how', label: 'Order', type: 'select', default: 'az', choices: [{ value: 'az', label: 'A to Z' }, { value: 'za', label: 'Z to A' }, { value: 'n', label: 'Numbers, smallest first' }, { value: 'nd', label: 'Numbers, biggest first' }, { value: 'len', label: 'Shortest line first' }, { value: 'lend', label: 'Longest line first' }] },
     { id: 'blank', label: 'Leave out empty lines', type: 'check', default: true },
   ],
-  run: tidy((t, o) => {
-    let ls = lines(t); if (o.blank) ls = ls.filter(l => l.trim());
-    const col = new Intl.Collator(undefined, { numeric: true, sensitivity: 'base' });
-    const by = { az: (a, b) => col.compare(a, b), za: (a, b) => col.compare(b, a), len: (a, b) => [...a].length - [...b].length, lend: (a, b) => [...b].length - [...a].length,
-      n: (a, b) => (firstNumber(a) || 0) - (firstNumber(b) || 0) || col.compare(a, b), nd: (a, b) => (firstNumber(b) || 0) - (firstNumber(a) || 0) || col.compare(a, b) }[o.how || 'az'];
-    return ls.sort(by).join('\n');
+  run: tidy(async (t, o) => {
+    const mode = SORT_MODES[o.how] ?? 0;
+    return decRaw((await api()).sortLines(enc(t), mode <= 3 ? alphaRanks(t) : new Uint8Array(0), mode, o.blank ? 1 : 0));
   }),
 });
 
 tool({
   id: 'text-reverse-lines', name: 'Reverse the order of lines', help: 'The last line comes first', glyph: '⇅',
   words: 'reverse lines flip order backwards list upside down order', fits: fit(15),
-  run: tidy(t => lines(t).reverse().join('\n')),
+  verified: `${LINES_TESTED}: reversing twice gives back your text exactly.`,
+  run: tidy(async t => decRaw((await api()).reverseLines(enc(t)))),
 });
 
+// Random bytes from the browser's secure random numbers (at most 64 KB a call).
+function randomBytes(n) {
+  const b = new Uint8Array(n);
+  for (let i = 0; i < n; i += 65536) crypto.getRandomValues(b.subarray(i, Math.min(n, i + 65536)));
+  return b;
+}
 tool({
   id: 'text-shuffle', name: 'Shuffle lines', help: 'Puts lines in a random order, for draws and quizzes', glyph: '⤮',
   words: 'shuffle lines randomize list random order raffle draw names hat', fits: fit(15),
   live: false, action: 'Shuffle the lines',
+  verified: `Proven for every list size: each random pick is fair, with no place favoured. ${LINES_TESTED}: the same lines come out, none lost and none doubled, and for three lines each of the six orders comes from exactly one set of picks.`,
   options: [{ id: 'blank', label: 'Leave out empty lines', type: 'check', default: true }],
-  run: tidy((t, o) => {
-    const ls = o.blank === false ? lines(t) : lines(t).filter(l => l.trim());
-    for (let i = ls.length - 1; i > 0; i--) { const j = randomInt(i + 1); [ls[i], ls[j]] = [ls[j], ls[i]]; }
-    return { ...out(ls.join('\n'), 'shuffled.txt', 'Shuffled', `${words(ls.length, 'line')} in a random order. Each order is equally likely.`), again: true, label: { again: 'Shuffle again' } };
+  run: tidy(async (t, o) => {
+    const a = await api(), b = enc(t), n = num(a.lineTotal(b));
+    const r = decRaw(a.shuffleLines(b, randomBytes(4 * (3 * n + 64)), o.blank === false ? 1 : 0));
+    const count = r ? r.split('\n').length : 0;
+    return { ...out(r, 'shuffled.txt', 'Shuffled', `${words(count, 'line')} in a random order. Each order is equally likely.`), again: true, label: { again: 'Shuffle again' } };
   }),
 });
 
 tool({
   id: 'text-number-lines', name: 'Add line numbers', help: '1, 2, 3 … at the start of each line', glyph: '1.',
   words: 'add line numbers number lines numbering list prefix', fits: fit(20),
+  verified: `${LINES_TESTED}: every line gets the next number, and taking the numbers off again gives back your text exactly.`,
   options: [
     { id: 'start', label: 'Start at', type: 'number', default: 1 },
     { id: 'style', label: 'Style', type: 'select', default: '. ', choices: [{ value: '. ', label: '1. Text' }, { value: ') ', label: '1) Text' }, { value: ': ', label: '1: Text' }, { value: '\t', label: '1 (tab) Text' }] },
     { id: 'skip', label: 'Don’t number empty lines', type: 'check', default: true },
   ],
-  run: tidy((t, o) => { let n = Number.isFinite(o.start) ? o.start : 1; return lines(t).map(l => (o.skip && !l.trim() ? l : `${n++}${o.style ?? '. '}${l}`)).join('\n'); }),
+  run: tidy(async (t, o) => {
+    const st = Number.isFinite(o.start) && Math.abs(o.start) < 1e15 ? Math.trunc(o.start) : 1;
+    return decRaw((await api()).numberLines(enc(t), BigInt(st), enc(o.style ?? '. '), o.skip ? 1 : 0));
+  }),
 });
 
 tool({
   id: 'text-quotes', name: 'Turn curly quotes into straight ones', help: '“Smart quotes” become "plain quotes"', glyph: '“→"',
   words: 'smart quotes to straight quotes curly quotes apostrophes fix quotes dashes ellipsis plain text', fits: fit(20),
+  verified: 'Proven for every character: only quote marks change (and, if you choose, dashes, “…”, odd spaces and invisible characters); letters, digits and other plain signs are never touched. Doing it twice changes nothing.',
   options: [{ id: 'more', label: 'Also make dashes, “…” and odd spaces plain', type: 'check', default: true }],
-  run: tidy((t, o) => {
-    let s = t.replace(/[“”„‟«»〝〞＂]/g, '"').replace(/[‘’‚‛‹›′`]/g, "'");
-    if (o.more) s = s.replace(/[–—―−]/g, '-').replace(/…/g, '...').replace(/[  -   　]/g, ' ').replace(/[​-‍﻿­]/g, '');
-    return s;
-  }),
+  run: tidy(async (t, o) => decRaw((await api()).plainQuotes(enc(t), o.more ? 1 : 0))),
 });
 
 function htmlToText(html) {
@@ -386,27 +404,26 @@ function htmlToText(html) {
     if (block && /^(P|H[1-6]|BLOCKQUOTE|PRE|TABLE|UL|OL)$/.test(n.tagName)) s += '\n';
   };
   walk(doc.body || doc.documentElement);
-  return s.split('\n').map(l => l.replace(/^[ \t]+(?!•)|[ \t]+$/g, '').replace(/^\t/, '')).join('\n').replace(/\n{3,}/g, '\n\n').trim();
+  return s;
 }
 tool({
   id: 'text-strip-html', name: 'Remove HTML tags', help: 'Keeps only the words of a web page', glyph: '</>',
   words: 'strip html tags remove html markup html to text plain text extract text from html',
   input: IN('Paste HTML', { accept: '.html,.htm,.xml,.txt,text/html' }),
   fits: items => (isText(items, ['html']) ? 65 : isText(items) && /<\/?[a-z][^>]*>/i.test(pastedText(items)) ? 85 : 0),
-  run: tidy(t => htmlToText(t)),
+  // the browser reads the HTML; the core tidies the lines (spaces at the ends, at most one empty line in a row)
+  run: tidy(async t => decRaw((await api()).tidyHtmlText(enc(htmlToText(t))))),
 });
 
-const SHOW = { ' ': '·', '\t': '→', ' ': '⍽', '​': '⸱', '‌': '⸱', '‍': '⸱', '﻿': '⸱', '­': '‐', '　': '□' };
 tool({
   id: 'text-whitespace', name: 'Show hidden spaces and tabs', help: 'See spaces, tabs and invisible characters', glyph: '·¶',
   words: 'whitespace visualizer show invisible characters hidden spaces tabs non-breaking space zero width line endings',
   fits: fit(15),
-  run: tidy(t => {
-    const n = re => (t.match(re) || []).length;
-    const shown = t.replace(/[ \t ​-‍﻿­　]/g, c => SHOW[c]).replace(/\n/g, '¶\n');
-    const trailing = lines(t).filter(l => /[ \t]$/.test(l)).length;
-    return { headline: 'Here is what is hidden', sub: '· space   → tab   ⍽ non-breaking space   ⸱ invisible character   ¶ end of line', text: shown,
-      rows: [['Spaces', fmt(n(/ /g))], ['Tabs', fmt(n(/\t/g))], ['Non-breaking spaces', fmt(n(/ /g))], ['Invisible characters', fmt(n(/[​-‍﻿­]/g))], ['Lines ending in a space', fmt(trailing)]] };
+  verified: 'Proven for every character: each space, tab or invisible character is shown by a visible mark, and nothing else changes.',
+  run: tidy(async t => {
+    const a = await api(), b = enc(t), n = k => fmt(num(a.hiddenCount(b, k)));
+    return { headline: 'Here is what is hidden', sub: '· space   → tab   ⍽ non-breaking space   ⸱ invisible character   ¶ end of line', text: decRaw(a.showHidden(b)),
+      rows: [['Spaces', n(0)], ['Tabs', n(1)], ['Non-breaking spaces', n(2)], ['Invisible characters', n(3)], ['Lines ending in a space', n(4)]] };
   }),
 });
 
@@ -423,8 +440,15 @@ tool({
     { id: 'whole', label: 'Whole words only', type: 'check', default: false },
     { id: 'regex', label: 'Use a regular expression (for programmers)', type: 'check', default: false },
   ],
-  run: tidy((t, o) => {
+  verified: 'Without a regular expression: checked on thousands of random texts. When the word is not found nothing changes; capital letters are ignored unless you ask; and changing a word into one that is not in the text, and back again, gives your text back exactly.',
+  run: tidy(async (t, o) => {
     if (!o.find) return { sub: 'Type the word to find, and what to put instead.' };
+    if (!o.regex) {
+      // plain words: the core finds and replaces (capitals ignored unless asked, whole words if asked)
+      const a = await api(), b = enc(t), flags = (o.case ? 1 : 0) | (o.whole ? 2 : 0);
+      const n = num(a.replaceCount(b, enc(o.find), flags));
+      return out(decRaw(a.replacePlain(b, enc(o.find), enc(o.with ?? ''), flags)), 'text.txt', n ? `Replaced ${words(n, 'time')}` : 'Not found', n ? 'Copy it, or save it as a file.' : `“${o.find}” isn’t in the text.`);
+    }
     let re;
     try {
       let p = o.regex ? o.find : reEsc(o.find);
@@ -432,34 +456,12 @@ tool({
       re = new RegExp(p, `g${o.case ? '' : 'i'}u`);
     } catch { throw new Error('That pattern isn’t a valid regular expression. Check the brackets, or untick “Use a regular expression”.'); }
     const n = (t.match(re) || []).length;
-    const keepCap = m => (!o.case && /^\p{Lu}/u.test(m) && /^\p{Ll}/u.test(o.with) ? o.with[0].toLocaleUpperCase() + o.with.slice(1) : o.with);
-    const r = o.regex ? t.replace(re, o.with) : t.replace(re, keepCap);
+    const r = t.replace(re, o.with);
     return out(r, 'text.txt', n ? `Replaced ${words(n, 'time')}` : 'Not found', n ? 'Copy it, or save it as a file.' : `“${o.find}” isn’t in the text.`);
   }),
 });
 
-// Text copied out of an e-mail or a PDF: lines broken in the middle of sentences, hyphens, odd spaces
-const LIG = { 'ﬀ': 'ff', 'ﬁ': 'fi', 'ﬂ': 'fl', 'ﬃ': 'ffi', 'ﬄ': 'ffl', 'ﬅ': 'st', 'ﬆ': 'st' };
-async function unwrap(t, o) {
-  let ls = lines(t.replace(/[ﬀ-ﬆ]/g, c => LIG[c] || c).replace(/­/g, '').replace(/\f/g, '\n'));
-  if (o.quotes) ls = ls.map(l => l.replace(/^(\s*>)+ ?/, ''));
-  if (o.pages) ls = ls.filter(l => !/^\s*(page\s+)?\d{1,4}(\s*(of|\/)\s*\d{1,4})?\s*$/i.test(l));
-  const isList = l => /^\s*([-*•–·▪◦]|\d{1,3}[.)]|[a-z][.)])\s+/i.test(l);
-  const outL = [];
-  for (const raw of ls) {
-    const l = raw.trim();
-    const prev = outL.length ? outL[outL.length - 1] : null;
-    if (!l) { if (prev !== '') outL.push(''); continue; }
-    if (prev && !isList(l)) {
-      const ends = /[.!?:;"”’)\]]$/.test(prev);
-      const lower = /^[\p{Ll}\d(“"‘'«,]/u.test(l);
-      if (/[\p{L}]-$/u.test(prev) && /^\p{Ll}/u.test(l)) { outL[outL.length - 1] = prev.slice(0, -1) + l; continue; }
-      if (!ends || lower || o.all) { outL[outL.length - 1] = `${prev} ${l}`; continue; }
-    }
-    outL.push(l);
-  }
-  return dec((await api()).squeeze(enc(outL.join('\n').trim())));
-}
+// Text copied out of an e-mail or a PDF: lines broken in the middle of sentences, hyphens, odd spaces (all in the core)
 tool({
   id: 'text-unwrap', name: 'Clean up text copied from an email or PDF', help: 'Joins broken lines and fixes the spacing', glyph: '↵→',
   words: 'remove line breaks join lines unwrap text pdf copy paste fix broken lines email reformat hyphenation clean up pasted text',
@@ -469,58 +471,56 @@ tool({
     { id: 'pages', label: 'Remove lines with only a page number', type: 'check', default: true },
     { id: 'all', label: 'Join every line of a paragraph, even after a full stop', type: 'check', default: false },
   ],
-  run: tidy(async (t, o) => out(await unwrap(t, o), 'cleaned.txt', 'Cleaned up', 'Copy it, or save it as a file.')),
+  verified: `${LINES_TESTED}: apart from the page numbers and reply marks you choose to remove, every letter is kept, in order (only spaces, line breaks and the hyphens of split words go), and doing it twice changes nothing.`,
+  run: tidy(async (t, o) => out(decRaw((await api()).unwrapText(enc(t), (o.quotes ? 1 : 0) | (o.pages ? 2 : 0) | (o.all ? 4 : 0))), 'cleaned.txt', 'Cleaned up', 'Copy it, or save it as a file.')),
 });
 
 // ══ Pick things out of text ════════════════════════════════════
-const trimEnd = s => s.replace(/[.,;:!?)\]}'"’”]+$/, '');
-const extract = (id, name, help, glyph, wordsTxt, find, noun, test) => tool({
-  id, name, help, glyph, words: wordsTxt,
+const FIND_VERIFIED = `${LINES_TESTED}: everything listed is copied exactly from your text, and nothing is cut short or run together.`;
+const extract = (id, name, help, glyph, wordsTxt, fn, noun, test) => tool({
+  id, name, help, glyph, words: wordsTxt, verified: FIND_VERIFIED,
   fits: fit(20, t => (test(t) ? 60 : 0)),
   options: [{ id: 'unique', label: 'Leave out repeats', type: 'check', default: true }, { id: 'sort', label: 'Sort A to Z', type: 'check', default: false }],
-  run: tidy((t, o) => {
-    let list = find(t);
-    if (o.unique) { const seen = new Set(); list = list.filter(x => { const k = x.toLowerCase(); return !seen.has(k) && seen.add(k); }); }
+  run: tidy(async (t, o) => {
+    const a = await api();
+    let found = a[fn](enc(t));
+    if (o.unique) found = a.dedupeLines(found, 1); // capitals ignored, the first of each kept
+    let list = found.length ? decRaw(found).split('\n') : [];
     if (o.sort) list.sort(new Intl.Collator(undefined, { numeric: true }).compare);
     if (!list.length) return { headline: `No ${noun[1]} found` };
     return out(list.join('\n'), `${noun[1].replace(/\s+/g, '-')}.txt`, `Found ${words(list.length, noun[0], noun[1])}`, 'One on each line.');
   }),
 });
-const URL_RE = /\b(?:https?:\/\/|www\.)[^\s<>"'`]+/gi;
-const EMAIL_RE = /[\p{L}\p{N}._%+-]+@[\p{L}\p{N}-]+(?:\.[\p{L}\p{N}-]+)*\.\p{L}{2,}/gu;
-const PHONE_RE = /(?:\+|\b00)?\(?\d[\d\s().\-–]{5,}\d\b/g;
-const phones = t => (t.match(PHONE_RE) || []).map(s => s.trim()).filter(s => { const d = s.replace(/\D/g, ''); return d.length >= 7 && d.length <= 15 && !/^\d{4}-\d{2}-\d{2}$/.test(s) && !/^\d+\.\d+$/.test(s); });
+// Quick guesses for fits() only (it cannot wait for the core); the tools themselves use the core.
+const LOOKS_URL = /\b(?:https?:\/\/|www\.)[^\s<>"'`]/i;
+const LOOKS_EMAIL = /[\p{L}\p{N}._%+-]@[\p{L}\p{N}-]+\.\p{L}{2,}/u;
+const LOOKS_PHONE = /(?:\+|\b00)?\(?\d[\d \t().\-–]{5,}\d\b/;
 extract('text-urls', 'Find the web addresses in text', 'Pulls out every link', 'www', 'extract urls links web addresses find links get urls from text',
-  t => (t.match(URL_RE) || []).map(trimEnd), ['web address', 'web addresses'], t => URL_RE.test(t) && !(URL_RE.lastIndex = 0));
+  'findUrls', ['web address', 'web addresses'], t => LOOKS_URL.test(t));
 extract('text-emails', 'Find the email addresses in text', 'Pulls out every email address', '@', 'extract emails email extractor email addresses find emails',
-  t => (t.match(EMAIL_RE) || []).map(trimEnd), ['email address', 'email addresses'], t => /\S@\S+\.\w/.test(t));
+  'findEmails', ['email address', 'email addresses'], t => /\S@\S+\.\w/.test(t));
 extract('text-phones', 'Find the phone numbers in text', 'Pulls out every phone number', '☎', 'extract phone numbers telephone numbers mobile numbers find phone numbers',
-  phones, ['phone number', 'phone numbers'], t => phones(t).length > 0);
+  'findPhones', ['phone number', 'phone numbers'], t => LOOKS_PHONE.test(t));
 extract('text-hashtags', 'Find the hashtags in text', 'Every #hashtag', '#', 'extract hashtags find hashtags social media tags',
-  t => t.match(/(?<![\p{L}\p{N}&/])#[\p{L}\p{N}_]*\p{L}[\p{L}\p{N}_]*/gu) || [], ['hashtag', 'hashtags'], t => /(^|\s)#\p{L}/u.test(t));
+  'findHashtags', ['hashtag', 'hashtags'], t => /(^|\s)#\p{L}/u.test(t));
 extract('text-mentions', 'Find the @mentions in text', 'Every @name', '@me', 'extract mentions usernames handles at names twitter instagram',
-  t => (t.match(/(?<![\p{L}\p{N}._%+-])@[\p{L}\p{N}_](?:[\p{L}\p{N}_.]*[\p{L}\p{N}_])?(?![\p{L}\p{N}-]*\.\p{L}{2,})/gu) || []), ['mention', 'mentions'], t => /(^|\s)@\w/.test(t));
+  'findMentions', ['mention', 'mentions'], t => /(^|\s)@\w/.test(t));
 
-// Numbers, read the way people write them: 1,234.50 or 1.234,50 or 1 234
-function parseNum(s) {
-  let x = s.replace(/[\s  ']/g, '').replace('−', '-').replace(/%$/, '');
-  const c = x.lastIndexOf(','), d = x.lastIndexOf('.');
-  if (c >= 0 && d >= 0) x = c > d ? x.replace(/\./g, '').replace(',', '.') : x.replace(/,/g, '');
-  else if (c >= 0) x = /,\d{3}$/.test(x) && !/,\d{3},?\d{1,2}$/.test(x) ? x.replace(/,/g, '') : x.replace(',', '.');
-  else if ((x.match(/\./g) || []).length > 1) x = x.replace(/\./g, '');
-  return parseFloat(x);
-}
-const NUM_RE = /(?<![\p{L}\d.,])[-−+]?\d{1,3}(?:(?:[,.  ']\d{3})+|\d*)(?:[.,]\d+)?%?(?![\p{L}\d])/gu;
+// Exact decimals from the core ("-1234.5") in the reader's own way of writing numbers. Intl formats the
+// decimal text itself, so long numbers keep every digit where the browser can.
+const NUMFMT = new Intl.NumberFormat(undefined, { maximumFractionDigits: 10 });
+const showDec = d => NUMFMT.format(d);
 tool({
   id: 'text-numbers', name: 'Find the numbers in text and add them up', help: 'Lists every number, with the total', glyph: '∑',
   words: 'extract numbers find numbers sum numbers in text add up total average numbers from text',
   fits: fit(20, t => ((t.match(/\d+/g) || []).length > 3 ? 45 : 0)),
-  run: tidy(t => {
-    const found = t.match(NUM_RE) || [], vals = found.map(parseNum).filter(Number.isFinite);
-    if (!vals.length) return { headline: 'No numbers found' };
-    const sum = vals.reduce((a, b) => a + b, 0), r = v => Number(v.toFixed(10)).toLocaleString(undefined, { maximumFractionDigits: 10 });
-    return { ...out(found.map(s => s.trim()).join('\n'), 'numbers.txt', `Total: ${r(sum)}`, `From ${words(vals.length, 'number')}, one on each line below.`),
-      rows: [['Total', r(sum)], ['Average', r(sum / vals.length)], ['Smallest', r(Math.min(...vals))], ['Biggest', r(Math.max(...vals))], ['How many', fmt(vals.length)]] };
+  verified: 'Checked on thousands of random examples: the numbers are added up exactly, with no rounding errors, however many there are; 1,234,567 is read as one number; and the average always lies between the smallest and the biggest.',
+  run: tidy(async t => {
+    const a = await api(), b = enc(t), stats = decRaw(a.numberStats(b));
+    if (!stats) return { headline: 'No numbers found' };
+    const [sum, avg, lo, hi, n] = stats.split('\n');
+    return { ...out(decRaw(a.findNumbers(b)), 'numbers.txt', `Total: ${showDec(sum)}`, `From ${words(+n, 'number')}, one on each line below.`),
+      rows: [['Total', showDec(sum)], ['Average', showDec(avg)], ['Smallest', showDec(lo)], ['Biggest', showDec(hi)], ['How many', fmt(n)]] };
   }),
 });
 
@@ -609,13 +609,13 @@ tool({
   id: 'text-dup-words', name: 'Find words typed twice', help: 'Catches “the the” and similar slips', glyph: 'a a',
   words: 'duplicate words repeated words double words typo checker proofreading the the',
   fits: fit(25, t => (/\b(\p{L}+)\s+\1\b/iu.test(t) ? 70 : 25)),
+  verified: `${LINES_TESTED}: every word typed twice is found and written once; fixing only takes the repeats out and never adds or changes anything; and fixing again changes nothing.`,
   options: [{ id: 'fix', label: 'Give me the text with them fixed', type: 'check', default: true }],
-  run: tidy((t, o) => {
-    const re = /(?<![\p{L}\p{N}])(\p{L}[\p{L}'’]*)(\s+)\1(?![\p{L}\p{N}])/giu;
-    const found = [];
-    lines(t).forEach((l, i) => { for (const m of l.matchAll(re)) found.push([`Line ${i + 1}`, `“${m[0]}”`]); });
+  run: tidy(async (t, o) => {
+    const a = await api(), b = enc(t), f = a.dupWordsFound(b), dv = new DataView(f.buffer, f.byteOffset, f.byteLength), found = [];
+    for (let i = 0; i + 12 <= f.length; i += 12) found.push([`Line ${dv.getUint32(i, true)}`, `“${decRaw(b.subarray(dv.getUint32(i + 4, true), dv.getUint32(i + 8, true)))}”`]);
     if (!found.length) return { headline: 'No words typed twice', sub: 'Nothing like “the the” in this text.' };
-    const r = o.fix ? out(t.replace(re, '$1'), 'fixed.txt', `Found ${words(found.length, 'word')} typed twice`, 'The text below has them fixed.') : { headline: `Found ${words(found.length, 'word')} typed twice` };
+    const r = o.fix ? out(decRaw(a.dupWordsFixed(b)), 'fixed.txt', `Found ${words(found.length, 'word')} typed twice`, 'The text below has them fixed.') : { headline: `Found ${words(found.length, 'word')} typed twice` };
     r.table = { head: ['Where', 'What'], rows: found };
     return r;
   }),
@@ -626,14 +626,11 @@ tool({
   words: 'repeated phrases n-grams phrase frequency repetitive writing overused phrases',
   fits: fit(20),
   options: [{ id: 'min', label: 'Words in a phrase', type: 'select', default: '3', choices: [2, 3, 4, 5, 6].map(n => ({ value: String(n), label: `${n} or more` })) }],
-  run: tidy((t, o) => {
-    const ws = wordList(t).map(w => w.toLocaleLowerCase()), min = +o.min || 3, found = new Map();
-    for (let n = 8; n >= min; n--) {
-      const c = new Map();
-      for (let i = 0; i + n <= ws.length; i++) { const p = ws.slice(i, i + n).join(' '); c.set(p, (c.get(p) || 0) + 1); }
-      for (const [p, k] of c) if (k > 1 && ![...found.keys()].some(q => q.includes(p) && found.get(q) >= k)) found.set(p, k);
-    }
-    const rows = [...found].sort((a, b) => b[1] - a[1] || b[0].split(' ').length - a[0].split(' ').length).slice(0, 100);
+  verified: `${LINES_TESTED}: every phrase listed really comes that many times, a phrase said twice is always found, and the most frequent come first.`,
+  run: tidy(async (t, o) => {
+    // the browser splits the words (it knows Chinese and Japanese); the core counts the phrases
+    const min = +o.min || 3, res = decRaw((await api()).repeatedPhrases(enc(wordList(t).join('\n')), min));
+    const rows = res ? res.split('\n').map(l => { const i = l.indexOf(' '); return [l.slice(i + 1), +l.slice(0, i)]; }) : [];
     if (!rows.length) return { headline: 'No repeated phrases', sub: `No group of ${min} or more words appears twice.` };
     return { headline: `Found ${words(rows.length, 'repeated phrase')}`, table: { head: ['Phrase', 'Times'], rows: rows.map(([p, k]) => [p, fmt(k)]) } };
   }),
@@ -685,23 +682,16 @@ tool({
   },
 });
 
-const ghSlug = (s, seen) => { let b = s.toLowerCase().replace(/<[^>]+>/g, '').replace(/[^\p{L}\p{N}\s_-]/gu, '').trim().replace(/\s/g, '-'), k = b, n = 1; while (seen.has(k)) k = `${b}-${n++}`; seen.add(k); return k; };
 tool({
   id: 'text-md-toc', name: 'Make a table of contents for Markdown', help: 'A linked list of all the headings', glyph: 'TOC',
   words: 'markdown table of contents toc generator headings readme',
   input: IN('Paste your Markdown'), fits: mdFit(40, 35),
+  verified: 'Checked on thousands of random documents: every link in the contents is different, so each one goes to its own heading. The links match the ones GitHub makes, on examples.',
   options: [{ id: 'depth', label: 'Headings to include', type: 'select', default: '3', choices: [{ value: '2', label: 'Levels 1–2' }, { value: '3', label: 'Levels 1–3' }, { value: '4', label: 'Levels 1–4' }, { value: '6', label: 'All levels' }] }],
-  run: tidy((t, o) => {
-    let fence = false; const hs = [], seen = new Set();
-    for (const l of lines(t)) {
-      if (/^\s*(```|~~~)/.test(l)) { fence = !fence; continue; }
-      const m = !fence && l.match(/^(#{1,6})\s+(.+?)\s*#*\s*$/);
-      if (m) hs.push([m[1].length, m[2].replace(/\[([^\]]+)\]\([^)]*\)/g, '$1').replace(/[*_`]/g, '')]);
-    }
-    if (!hs.length) return { headline: 'No headings found', sub: 'Headings in Markdown start with #, like “# Introduction”.' };
-    const top = Math.min(...hs.map(h => h[0])), max = +o.depth || 3;
-    const toc = hs.filter(h => h[0] - top + 1 <= max).map(([lv, txt]) => `${'  '.repeat(lv - top)}- [${txt}](#${ghSlug(txt, seen)})`).join('\n');
-    return out(toc, 'contents.md', `${words(hs.length, 'heading')} found`, 'Paste this near the top of your document.');
+  run: tidy(async (t, o) => {
+    const a = await api(), b = enc(t), n = num(a.mdHeadings(b));
+    if (!n) return { headline: 'No headings found', sub: 'Headings in Markdown start with #, like “# Introduction”.' };
+    return out(decRaw(a.mdToc(b, +o.depth || 3)), 'contents.md', `${words(n, 'heading')} found`, 'Paste this near the top of your document.');
   }),
 });
 
@@ -802,11 +792,11 @@ tool({
 });
 
 // ══ Hide personal details ══════════════════════════════════════
-const BLOCK = '███';
 tool({
   id: 'text-redact', name: 'Hide email addresses and phone numbers in text', help: 'Blacks them out ███ before you share it', glyph: '███',
   words: 'redact text censor hide personal information anonymize remove emails phone numbers privacy black out',
-  fits: fit(30, t => (EMAIL_RE.test(t) || phones(t).length ? 55 : 15)),
+  fits: fit(30, t => (LOOKS_EMAIL.test(t) || LOOKS_PHONE.test(t) ? 55 : 15)),
+  verified: `${LINES_TESTED}: once hidden, no email address or phone number can be found in what is left, and the rest of your text is kept exactly, in order.`,
   options: [
     { id: 'email', label: 'Email addresses', type: 'check', default: true },
     { id: 'phone', label: 'Phone numbers', type: 'check', default: true },
@@ -814,16 +804,11 @@ tool({
     { id: 'num', label: 'All other numbers (account numbers, dates, amounts)', type: 'check', default: false },
     { id: 'words', label: 'Also hide these words or names', type: 'text', default: '', placeholder: 'Smith, 12 Oak Road', help: 'Separate them with commas.' },
   ],
-  run: tidy((t, o) => {
-    EMAIL_RE.lastIndex = 0;
-    let n = 0, s = t;
-    const hide = re => { s = s.replace(re, () => (n++, BLOCK)); };
-    if (o.email) hide(EMAIL_RE);
-    if (o.url) hide(URL_RE);
-    if (o.phone) for (const p of phones(s).sort((a, b) => b.length - a.length)) hide(new RegExp(reEsc(p), 'g'));
-    if (o.num) hide(/\d[\d.,/\-:]*\d|\d/g);
-    for (const w of String(o.words || '').split(',').map(x => x.trim()).filter(Boolean)) hide(new RegExp(`(?<![\\p{L}\\p{N}])${reEsc(w)}(?![\\p{L}\\p{N}])`, 'giu'));
-    return out(s, 'hidden.txt', n ? `Hid ${words(n, 'thing')}` : 'Nothing to hide', n ? 'Read it through before you share it: names and addresses written in words are not found unless you list them.' : 'No email addresses or phone numbers were found.');
+  run: tidy(async (t, o) => {
+    const a = await api(), b = enc(t), w = enc(String(o.words || ''));
+    const flags = (o.email ? 1 : 0) | (o.phone ? 2 : 0) | (o.url ? 4 : 0) | (o.num ? 8 : 0);
+    const n = num(a.redactCount(b, flags, w));
+    return out(decRaw(a.redact(b, flags, w)), 'hidden.txt', n ? `Hid ${words(n, 'thing')}` : 'Nothing to hide', n ? 'Read it through before you share it: names and addresses written in words are not found unless you list them.' : 'No email addresses or phone numbers were found.');
   }),
 });
 

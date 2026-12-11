@@ -1,0 +1,12 @@
+{ "version": 1, "lean": "4.34.0", "source": "src/calc-bignum.clvr", "source_sha256": "sha256:b991cde4f1b6b7d66d23a90c174c7938d130f2f195629b2e3c4250df128ddbec",
+  "laws": [
+    { "name": "big_mul_matches_machine", "kind": "law", "key": "sha256:80ff79820c4aa134a50dfb036c165059f7989c2e16871e9d0a51b7b1b9770c86", "status": "unproven" },
+    { "name": "big_div_undoes_mul", "kind": "law", "key": "sha256:f9eb8fbad1c1f5c3f0cf610cef5b52a5b03ca1840e08c612bcdda343b3af52f2", "status": "unproven" },
+    { "name": "big_mul_big_carry", "kind": "law", "key": "sha256:3065039f085b49fc6bfbc43659c470b585458376d5286dc7c40b836283d43083", "status": "unproven" },
+    { "name": "big_results_canonical", "kind": "law", "key": "sha256:bd73a1f28dc9855490a8e9224eef321ed3d26aeacf9eff7033c2b8cfc13ebb50", "status": "unproven" },
+    { "name": "big_factorial_step", "kind": "law", "key": "sha256:6c1024dbb8d125ec4994f18077db882ef5d5f2b3e177c5f2c5d1e0fa497dbdc4", "status": "unproven" },
+    { "name": "big_factorial_small_exact", "kind": "law", "key": "sha256:adab216719fbde6301828e32db16f71524c2dd967979919b78e4823389b66b1f", "status": "unproven" },
+    { "name": "big_factorial_zeros", "kind": "law", "key": "sha256:3c5269334f205fe3fb2a2f9fd3b23751da62c9b6ba84ffff51f8af6f9aa9a4c7", "status": "unproven" },
+    { "name": "big_canonical_spec", "kind": "law", "key": "sha256:b2880f3478b0fadddba1395ebf464bb3402568463f8a30c3b70954169195aebd", "status": "unproven" },
+    { "name": "big_factorial_known", "kind": "law", "key": "sha256:7ab44b168b4b9e5f344aa6802a8a41f119417b194e95dffc9647cec29839a0a7", "status": "unproven" },
+    { "name": "big_refuses", "kind": "law", "key": "sha256:0b829aca6d25732024e9fef5cc122cfdda6a2d94fc56923224ee14d695bcaa2f", "status": "unproven" } ] }

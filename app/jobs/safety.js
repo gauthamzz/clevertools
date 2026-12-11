@@ -14,7 +14,6 @@ const again = (label = 'Make another') => `<div class="actions"><button type="su
 const NEVER_SENT = 'Stays on this computer. It is never sent anywhere.';
 const b64 = u8 => { let s = ''; for (let i = 0; i < u8.length; i += 0x8000) s += String.fromCharCode(...u8.subarray(i, i + 0x8000)); return btoa(s); };
 const unb64 = s => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/').replace(/\s+/g, '') + '==='.slice((s.replace(/\s+/g, '').length + 3) % 4 || 3)), c => c.charCodeAt(0));
-const b64url = u8 => b64(u8).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 const randomBytes = n => crypto.getRandomValues(new Uint8Array(n));
 const wrap = (s, w = 64) => s.match(new RegExp(`.{1,${w}}`, 'g'))?.join('\n') || '';
 
@@ -159,6 +158,10 @@ register({
     return { value: await pickFrom(a, n), sub: `${bits} bits of randomness. ${NEVER_SENT}`, html: again() };
   },
 });
+// Proof notes shown on the tool pages (laws in cores/safety.clvr, package util-keytext)
+const V_HEX = 'Proven for every half-byte: it becomes one character from 0–9 and a–f (or A–F), and reads back as itself. Checked on thousands of random keys: the code is always exactly twice as long as the number of bytes.';
+const V_B64 = 'Proven for every value: each Base64 character stands for exactly one value, and the web-address kind uses only letters, numbers, - and _. Checked on thousands of random keys: reading the key back gives exactly the same bytes, and its length is always exact.';
+const V_KEY = 'Checked on thousands of random keys: reading the key back gives exactly the same random bytes, so none of its strength is lost in the writing.';
 const BYTES = [{ value: '16', label: '16 bytes (128 bits)' }, { value: '32', label: '32 bytes (256 bits)' }, { value: '64', label: '64 bytes (512 bits)' }];
 register({
   id: 'safety-random-hex', cat: 'safety', name: 'Make a random hex code', help: '0–9 and a–f, for programmers and settings', glyph: '0xF',
@@ -166,9 +169,10 @@ register({
   live: true, input: { type: 'none' },
   options: [{ id: 'bytes', label: 'How long', type: 'select', default: '32', choices: [{ value: '8', label: '8 bytes (16 characters)' }, ...BYTES.map(b => ({ ...b, label: `${b.label.replace(/ \(.*/, '')} (${b.value * 2} characters)` }))] },
     { id: 'upper', label: 'Capital letters (A–F)', type: 'check', default: false }],
+  verified: V_HEX,
   async run({ options }) {
-    const h = L.hex(randomBytes(Number(options.bytes) || 32));
-    return { value: options.upper ? h.toUpperCase() : h, sub: `${(Number(options.bytes) || 32) * 8} bits from your browser’s secure random numbers. ${NEVER_SENT}`, html: again() };
+    const b = randomBytes(Number(options.bytes) || 32);
+    return { value: td.decode((await core()).hexEncode(b, !!options.upper)), sub: `${b.length * 8} bits from your browser’s secure random numbers. ${NEVER_SENT}`, html: again() };
   },
 });
 register({
@@ -177,9 +181,10 @@ register({
   live: true, input: { type: 'none' },
   options: [{ id: 'bytes', label: 'How long', type: 'select', default: '32', choices: BYTES },
     { id: 'url', label: 'Safe for web addresses (Base64url: - and _ instead of + and /, no =)', type: 'check', default: false }],
+  verified: V_B64,
   async run({ options }) {
     const b = randomBytes(Number(options.bytes) || 32);
-    return { value: options.url ? b64url(b) : b64(b), sub: `${b.length * 8} bits from your browser’s secure random numbers. ${NEVER_SENT}`, html: again() };
+    return { value: td.decode((await core()).b64Encode(b, !!options.url)), sub: `${b.length * 8} bits from your browser’s secure random numbers. ${NEVER_SENT}`, html: again() };
   },
 });
 register({
@@ -188,9 +193,10 @@ register({
   live: true, input: { type: 'none' },
   options: [{ id: 'fmt', label: 'Written as', type: 'select', default: 'b64url', choices: [{ value: 'b64url', label: 'Letters, numbers, - and _ (works almost everywhere)' }, { value: 'hex', label: 'Hex (0–9, a–f)' }, { value: 'b64', label: 'Base64' }, { value: 'env', label: 'A line for a .env file' }] },
     { id: 'bits', label: 'Strength', type: 'select', default: '256', choices: [{ value: '256', label: '256 bits (recommended)' }, { value: '512', label: '512 bits' }] }],
+  verified: V_KEY,
   async run({ options }) {
     const b = randomBytes(Number(options.bits) / 8 || 32);
-    const v = options.fmt === 'hex' ? L.hex(b) : options.fmt === 'b64' ? b64(b) : options.fmt === 'env' ? `SECRET_KEY=${b64url(b)}` : b64url(b);
+    const v = td.decode((await core()).secretKey(b, { hex: 1, b64: 2, env: 3 }[options.fmt] || 0));
     return { value: v, sub: `${b.length * 8} bits. Keep it out of shared code and emails. ${NEVER_SENT}`, html: again() };
   },
 });
@@ -522,22 +528,6 @@ const BRANDS = ['paypal', 'apple', 'icloud', 'microsoft', 'outlook', 'office365'
 const SHORTENERS = new Set(['bit.ly', 'tinyurl.com', 't.co', 'goo.gl', 'ow.ly', 'is.gd', 'buff.ly', 'rebrand.ly', 'cutt.ly', 'shorturl.at', 'tiny.cc', 'rb.gy', 't.ly', 'lnkd.in']);
 const ODD_TLDS = new Set(['zip', 'mov', 'top', 'xyz', 'click', 'link', 'gq', 'tk', 'ml', 'cf', 'ga', 'work', 'support', 'rest', 'country', 'kim', 'loan', 'cam', 'quest']);
 const TWO_PART = /\.(co|com|org|net|gov|ac|edu)\.[a-z]{2}$/;
-function punyDecode(label) { // RFC 3492, for one xn-- label
-  const s = label.slice(4), out = []; let n = 128, i = 0, bias = 72;
-  const d = s.lastIndexOf('-'); if (d > 0) for (const c of s.slice(0, d)) out.push(c.codePointAt(0));
-  for (let p = d > 0 ? d + 1 : 0; p < s.length;) {
-    const old = i;
-    for (let w = 1, k = 36; ; k += 36) {
-      const c = s.charCodeAt(p++), dg = c - 48 < 10 ? c - 22 : c - 65 < 26 ? c - 65 : c - 97 < 26 ? c - 97 : 36;
-      if (dg >= 36 || p > s.length) return label;
-      i += dg * w; const t = k <= bias ? 1 : k >= bias + 26 ? 26 : k - bias; if (dg < t) break; w *= 36 - t;
-    }
-    const len = out.length + 1; let delta = i - old; delta = old === 0 ? Math.floor(delta / 700) : delta >> 1; delta += Math.floor(delta / len);
-    let k = 0; while (delta > 455) { delta = Math.floor(delta / 35); k += 36; } bias = k + Math.floor(36 * delta / (delta + 38));
-    n += Math.floor(i / len); i %= len; out.splice(i++, 0, n);
-  }
-  return String.fromCodePoint(...out);
-}
 const script = ch => /\p{Script=Latin}/u.test(ch) ? 'Latin' : /\p{Script=Cyrillic}/u.test(ch) ? 'Cyrillic' : /\p{Script=Greek}/u.test(ch) ? 'Greek' : /[0-9.-]/.test(ch) ? null : 'other';
 register({
   id: 'safety-link', cat: 'safety', name: 'Is this link safe-looking?', help: 'Spot tricks in a web address before you click', glyph: 'URL', isNew: true,
@@ -546,16 +536,18 @@ register({
   live: true, input: { type: 'text', label: 'Paste the link', placeholder: 'https://…', file: false },
   fits: items => items.length === 1 && items[0].pasted && /^\s*(https?:\/\/|www\.)\S+\s*$/i.test(items[0].text) ? 70 : 0,
   title: () => 'Check this link looks safe', helpFor: () => 'Spot tricks before you click',
+  verified: 'Checked on thousands of random addresses in many alphabets: the hidden letters of an “xn--” address are read back exactly, and anything else is shown as it is. Checked on thousands of made-up fakes (0 for o, 1 or i for l, rn for m, vv for w): every one is caught. Proven: only 0, 1, | and i are read as other letters.',
   async run({ text }) {
     let raw = text.trim();
     if (!raw) return { headline: 'Paste a link above', sub: 'We never visit it or send it anywhere.' };
+    const api = await core();
     if (!/^[a-z][a-z0-9+.-]*:/i.test(raw)) raw = 'http://' + raw;
     let u; try { u = new URL(raw); } catch { throw new Error('This doesn’t look like a web address. Check you copied all of it.'); }
     const bad = [], note = [];
     if (/^(javascript|data|vbscript|file):/i.test(u.protocol)) bad.push(`It starts with “${u.protocol}”, which runs code or opens files instead of a web page. Don’t click it.`);
     const host = u.hostname.replace(/\.$/, '').toLowerCase();
     const labels = host.split('.');
-    const shown = labels.map(l => l.startsWith('xn--') ? punyDecode(l) : l).join('.');
+    const shown = labels.map(l => td.decode(api.punyLabel(te.encode(l)))).join('.');
     if (u.protocol === 'http:') note.push('It uses http, not https, so what you type could be seen by others. Never enter a password or card number on it.');
     if (u.username || u.password || /@/.test(text.split(/[?#]/)[0].replace(/^[a-z]+:\/\//i, '').split('/')[0])) bad.push(`It has an “@” trick: everything before the @ is ignored. It really goes to ${shown}.`);
     if (/^\d+\.\d+\.\d+\.\d+$/.test(host) || host.startsWith('[')) bad.push('It goes to a number (an IP address) instead of a name. Real companies almost never send links like this.');
@@ -568,7 +560,7 @@ register({
     const site = !host ? 'nowhere (it is not a web address)' : isIp ? host : labels.slice(-regLen).join('.'), subs = isIp ? [] : labels.slice(0, -regLen);
     const brand = BRANDS.find(b => subs.join('.').replace(/-/g, '').includes(b) && !site.replace(/-/g, '').includes(b));
     if (brand && !/^\d/.test(host)) bad.push(`It mentions “${brand}” but the real website is ${site}. Scam links put a famous name in front of their own address.`);
-    const look = BRANDS.find(b => b.length > 4 && site.split('.')[0] !== b && site.split('.')[0].replace(/0/g, 'o').replace(/[1l|]/g, 'l').replace(/rn/g, 'm').replace(/vv/g, 'w') === b.replace(/[1i]/g, 'l'));
+    const look = BRANDS.find(b => api.looksLike(te.encode(site.split('.')[0]), te.encode(b)));
     if (look) bad.push(`“${site}” looks like ${look}, but isn’t spelled the same. A common trick.`);
     if (subs.length >= 4 || host.length > 50) note.push(`The address is unusually long (${labels.length} parts). Look at the end: the real website is ${site}.`);
     if (SHORTENERS.has(host)) note.push(`This is a short link (${host}). It hides where it really goes. Only click if you trust who sent it.`);

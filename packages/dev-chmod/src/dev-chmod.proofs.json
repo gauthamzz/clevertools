@@ -1,0 +1,17 @@
+{ "version": 1, "lean": "4.34.0", "source": "packages/dev-chmod/src/dev-chmod.clvr", "source_sha256": "sha256:88da581033754e3dbc13902b8f3e4e56543911dfd5ceec651cae8b18536e97ac",
+  "laws": [
+    { "name": "cm_letters_roundtrip", "kind": "law", "key": "sha256:6dda4754093173d38f6af2c6e7082d6a2e06c38618f9c1513c866a06ee4bd938", "status": "proven (clever kernel)", "message": "bv" },
+    { "name": "cm_letter_canonical", "kind": "law", "key": "sha256:c9b97be263369893d1bfeafb360b7ac5a1225a686a751e54e029d09662e4aa39", "status": "proven (clever kernel)", "message": "bv" },
+    { "name": "cm_letter_is_its_bit", "kind": "law", "key": "sha256:bd2fd2e263fc244b9e6b5c4d15e823f8e1cb7e6825f81ea368f6ca36f61f8f9c", "status": "proven (clever kernel)", "message": "bv" },
+    { "name": "cm_octal_roundtrip", "kind": "law", "key": "sha256:6c1a660a9657ebaab03bf28cab3d4877db1498000bf8ae7f35d682254061fc01", "status": "proven (clever kernel)", "message": "bv" },
+    { "name": "cm_octal_digits", "kind": "law", "key": "sha256:79caebb35cac30789fe5bf3f38d6a28825eb1938c5e03d44c927411629e7ad0f", "status": "proven (clever kernel)", "message": "bv" },
+    { "name": "cm_text_roundtrip", "kind": "law", "key": "sha256:68578dcc14ff3da6d83f83780cbce4ffd042bfe80cc378e74e6e3c0883cba1c8", "status": "unproven" },
+    { "name": "cm_text_with_type", "kind": "law", "key": "sha256:0428c7ad3d85c93c1ebd29dc807c091b8d2f800ebf2e509c2aeedb9f52ea36fd", "status": "unproven" },
+    { "name": "cm_letters_text_canonical", "kind": "law", "key": "sha256:f494f974c1b64ad62c5c7727b437550b027598a144de0c0ffc0395601be4fa84", "status": "unproven" },
+    { "name": "cm_number_length", "kind": "law", "key": "sha256:7da0242f3f8b88bde94ffc92c8c79d63df758058f703c5aac67c871969d5fb74", "status": "unproven" },
+    { "name": "cm_accepts_exactly_ls_letters", "kind": "law", "key": "sha256:66cae56915463b7c75a60cb96ea4ed256b5c5d6aff964f64f53532f5654054da", "status": "proven (clever kernel)", "message": "bv" },
+    { "name": "cm_reads_exactly_ls_letters", "kind": "law", "key": "sha256:8d5015b7a6ec3756c0d7b36c6bcb2349257a61c39e67d5387221f4d4092be8c3", "status": "unproven" },
+    { "name": "cm_rejects_wrong_letter", "kind": "law", "key": "sha256:738d094cf3d37545b358729b4566a15c7af17ef08e956edb2ff25bf0c9c00d6d", "status": "unproven" },
+    { "name": "cm_rejects_wrong_digit", "kind": "law", "key": "sha256:70e4afeea5ad8fa295ca0a12c25c8bd3eee95e2df34c28723773777c014f6a88", "status": "unproven" },
+    { "name": "cm_total", "kind": "law", "key": "sha256:d1b9c6dda31ccf11bc8fa51f0f9001d1479fe7716f834406ba72385a60e70880", "status": "unproven" },
+    { "name": "cm_rejects_examples", "kind": "law", "key": "sha256:188aeb58d1dab38301cb0c43a36bcb4fbeea7308fe838156b3f1ed51ee29f016", "status": "proven (clever kernel)", "message": "script (data)" } ] }

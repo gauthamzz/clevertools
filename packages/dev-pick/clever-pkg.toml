@@ -1,0 +1,6 @@
+[registry]
+name = "@gauthamzz/dev_pick"
+version = "0.1.0"
+description = "Random strings from a UTF-8 alphabet with rejection sampling; laws: no modulo bias proven (bv), output only uses the alphabet"
+license = "MIT"
+keywords = ["random", "nanoid", "password", "rejection-sampling"]

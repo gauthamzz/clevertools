@@ -1,0 +1,12 @@
+{ "version": 1, "lean": "4.34.0", "source": "packages/dev-codepoints/src/dev-codepoints.clvr", "source_sha256": "sha256:d46960e0f9e5aa58b845cf444ae3b7cd180c6e7b77ed3e010f89e5e8bb9e1e85",
+  "laws": [
+    { "name": "cp_utf8_roundtrip", "kind": "law", "key": "sha256:ccf7b981f7e7fabb715666d06b0abbaeb97f27b749623e37ea0ceea642750974", "status": "proven (clever kernel)", "message": "bv" },
+    { "name": "cp_utf8_well_formed", "kind": "law", "key": "sha256:d11204da5066a97abe069fdab0b84b363a4c96db0ab5fbdd8375498454a456f5", "status": "proven (clever kernel)", "message": "bv" },
+    { "name": "cp_utf8_table_is_characters", "kind": "law", "key": "sha256:fef9841ca3f3779b86cb9a06bc3ca0f95682896d44d279912f6e6fade5b76007", "status": "proven (clever kernel)", "message": "bv" },
+    { "name": "cp_roundtrip", "kind": "law", "key": "sha256:bfa4b4156cb0ebbdba5004b0f1172eaf1b2e4a1179e2fe1e150fe30fa5f51a04", "status": "unproven" },
+    { "name": "cp_one_code_per_char", "kind": "law", "key": "sha256:a7487b0e419d67bf326457648d19dd26e7d67b73824139f4fc23581639345cf3", "status": "unproven" },
+    { "name": "cp_ascii_codes", "kind": "law", "key": "sha256:0e7b4e1b1db583fa21d462039c8eeec3846c2abe95b4144598e1f661f1f45086", "status": "unproven" },
+    { "name": "cp_count_matches_codes", "kind": "law", "key": "sha256:4a3e3014fe1dad588cf367827f302502a80a5c61a63290d7db255ef5fef346e1", "status": "unproven" },
+    { "name": "cp_bad_bytes_are_replacements", "kind": "law", "key": "sha256:d44e8758336fabef5c8efd3aa7b66270a1103235d4b62e01ef8eb20da3951bbb", "status": "unproven" },
+    { "name": "cp_reads_by_the_table", "kind": "law", "key": "sha256:74a2c3edfc6fb6b7a6f376e8a33ad028348c13289921b30a3a52d59b40659d66", "status": "unproven" },
+    { "name": "cp_rejects", "kind": "law", "key": "sha256:a5e47f9464612c0ea8fec909930c53bf01a56c1accd912ca6ec004e0faf4ec0d", "status": "unproven" } ] }

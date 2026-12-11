@@ -1,0 +1,10 @@
+{ "version": 1, "lean": "4.34.0", "source": "packages/dev-pick/src/dev-pick.clvr", "source_sha256": "sha256:f07a7b1b4696c9c8989557db37176aa15c756c7ef5894458f5105c1bb754722a",
+  "laws": [
+    { "name": "pk_no_modulo_bias", "kind": "law", "key": "sha256:d4decd52401ebe11de210cdac49bb1932c13fdbd77118abeb9a7dfe84dc128b3", "status": "proven (clever kernel)", "message": "bv" },
+    { "name": "pk_every_char_reachable", "kind": "law", "key": "sha256:5f484229e99e4be83d044ca74a7e87eef320a6844cfbec384bf422f33414f385", "status": "proven (clever kernel)", "message": "bv" },
+    { "name": "pk_only_alphabet", "kind": "law", "key": "sha256:8d63e97e9412e798a05f8f3e7c14871669aa16a3a06f0f19d7ece2494f9cb37a", "status": "unproven" },
+    { "name": "pk_length", "kind": "law", "key": "sha256:2c4ca0e435130c4b83ad5222bf969010f9e0e8e4920f510fe0f0c7d9c987e538", "status": "unproven" },
+    { "name": "pk_is_draw_mod_size", "kind": "law", "key": "sha256:363bb2fc02d43ec7c8530efd898a81f75d511f5576cdc8f7c15636fba9459306", "status": "unproven" },
+    { "name": "pk_utf8_is_draw_mod_size", "kind": "law", "key": "sha256:e20458f2dd27313b127ae703bb88bdfc27d53b324c4d874c8e3c95cb14c72a3c", "status": "unproven" },
+    { "name": "pk_count_utf8", "kind": "law", "key": "sha256:901933dc97d65fbdd2eddefe6e2f28b9933413294150b80fc2f24c2cd29afeb4", "status": "unproven" },
+    { "name": "pk_skips_high_draws", "kind": "law", "key": "sha256:5f3978f5ccc8cd4fe64716d0877f8bc22bd6d25167b289691f2672f3603ca7f2", "status": "unproven" } ] }

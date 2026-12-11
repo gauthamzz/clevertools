@@ -1,0 +1,6 @@
+[registry]
+name = "@gauthamzz/dev_semver"
+version = "0.1.0"
+description = "SemVer 2.0.0 parse/compare/bump with any-size numbers; laws: total order, semver.org precedence rules incl. pre-release, bumps are next"
+license = "MIT"
+keywords = ["semver", "version", "compare", "npm"]

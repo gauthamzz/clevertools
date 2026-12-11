@@ -1987,3 +1987,888 @@ fun rowsOk(px: &Bytes, w: U32): Bool {
 }
 // Tested: a PNG reader undoing the filter gets back exactly the grey of every pixel.
 law png_rows_round_trip(px: Bytes, w: U32): rowsOk(px, w)
+
+// ══ 8. Calculators: money in whole minor units, and growth over time ══
+// Two self-contained libraries (published as @gauthamzz/money-exact and @gauthamzz/money-growth, see packages/),
+// then the exports app/jobs/money.js calls.
+// pkg:money-exact begin
+// Exact money arithmetic for calculators, in whole minor units (pence, cents, paise).
+// No floating point anywhere in this block.
+//
+// Units
+//   amounts  U64 whole minor units (£12.34 = 1234)
+//   rates    U64 millionths of the whole (ppm): 5% = 50_000, 100% = 1_000_000
+//   percent answers  I64 hundredths of a percent (basis points): 12.34% = 1234
+//   quantities  thousandths (2.5 units = 2500); hours, days and weeks: hundredths (37.5 h = 3750)
+// The one rounding rule: an exact fraction is rounded to the nearest whole unit, and an exact half
+// goes AWAY FROM ZERO (half-up for the amounts, which are never negative; a negative answer
+// rounds like its positive twin). Products are taken in U128 so nothing overflows on the way;
+// an answer too big for 64 bits traps rather than wrapping.
+// Where a ratio has no answer (dividing by zero) the result is meNone (the smallest I64).
+
+const meNone: I64 = -9223372036854775807i64 - 1i64
+
+// n / d rounded to nearest, halves up. d > 0.
+fun meHdiv(n: U128, d: U128): U128 = (n + d / 2u128) / d
+// a × b / d rounded to nearest, halves up, as U64 (traps if the answer does not fit).
+fun meMulDiv(a: U64, b: U64, d: U64): U64 = meHdiv(a.toU128() * b.toU128(), d.toU128()).checkedU64()
+// The magnitude of a signed value, and a signed value from a sign and a magnitude.
+fun meAbs(x: I64): U64 = if (x < 0i64) (~x.truncU64()) +% 1u64 else x.truncU64()
+fun meSigned(neg: Bool, m: U64): I64 = if (neg) 0i64 - m.checkedI64() else m.checkedI64()
+// b - a as a signed amount (a profit or a loss).
+fun meDiff(b: U64, a: U64): I64 = if (b >= a) meSigned(false, b - a) else meSigned(true, a - b)
+// num / den in hundredths of a percent, signed, halves away from zero. meNone when den is 0.
+fun meSignedBp(num: I64, den: U64): I64 =
+  if (den == 0u64) meNone else meSigned(num < 0i64, meMulDiv(meAbs(num), 10000u64, den))
+
+// rate ppm of an amount, rounded to the nearest minor unit.
+fun mePctOf(x: U64, ppm: U64): U64 = meMulDiv(x, ppm, 1000000u64)
+fun meCapPpm(p: U64): U64 = if (p > 1000000u64) 1000000u64 else p
+
+// ── Prices ──
+// The price after a discount of d, then a further discount of x (both ppm, capped at 100%).
+// One rounding, at the end: price × (1 − d) × (1 − x).
+fun meSalePrice(price: U64, d: U64, x: U64): U64 {
+  val keep = (1000000u64 - meCapPpm(d)).toU128() * (1000000u64 - meCapPpm(x)).toU128()
+  meHdiv(price.toU128() * keep, 1000000000000u128).checkedU64()
+}
+// Margin: profit as a share of the selling price. Markup: profit as a share of the cost.
+fun meMarginBp(cost: U64, price: U64): I64 = meSignedBp(meDiff(price, cost), price)
+fun meMarkupBp(cost: U64, price: U64): I64 = meSignedBp(meDiff(price, cost), cost)
+// The selling price for a markup of m ppm on the cost.
+fun meMarkupPrice(cost: U64, m: U64): U64 = cost + mePctOf(cost, m)
+// The same conversion on the rates alone (ppm): markup m ↔ margin g, where g = m / (1 + m).
+fun meMarginOfMarkup(m: U64): U64 = meMulDiv(m, 1000000u64, 1000000u64 + m)
+fun meMarkupOfMargin(g: U64): U64 = if (g >= 1000000u64) 0xFFFFFFFFFFFFFFFFu64 else meMulDiv(g, 1000000u64, 1000000u64 - g)
+
+// ── Break-even: the fewest sales whose contributions cover the fixed costs ──
+fun meCeilDiv(a: U64, b: U64): U64 = if (b == 0u64) 0u64 else a / b + (if (a % b == 0u64) 0u64 else 1u64)
+fun meBreakEven(fixed: U64, price: U64, each: U64): U64 = if (price <= each) 0u64 else meCeilDiv(fixed, price - each)
+
+// ── Ratios: a / b × scale, rounded; meNone when b is 0 ──
+fun meRatio(a: U64, b: U64, scale: U64): I64 = if (b == 0u64) meNone else meSigned(false, meMulDiv(a, scale, b))
+
+// ── Interest that does not compound ──
+// amount × rate × time; time in thousandths of a year. One rounding.
+fun meSimpleInterest(amount: U64, ppm: U64, milliYears: U64): U64 =
+  meHdiv(amount.toU128() * ppm.toU128() * milliYears.toU128(), 1000000000u128).checkedU64()
+
+// ── Commission: on the sale, then tax on the commission ──
+fun meCommission(sale: U64, ppm: U64): U64 = mePctOf(sale, ppm)
+
+// ── Pay ── per: 0 hour, 1 day, 2 week, 3 month, 4 year. hours, days, weeks: hundredths
+// (hours a week, days a week, paid weeks a year). How many of a period there are in a year, as num / den:
+fun mePerNum(per: U32, hours: U64, days: U64, weeks: U64): U128 = when (per) {
+  0u32 -> hours.toU128() * weeks.toU128()
+  1u32 -> days.toU128() * weeks.toU128()
+  2u32 -> weeks.toU128()
+  3u32 -> 12u128
+  else -> 1u128
+}
+fun mePerDen(per: U32): U128 = when (per) {
+  0u32 -> 10000u128
+  1u32 -> 10000u128
+  2u32 -> 100u128
+  else -> 1u128
+}
+// Pay per `from` → pay per `to`, rounded once. 0 when a period has no length.
+fun mePay(amount: U64, from: U32, to: U32, hours: U64, days: U64, weeks: U64): U64 {
+  val n = amount.toU128() * mePerNum(from, hours, days, weeks) * mePerDen(to)
+  val d = mePerDen(from) * mePerNum(to, hours, days, weeks)
+  if (d == 0u128) 0u64 else meHdiv(n, d).checkedU64()
+}
+// ── Freelance: the hourly rate that bills `total` over weeks × hours (both hundredths) ──
+fun meRateFor(total: U64, weeks: U64, hours: U64, perHours: U64): U64 =
+  if (weeks == 0u64 || hours == 0u64) 0u64
+  else meHdiv(total.toU128() * perHours.toU128() * 10000u128, weeks.toU128() * hours.toU128()).checkedU64()
+
+// ══ Laws ══
+// The sign helpers round-trip, and a difference added back gives the original (tested: the bv prover
+// does not take signed words).
+law me_signed_abs(x: I64): x == meNone || meSigned(x < 0i64, meAbs(x)) == x
+law me_diff_back(a: U64, b: U64): a > 0x7FFFFFFFFFFFFFFFu64 || b > 0x7FFFFFFFFFFFFFFFu64 || meDiff(b, a) + a.truncI64() == b.truncI64()
+// Commission, the tax on it and what is left add up exactly to the sale (what is left can be negative).
+law me_commission_conserves(sale: U64, r: U32, t: U32): meDiff(sale % 10000000000001u64, meCommission(sale % 10000000000001u64, (r % 1000001u32).toU64()) + mePctOf(meCommission(sale % 10000000000001u64, (r % 1000001u32).toU64()), (t % 1000001u32).toU64())) +
+  meCommission(sale % 10000000000001u64, (r % 1000001u32).toU64()).truncI64() + mePctOf(meCommission(sale % 10000000000001u64, (r % 1000001u32).toU64()), (t % 1000001u32).toU64()).truncI64() == (sale % 10000000000001u64).truncI64()
+
+// The commission is the sale × the rate, to within half a penny (halves up), for every sale up to
+// £100 billion and every rate up to 100%; and a worked example: £250,000 at 1.5% is £3,750, and 20% tax on it is £750.
+fun meShareOk(x: U64, ppm: U64, got: U64): Bool {
+  val n = x.toU128() * ppm.toU128()
+  val g = got.toU128() * 1000000u128
+  2u128 * g + 1000000u128 >= 2u128 * n && 2u128 * g <= 2u128 * n + 1000000u128 && 2u128 * g + 1000000u128 != 2u128 * n
+}
+law me_commission_half(sale: U64, r: U32): meShareOk(sale % 10000000000001u64, (r % 1000001u32).toU64(), meCommission(sale % 10000000000001u64, (r % 1000001u32).toU64()))
+law me_commission_example(): meCommission(25000000u64, 15000u64) == 375000u64 && mePctOf(375000u64, 200000u64) == 75000u64 &&
+  meCommission(50u64, 10000u64) == 1u64 && meCommission(49u64, 10000u64) == 0u64
+
+// Rounding: the answer is never more than half a unit from the exact a × b / d (tested on random 32-bit amounts and rates).
+fun meHalfOk(a: U64, b: U64, d: U64): Bool {
+  val q = meMulDiv(a, b, d).toU128()
+  val n = a.toU128() * b.toU128()
+  val D = d.toU128()
+  2u128 * q * D + D >= 2u128 * n && 2u128 * q * D <= 2u128 * n + D
+}
+law me_muldiv_half(a: U32, b: U32, d: U32): d == 0u32 || meHalfOk(a.toU64(), b.toU64(), d.toU64())
+// More in, never less out; a bigger divisor, never more out.
+law me_muldiv_monotone(a: U32, da: U32, b: U32, d: U32, dd: U32): d == 0u32 ||
+  (meMulDiv(a.toU64(), b.toU64(), d.toU64()) <= meMulDiv(a.toU64() + da.toU64(), b.toU64(), d.toU64()) &&
+   meMulDiv(a.toU64(), b.toU64(), d.toU64() + dd.toU64()) <= meMulDiv(a.toU64(), b.toU64(), d.toU64()))
+
+// A discount never goes below zero (U64) or above the price.
+law me_discount_bounds(p: U64, d: U32, x: U32): meSalePrice(p % 10000000000001u64, d.toU64(), x.toU64()) <= p % 10000000000001u64
+// Proven for every price up to 65 535 minor units (£655.35) and EVERY pair of discounts, by the SAT kernel:
+// the sale price is never above the price, and a share of up to 100% of an amount is never more than the amount.
+// (Wider prices are past what the solver finishes; the two laws above and below test them.)
+law me_discount_bounds_proven(p: U16, d: U32, x: U32): meSalePrice(p.toU64(), d.toU64(), x.toU64()) <= p.toU64()
+  proof by bv(timeout = 900)
+law me_share_bounded_proven(p: U16, r: U32): r > 1000000u32 || mePctOf(p.toU64(), r.toU64()) <= p.toU64()
+  proof by bv(timeout = 900)
+// A bigger discount never gives a higher price.
+law me_discount_monotone(p: U64, d: U32, dd: U32, x: U32):
+  meSalePrice(p % 10000000000001u64, (d % 1000001u32).toU64() + (dd % 100000u32).toU64(), x.toU64()) <= meSalePrice(p % 10000000000001u64, (d % 1000001u32).toU64(), x.toU64())
+// Proven for every price up to £100 billion and every pair of discounts: two discounts can be taken in
+// either order and the price is the same, to the penny (there is one rounding, at the end).
+law me_discount_order(p: U64, d: U32, x: U32): meSalePrice(p % 10000000000001u64, (d % 1000001u32).toU64(), (x % 1000001u32).toU64()) == meSalePrice(p % 10000000000001u64, (x % 1000001u32).toU64(), (d % 1000001u32).toU64())
+  proof by bv(timeout = 300)
+// More than 100% off (either one) is free too: a discount is capped at 100%, never wrapped or shrunk.
+law me_discount_over(p: U64, d: U32, x: U32): meSalePrice(p % 10000000000001u64, 1000000u64 + d.toU64(), x.toU64()) == 0u64 &&
+  meSalePrice(p % 10000000000001u64, x.toU64(), 1000000u64 + d.toU64()) == 0u64
+// 0% off is the price.
+law me_discount_none(p: U64): meSalePrice(p % 10000000000001u64, 0u64, 0u64) == p % 10000000000001u64
+// Proven for every price and every other discount: 100% off (either one) is free.
+law me_discount_free(p: U64, d: U32): meSalePrice(p, 1000000u64, d.toU64()) == 0u64 && meSalePrice(p, d.toU64(), 1000000u64) == 0u64
+  proof by bv(timeout = 300)
+
+// Margin and markup describe the same profit: margin = markup / (1 + markup).
+// Rates alone, both ways: markup → margin → markup comes back within 1 ppm for markups up to 1000%.
+fun meNear(a: U64, b: U64, tol: U64): Bool = if (a > b) a - b <= tol else b - a <= tol
+// (The margin is held to 1 ppm, so the markup can only come back to within (1 + m)² ppm.)
+fun meSpread(m: U64): U64 = 1u64 + meCeilDiv((1000000u64 + m) * (1000000u64 + m), 1000000000000u64)
+law me_markup_margin_round_trip(m: U32): meNear(meMarkupOfMargin(meMarginOfMarkup((m % 10000001u32).toU64())), (m % 10000001u32).toU64(), meSpread((m % 10000001u32).toU64()))
+// margin → markup → margin comes back within 1 ppm.
+law me_margin_markup_round_trip(g: U32): meNear(meMarginOfMarkup(meMarkupOfMargin((g % 990001u32).toU64())), (g % 990001u32).toU64(), 1u64)
+// The rate conversions are each within half a ppm of the exact fraction: g = m / (1 + m) and m = g / (1 − g).
+fun meMarginNear(m: U64): Bool {
+  val g = meMarginOfMarkup(m).toU128()
+  val d = (1000000u64 + m).toU128()
+  val want = m.toU128() * 1000000u128
+  2u128 * g * d + d >= 2u128 * want && 2u128 * g * d <= 2u128 * want + d
+}
+law me_rate_conversions_exact(m: U32, g: U32): meMarginNear(m.toU64()) &&
+  ((g % 1000000u32) == 0u32 || meNear(meMarkupOfMargin((g % 1000000u32).toU64()) * 2u64 * (1000000u64 - (g % 1000000u32).toU64()),
+     2u64 * (g % 1000000u32).toU64() * 1000000u64, 1000000u64 - (g % 1000000u32).toU64()))
+// Where there is no answer the result says so: dividing by zero, a price at or below the cost of one,
+// no weeks or hours to bill, a margin of 100% or more (no markup gives it). Ratios are never negative.
+law me_no_answer(a: U64, s: U32, w: U16, h: U16, g: U32): meCeilDiv(a, 0u64) == 0u64 && meRatio(a, 0u64, s.toU64()) == meNone &&
+  meSignedBp(a.truncI64(), 0u64) == meNone && meBreakEven(a, h.toU64(), h.toU64() + w.toU64()) == 0u64 &&
+  meRateFor(a % 1000000000000u64, 0u64, h.toU64(), 8u64) == 0u64 && meRateFor(a % 1000000000000u64, w.toU64(), 0u64, 8u64) == 0u64 &&
+  meMarkupOfMargin(1000000u64 + g.toU64()) == 0xFFFFFFFFFFFFFFFFu64 &&
+  (h == 0u16 || meRatio(a % 1000000000000u64, h.toU64(), s.toU64() % 1000001u64) >= 0i64)
+// On prices: the margin and markup shown for one cost and price agree with each other,
+// margin ≈ markup / (1 + markup), to within 2 bp (each figure is itself rounded to 1 bp).
+law me_margin_markup_prices(c: U32, p: U32): c == 0u32 || p <= c ||
+  meNear(meMarginBp(c.toU64(), p.toU64()).truncU64(),
+         meMulDiv(meMarkupBp(c.toU64(), p.toU64()).truncU64(), 10000u64, 10000u64 + meMarkupBp(c.toU64(), p.toU64()).truncU64()), 2u64)
+// Selling at a markup of m gives (within rounding) a markup of m back on the price shown.
+law me_markup_price_back(c: U32, m: U32): meNear(meMarkupBp(10000u64 + c.toU64(), meMarkupPrice(10000u64 + c.toU64(), (m % 10000001u32).toU64())).truncU64(),
+  ((m % 10000001u32).toU64() + 50u64) / 100u64, 1u64)
+// A loss never shows as a positive margin, and a profit never as a negative one.
+law me_margin_sign(c: U32, p: U32): p == 0u32 ||
+  ((p >= c || meMarginBp(c.toU64(), p.toU64()) <= 0i64) && (p <= c || meMarginBp(c.toU64(), p.toU64()) >= 0i64) &&
+   (p != c || meMarginBp(c.toU64(), p.toU64()) == 0i64))
+
+// Break-even: that many sales cover the fixed costs, and one fewer does not.
+fun meCovers(f: U64, p: U64, v: U64): Bool {
+  val u = meBreakEven(f, p, v)
+  u * (p - v) >= f && (u == 0u64 || (u - 1u64) * (p - v) < f)
+}
+law me_break_even_covers(f: U64, v: U32, m: U32): meCovers(f % 10000000000001u64, v.toU64() + m.toU64() + 1u64, v.toU64())
+
+// Ratios agree with their inverses: ratio × b is within b/2 of a × scale (so cost per click × clicks
+// is the cost to within half a penny a click, and ROAS × spend is the sales).
+fun meRatioOk(a: U64, b: U64, s: U64): Bool {
+  val q = meRatio(a, b, s)
+  if (b == 0u64) { return q == meNone }
+  val back = meAbs(q).toU128() * b.toU128()
+  val want = a.toU128() * s.toU128()
+  2u128 * back + b.toU128() >= 2u128 * want && 2u128 * back <= 2u128 * want + b.toU128()
+}
+law me_ratio_inverse(a: U32, b: U32, s: U32): meRatioOk(a.toU64(), b.toU64(), s.toU64() % 1000001u64)
+
+// Simple interest: more amount, rate or time never gives less interest; none at 0%.
+law me_simple_monotone(p: U32, dp: U16, r: U32, dr: U16, t: U16, dt: U16):
+  meSimpleInterest(p.toU64(), r.toU64(), t.toU64()) <= meSimpleInterest(p.toU64() + dp.toU64(), r.toU64() + dr.toU64(), t.toU64() + dt.toU64())
+// Simple interest is amount × rate × time, to within half a penny (halves up): every amount up to £100 billion,
+// rate up to 100% and time up to 100 years (in thousandths of a year).
+fun meSimpleOk(p: U64, r: U64, t: U64): Bool {
+  val n = p.toU128() * r.toU128() * t.toU128()
+  val g = meSimpleInterest(p, r, t).toU128() * 1000000000u128
+  2u128 * g + 1000000000u128 >= 2u128 * n && 2u128 * g <= 2u128 * n + 1000000000u128 && 2u128 * g + 1000000000u128 != 2u128 * n
+}
+law me_simple_exact(p: U64, r: U32, t: U32): meSimpleOk(p % 10000000000001u64, (r % 1000001u32).toU64(), (t % 100001u32).toU64())
+// Interest for one year is exactly the rate's share of the amount, and two years is twice one year to within a penny.
+law me_simple_years(p: U32, r: U32): meSimpleInterest(p.toU64(), r.toU64(), 1000u64) == mePctOf(p.toU64(), r.toU64()) &&
+  meNear(meSimpleInterest(p.toU64(), r.toU64(), 2000u64), 2u64 * mePctOf(p.toU64(), r.toU64()), 1u64) &&
+  meSimpleInterest(p.toU64(), 0u64, 5000u64) == 0u64
+
+// Pay: the pay you typed comes back exactly in its own period, and turning it into a yearly figure and
+// back gives exactly the pay you typed (for at least an hour and a day a week and a week a year).
+fun mePayTrip(a: U64, per: U32, h: U64, d: U64, w: U64): Bool =
+  mePay(a, per, per, h, d, w) == a && mePay(mePay(a, per, 4u32, h, d, w), 4u32, per, h, d, w) == a
+law me_pay_round_trip(a: U32, per: U8, h: U16, d: U16, w: U16): mePayTrip(a.toU64(), (per % 5u8).toU32(), 100u64 + h.toU64(), 100u64 + d.toU64(), 100u64 + w.toU64())
+// A worked example everyone can check: £15 an hour, 37.5 hours and 5 days a week, 52 weeks a year is
+// £29,250 a year, £2,437.50 a month, £562.50 a week, £112.50 a day.
+law me_pay_example(): mePay(1500u64, 0u32, 4u32, 3750u64, 500u64, 5200u64) == 2925000u64 &&
+  mePay(1500u64, 0u32, 3u32, 3750u64, 500u64, 5200u64) == 243750u64 && mePay(1500u64, 0u32, 2u32, 3750u64, 500u64, 5200u64) == 56250u64 &&
+  mePay(1500u64, 0u32, 1u32, 3750u64, 500u64, 5200u64) == 11250u64 && mePay(2925000u64, 4u32, 0u32, 3750u64, 500u64, 5200u64) == 1500u64
+// More pay in one period is never less pay in another.
+law me_pay_monotone(a: U32, da: U16, f: U8, t: U8, h: U16, d: U16, w: U16):
+  mePay(a.toU64(), (f % 5u8).toU32(), (t % 5u8).toU32(), h.toU64(), d.toU64(), w.toU64()) <=
+  mePay(a.toU64() + da.toU64(), (f % 5u8).toU32(), (t % 5u8).toU32(), h.toU64(), d.toU64(), w.toU64())
+// Freelance: charging the rate for every billable hour bills what you need, to within half a penny an hour.
+law me_rate_covers(total: U32, w: U16, h: U16): w == 0u16 || h == 0u16 ||
+  meNear(meRateFor(total.toU64(), w.toU64(), h.toU64(), 1u64) * w.toU64() * h.toU64(), total.toU64() * 10000u64, (w.toU64() * h.toU64() + 1u64) / 2u64)
+// pkg:money-exact end
+
+// pkg:money-growth begin
+// Savings, investment and drawdown over time, tracked in millionths of a minor unit so long runs
+// never drift, then rounded once to whole minor units (halves away from zero) for display.
+// Rates are U64/I64 millionths of the whole (ppm): 5% = 50_000.
+// Powers with a fractional exponent (a 12th root, a growth rate over 3.5 years) use F64 through mgLn and
+// mgExp below, plain series written out here; everything else is whole-number arithmetic.
+
+const mgNone: I64 = -9223372036854775807i64 - 1i64
+const mgMicro: U128 = 1000000u128
+
+// n / d rounded to nearest, halves up. d > 0.
+fun mgHdiv(n: U128, d: U128): U128 = (n + d / 2u128) / d
+fun mgMul(a: U128, b: U128, d: U128): U128 = mgHdiv(a * b, d)
+fun mgToMinor(micro: U128): U64 = mgHdiv(micro, mgMicro).checkedU64()
+fun mgSigned(neg: Bool, m: U64): I64 = if (neg) 0i64 - m.checkedI64() else m.checkedI64()
+fun mgAbs(x: I64): U64 = if (x < 0i64) (~x.truncU64()) +% 1u64 else x.truncU64()
+
+// ── F64: natural log and exp ──
+fun mgLn2(): F64 = 0.6931471805599453f64
+// ln x for x > 0 (normal numbers): x = m · 2^e with m in [√½, √2), then
+// ln m = 2·(s + s³/3 + s⁵/5 + …) with s = (m − 1)/(m + 1), |s| < 0.172 (30 terms is far past F64 precision).
+fun mgLn(x: F64): F64 {
+  if (!(x > 0.0f64)) { return 0.0f64 / 0.0f64 }
+  if (x == 1.0f64) { return 0.0f64 }
+  val bits = x.toBits()
+  var e = ((bits >> 52u64) & 0x7FFu64).truncI64() - 1023i64
+  var m = F64.fromBits((bits & 0x000FFFFFFFFFFFFFu64) | 0x3FF0000000000000u64)
+  if (m > 1.4142135623730951f64) { m = m * 0.5f64; e = e + 1i64 }
+  val s = (m - 1.0f64) / (m + 1.0f64)
+  val s2 = s * s
+  var pow = s
+  var sum = 0.0f64
+  for (k in 0u64 until 30u64) {
+    sum = sum + pow / (2u64 * k + 1u64).toF64()
+    pow = pow * s2
+  }
+  2.0f64 * sum + e.toF64() * mgLn2()
+}
+// e^x: x = k·ln2 + r with |r| ≤ ½ln2 (ln2 split in two parts so k·ln2 is exact), e^r by its Taylor series
+// (30 terms), then times 2^k. Below −700 it is 0; above 709 it is infinity.
+fun mgExp(x: F64): F64 {
+  if (x != x) { return x }
+  if (x > 709.0f64) { return 1.0f64 / 0.0f64 }
+  if (x < -700.0f64) { return 0.0f64 }
+  val q = x / mgLn2()
+  val k = if (q >= 0.0f64) (q + 0.5f64).truncI64() else 0i64 - (0.5f64 - q).truncI64()
+  val r = (x - k.toF64() * 6.93147180369123816490e-01f64) - k.toF64() * 1.90821492927058770002e-10f64
+  var term = 1.0f64
+  var sum = 1.0f64
+  for (n in 1u64 until 30u64) {
+    term = term * r / n.toF64()
+    sum = sum + term
+  }
+  sum * F64.fromBits((k + 1023i64).truncU64() << 52u64)
+}
+// a^n for a whole number n, by plain repeated multiplication.
+fun mgPowLoop(a: F64, n: U64): F64 {
+  var p = 1.0f64
+  for (i in 0u64 until n) { p = p * a }
+  p
+}
+// a^b for a > 0 (and 0^b = 0 for b > 0).
+fun mgPow(a: F64, b: F64): F64 = if (a == 0.0f64) 0.0f64 else mgExp(b * mgLn(a))
+// x rounded to the nearest whole number, halves away from zero; mgNone when not finite or too big.
+fun mgRound(x: F64): I64 {
+  if (!(x < 9.0e18f64 && x > -9.0e18f64)) { return mgNone }
+  val a = if (x < 0.0f64) 0.0f64 - x else x
+  val t = a.truncI64()
+  val r = if (a - t.toF64() >= 0.5f64) t + 1i64 else t
+  if (x < 0.0f64) 0i64 - r else r
+}
+
+// ── Rates per month, as a fraction num / den ──
+// Interest added k times a year at yearly rate ppm, as an equal rate per month: (1 + r/k)^(k/12) − 1.
+// Monthly (k = 12) is exactly r/12; other k need a fractional power and are held to 10^-15.
+fun mgDen(k: U64): U128 = if (k == 12u64) 12000000u128 else 1000000000000000u128
+fun mgNum(ppm: U64, k: U64): U128 {
+  if (k == 12u64 || ppm == 0u64) { return ppm.toU128() }
+  val r = ppm.toF64() / 1000000.0f64
+  val kk = if (k == 0u64) 1u64 else k
+  val g = mgPow(1.0f64 + r / kk.toF64(), kk.toF64() / 12.0f64) - 1.0f64
+  mgRound(g * 1.0e15f64).truncU64().toU128()
+}
+// One month's interest on a balance (micro-units).
+fun mgInterest(bal: U128, num: U128, den: U128): U128 = mgMul(bal, num, den)
+
+// ── Compound growth with a deposit at the end of every month ──
+// The balance after `months` months, in micro-units.
+fun mgCompoundMicro(start: U64, add: U64, ppm: U64, k: U64, months: U64): U128 {
+  val num = mgNum(ppm, k)
+  val den = mgDen(k)
+  var bal = start.toU128() * mgMicro
+  for (m in 0u64 until months) {
+    bal = bal + mgInterest(bal, num, den) + add.toU128() * mgMicro
+  }
+  bal
+}
+// The same growth, also giving the balance at the end of every whole year (micro-units).
+fun mgCompoundYears(start: U64, add: U64, ppm: U64, k: U64, months: U64, rows: &mut Buf<U128>): U128 {
+  val num = mgNum(ppm, k)
+  val den = mgDen(k)
+  var bal = start.toU128() * mgMicro
+  for (m in 0u64 until months) {
+    bal = bal + mgInterest(bal, num, den) + add.toU128() * mgMicro
+    if ((m + 1u64) % 12u64 == 0u64) { rows.push(bal) }
+  }
+  bal
+}
+// The yearly equivalent rate (AER) for interest added k times a year: (1 + r/k)^k − 1, in hundredths of a percent.
+fun mgAerBp(ppm: U64, k: U64): I64 {
+  if (k <= 1u64) { return mgSigned(false, (ppm + 50u64) / 100u64) }
+  val kk = k
+  mgRound((mgPowLoop(1.0f64 + ppm.toF64() / 1000000.0f64 / kk.toF64(), kk) - 1.0f64) * 10000.0f64)
+}
+// The same with no compounding at all (interest only on the start), as a check: never more than compound.
+fun mgSimpleMicro(start: U64, ppm: U64, months: U64): U128 =
+  mgHdiv(start.toU128() * mgMicro * ppm.toU128() * months.toU128(), 12000000u128)
+
+// ── Saving each month for a goal: the deposit goes in at the end of the month ──
+fun mgSaveMicro(have: U64, per: U64, ppm: U64, months: U64): U128 = mgCompoundMicro(have, per, ppm, 12u64, months)
+fun mgReaches(goal: U64, have: U64, per: U64, ppm: U64, months: U64): Bool =
+  mgSaveMicro(have, per, ppm, months) >= goal.toU128() * mgMicro
+// The smallest whole-minor-unit monthly saving that reaches the goal (0 if what you have already gets there).
+// Plain binary search between 0 and goal / months rounded up, which always reaches the goal (interest only helps).
+fun mgSavePerMonth(goal: U64, have: U64, ppm: U64, months: U64): U64 {
+  if (months == 0u64 || mgReaches(goal, have, 0u64, ppm, months)) { return 0u64 }
+  var lo = 0u64                                   // does not reach
+  var hi = goal / months + 1u64                   // reaches
+  while (hi - lo > 1u64) decreases (hi - lo) {
+    val mid = lo + (hi - lo) / 2u64
+    if (mgReaches(goal, have, mid, ppm, months)) { hi = mid } else { lo = mid }
+  }
+  hi
+}
+
+// ── A monthly investment (SIP): paid in at the start of each month, then a month's growth ──
+fun mgSipMicro(monthly: U64, ppm: U64, months: U64): U128 {
+  var bal = 0u128
+  for (m in 0u64 until months) {
+    bal = bal + monthly.toU128() * mgMicro
+    bal = bal + mgInterest(bal, ppm.toU128(), 12000000u128)
+  }
+  bal
+}
+
+// ── Growth rate per year from a start and an end value over a time (thousandths of a year) ──
+// In hundredths of a percent, signed. mgNone when it has no answer.
+fun mgGrowthBp(start: U64, end: U64, milliYears: U64): I64 {
+  if (start == 0u64 || milliYears == 0u64) { return mgNone }
+  if (end == 0u64) { return -10000i64 }
+  val ratio = end.toF64() / start.toF64()
+  mgRound((mgPow(ratio, 1000.0f64 / milliYears.toF64()) - 1.0f64) * 10000.0f64)
+}
+// Prices over a number of years (thousandths, signed) at a yearly rate (ppm, signed, above −100%).
+fun mgFactor(ppm: I64, milliYears: I64): F64 = mgPow(1.0f64 + ppm.toF64() / 1000000.0f64, milliYears.toF64() / 1000.0f64)
+fun mgScale(amount: U64, f: F64): I64 = mgRound(amount.toF64() * f)
+fun mgScaleDiv(amount: U64, f: F64): I64 = mgRound(amount.toF64() / f)
+// Years for money to double at a rate (ppm), in tenths of a year: exact, by the rule of 72, and to triple by the rule of 114.
+fun mgDoubleTenths(ppm: U64): I64 = if (ppm == 0u64) mgNone else mgRound(10.0f64 * mgLn2() / mgLn(1.0f64 + ppm.toF64() / 1000000.0f64))
+fun mgRuleTenths(rule: U64, ppm: U64): I64 = if (ppm == 0u64) mgNone else mgSigned(false, mgHdiv(rule.toU128() * 100000u128, ppm.toU128()).checkedU64())
+
+// ── Drawdown: take a sum out at the start of each month, the rest grows; the sum rises once a year ──
+// Monthly growth = (1 + g)^(1/12) − 1, held to 10^-15 (signed). Anything under half a minor unit left is written off.
+fun mgMonthly(g: I64): I64 = if (g == 0i64) 0i64 else mgRound((mgPow(1.0f64 + g.toF64() / 1000000.0f64, 1.0f64 / 12.0f64) - 1.0f64) * 1.0e15f64)
+fun mgGrow(bal: U128, rate: I64): U128 {
+  val step = mgMul(bal, mgAbs(rate).toU128(), 1000000000000000u128)
+  if (rate < 0i64) (if (step > bal) 0u128 else bal - step) else bal + step
+}
+// Runs the plan. out: one entry per year (taken that year, left at the end, in micro-units).
+// Returns (months it lasted, total taken, total growth, total losses, written off, left) in micro-units.
+fun mgDrawdown(pot: U64, take: U64, growthPpm: I64, risePpm: I64, out: &mut Buf<U128>): Buf<U128> {
+  val mg = mgMonthly(growthPpm)
+  var bal = pot.toU128() * mgMicro
+  var t = take.toU128() * mgMicro
+  var months = 0u64
+  var year = 0u128
+  var taken = 0u128
+  var grown = 0u128
+  var lost = 0u128
+  var dust = 0u128
+  while (bal > 0u128 && months < 1200u64) decreases (1200u64 - months) {
+    val o = if (bal < t) bal else t
+    bal = bal - o
+    taken = taken + o
+    year = year + o
+    val after = mgGrow(bal, mg)
+    if (after >= bal) { grown = grown + (after - bal) } else { lost = lost + (bal - after) }
+    bal = after
+    months = months + 1u64
+    if (months % 12u64 == 0u64) {
+      out.push(year); out.push(bal)
+      year = 0u128
+      t = mgGrow(t, if (risePpm == 0i64) 0i64 else risePpm * 1000000000i64)
+    }
+    if (bal < 500000u128) { dust = dust + bal; bal = 0u128 }
+  }
+  if (months % 12u64 != 0u64) { out.push(year); out.push(0u128) }
+  var r = Buf<U128>()
+  r.push(months.toU128()); r.push(taken); r.push(grown); r.push(lost); r.push(dust); r.push(bal)
+  r
+}
+// ══ Laws (all tested on random inputs; F64 ones with a stated tolerance) ══
+fun mgClose(a: F64, b: F64, rel: F64): Bool {
+  val d = if (a > b) a - b else b - a
+  val m = if (b < 0.0f64) 0.0f64 - b else b
+  d <= rel * m + 1.0e-300f64
+}
+fun mgPos(x: U32): F64 = (x.toF64() + 1.0f64) / 1024.0f64           // (0, 4.2 million]
+// Rounding (the one rule): never more than half a unit out, and an exact half goes up.
+fun mgHalfOk(n: U128, d: U128): Bool {
+  val q = mgHdiv(n, d)
+  2u128 * q * d + d >= 2u128 * n && 2u128 * q * d <= 2u128 * n + d
+}
+law mg_round_rule(n: U64, d: U32, k: U32): d == 0u32 || (mgHalfOk(n.toU128(), d.toU128()) && mgHdiv(2u128 * k.toU128() + 1u128, 2u128) == k.toU128() + 1u128 &&
+  mgToMinor(k.toU128() * 1000000u128 + 500000u128) == k.toU64() + 1u64 && mgToMinor(k.toU128() * 1000000u128 + 499999u128) == k.toU64())
+// Rounding a float: halves go away from zero on both sides, and values that are not finite or too big say so.
+law mg_round_float(x: I32, f: U16): mgRound(2.5f64) == 3i64 && mgRound(-2.5f64) == -3i64 && mgRound(-2.4f64) == -2i64 &&
+  mgRound(1.0e19f64) == mgNone && mgRound(-1.0e19f64) == mgNone && mgRound(0.0f64 / 0.0f64) == mgNone &&
+  (mgRound(x.toF64() + f.toF64() / 65536.0f64) - x.toI64()) * 2i64 <= 1i64 + (if (f >= 32768u16) 1i64 else 0i64) &&
+  mgRound(x.toF64() + f.toF64() / 65536.0f64) >= x.toI64()
+// exp past the edges: infinity above, zero below; 0 to any positive power is 0.
+law mg_exp_edges(b: U16): mgExp(800.0f64) > 1.0e308f64 && mgExp(-800.0f64) == 0.0f64 && mgPow(0.0f64, (b.toF64() + 1.0f64) / 100.0f64) == 0.0f64
+// The equal monthly rate, compounded 12 times, is the yearly growth from adding interest k times a year
+// (to 10^-12), including the smallest rate of all, one millionth.
+fun mgMonthlyOk(r: U64, k: U64): Bool {
+  val m = mgPowLoop(1.0f64 + mgNum(r, k).truncU64().toF64() / mgDen(k).truncU64().toF64(), 12u64)
+  val y = mgPowLoop(1.0f64 + r.toF64() / 1.0e6f64 / k.toF64(), k)
+  (m - y).abs() <= 1.0e-12f64 * y
+}
+law mg_monthly_rate(r: U32, k: U8): mgMonthlyOk((r % 200001u32).toU64(), mgK(k)) && mgMonthlyOk(1u64, mgK(k)) && mgMonthlyOk(0u64, mgK(k))
+// Worked examples everyone can check against a bank: 5% added monthly is an AER of 5.12%, quarterly 5.09%,
+// daily 5.13%; £1,000 at 5% added monthly for a year is £1,051.16; simple interest on it is £50.00;
+// saving for a goal over 0 months needs nothing a month; £100 at the start of each month at 12% is £1,280.93 after a year;
+// a growth rate from nothing, or over no time, has no answer.
+fun mgYearsExample(): Bool {
+  var rows = Buf<U128>()
+  val fin = mgCompoundYears(100000u64, 0u64, 50000u64, 12u64, 24u64, rows)
+  val first = rows[0u64]
+  mgToMinor(fin) == 110494u64 && rows.len == 2u64 && mgToMinor(first) == 105116u64
+}
+law mg_examples(g: U32, h: U32): mgAerBp(50000u64, 12u64) == 512i64 && mgAerBp(50000u64, 4u64) == 509i64 && mgAerBp(50000u64, 365u64) == 513i64 &&
+  mgToMinor(mgCompoundMicro(100000u64, 0u64, 50000u64, 12u64, 12u64)) == 105116u64 &&
+  mgYearsExample() &&
+  mgSimpleMicro(100000u64, 50000u64, 12u64) == 5000u128 * mgMicro && mgSimpleMicro(100000u64, 50000u64, 6u64) == 2500u128 * mgMicro &&
+  mgSavePerMonth(g.toU64(), h.toU64(), 50000u64, 0u64) == 0u64 &&
+  mgToMinor(mgSipMicro(10000u64, 120000u64, 12u64)) == 128093u64 &&
+  mgGrowthBp(0u64, g.toU64(), h.toU64()) == mgNone && mgGrowthBp(1u64 + g.toU64(), h.toU64(), 0u64) == mgNone
+// Monthly steps of the drawdown. Twelve equal monthly growths make the yearly growth (to 10^-12), and no growth is none.
+// A rise and a fall by the same rate are mirror images, a 100% fall leaves nothing, and the step is exact to the unit.
+fun mgMonthlyYear(g: I64): Bool {
+  val f = mgPowLoop(1.0f64 + mgMonthly(g).toF64() / 1.0e15f64, 12u64)
+  (f - (1.0f64 + g.toF64() / 1.0e6f64)).abs() <= 1.0e-12f64 * (1.0f64 + g.toF64() / 1.0e6f64) + 1.0e-13f64
+}
+law mg_monthly_steps(g: I32, b: U64, r: U64): mgMonthly(0i64) == 0i64 && mgMonthlyYear((g % 999000i32).toI64()) &&
+  mgGrow(b.toU128(), (r % 1000000000000001u64).truncI64()) + mgGrow(b.toU128(), 0i64 - (r % 1000000000000001u64).truncI64()) == 2u128 * b.toU128() &&
+  mgGrow(b.toU128(), -1000000000000000i64) == 0u128 && mgGrow(b.toU128(), -2000000000000000i64) == 0u128 &&
+  mgGrow(1000000000000000u128, 1i64) == 1000000000000001u128 && mgGrow(1000000000000000u128, -1i64) == 999999999999999u128
+// The rule of 72 at 8% says 9 years, at 6% 12 years, at 7% 10.3 years; with no growth there is no answer.
+law mg_rule_examples(): mgRuleTenths(72u64, 80000u64) == 90i64 && mgRuleTenths(72u64, 60000u64) == 120i64 &&
+  mgRuleTenths(72u64, 70000u64) == 103i64 && mgRuleTenths(72u64, 0u64) == mgNone && mgDoubleTenths(0u64) == mgNone &&
+  mgDoubleTenths(70000u64) == 102i64
+// The fixed points: ln 1 = 0, e^0 = 1, ln 2 is ln 2, e^1 is e; ln of 0 or less is not a number.
+law mg_fixed_points(): mgLn(1.0f64) == 0.0f64 && mgExp(0.0f64) == 1.0f64 && mgLn(0.0f64) != mgLn(0.0f64) && mgLn(-1.0f64) != mgLn(-1.0f64) &&
+  mgClose(mgLn(2.0f64), 0.6931471805599453f64, 2.3e-16f64) && mgClose(mgExp(1.0f64), 2.718281828459045f64, 4.5e-16f64)
+// exp undoes ln, and ln undoes exp, to within a few parts in 10^15.
+law mg_exp_ln(x: U32): mgClose(mgExp(mgLn(mgPos(x))), mgPos(x), 4.0e-15f64)
+law mg_ln_exp(x: I32): (mgLn(mgExp(x.toF64() / 1.0e7f64)) - x.toF64() / 1.0e7f64).abs() <= 4.0e-15f64 * (1.0f64 + (x.toF64() / 1.0e7f64).abs())
+// ln turns products into sums; exp turns sums into products.
+law mg_ln_product(a: U32, b: U32): (mgLn(mgPos(a) * mgPos(b)) - mgLn(mgPos(a)) - mgLn(mgPos(b))).abs() <= 1.0e-14f64
+law mg_exp_sum(a: I16, b: I16): mgClose(mgExp((a.toF64() + b.toF64()) / 1000.0f64), mgExp(a.toF64() / 1000.0f64) * mgExp(b.toF64() / 1000.0f64), 2.0e-14f64)
+// ln and exp never go down as their input goes up (checked on nearby pairs).
+law mg_monotone(x: U32, dx: U16): mgLn(mgPos(x)) <= mgLn(mgPos(x) + dx.toF64() / 1.0e6f64) &&
+  mgExp(mgPos(x) / 1.0e4f64) <= mgExp((mgPos(x) + dx.toF64() / 1.0e6f64) / 1.0e4f64)
+// A whole-number power is repeated multiplication (1 + r)^n, to within 10^-13.
+law mg_pow_whole(r: U16, n: U8): mgClose(mgPow(1.0f64 + r.toF64() / 100000.0f64, (n % 120u8).toF64()), mgPowLoop(1.0f64 + r.toF64() / 100000.0f64, (n % 120u8).toU64()), 1.0e-13f64)
+
+// Compound growth: at 0% you get back exactly what you put in.
+law mg_compound_zero(p: U32, a: U16, k: U8, m: U16): mgCompoundMicro(p.toU64(), a.toU64(), 0u64, (k % 4u8).toU64() * 4u64, (m % 1201u16).toU64()) ==
+  (p.toU64() + a.toU64() * (m % 1201u16).toU64()).toU128() * 1000000u128
+// The yearly table is the same growth, year by year: every row is the plain balance after that many years.
+fun mgYearsOk(p: U64, a: U64, r: U64, k: U64, m: U64): Bool {
+  var rows = Buf<U128>()
+  val fin = mgCompoundYears(p, a, r, k, m, rows)
+  if (fin != mgCompoundMicro(p, a, r, k, m) || rows.len != m / 12u64) { return false }
+  for (y in 0u64 until rows.len) { if (rows[y] != mgCompoundMicro(p, a, r, k, 12u64 * (y + 1u64))) { return false } }
+  true
+}
+law mg_compound_years(p: U32, a: U16, r: U32, k: U8, m: U8): mgYearsOk(p.toU64(), a.toU64(), (r % 200001u32).toU64(), mgK(k), m.toU64())
+// The AER is exactly the rate when interest is added once a year, and more often never gives a lower AER.
+law mg_aer(r: U32): mgAerBp((r % 200001u32).toU64(), 1u64) == ((r % 200001u32).toU64().truncI64() + 50i64) / 100i64 &&
+  mgAerBp((r % 200001u32).toU64(), 1u64) <= mgAerBp((r % 200001u32).toU64(), 4u64) &&
+  mgAerBp((r % 200001u32).toU64(), 4u64) <= mgAerBp((r % 200001u32).toU64(), 12u64) &&
+  mgAerBp((r % 200001u32).toU64(), 12u64) <= mgAerBp((r % 200001u32).toU64(), 365u64)
+// Compound is never less than simple interest for the same amount, rate and time, once at least one
+// interest period has passed (to within the tracking precision: half a millionth of a penny a month,
+// plus a millionth of a penny per penny for the rounded rates). Rates up to 20%, up to 50 years.
+law mg_compound_beats_simple(p: U32, r: U32, k: U8, m: U16): (m % 601u16).toU64() * mgK(k) < 12u64 ||
+  mgCompoundMicro(p.toU64(), 0u64, (r % 200001u32).toU64(), mgK(k), (m % 601u16).toU64()) + (m % 601u16).toU128() + p.toU128() >=
+  mgSimpleMicro(p.toU64(), (r % 200001u32).toU64(), (m % 601u16).toU64())
+fun mgK(k: U8): U64 = when (k % 4u8) { 0u8 -> 1u64  1u8 -> 4u64  2u8 -> 12u64  else -> 365u64 }
+// More rate, more time, a bigger start or bigger deposits never give less.
+law mg_compound_monotone(p: U32, dp: U16, a: U16, da: U8, r: U32, dr: U16, k: U8, m: U16, dm: U8):
+  mgCompoundMicro(p.toU64(), a.toU64(), (r % 200001u32).toU64(), mgK(k), (m % 361u16).toU64()) <=
+  mgCompoundMicro(p.toU64() + dp.toU64(), a.toU64() + da.toU64(), (r % 200001u32).toU64() + dr.toU64(), mgK(k), (m % 361u16).toU64() + dm.toU64())
+// Adding interest once a year, every 3 months, monthly or daily: more often never earns less (same yearly rate).
+law mg_compound_often(p: U32, r: U32, m: U16): mgToMinor(mgCompoundMicro(p.toU64(), 0u64, (r % 200001u32).toU64(), 1u64, (m % 601u16).toU64())) <=
+  mgToMinor(mgCompoundMicro(p.toU64(), 0u64, (r % 200001u32).toU64(), 4u64, (m % 601u16).toU64())) + 1u64 &&
+  mgToMinor(mgCompoundMicro(p.toU64(), 0u64, (r % 200001u32).toU64(), 4u64, (m % 601u16).toU64())) <=
+  mgToMinor(mgCompoundMicro(p.toU64(), 0u64, (r % 200001u32).toU64(), 12u64, (m % 601u16).toU64())) + 1u64 &&
+  mgToMinor(mgCompoundMicro(p.toU64(), 0u64, (r % 200001u32).toU64(), 12u64, (m % 601u16).toU64())) <=
+  mgToMinor(mgCompoundMicro(p.toU64(), 0u64, (r % 200001u32).toU64(), 365u64, (m % 601u16).toU64())) + 1u64
+
+// Saving for a goal: the monthly amount found always reaches the goal, and a penny less a month does not.
+fun mgGoalOk(goal: U64, have: U64, ppm: U64, months: U64): Bool {
+  val per = mgSavePerMonth(goal, have, ppm, months)
+  mgReaches(goal, have, per, ppm, months) && (per == 0u64 || !mgReaches(goal, have, per - 1u64, ppm, months))
+}
+law mg_goal_reached(g: U32, h: U32, r: U32, m: U16): mgGoalOk(g.toU64(), (h % 4u32 == 0u32).toU64() * h.toU64() / 2u64, (r % 200001u32).toU64(), (m % 240u16).toU64() + 1u64)
+// With no interest it is the goal shared over the months, rounded up to the penny.
+law mg_goal_no_interest(g: U32, m: U16): mgSavePerMonth(g.toU64(), 0u64, 0u64, (m % 600u16).toU64() + 1u64) ==
+  (g.toU64() + (m % 600u16).toU64()) / ((m % 600u16).toU64() + 1u64)
+
+// A monthly investment: never worth less than what was paid in, exactly that at 0%, more at a higher rate.
+law mg_sip(a: U32, r: U32, dr: U16, m: U16): mgSipMicro(a.toU64(), 0u64, (m % 601u16).toU64()) == a.toU128() * (m % 601u16).toU128() * 1000000u128 &&
+  mgSipMicro(a.toU64(), (r % 200001u32).toU64(), (m % 601u16).toU64()) >= a.toU128() * (m % 601u16).toU128() * 1000000u128 &&
+  mgSipMicro(a.toU64(), (r % 200001u32).toU64(), (m % 601u16).toU64()) <= mgSipMicro(a.toU64(), (r % 200001u32).toU64() + dr.toU64(), (m % 601u16).toU64())
+// Paying in at the start of the month (SIP) never gives less than paying in at the end.
+law mg_sip_vs_end(a: U32, r: U32, m: U16): mgSipMicro(a.toU64(), (r % 200001u32).toU64(), (m % 601u16).toU64()) + (m % 601u16).toU128() >=
+  mgCompoundMicro(0u64, a.toU64(), (r % 200001u32).toU64(), 12u64, (m % 601u16).toU64())
+
+// Growth rate: growing at g a year for n years, then asking the rate, gives g back (to 1 hundredth of a percent).
+// (Every start from £1,000 to £10 million, every rate from 0% to 20% and 1 to 40 years.)
+fun mgGrowthTrip(s: U64, g: U64, y: U64): Bool =
+  mgNearI(mgGrowthBp(s, mgScale(s, mgFactor(g.truncI64(), y.truncI64() * 1000i64)).truncU64(), y * 1000u64), (g.truncI64() + 50i64) / 100i64, 1i64)
+law mg_growth_round_trip(s: U32, g: U32, y: U8): mgGrowthTrip(100000u64 + (s % 999900001u32).toU64(), (g % 200001u32).toU64(), (y % 40u8).toU64() + 1u64)
+fun mgNearI(a: I64, b: I64, t: I64): Bool = if (a > b) a - b <= t else b - a <= t
+// No change is 0% a year; ending at nothing is −100%.
+law mg_growth_ends(s: U32, y: U16): s == 0u32 || y == 0u16 || (mgGrowthBp(s.toU64(), s.toU64(), y.toU64()) == 0i64 && mgGrowthBp(s.toU64(), 0u64, y.toU64()) == -10000i64)
+// Inflation both ways: taking an amount to the year where it is worth more, and then back, gives exactly
+// the amount (for up to 100 years at up to ±20% a year).
+fun mgThereAndBack(a: U64, f: F64): I64 =
+  if (f >= 1.0f64) mgScaleDiv(mgScale(a, f).truncU64(), f) else mgScale(mgScaleDiv(a, f).truncU64(), f)
+law mg_inflation_round_trip(a: U32, r: I32, y: I32): mgThereAndBack(a.toU64(), mgFactor((r % 200001i32).toI64(), (y % 100001i32).toI64())) == a.toU64().truncI64()
+// No inflation, or no time, changes nothing, exactly.
+law mg_inflation_identity(a: U32, r: I32, y: I16): mgScale(a.toU64(), mgFactor(0i64, y.toI64())) == a.toU64().truncI64() &&
+  mgScale(a.toU64(), mgFactor((r % 900000i32).toI64(), 0i64)) == a.toU64().truncI64()
+// Doubling time: growing for the time given doubles the money (to within the 0.05 year it is rounded to)
+// for rates from 1% to 20%;
+// the rules of 72 and 114 are within 10% of the exact answers from 1% to 20% a year; a higher rate never takes longer.
+law mg_doubling(r: U32, dr: U16): (r % 200001u32) < 10000u32 ||
+  (mgClose(mgPow(1.0f64 + (r % 200001u32).toF64() / 1.0e6f64, mgDoubleTenths((r % 200001u32).toU64()).toF64() / 10.0f64), 2.0f64, 0.06f64 * mgLn(1.0f64 + (r % 200001u32).toF64() / 1.0e6f64) + 1.0e-12f64) &&
+   mgNearI(mgRuleTenths(72u64, (r % 200001u32).toU64()), mgDoubleTenths((r % 200001u32).toU64()), mgDoubleTenths((r % 200001u32).toU64()) / 10i64 + 1i64) &&
+   mgNearI(mgRuleTenths(114u64, (r % 200001u32).toU64()), mgRound(10.0f64 * mgLn(3.0f64) / mgLn(1.0f64 + (r % 200001u32).toF64() / 1.0e6f64)), mgDoubleTenths((r % 200001u32).toU64()) / 5i64 + 1i64) &&
+   mgDoubleTenths((r % 200001u32).toU64() + dr.toU64()) <= mgDoubleTenths((r % 200001u32).toU64()) &&
+   mgRuleTenths(72u64, (r % 200001u32).toU64() + dr.toU64()) <= mgRuleTenths(72u64, (r % 200001u32).toU64()))
+
+// Drawdown: every penny is accounted for. The pot plus all growth equals everything taken out, all losses,
+// the crumbs written off and what is left, exactly; the yearly rows add up to the total taken; the balance is never below zero.
+fun mgDrawOk(pot: U64, take: U64, g: I64, rise: I64): Bool {
+  var rows = Buf<U128>()
+  val s = mgDrawdown(pot, take, g, rise, rows)
+  var sum = 0u128
+  for (i in 0u64 until rows.len / 2u64) { sum = sum + rows[2u64 * i] }
+  val months = s[0u64]
+  pot.toU128() * 1000000u128 + s[2u64] == s[1u64] + s[3u64] + s[4u64] + s[5u64] && sum == s[1u64] &&
+    rows.len / 2u64 == (months.truncU64() + 11u64) / 12u64 && months <= 1200u128 && (months == 1200u128 || s[5u64] == 0u128)
+}
+law mg_drawdown_conserves(p: U32, t: U32, g: I32, rise: I32): t == 0u32 || mgDrawOk(p.toU64(), t.toU64(), (g % 150001i32).toI64(), (rise % 100001i32).toI64())
+// Taking out more never makes the money last longer; more growth never makes it last less long.
+fun mgLasts(pot: U64, take: U64, g: I64, rise: I64): U128 {
+  var rows = Buf<U128>()
+  val s = mgDrawdown(pot, take, g, rise, rows)
+  s[0u64]
+}
+law mg_drawdown_monotone(p: U32, t: U32, dt: U16, g: I32, dg: U16, rise: I32): t == 0u32 ||
+  (mgLasts(p.toU64(), t.toU64() + dt.toU64(), (g % 150001i32).toI64(), (rise % 100001i32).toI64()) <= mgLasts(p.toU64(), t.toU64(), (g % 150001i32).toI64(), (rise % 100001i32).toI64()) &&
+   mgLasts(p.toU64(), t.toU64(), (g % 150001i32).toI64(), (rise % 100001i32).toI64()) <= mgLasts(p.toU64(), t.toU64(), (g % 150001i32).toI64() + dg.toI64(), (rise % 100001i32).toI64()))
+// Worked examples for every way of adding interest, each checkable with a calculator: £1,000 at 5% added once a year
+// for 2 years is £1,102.50 (1.05²); every 3 months, £1,104.49 (1.0125⁸); daily for a year, £1,051.27 ((1 + 0.05/365)³⁶⁵);
+// £100 paid in at the end of each month at 6% added monthly is £1,233.56 after a year (100 × (1.005¹² − 1) / 0.005).
+law mg_compound_examples(): mgToMinor(mgCompoundMicro(100000u64, 0u64, 50000u64, 1u64, 24u64)) == 110250u64 &&
+  mgToMinor(mgCompoundMicro(100000u64, 0u64, 50000u64, 4u64, 24u64)) == 110449u64 &&
+  mgToMinor(mgCompoundMicro(100000u64, 0u64, 50000u64, 365u64, 12u64)) == 105127u64 &&
+  mgToMinor(mgCompoundMicro(0u64, 10000u64, 60000u64, 12u64, 12u64)) == 123356u64
+// Saving for a goal, worked examples (the textbook sinking fund, goal × i / ((1 + i)^n − 1) with i = rate / 12, rounded
+// UP to the penny so the goal is reached): £10,000 in 3 years at 3% is £265.82 a month (exactly £265.812…);
+// £100,000 in 20 years at 6% is £216.44 (exactly £216.431…).
+law mg_goal_examples(): mgSavePerMonth(1000000u64, 0u64, 30000u64, 36u64) == 26582u64 && mgSavePerMonth(10000000u64, 0u64, 60000u64, 240u64) == 21644u64
+// Drawdown worked examples (no growth, so they can be checked by hand): £12,000 at £1,000 a month lasts exactly 12 months;
+// £1,500 lasts 2 months and the last one takes only the £500 left; £25,000 at £1,000 a month rising 10% a year takes
+// £12,000 in year 1, leaving £13,000, which runs out at the end of year 2 (£1,100 a month); and £1 a month from £1,000,000
+// at 5% growth lasts the full 100 years; a 100% fall empties the pot after the first month.
+fun mgDrawRows(pot: U64, take: U64, g: I64, rise: I64): Buf<U128> {
+  var rows = Buf<U128>()
+  val s = mgDrawdown(pot, take, g, rise, rows)
+  var r = Buf<U128>()
+  r.push(s[0u64])
+  for (i in 0u64 until rows.len) { r.push(mgHdiv(rows[i], mgMicro)) }
+  r
+}
+fun mgRowsAre(r: Buf<U128>, a: U128, b: U128, c: U128, d: U128, e: U128, n: U64): Bool =
+  r.len == n && r[0u64] == a && r[1u64] == b && r[2u64] == c && (n < 5u64 || (r[3u64] == d && r[4u64] == e))
+law mg_drawdown_examples(): mgRowsAre(mgDrawRows(1200000u64, 100000u64, 0i64, 0i64), 12u128, 1200000u128, 0u128, 0u128, 0u128, 3u64) &&
+  mgRowsAre(mgDrawRows(150000u64, 100000u64, 0i64, 0i64), 2u128, 150000u128, 0u128, 0u128, 0u128, 3u64) &&
+  mgRowsAre(mgDrawRows(2500000u64, 100000u64, 0i64, 100000i64), 24u128, 1200000u128, 1300000u128, 1300000u128, 0u128, 5u64) &&
+  mgLasts(100000000u64, 100u64, 50000i64, 0i64) == 1200u128 &&
+  mgRowsAre(mgDrawRows(1200000u64, 100000u64, -1000000i64, 0i64), 1u128, 100000u128, 0u128, 0u128, 0u128, 3u64)
+// pkg:money-growth end
+
+// ── Calculator exports for app/jobs/money.js (app glue: pack the answers as little-endian I64s) ──
+// Every amount is whole minor units, every rate is millionths, every percent answer is hundredths of a percent;
+// see the money-exact and money-growth blocks above for the rules and the laws.
+fun putI(out: &mut Buf<U8>, v: I64) { wr64(out, v.truncU64()) }
+fun putU(out: &mut Buf<U8>, v: U64) { putI(out, meSigned(false, v)) }
+
+/// Simple interest. Result: interest, amount at the end, interest each year.
+export fun calcSimpleInterest(amount: U64, ppm: U64, milliYears: U64): Bytes {
+  var o = Bytes()
+  val i = meSimpleInterest(amount, ppm, milliYears)
+  putU(o, i); putU(o, amount + i); putU(o, mePctOf(amount, ppm))
+  o
+}
+/// Compound interest with a deposit each month; interest added k times a year.
+/// Result: total, paid in, interest, AER (bp), then for every whole year: paid in, interest, total.
+export fun calcCompound(start: U64, add: U64, ppm: U64, k: U32, months: U32): Bytes {
+  var rows = Buf<U128>()
+  val fin = mgToMinor(mgCompoundYears(start, add, ppm, k.toU64(), months.toU64(), rows))
+  val put = start + add * months.toU64()
+  var o = Bytes()
+  putU(o, fin); putU(o, put); putI(o, meDiff(fin, put)); putI(o, mgAerBp(ppm, k.toU64()))
+  for (y in 0u64 until rows.len) {
+    val tot = mgToMinor(rows[y])
+    val p = start + add * 12u64 * (y + 1u64)
+    putU(o, p); putI(o, meDiff(tot, p)); putU(o, tot)
+  }
+  o
+}
+/// Saving for a goal. Result: each month (0 = already there), you put in, interest helps with.
+export fun calcSavingsGoal(goal: U64, have: U64, ppm: U64, months: U32): Bytes {
+  val per = mgSavePerMonth(goal, have, ppm, months.toU64())
+  val put = have + per * months.toU64()
+  var o = Bytes()
+  putU(o, per); putU(o, put); putU(o, if (goal > put) goal - put else 0u64)
+  o
+}
+/// A monthly investment (SIP). Result: worth at the end, paid in, gain.
+export fun calcSip(monthly: U64, ppm: U64, months: U32): Bytes {
+  val fv = mgToMinor(mgSipMicro(monthly, ppm, months.toU64()))
+  val put = monthly * months.toU64()
+  var o = Bytes()
+  putU(o, fv); putU(o, put); putI(o, meDiff(fv, put))
+  o
+}
+/// Yearly growth rate (bp) from a start and an end value over a time in thousandths of a year.
+export fun calcGrowthBp(start: U64, end: U64, milliYears: U64): I64 = mgGrowthBp(start, end, milliYears)
+/// Inflation over (signed) thousandths of a year at a (signed) yearly rate.
+/// Result: what the amount then is worth now, what the amount now was worth then, the change in tenths of a percent.
+export fun calcInflation(amount: U64, ppm: I64, milliYears: I64): Bytes {
+  val f = mgFactor(ppm, milliYears)
+  var o = Bytes()
+  putI(o, mgScale(amount, f)); putI(o, mgScaleDiv(amount, f)); putI(o, mgRound((f - 1.0f64) * 1000.0f64))
+  o
+}
+/// Years to double, in tenths: rule of 72, exact, and years to triple by the rule of 114.
+export fun calcDoubling(ppm: U64): Bytes {
+  var o = Bytes()
+  putI(o, mgRuleTenths(72u64, ppm)); putI(o, mgDoubleTenths(ppm)); putI(o, mgRuleTenths(114u64, ppm))
+  o
+}
+/// A sale price. Result: price after both discounts, the saving, the total discount (bp).
+export fun calcSale(price: U64, d: U64, x: U64): Bytes {
+  val after = meSalePrice(price, d, x)
+  var o = Bytes()
+  putU(o, after); putU(o, price - after); putI(o, meRatio(price - after, price, 10000u64))
+  o
+}
+/// Profit margin. Result: profit each (signed), margin (bp), markup on cost (bp).
+export fun calcMargin(cost: U64, price: U64): Bytes {
+  var o = Bytes()
+  putI(o, meDiff(price, cost)); putI(o, meMarginBp(cost, price)); putI(o, meMarkupBp(cost, price))
+  o
+}
+/// A price from a markup. Result: price, profit each, margin (bp).
+export fun calcMarkup(cost: U64, ppm: U64): Bytes {
+  val p = meMarkupPrice(cost, ppm)
+  var o = Bytes()
+  putU(o, p); putU(o, p - cost); putI(o, meMarginBp(cost, p))
+  o
+}
+/// Break-even. Result: units, sales at break-even, what each sale covers. Units 0 when price <= cost of one.
+export fun calcBreakEven(fixed: U64, price: U64, each: U64): Bytes {
+  val u = meBreakEven(fixed, price, each)
+  var o = Bytes()
+  putU(o, u); putU(o, u * price); putU(o, if (price > each) price - each else 0u64)
+  o
+}
+/// Return on investment. Result: gain (signed), return (bp), each year (bp, or none when milliYears is 0).
+export fun calcRoi(cost: U64, back: U64, milliYears: U64): Bytes {
+  var o = Bytes()
+  putI(o, meDiff(back, cost)); putI(o, meSignedBp(meDiff(back, cost), cost)); putI(o, mgGrowthBp(cost, back, milliYears))
+  o
+}
+/// a / b × scale, rounded (halves up); the smallest I64 when b is 0.
+export fun calcRatio(a: U64, b: U64, scale: U64): I64 = meRatio(a, b, scale)
+/// Commission. Result: commission with tax, before tax, the tax, what is left of the sale (signed).
+export fun calcCommission(sale: U64, ppm: U64, taxPpm: U64): Bytes {
+  val c = meCommission(sale, ppm)
+  val t = mePctOf(c, taxPpm)
+  var o = Bytes()
+  putU(o, c + t); putU(o, c); putU(o, t); putI(o, meDiff(sale, c + t))
+  o
+}
+/// Revenue. units in thousandths. Result: revenue, costs, profit (signed), margin (bp).
+export fun calcRevenue(units: U64, price: U64, cost: U64): Bytes {
+  val rev = meMulDiv(units, price, 1000u64)
+  val costs = meMulDiv(units, cost, 1000u64)
+  var o = Bytes()
+  putU(o, rev); putU(o, costs); putI(o, meDiff(rev, costs)); putI(o, meMarginBp(costs, rev))
+  o
+}
+/// Pay in any period → an hour, a day, a week, a month, a year.
+export fun calcPay(amount: U64, per: U32, hours: U64, days: U64, weeks: U64): Bytes {
+  var o = Bytes()
+  for (p in 0u32 until 5u32) { putU(o, mePay(amount, per, p, hours, days, weeks)) }
+  o
+}
+/// Freelance rate. weeks and hours in hundredths. Result: an hour, a day of 8 hours, hours billed a year, billed a year.
+export fun calcFreelance(income: U64, costs: U64, weeks: U64, hours: U64): Bytes {
+  val total = income + costs
+  var o = Bytes()
+  putU(o, meRateFor(total, weeks, hours, 1u64)); putU(o, meRateFor(total, weeks, hours, 8u64))
+  putU(o, meMulDiv(weeks, hours, 10000u64)); putU(o, total)
+  o
+}
+/// Pension drawdown. Result: months it lasted (1200 = 100 years or more), then per year: taken out, left at the end.
+export fun calcDrawdown(pot: U64, take: U64, growthPpm: I64, risePpm: I64): Bytes {
+  var rows = Buf<U128>()
+  val s = mgDrawdown(pot, take, growthPpm, risePpm, rows)
+  var o = Bytes()
+  putU(o, s[0u64].truncU64())
+  for (i in 0u64 until rows.len) { putU(o, mgToMinor(rows[i])) }
+  o
+}
+
+// ── Laws on what the tools show (tested): the rows people see add up exactly ──
+fun rdI(b: &Bytes, k: U64): I64 = rd64(b, 8u64 * k).truncI64()
+// Compound interest, as shown: the total and every yearly row are the balance after that many months (rounded once),
+// "put in" is the start plus every deposit so far, put in + interest = total on every row, and the AER is the one for that k.
+fun compoundRowsOk(p: U32, a: U16, r: U32, k: U8, m: U16): Bool {
+  val rr = (r % 200001u32).toU64()
+  val kk = mgK(k)
+  val mm = (m % 241u16).toU64()
+  val o = calcCompound(p.toU64(), a.toU64(), rr, kk.truncU32(), mm.truncU32())
+  if (rdI(o, 1u64) + rdI(o, 2u64) != rdI(o, 0u64)) { return false }
+  if (rd64(o, 0u64) != mgToMinor(mgCompoundMicro(p.toU64(), a.toU64(), rr, kk, mm)) || rd64(o, 8u64) != p.toU64() + a.toU64() * mm ||
+      rdI(o, 3u64) != mgAerBp(rr, kk)) { return false }
+  val rows = (o.len / 8u64 - 4u64) / 3u64
+  if (rows != mm / 12u64) { return false }
+  for (y in 0u64 until rows) {
+    if (rdI(o, 4u64 + 3u64 * y) + rdI(o, 5u64 + 3u64 * y) != rdI(o, 6u64 + 3u64 * y)) { return false }
+    if (rd64(o, 8u64 * (4u64 + 3u64 * y)) != p.toU64() + a.toU64() * 12u64 * (y + 1u64)) { return false }
+    if (rd64(o, 8u64 * (6u64 + 3u64 * y)) != mgToMinor(mgCompoundMicro(p.toU64(), a.toU64(), rr, kk, 12u64 * (y + 1u64)))) { return false }
+  }
+  true
+}
+law calc_compound_rows_add_up(p: U32, a: U16, r: U32, k: U8, m: U16): compoundRowsOk(p, a, r, k, m)
+// Every other calculator, as shown: each figure is the one its library function gives, in the order app/jobs/money.js
+// reads them, and the figures shown side by side agree (what you save + the sale price = the price; amount + interest
+// = the amount at the end; what you put in + what interest helps with = the goal; a sale covers what it should).
+fun calcFieldsOk(x: U32, y: U32, z: U16, r: U32, f: U8): Bool {
+  val a = x.toU64()
+  val b = y.toU64()
+  val ppm = (r % 1000001u32).toU64()
+  val g = (r % 200001u32).toU64()
+  val mo = (z % 600u16).toU64() + 1u64
+  val si = calcSimpleInterest(a, ppm, z.toU64())
+  if (rd64(si, 0u64) != meSimpleInterest(a, ppm, z.toU64()) || rd64(si, 8u64) != a + rd64(si, 0u64) || rd64(si, 16u64) != meSimpleInterest(a, ppm, 1000u64)) { return false }
+  val sg = calcSavingsGoal(a, b / 4u64, g, mo.truncU32())
+  val per = rd64(sg, 0u64)
+  if (per != mgSavePerMonth(a, b / 4u64, g, mo) || rd64(sg, 8u64) != b / 4u64 + per * mo ||
+      rd64(sg, 8u64) + rd64(sg, 16u64) != (if (a > rd64(sg, 8u64)) a else rd64(sg, 8u64))) { return false }
+  val sp = calcSip(a, g, mo.truncU32())
+  if (rd64(sp, 0u64) != mgToMinor(mgSipMicro(a, g, mo)) || rd64(sp, 8u64) != a * mo || rdI(sp, 1u64) + rdI(sp, 2u64) != rdI(sp, 0u64)) { return false }
+  val sa = calcSale(a, ppm, (y % 1000001u32).toU64())
+  if (rd64(sa, 0u64) != meSalePrice(a, ppm, (y % 1000001u32).toU64()) || rd64(sa, 0u64) + rd64(sa, 8u64) != a ||
+      rdI(sa, 2u64) != meRatio(rd64(sa, 8u64), a, 10000u64)) { return false }
+  val ma = calcMargin(a, b)
+  if (rdI(ma, 0u64) != meDiff(b, a) || rdI(ma, 1u64) != meMarginBp(a, b) || rdI(ma, 2u64) != meMarkupBp(a, b)) { return false }
+  val mk = calcMarkup(a, ppm)
+  if (rd64(mk, 0u64) != meMarkupPrice(a, ppm) || rd64(mk, 8u64) + a != rd64(mk, 0u64) || rdI(mk, 2u64) != meMarginBp(a, rd64(mk, 0u64))) { return false }
+  val v = b / 4u64
+  val be = calcBreakEven(a, v + z.toU64() + 1u64, v)
+  val u = rd64(be, 0u64)
+  if (u != meBreakEven(a, v + z.toU64() + 1u64, v) || rd64(be, 8u64) != u * (v + z.toU64() + 1u64) || rd64(be, 16u64) != z.toU64() + 1u64 ||
+      u * (z.toU64() + 1u64) < a) { return false }
+  val nb = calcBreakEven(a, v, v + (z % 2u16).toU64())
+  if (rd64(nb, 0u64) != 0u64 || rd64(nb, 8u64) != 0u64 || rd64(nb, 16u64) != 0u64) { return false }
+  if (calcGrowthBp(a + 1u64, b, z.toU64()) != mgGrowthBp(a + 1u64, b, z.toU64()) || calcRatio(a, b, ppm) != meRatio(a, b, ppm)) { return false }
+  val ro = calcRoi(a + 1u64, b, z.toU64())
+  if (rdI(ro, 0u64) != meDiff(b, a + 1u64) || rdI(ro, 1u64) != meSignedBp(meDiff(b, a + 1u64), a + 1u64) || rdI(ro, 2u64) != mgGrowthBp(a + 1u64, b, z.toU64())) { return false }
+  val cm = calcCommission(a, ppm, g)
+  if (rd64(cm, 8u64) != meCommission(a, ppm) || rd64(cm, 16u64) != mePctOf(rd64(cm, 8u64), g)) { return false }
+  val rv = calcRevenue(a, b % 100000000u64, (y % 1000u32).toU64())
+  if (rd64(rv, 0u64) != meMulDiv(a, b % 100000000u64, 1000u64) || rd64(rv, 8u64) != meMulDiv(a, (y % 1000u32).toU64(), 1000u64) ||
+      rdI(rv, 3u64) != meMarginBp(rd64(rv, 8u64), rd64(rv, 0u64))) { return false }
+  val per0 = (f % 5u8).toU32()
+  val py = calcPay(a, per0, 100u64 + z.toU64(), 100u64 + (y % 600u32).toU64(), 100u64 + (r % 5100u32).toU64())
+  if (rd64(py, 8u64 * per0.toU64()) != a || py.len != 40u64) { return false }
+  for (q in 0u32 until 5u32) {
+    if (rd64(py, 8u64 * q.toU64()) != mePay(a, per0, q, 100u64 + z.toU64(), 100u64 + (y % 600u32).toU64(), 100u64 + (r % 5100u32).toU64())) { return false }
+  }
+  val fr = calcFreelance(a, b, 100u64 + (r % 5100u32).toU64(), 100u64 + z.toU64())
+  if (rd64(fr, 24u64) != a + b || rd64(fr, 0u64) != meRateFor(a + b, 100u64 + (r % 5100u32).toU64(), 100u64 + z.toU64(), 1u64) ||
+      rd64(fr, 8u64) != meRateFor(a + b, 100u64 + (r % 5100u32).toU64(), 100u64 + z.toU64(), 8u64) ||
+      rd64(fr, 16u64) != meMulDiv(100u64 + (r % 5100u32).toU64(), 100u64 + z.toU64(), 10000u64)) { return false }
+  val db = calcDoubling(g + 1u64)
+  if (rdI(db, 0u64) != mgRuleTenths(72u64, g + 1u64) || rdI(db, 1u64) != mgDoubleTenths(g + 1u64) || rdI(db, 2u64) != mgRuleTenths(114u64, g + 1u64) ||
+      rdI(db, 2u64) < rdI(db, 0u64)) { return false }
+  val inf = calcInflation(a, g.truncI64(), z.toU64().truncI64())
+  val ff = mgFactor(g.truncI64(), z.toU64().truncI64())
+  if (rdI(inf, 0u64) != mgScale(a, ff) || rdI(inf, 1u64) != mgScaleDiv(a, ff) || rdI(inf, 2u64) != mgRound((ff - 1.0f64) * 1000.0f64) ||
+      inf.len != 24u64 || rdI(inf, 0u64) < a.truncI64() || rdI(inf, 1u64) > a.truncI64() || rdI(inf, 2u64) < 0i64) { return false }
+  val i0 = calcInflation(a, 0i64, z.toU64().truncI64())
+  rdI(i0, 0u64) == a.truncI64() && rdI(i0, 1u64) == a.truncI64() && rdI(i0, 2u64) == 0i64
+}
+law calc_fields(x: U32, y: U32, z: U16, r: U32, f: U8): calcFieldsOk(x, y, z, r, f)
+// Revenue: costs + profit = revenue. Commission: commission (with tax) + what is left = the sale; before tax + tax = commission.
+law calc_rows_add_up(u: U32, p: U32, c: U32, s: U32, r: U32, t: U32): rdI(calcRevenue(u.toU64(), p.toU64(), c.toU64()), 1u64) + rdI(calcRevenue(u.toU64(), p.toU64(), c.toU64()), 2u64) == rdI(calcRevenue(u.toU64(), p.toU64(), c.toU64()), 0u64) &&
+  rdI(calcCommission(s.toU64(), (r % 1000001u32).toU64(), (t % 1000001u32).toU64()), 0u64) + rdI(calcCommission(s.toU64(), (r % 1000001u32).toU64(), (t % 1000001u32).toU64()), 3u64) == s.toU64().truncI64() &&
+  rdI(calcCommission(s.toU64(), (r % 1000001u32).toU64(), (t % 1000001u32).toU64()), 1u64) + rdI(calcCommission(s.toU64(), (r % 1000001u32).toU64(), (t % 1000001u32).toU64()), 2u64) == rdI(calcCommission(s.toU64(), (r % 1000001u32).toU64(), (t % 1000001u32).toU64()), 0u64)
+// Pension drawdown: one row per year begun, each the plan's own figure rounded once, and the money lasts no more than 100 years.
+fun drawRowsOk(p: U32, t: U32, g: I32, rise: I32): Bool {
+  val o = calcDrawdown(p.toU64(), 1u64 + t.toU64(), (g % 150001i32).toI64(), (rise % 100001i32).toI64())
+  val months = rd64(o, 0u64)
+  var rows = Buf<U128>()
+  val st = mgDrawdown(p.toU64(), 1u64 + t.toU64(), (g % 150001i32).toI64(), (rise % 100001i32).toI64(), rows)
+  if (months.toU128() != st[0u64] || rows.len + 1u64 != o.len / 8u64) { return false }
+  for (i in 0u64 until rows.len) { if (rd64(o, 8u64 * (i + 1u64)) != mgToMinor(rows[i])) { return false } }
+  months <= 1200u64 && (o.len / 8u64 - 1u64) == 2u64 * ((months + 11u64) / 12u64)
+}
+law calc_drawdown_rows(p: U32, t: U32, g: I32, rise: I32): drawRowsOk(p, t, g, rise)

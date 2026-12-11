@@ -1,0 +1,6 @@
+[registry]
+name = "@gauthamzz/money_growth"
+version = "0.1.0"
+description = "Savings and drawdown over time in millionths of a cent, plus F64 ln/exp/pow: compound interest, savings goals, SIP, CAGR, inflation, doubling time, pension drawdown; tested laws for conservation, monotonicity, round trips and compound >= simple."
+license = "MIT"
+keywords = ["money", "compound-interest", "savings", "pension", "drawdown", "cagr", "inflation", "ln", "exp", "laws"]

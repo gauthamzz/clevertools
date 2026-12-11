@@ -1386,3 +1386,1812 @@ law sql_dedupe_idempotent(t: Bytes, f: U8): sqlValues(sqlValues(sqlish(t), f.toU
 law sql_dedupe_no_repeats(t: Bytes): sqlCount(sqlValues(sqlish(t), 1u32), 0u32) == sqlCount(sqlValues(sqlish(t), 1u32), 1u32)
 law sql_count_bounded(t: Bytes, f: U8): sqlCount(t, f.toU32() | 1u32) <= sqlCount(t, f.toU32() & 254u32) && sqlCount(t, f.toU32()) <= t.len
 
+// ════════════════════════════════════════════════════════════════════════
+// Developer tools moved from hand-written JS (2026-12): number bases, chmod, SemVer, query strings,
+// regex escaping, UUIDs, random strings, cron, hex dumps and character codes.
+// Each "pkg:" block is self-contained and is published to pkg.cleverlang.org (node packages/sync.mjs).
+// ════════════════════════════════════════════════════════════════════════
+
+// pkg:dev-base begin
+// Whole numbers of any size, written in any base from 2 to 36 (digits 0-9 then a-z).
+
+/// The value of one digit character: 0-9 → 0..9, a-z and A-Z → 10..35, anything else → 255.
+fun nbVal(c: U8): U8 =
+  if (c >= 48u8 && c <= 57u8) { c - 48u8 }
+  else if (c >= 97u8 && c <= 122u8) { c - 87u8 }
+  else if (c >= 65u8 && c <= 90u8) { c - 55u8 }
+  else { 255u8 }
+/// The lower-case digit character for a value 0..35.
+fun nbChar(v: U8): U8 = if (v < 10u8) { 48u8 + v } else { 87u8 + v }
+
+// Every value 0..35 has a digit, and reading that digit gives the value back.
+law nb_digit_roundtrip(v: U8): v >= 36u8 || nbVal(nbChar(v)) == v
+  proof by bv
+// Every character that reads as a digit is that digit's character, in lower or upper case.
+law nb_digit_exact(c: U8): nbVal(c) == 255u8 || (nbVal(c) < 36u8 && (nbChar(nbVal(c)) == c || nbChar(nbVal(c)) == c + 32u8))
+  proof by bv
+// The digit characters are exactly 0-9, a-z and A-Z (no more, no fewer).
+law nb_digit_alnum(c: U8): (nbVal(c) != 255u8) == ((c >= 48u8 && c <= 57u8) || (c >= 97u8 && c <= 122u8) || (c >= 65u8 && c <= 90u8))
+  proof by bv
+// A capital letter means the same digit as its small letter (A = a = 10, Z = z = 35).
+law nb_digit_case(c: U8): !(c >= 65u8 && c <= 90u8) || nbVal(c) == nbVal(c + 32u8)
+  proof by bv
+
+/// 0 when every character of `t` is a digit below `base` (and t is not empty);
+/// else the 1-based position of the first character that is not.
+export fun baseCheck(t: &Bytes, base: U32): U64 {
+  if (base < 2u32 || base > 36u32) { return 1u64 }
+  if (t.len == 0u64) { return 1u64 }
+  for (i in 0u64 until t.len) {
+    val v = nbVal(t[i])
+    if (v == 255u8 || v.toU32() >= base) { return i + 1u64 }
+  }
+  0u64
+}
+
+/// The number written by the digits `t` in base `from`, written in base `to` (lower case, no leading
+/// zeros, "0" for zero). Empty when a base is not 2..36 or `t` is not a number in base `from`.
+export fun baseConvert(t: &Bytes, from: U32, to: U32): Bytes {
+  if (baseCheck(t, from) != 0u64 || to < 2u32 || to > 36u32) { return Bytes() }
+  var num = Bytes.zeros(t.len)
+  for (i in 0u64 until t.len) { num[i] = nbVal(t[i]) }
+  var start = 0u64
+  while (start < num.len && num[start] == 0u8) decreases (num.len - start) { start = start + 1u64 }
+  var rev = Bytes()
+  // Long division by `to`, again and again: each pass gives the next digit, least significant first.
+  // A number of n digits in a base up to 36 has at most 6n + 1 digits in base 2 or more.
+  for (k in 0u64 until num.len * 6u64 + 1u64) {
+    if (start >= num.len) { break }
+    var rem = 0u32
+    for (i in start until num.len) {
+      val cur = rem * from + num[i].toU32()
+      num[i] = (cur / to).truncU8()
+      rem = cur % to
+    }
+    rev.push(nbChar(rem.truncU8()))
+    while (start < num.len && num[start] == 0u8) decreases (num.len - start) { start = start + 1u64 }
+  }
+  if (rev.len == 0u64) { rev.push(48u8) }
+  var out = Bytes.zeros(rev.len)
+  for (i in 0u64 until rev.len) { out[i] = rev[rev.len - 1u64 - i] }
+  out
+}
+
+/// `t` with `sep` put between every group of `n` characters, counting from the right (1234567 → 1,234,567).
+export fun digitsGroup(t: &Bytes, n: U32, sep: U8): Bytes {
+  var out = Bytes()
+  val g = n.toU64()
+  for (i in 0u64 until t.len) {
+    if (g > 0u64 && i > 0u64 && (t.len - i) % g == 0u64) { out.push(sep) }
+    out.push(t[i])
+  }
+  out
+}
+
+// ── Plain spec: positional notation for numbers that fit in 64 bits ──
+fun nbFmtU64(x: U64, base: U64): Bytes {
+  var rev = Bytes()
+  var v = x
+  for (k in 0u64 until 65u64) {
+    rev.push(nbChar((v % base).truncU8()))
+    v = v / base
+    if (v == 0u64) { break }
+  }
+  var out = Bytes()
+  for (i in 0u64 until rev.len) { out.push(rev[rev.len - 1u64 - i]) }
+  out
+}
+fun nbParseU64(t: &Bytes, base: U64): U64 {
+  var v = 0u64
+  for (i in 0u64 until t.len) { v = v *% base +% nbVal(t[i]).toU64() }
+  v
+}
+fun nbBase(a: U8): U32 = 2u32 + (a % 35u8).toU32()
+// Random bytes → a string of digits in a base (with some leading zeros now and then).
+fun nbDigits(x: &Bytes, base: U32): Bytes {
+  var out = Bytes()
+  for (i in 0u64 until x.len) {
+    val v = (x[i].toU32() % base).truncU8()
+    out.push(if (x[i] >= 200u8) nbChar(v) - (if (v >= 10u8) 32u8 else 0u8) else nbChar(v))
+  }
+  out
+}
+// The same number with no leading zeros, in lower case ("0" for zero).
+fun nbCanon(t: &Bytes): Bytes {
+  var out = Bytes()
+  for (i in 0u64 until t.len) {
+    val c = nbChar(nbVal(t[i]))
+    if (!(out.len == 0u64 && c == 48u8)) { out.push(c) }
+  }
+  if (out.len == 0u64) { out.push(48u8) }
+  out
+}
+fun nbCanonical(t: &Bytes, base: U32): Bool {
+  if (t.len == 0u64 || (t.len > 1u64 && t[0] == 48u8)) { return false }
+  for (i in 0u64 until t.len) { if (nbVal(t[i]) == 255u8 || nbVal(t[i]).toU32() >= base || nbChar(nbVal(t[i])) != t[i]) { return false } }
+  true
+}
+
+// Converting to any base and back gives the same number (for every pair of bases 2..36).
+law nb_roundtrip(x: Bytes, a: U8, b: U8): x.len == 0u64 || baseConvert(baseConvert(nbDigits(x, nbBase(a)), nbBase(a), nbBase(b)), nbBase(b), nbBase(a)) == nbCanon(nbDigits(x, nbBase(a)))
+// For numbers that fit in 64 bits, the answer is exactly the textbook positional notation.
+law nb_matches_positional(x: U64, a: U8, b: U8): baseConvert(nbFmtU64(x, nbBase(a).toU64()), nbBase(a), nbBase(b)) == nbFmtU64(x, nbBase(b).toU64())
+law nb_positional_reads_back(x: U64, a: U8): nbParseU64(nbFmtU64(x, nbBase(a).toU64()), nbBase(a).toU64()) == x
+// The answer is always written the standard way: digits of the target base, lower case, no leading zeros.
+law nb_output_canonical(x: Bytes, a: U8, b: U8): x.len == 0u64 || nbCanonical(baseConvert(nbDigits(x, nbBase(a)), nbBase(a), nbBase(b)), nbBase(b))
+// A digit that is too big for the base is caught, at its own position.
+law nb_check_finds_bad_digit(x: Bytes, a: U8, i: U8): x.len == 0u64 || nbBase(a) == 36u32 ||
+  baseCheck(nbSpoil(nbDigits(x, nbBase(a)), i.toU64() % x.len, nbBase(a)), nbBase(a)) == i.toU64() % x.len + 1u64
+fun nbSpoil(t: &Bytes, at: U64, base: U32): Bytes {
+  var o = Bytes()
+  for (i in 0u64 until t.len) { o.push(if (i == at) nbChar(base.truncU8()) else t[i]) }
+  o
+}
+law nb_check_accepts_digits(x: Bytes, a: U8): x.len == 0u64 || baseCheck(nbDigits(x, nbBase(a)), nbBase(a)) == 0u64
+// Grouping only adds separators: take them out and the digits are unchanged; groups are n long (the first 1..n).
+law nb_group_keeps_digits(x: Bytes, n: U8): nbDrop(digitsGroup(nbDigits(x, 10u32), (n % 8u8).toU32() + 1u32, 44u8), 44u8) == nbDigits(x, 10u32)
+law nb_group_sizes(x: Bytes, n: U8): nbGroupsOk(digitsGroup(nbDigits(x, 10u32), (n % 8u8).toU32() + 1u32, 44u8), 44u8, (n % 8u8).toU64() + 1u64)
+// A group size of 0 means no grouping: the text is unchanged.
+law nb_group_zero(x: Bytes, c: U8): digitsGroup(x, 0u32, c) == x
+fun nbDrop(t: &Bytes, sep: U8): Bytes { var o = Bytes(); for (i in 0u64 until t.len) { if (t[i] != sep) { o.push(t[i]) } }; o }
+fun nbGroupsOk(t: &Bytes, sep: U8, n: U64): Bool {
+  var run = 0u64
+  var first = true
+  for (i in 0u64 until t.len) {
+    if (t[i] == sep) {
+      if (run == 0u64 || run > n || (!first && run != n)) { return false }
+      first = false
+      run = 0u64
+    } else { run = run + 1u64 }
+  }
+  t.len == 0u64 || (run == n || (first && run <= n))
+}
+// Anything that is not a number in the base, or a base outside 2..36, gives an empty answer (the app shows an error).
+law nb_rejects_bad_digit(x: Bytes, a: U8, b: U8, i: U8): x.len == 0u64 || nbBase(a) == 36u32 ||
+  baseConvert(nbSpoil(nbDigits(x, nbBase(a)), i.toU64() % x.len, nbBase(a)), nbBase(a), nbBase(b)).len == 0u64
+law nb_rejects_bad_base(x: Bytes, z: U8): baseConvert(nbDigits(x, 2u32), 2u32, (z % 2u8).toU32()).len == 0u64 &&
+  baseConvert(nbDigits(x, 2u32), (z % 2u8).toU32(), 10u32).len == 0u64 &&
+  baseConvert(nbDigits(x, 2u32), 2u32, 37u32 + (z % 9u8).toU32()).len == 0u64 &&
+  baseConvert(nbDigits(x, 2u32), 37u32 + (z % 9u8).toU32(), 2u32).len == 0u64
+// An empty number, or a base outside 2..36, is refused at position 1.
+law nb_rejects_empty(a: U8, b: U8, x: Bytes): baseConvert(b"", nbBase(a), nbBase(b)).len == 0u64 && baseCheck(b"", nbBase(a)) == 1u64 &&
+  baseCheck(nbDigits(x, 2u32), (b % 2u8).toU32()) == 1u64 && baseCheck(nbDigits(x, 2u32), 37u32 + (b % 9u8).toU32()) == 1u64
+// pkg:dev-base end
+
+// pkg:dev-chmod begin
+// Unix file permissions: the number (755, 4755) and the letters (rwxr-xr-x, rwsr-xr-x), both ways.
+// A mode is 12 bits: setuid 4000, setgid 2000, sticky 1000, then read/write/run for owner, group and others.
+
+/// Letter `i` (0..8) of the 9 permission letters of mode `v`.
+fun cmSym(v: U32, i: U32): U8 {
+  val on = (v >> (8u32 - i)) & 1u32 == 1u32
+  val k = i % 3u32
+  val letter = if (k == 0u32) { 114u8 } else if (k == 1u32) { 119u8 } else { 120u8 }   // r w x
+  val special = if (i == 2u32) { (v & 0x800u32) != 0u32 } else if (i == 5u32) { (v & 0x400u32) != 0u32 } else if (i == 8u32) { (v & 0x200u32) != 0u32 } else { false }
+  if (!special) { if (on) letter else 45u8 }                       // - when off
+  else if (i == 8u32) { if (on) 116u8 else 84u8 }                  // t / T
+  else { if (on) 115u8 else 83u8 }                                 // s / S
+}
+/// The bits letter `c` sets at position `i`, or 0x10000 when `c` cannot be at that position.
+fun cmBits(c: U8, i: U32): U32 {
+  val k = i % 3u32
+  val bit = 1u32 << (8u32 - i)
+  val spec = if (i == 2u32) { 0x800u32 } else if (i == 5u32) { 0x400u32 } else if (i == 8u32) { 0x200u32 } else { 0u32 }
+  val letter = if (k == 0u32) { 114u8 } else if (k == 1u32) { 119u8 } else { 120u8 }
+  if (c == 45u8) { 0u32 }
+  else if (c == letter) { bit }
+  else if (spec != 0u32 && i == 8u32 && c == 116u8) { bit | spec }
+  else if (spec != 0u32 && i == 8u32 && c == 84u8) { spec }
+  else if (spec != 0u32 && i != 8u32 && c == 115u8) { bit | spec }
+  else if (spec != 0u32 && i != 8u32 && c == 83u8) { spec }
+  else { 0x10000u32 }
+}
+const CM_BAD: U32 = 0xFFFFFFFFu32
+fun cmMode9(c0: U8, c1: U8, c2: U8, c3: U8, c4: U8, c5: U8, c6: U8, c7: U8, c8: U8): U32 {
+  val m = cmBits(c0, 0u32) | cmBits(c1, 1u32) | cmBits(c2, 2u32) | cmBits(c3, 3u32) | cmBits(c4, 4u32) |
+    cmBits(c5, 5u32) | cmBits(c6, 6u32) | cmBits(c7, 7u32) | cmBits(c8, 8u32)
+  if ((m & 0x10000u32) != 0u32) CM_BAD else m
+}
+/// Octal digit `i` (0 = the special-bits digit, 1 owner, 2 group, 3 others) of mode `v`.
+fun cmOct(v: U32, i: U32): U8 = 48u8 + ((v >> (9u32 - 3u32 * i)) & 7u32).truncU8()
+fun cmOctVal(c: U8): U32 = if (c >= 48u8 && c <= 55u8) { (c - 48u8).toU32() } else { 0x10000u32 }
+fun cmMode4(d0: U8, d1: U8, d2: U8, d3: U8): U32 {
+  val m = (cmOctVal(d0) << 9) | (cmOctVal(d1) << 6) | (cmOctVal(d2) << 3) | cmOctVal(d3)
+  if (cmOctVal(d0) > 7u32 || cmOctVal(d1) > 7u32 || cmOctVal(d2) > 7u32 || cmOctVal(d3) > 7u32) CM_BAD else m
+}
+
+// Every one of the 4,096 modes, written as letters and read back, is the same mode.
+law cm_letters_roundtrip(v: U32): v >= 4096u32 ||
+  cmMode9(cmSym(v, 0u32), cmSym(v, 1u32), cmSym(v, 2u32), cmSym(v, 3u32), cmSym(v, 4u32), cmSym(v, 5u32), cmSym(v, 6u32), cmSym(v, 7u32), cmSym(v, 8u32)) == v
+  proof by bv
+// And the other way (no two spellings mean the same mode): a valid letter at position i is exactly the letter
+// of the mode it gives, whatever the other positions hold. Proven for every letter, position and mode.
+law cm_letter_canonical(c: U8, i: U32, v: U32): i >= 9u32 || cmBits(c, i) == 0x10000u32 ||
+  cmSym((v & ~cmMask(i)) | cmBits(c, i), i) == c
+  proof by bv
+fun cmMask(i: U32): U32 = (1u32 << (8u32 - i)) | (if (i == 2u32) { 0x800u32 } else if (i == 5u32) { 0x400u32 } else if (i == 8u32) { 0x200u32 } else { 0u32 })
+// Each letter shows exactly its own bit: read for owner is bit 400, and so on (r w x by position, or - when off).
+law cm_letter_is_its_bit(v: U32, i: U32): v >= 4096u32 || i >= 9u32 ||
+  ((cmSym(v, i) == 45u8 || cmSym(v, i) == 83u8 || cmSym(v, i) == 84u8) == ((v >> (8u32 - i)) & 1u32 == 0u32))
+  proof by bv
+// Every mode written as 4 octal digits and read back is the same mode.
+law cm_octal_roundtrip(v: U32): v >= 4096u32 || cmMode4(cmOct(v, 0u32), cmOct(v, 1u32), cmOct(v, 2u32), cmOct(v, 3u32)) == v
+  proof by bv
+// Only the digits 0 to 7 are octal.
+law cm_octal_digits(c: U8): (cmOctVal(c) <= 7u32) == (c >= 48u8 && c <= 55u8)
+  proof by bv
+
+fun cmWs(c: U8): Bool = c == 32u8 || (c >= 9u8 && c <= 13u8)
+/// Read permissions written as 3 or 4 octal digits (755, 0644, 4755) or 9 letters (rwxr-xr-x), the letters
+/// optionally after a file-type letter as `ls -l` shows it (- d l b c p s). Spaces around are ignored.
+/// Gives the mode (0..4095), or 0xFFFFFFFF when it is neither.
+export fun modeParse(t: &Bytes): U32 {
+  var a = 0u64
+  var b = t.len
+  while (a < b && cmWs(t[a])) decreases (b - a) { a = a + 1u64 }
+  while (b > a && cmWs(t[b - 1u64])) decreases (b - a) { b = b - 1u64 }
+  val n = b - a
+  if (n == 3u64) { return cmMode4(48u8, t[a], t[a + 1u64], t[a + 2u64]) }
+  if (n == 4u64) { return cmMode4(t[a], t[a + 1u64], t[a + 2u64], t[a + 3u64]) }
+  if (n == 10u64) {
+    val k = t[a]
+    if (!(k == 45u8 || k == 100u8 || k == 108u8 || k == 98u8 || k == 99u8 || k == 112u8 || k == 115u8)) { return CM_BAD }
+    a = a + 1u64
+  } else if (n != 9u64) { return CM_BAD }
+  cmMode9(t[a], t[a + 1u64], t[a + 2u64], t[a + 3u64], t[a + 4u64], t[a + 5u64], t[a + 6u64], t[a + 7u64], t[a + 8u64])
+}
+/// The 9 letters of a mode, like rwxr-xr-x (s, S, t, T for the special bits).
+export fun modeLetters(v: U32): Bytes {
+  var out = Bytes()
+  for (i in 0u32 until 9u32) { out.push(cmSym(v & 4095u32, i)) }
+  out
+}
+/// The mode as octal digits: 3 of them (755), or 4 when a special bit is set (4755).
+export fun modeNumber(v: U32): Bytes {
+  var out = Bytes()
+  val m = v & 4095u32
+  for (i in (if (m >= 512u32) 0u32 else 1u32) until 4u32) { out.push(cmOct(m, i)) }
+  out
+}
+
+// The same round trips through the text the app shows and reads.
+law cm_text_roundtrip(v: U16): modeParse(modeLetters((v % 4096u16).toU32())) == (v % 4096u16).toU32() &&
+  modeParse(modeNumber((v % 4096u16).toU32())) == (v % 4096u16).toU32()
+law cm_text_with_type(v: U16): modeParse(cmPrefixed(100u8, modeLetters((v % 4096u16).toU32()))) == (v % 4096u16).toU32() &&
+  modeParse(cmPrefixed(45u8, modeLetters((v % 4096u16).toU32()))) == (v % 4096u16).toU32() &&
+  modeParse(cmPrefixed(32u8, modeNumber((v % 4096u16).toU32()))) == (v % 4096u16).toU32()
+fun cmPrefixed(c: U8, t: &Bytes): Bytes { var o = Bytes(); o.push(c); o.append(t); o }
+// Any 9 permission letters (from the letters that can stand at each place) read and written again are unchanged.
+law cm_letters_text_canonical(x: Bytes): x.len < 9u64 || modeLetters(modeParse(cmLetters(x))) == cmLetters(x)
+fun cmLetters(x: &Bytes): Bytes {
+  var o = Bytes()
+  for (i in 0u64 until 9u64) {
+    val k = x[i] % 4u8
+    val p = i % 3u64
+    val special = i == 2u64 || i == 5u64 || i == 8u64
+    o.push(if (k == 0u8) { 45u8 } else if (k == 1u8 || !special) { if (p == 0u64) 114u8 else if (p == 1u64) 119u8 else 120u8 }
+      else if (i == 8u64) { if (k == 2u8) 116u8 else 84u8 } else { if (k == 2u8) 115u8 else 83u8 })
+  }
+  o
+}
+// The number has 4 digits exactly when a special bit is set.
+law cm_number_length(v: U16): modeNumber((v % 4096u16).toU32()).len == (if ((v % 4096u16) >= 512u16) 4u64 else 3u64)
+// Anything else is refused.
+// Which letters `ls -l` can show at place i (0..8), written out on their own: - or the place's own r/w/x,
+// and at the three x places also s/S (setuid, setgid) or t/T (sticky, last place only).
+fun cmAllowed(c: U8, i: U32): Bool =
+  c == 45u8 || (i % 3u32 == 0u32 && c == 114u8) || (i % 3u32 == 1u32 && c == 119u8) || (i % 3u32 == 2u32 && c == 120u8) ||
+  ((i == 2u32 || i == 5u32) && (c == 115u8 || c == 83u8)) || (i == 8u32 && (c == 116u8 || c == 84u8))
+// A letter is accepted at a place exactly when ls could show it there (proven for every byte and place).
+law cm_accepts_exactly_ls_letters(c: U8, i: U32): i >= 9u32 || ((cmBits(c, i) != 0x10000u32) == cmAllowed(c, i))
+  proof by bv
+// Nine characters, some right and some wrong (wrong letters, letters at the wrong place, digits, spaces):
+// they are read exactly when every one could stand at its place, and then they are written back unchanged.
+law cm_reads_exactly_ls_letters(x: Bytes): x.len < 9u64 ||
+  ((modeParse(cmMixed(x)) != CM_BAD) == cmAllAllowed(cmMixed(x)) &&
+   (modeParse(cmMixed(x)) == CM_BAD || modeLetters(modeParse(cmMixed(x))) == cmMixed(x)))
+fun cmMixed(x: &Bytes): Bytes {
+  val ok = cmLetters(x)
+  val pool = b"rwxsStT-dq8 "
+  var o = Bytes()
+  for (i in 0u64 until 9u64) { o.push(if (x[i] < 200u8) ok[i] else pool[(x[i] - 200u8).toU64() % 12u64]) }
+  o
+}
+fun cmAllAllowed(t: &Bytes): Bool { for (i in 0u64 until 9u64) { if (!cmAllowed(t[i], i.truncU32())) { return false } }; true }
+// Good letters with any one byte that ls could not show at that place put in: refused.
+law cm_rejects_wrong_letter(x: Bytes, i: U8, c: U8): x.len < 9u64 || cmAllowed(c, (i % 9u8).toU32()) ||
+  modeParse(cmPut(cmLetters(x), (i % 9u8).toU64(), c)) == CM_BAD
+// A number with any one digit swapped for a byte that is not 0-7 (or a space): refused.
+law cm_rejects_wrong_digit(v: U16, i: U8, c: U8): (c >= 48u8 && c <= 55u8) || cmWs(c) ||
+  modeParse(cmPut(modeNumber((v % 4096u16).toU32()), (i % 3u8).toU64(), c)) == CM_BAD
+// Reading never fails on any input, spaces included: the answer is always a mode or "not permissions".
+law cm_total(t: Bytes, k: U8): modeParse(cmPad(t, k)) <= 4095u32 || modeParse(cmPad(t, k)) == CM_BAD
+fun cmPad(t: &Bytes, k: U8): Bytes {
+  var o = Bytes()
+  for (i in 0u32 until (k % 3u8).toU32()) { o.push(if (i == 0u32) 32u8 else 10u8) }
+  o.append(t)
+  for (i in 0u32 until (k / 3u8 % 3u8).toU32()) { o.push(if (i == 0u32) 9u8 else 32u8) }
+  o
+}
+fun cmPut(t: &Bytes, at: U64, c: U8): Bytes { var o = Bytes(); for (j in 0u64 until t.len) { o.push(if (j == at) c else t[j]) }; o }
+// Examples: empty, too short or long, 8 and 9, letters out of place, a type letter ls does not use, other
+// control bytes around the text; and spaces, tabs and line breaks around it are fine.
+law cm_rejects_examples(): modeParse(b"") == CM_BAD && modeParse(b"8") == CM_BAD && modeParse(b"758") == CM_BAD &&
+  modeParse(b"12345") == CM_BAD && modeParse(b"rwxr-xr-") == CM_BAD && modeParse(b"rwxrwxrwt") != CM_BAD &&
+  modeParse(b"rwtrwxrwx") == CM_BAD && modeParse(b"xwrr-xr-x") == CM_BAD && modeParse(b"qrwxr-xr-x") == CM_BAD &&
+  modeParse(b" 755 ") == 493u32 && modeParse(b"rwsr-Sr-T") == 0xFE4u32 && modeParse(b"\x08755") == CM_BAD && modeParse(b"755\x0e") == CM_BAD &&
+  modeParse(b"\t-rwxr-xr-x\r\n") == 493u32 && modeParse(b"Trwxr-xr-x") == CM_BAD
+  proof by decide
+// pkg:dev-chmod end
+
+// pkg:dev-semver begin
+// Semantic version numbers (SemVer 2.0.0, semver.org): reading, comparing and bumping, with numbers of any size.
+
+fun svDigit(c: U8): Bool = c >= 48u8 && c <= 57u8
+fun svIdChar(c: U8): Bool = svDigit(c) || (c >= 65u8 && c <= 90u8) || (c >= 97u8 && c <= 122u8) || c == 45u8
+fun svWs(c: U8): Bool = c == 32u8 || (c >= 9u8 && c <= 13u8)
+fun svAt(t: &Bytes, i: U64): U8 = if (i < t.len) t[i] else 0u8
+
+// Is t[a, b) a number with no leading zero ("0", "7", "120")?
+fun svNum(t: &Bytes, a: U64, b: U64): Bool {
+  if (b <= a) { return false }
+  for (i in a until b) { if (!svDigit(t[i])) { return false } }
+  b - a == 1u64 || t[a] != 48u8
+}
+fun svAllDigits(t: &Bytes, a: U64, b: U64): Bool {
+  for (i in a until b) { if (!svDigit(t[i])) { return false } }
+  true
+}
+// Is t[a, b) one or more dot-separated identifiers? Pre-release (`pre`) numeric identifiers may not have leading zeros.
+fun svIds(t: &Bytes, a: U64, b: U64, pre: Bool): Bool {
+  if (b <= a) { return false }
+  var s = a
+  for (i in a until b + 1u64) {
+    if (i == b || t[i] == 46u8) {
+      if (i == s) { return false }
+      if (pre && svAllDigits(t, s, i) && !svNum(t, s, i)) { return false }
+      s = i + 1u64
+    } else if (!svIdChar(t[i])) { return false }
+  }
+  true
+}
+// Where the parts are: (valid, start, end of major, end of minor, end of patch, end of pre-release, end).
+// The pre-release is t[patchEnd+1, preEnd) when preEnd > patchEnd; the build is t[preEnd+1, end) when end > preEnd.
+fun svScan(t: &Bytes): (Bool, U64, U64, U64, U64, U64, U64) {
+  var a = 0u64
+  var e = t.len
+  while (a < e && svWs(t[a])) decreases (e - a) { a = a + 1u64 }
+  while (e > a && svWs(t[e - 1u64])) decreases (e - a) { e = e - 1u64 }
+  if (a < e && t[a] == 118u8) { a = a + 1u64 }        // v1.2.3
+  var dots = Buf<U64>()
+  var plus = e
+  var dash = e
+  for (i in a until e) {
+    val c = t[i]
+    if (plus == e && c == 43u8) { plus = i }
+    else if (plus == e && dash == e && c == 45u8 && dots.len >= 2u64) { dash = i }
+    else if (plus == e && dash == e && c == 46u8) { dots.push(i) }
+  }
+  if (dots.len != 2u64) { return (false, a, a, a, a, a, e) }
+  val m1 = dots[0]
+  val m2 = dots[1]
+  val pe = if (dash < plus) dash else plus
+  val ok = svNum(t, a, m1) && svNum(t, m1 + 1u64, m2) && svNum(t, m2 + 1u64, pe) &&
+    (dash >= plus || svIds(t, dash + 1u64, plus, true)) && (plus == e || svIds(t, plus + 1u64, e, false))
+  (ok, a, m1, m2, pe, plus, e)
+}
+
+/// Is this a SemVer version number (1.4.2, v2.0.0-beta.1, 1.0.0+build.5)? Spaces around are allowed.
+export fun semverCheck(t: &Bytes): Bool {
+  val (ok, a, m1, m2, pe, pl, e) = svScan(t)
+  ok
+}
+fun svSlice(t: &Bytes, a: U64, b: U64): Bytes { var o = Bytes(); for (i in a until b) { o.push(t[i]) }; o }
+/// One part of a version: 0 major, 1 minor, 2 patch, 3 pre-release, 4 build, 5 the version without `v`,
+/// spaces and build (as it is compared). Empty when the version is not valid.
+export fun semverPart(t: &Bytes, k: U32): Bytes {
+  val (ok, a, m1, m2, pe, pl, e) = svScan(t)
+  if (!ok) { return Bytes() }
+  if (k == 0u32) { svSlice(t, a, m1) }
+  else if (k == 1u32) { svSlice(t, m1 + 1u64, m2) }
+  else if (k == 2u32) { svSlice(t, m2 + 1u64, pe) }
+  else if (k == 3u32) { if (pl > pe) svSlice(t, pe + 1u64, pl) else Bytes() }
+  else if (k == 4u32) { if (e > pl) svSlice(t, pl + 1u64, e) else Bytes() }
+  else { svSlice(t, a, pl) }
+}
+
+// Compare two numbers written without leading zeros: 0 less, 1 same, 2 greater.
+fun svCmpNum(x: &Bytes, xa: U64, xb: U64, y: &Bytes, ya: U64, yb: U64): U32 {
+  if (xb - xa != yb - ya) { return if (xb - xa < yb - ya) 0u32 else 2u32 }
+  svCmpText(x, xa, xb, y, ya, yb)
+}
+// Compare two texts byte by byte (ASCII order); a text that is the start of the other is smaller.
+fun svCmpText(x: &Bytes, xa: U64, xb: U64, y: &Bytes, ya: U64, yb: U64): U32 {
+  var i = 0u64
+  while (xa + i < xb && ya + i < yb) decreases (xb - xa - i) {
+    if (x[xa + i] != y[ya + i]) { return if (x[xa + i] < y[ya + i]) 0u32 else 2u32 }
+    i = i + 1u64
+  }
+  if (xa + i < xb) 2u32 else if (ya + i < yb) 0u32 else 1u32
+}
+// semver.org rule 11.4: identifiers of digits only compare as numbers, others in ASCII order, and numeric < letters.
+fun svCmpId(x: &Bytes, xa: U64, xb: U64, y: &Bytes, ya: U64, yb: U64): U32 {
+  val nx = svAllDigits(x, xa, xb)
+  val ny = svAllDigits(y, ya, yb)
+  if (nx && ny) { svCmpNum(x, xa, xb, y, ya, yb) }
+  else if (nx) { 0u32 } else if (ny) { 2u32 }
+  else { svCmpText(x, xa, xb, y, ya, yb) }
+}
+// Compare dot-separated pre-release identifiers one by one; when all shared ones are equal, more identifiers is greater.
+fun svCmpPre(x: &Bytes, xa: U64, xb: U64, y: &Bytes, ya: U64, yb: U64): U32 {
+  var i = xa
+  var j = ya
+  while (i < xb && j < yb) decreases (xb - i) {
+    var ie = i
+    while (ie < xb && x[ie] != 46u8) decreases (xb - ie) { ie = ie + 1u64 }
+    var je = j
+    while (je < yb && y[je] != 46u8) decreases (yb - je) { je = je + 1u64 }
+    val c = svCmpId(x, i, ie, y, j, je)
+    if (c != 1u32) { return c }
+    i = ie + 1u64
+    j = je + 1u64
+  }
+  if (i < xb) 2u32 else if (j < yb) 0u32 else 1u32
+}
+/// Which version comes first, by semver.org precedence: 0 when a is older, 1 when they are the same
+/// (build metadata is ignored), 2 when a is newer, 3 when either is not a version.
+export fun semverCompare(a: &Bytes, b: &Bytes): U32 {
+  val (oka, sa, a1, a2, a3, ap, ae) = svScan(a)
+  val (okb, sb, b1, b2, b3, bp, be) = svScan(b)
+  if (!oka || !okb) { return 3u32 }
+  val c1 = svCmpNum(a, sa, a1, b, sb, b1)
+  if (c1 != 1u32) { return c1 }
+  val c2 = svCmpNum(a, a1 + 1u64, a2, b, b1 + 1u64, b2)
+  if (c2 != 1u32) { return c2 }
+  val c3 = svCmpNum(a, a2 + 1u64, a3, b, b2 + 1u64, b3)
+  if (c3 != 1u32) { return c3 }
+  val hasA = ap > a3
+  val hasB = bp > b3
+  if (!hasA && !hasB) { return 1u32 }
+  if (!hasA) { return 2u32 }      // a release is newer than any of its pre-releases
+  if (!hasB) { return 0u32 }
+  svCmpPre(a, a3 + 1u64, ap, b, b3 + 1u64, bp)
+}
+
+/// A decimal number plus one, of any size ("199" → "200").
+fun svInc(t: &Bytes): Bytes {
+  var out = Bytes.zeros(t.len)
+  var carry = true
+  for (k in 0u64 until t.len) {
+    val i = t.len - 1u64 - k
+    if (carry) {
+      if (t[i] == 57u8) { out[i] = 48u8 } else { out[i] = t[i] + 1u8; carry = false }
+    } else { out[i] = t[i] }
+  }
+  if (!carry) { return out }
+  var o = Bytes()
+  o.push(49u8)
+  o.append(out)
+  o
+}
+/// The next version: k = 0 next major, 1 next minor, 2 next patch, 3 the release a pre-release leads to,
+/// 4 the next pre-release (1.2.3 → 1.2.4-0, 1.2.3-beta.1 → 1.2.3-beta.2, 1.2.3-beta → 1.2.3-beta.0).
+/// Empty when the version is not valid.
+export fun semverBump(t: &Bytes, k: U32): Bytes {
+  val (ok, a, m1, m2, pe, pl, e) = svScan(t)
+  if (!ok) { return Bytes() }
+  var o = Bytes()
+  if (k == 0u32) { o.append(svInc(svSlice(t, a, m1))); o.append(b".0.0"); return o }
+  o.append(svSlice(t, a, m1)); o.push(46u8)
+  if (k == 1u32) { o.append(svInc(svSlice(t, m1 + 1u64, m2))); o.append(b".0"); return o }
+  o.append(svSlice(t, m1 + 1u64, m2)); o.push(46u8)
+  if (k == 2u32) { o.append(svInc(svSlice(t, m2 + 1u64, pe))); return o }
+  if (k == 3u32) { o.append(svSlice(t, m2 + 1u64, pe)); return o }
+  if (pl == pe) { o.append(svInc(svSlice(t, m2 + 1u64, pe))); o.append(b"-0"); return o }
+  o.append(svSlice(t, m2 + 1u64, pe)); o.push(45u8)
+  // the last identifier made only of digits goes up by one; when there is none, ".0" is added
+  var last = pl
+  var lastEnd = pl
+  var s = pe + 1u64
+  for (i in pe + 1u64 until pl + 1u64) {
+    if (i == pl || t[i] == 46u8) {
+      if (svAllDigits(t, s, i)) { last = s; lastEnd = i }
+      s = i + 1u64
+    }
+  }
+  if (last == pl) { o.append(svSlice(t, pe + 1u64, pl)); o.append(b".0"); return o }
+  o.append(svSlice(t, pe + 1u64, last))
+  o.append(svInc(svSlice(t, last, lastEnd)))
+  o.append(svSlice(t, lastEnd, pl))
+  o
+}
+
+// ── Laws ────────────────────────────────────────────────────────────────
+// Random bytes → a valid version, drawn from small pools so that equal parts happen often.
+fun svPick(x: &Bytes, i: U64): U8 = if (i < x.len) x[i] else 0u8
+fun svNumOf(o: &mut Buf<U8>, v: U8) {
+  if (v >= 250u8) { o.append(b"18446744073709551616") }       // bigger than 64 bits
+  else if (v >= 240u8) { o.append(b"18446744073709551615") }
+  else { o.append(svFmt((v % 3u8).toU64())) }
+}
+fun svIdOf(o: &mut Buf<U8>, v: U8) {
+  val k = v % 9u8
+  if (k == 0u8) { o.append(b"0") } else if (k == 1u8) { o.append(b"1") } else if (k == 2u8) { o.append(b"11") }
+  else if (k == 3u8) { o.append(b"2") } else if (k == 4u8) { o.append(b"alpha") } else if (k == 5u8) { o.append(b"beta") }
+  else if (k == 6u8) { o.append(b"1a") } else if (k == 7u8) { o.append(b"-") } else { o.append(b"Beta") }
+}
+fun svGen(x: &Bytes): Bytes {
+  var o = Bytes()
+  svNumOf(o, svPick(x, 0u64)); o.push(46u8)
+  svNumOf(o, svPick(x, 1u64)); o.push(46u8)
+  svNumOf(o, svPick(x, 2u64))
+  val n = (svPick(x, 3u64) % 4u8).toU64()
+  for (i in 0u64 until n) {
+    o.push(if (i == 0u64) 45u8 else 46u8)
+    svIdOf(o, svPick(x, 4u64 + i))
+  }
+  if (svPick(x, 8u64) % 3u8 == 0u8) { o.append(b"+build."); svIdOf(o, svPick(x, 9u64)) }
+  o
+}
+fun svFmt(v: U64): Bytes {
+  var rev = Bytes()
+  var x = v
+  for (k in 0u64 until 21u64) { rev.push(48u8 + (x % 10u64).truncU8()); x = x / 10u64; if (x == 0u64) { break } }
+  var o = Bytes()
+  for (i in 0u64 until rev.len) { o.push(rev[rev.len - 1u64 - i]) }
+  o
+}
+fun svCat(a: &Bytes, sep: U8, b: &Bytes): Bytes { var o = Bytes(); o.append(a); o.push(sep); o.append(b); o }
+fun svCore(a: U64, b: U64, c: U64): Bytes = svCat(svCat(svFmt(a), 46u8, svFmt(b)), 46u8, svFmt(c))
+
+law sv_generated_valid(x: Bytes): semverCheck(svGen(x))
+// Comparing is a total order: every version equals itself, swapping the two flips the answer,
+// and it is transitive (if a ≤ b and b ≤ c then a ≤ c; the same for < and =).
+law sv_reflexive(x: Bytes): semverCompare(svGen(x), svGen(x)) == 1u32
+law sv_antisymmetric(x: Bytes, y: Bytes): semverCompare(svGen(x), svGen(y)) == 2u32 - semverCompare(svGen(y), svGen(x))
+law sv_transitive(x: Bytes, y: Bytes, z: Bytes):
+  !(semverCompare(svGen(x), svGen(y)) <= 1u32 && semverCompare(svGen(y), svGen(z)) <= 1u32) ||
+  semverCompare(svGen(x), svGen(z)) <= 1u32
+law sv_transitive_strict(x: Bytes, y: Bytes, z: Bytes):
+  !(semverCompare(svGen(x), svGen(y)) == 0u32 && semverCompare(svGen(y), svGen(z)) <= 1u32) ||
+  semverCompare(svGen(x), svGen(z)) == 0u32
+law sv_equal_is_equivalence(x: Bytes, y: Bytes, z: Bytes):
+  !(semverCompare(svGen(x), svGen(y)) == 1u32 && semverCompare(svGen(y), svGen(z)) == 1u32) ||
+  semverCompare(svGen(x), svGen(z)) == 1u32
+// Two versions are the same exactly when they are written the same, apart from v, spaces and build metadata.
+law sv_same_means_same_text(x: Bytes, y: Bytes): (semverCompare(svGen(x), svGen(y)) == 1u32) == (semverPart(svGen(x), 5u32) == semverPart(svGen(y), 5u32))
+// semver.org 11.2: major, minor and patch compare as numbers, in that order (checked with 64-bit numbers).
+law sv_numbers_in_order(a: U64, b: U64, c: U64, d: U64, e: U64, f: U64): semverCompare(svCore(a, b, c), svCore(d, e, f)) ==
+  (if (a != d) { if (a < d) 0u32 else 2u32 } else if (b != e) { if (b < e) 0u32 else 2u32 } else if (c != f) { if (c < f) 0u32 else 2u32 } else { 1u32 })
+law sv_small_numbers_in_order(a: U8, b: U8, c: U8, d: U8): semverCompare(svCore((a % 3u8).toU64(), (b % 3u8).toU64(), 0u64), svCore((c % 3u8).toU64(), (d % 3u8).toU64(), 0u64)) ==
+  (if (a % 3u8 != c % 3u8) { if (a % 3u8 < c % 3u8) 0u32 else 2u32 } else if (b % 3u8 != d % 3u8) { if (b % 3u8 < d % 3u8) 0u32 else 2u32 } else { 1u32 })
+// semver.org 11.3: a pre-release comes before its release.
+law sv_release_after_pre(x: Bytes, y: Bytes):
+  semverCompare(svCat(semverBump(svGen(x), 3u32), 45u8, svPre(y)), semverBump(svGen(x), 3u32)) == 0u32
+fun svPre(y: &Bytes): Bytes { var o = Bytes(); svIdOf(o, svPick(y, 0u64)); if (svPick(y, 1u64) % 2u8 == 0u8) { o.push(46u8); svIdOf(o, svPick(y, 2u64)) }; o }
+// semver.org 11.4: numeric identifiers come before letters; more identifiers win when the first ones are equal.
+law sv_numeric_id_first(x: Bytes, n: U64): semverCompare(svCat(b"1.0.0", 45u8, svFmt(n)), svCat(b"1.0.0", 45u8, svCat(b"", 120u8, svPre(x)))) == 0u32
+law sv_longer_pre_wins(x: Bytes, y: Bytes): semverCompare(svCat(b"1.0.0", 45u8, svPre(x)), svCat(svCat(b"1.0.0", 45u8, svPre(x)), 46u8, svPre(y))) == 0u32
+law sv_pre_numbers_compare_as_numbers(a: U64, b: U64): semverCompare(svCat(b"1.0.0-rc", 46u8, svFmt(a)), svCat(b"1.0.0-rc", 46u8, svFmt(b))) ==
+  (if (a < b) 0u32 else if (a == b) 1u32 else 2u32)
+// semver.org 10: build metadata does not change the order.
+law sv_build_ignored(x: Bytes, y: Bytes): semverCompare(svCat(semverPart(svGen(x), 5u32), 43u8, svPre(y)), svGen(x)) == 1u32
+// The example list on semver.org, in order.
+law sv_semver_org_example(): semverCompare(b"1.0.0-alpha", b"1.0.0-alpha.1") == 0u32 && semverCompare(b"1.0.0-alpha.1", b"1.0.0-alpha.beta") == 0u32 &&
+  semverCompare(b"1.0.0-alpha.beta", b"1.0.0-beta") == 0u32 && semverCompare(b"1.0.0-beta", b"1.0.0-beta.2") == 0u32 &&
+  semverCompare(b"1.0.0-beta.2", b"1.0.0-beta.11") == 0u32 && semverCompare(b"1.0.0-beta.11", b"1.0.0-rc.1") == 0u32 &&
+  semverCompare(b"1.0.0-rc.1", b"1.0.0") == 0u32 && semverCompare(b"1.9.0", b"1.10.0") == 0u32 && semverCompare(b"1.10.0", b"1.11.0") == 0u32 &&
+  semverCompare(b"2.0.0", b"2.1.0") == 0u32 && semverCompare(b"2.1.0", b"2.1.1") == 0u32 && semverCompare(b"1.0.0+20130313144700", b"1.0.0") == 1u32
+  proof by decide
+// What is and is not a version (semver.org 2 and 9: no leading zeros, no empty identifiers).
+law sv_validity_examples(): semverCheck(b"1.2.3") && semverCheck(b" v1.2.3 ") && semverCheck(b"1.0.0-0.3.7") && semverCheck(b"1.0.0-x.7.z.92") &&
+  semverCheck(b"1.0.0-x-y-z.--") && semverCheck(b"1.0.0+001") && semverCheck(b"1.0.0-alpha+001") && semverCheck(b"1.0.0+21AF26D3----117B344092BD") &&
+  !semverCheck(b"1.2") && !semverCheck(b"1.2.3.4") && !semverCheck(b"01.2.3") && !semverCheck(b"1.02.3") && !semverCheck(b"1.2.03") &&
+  !semverCheck(b"1.2.3-01") && !semverCheck(b"1.2.3-") && !semverCheck(b"1.2.3-a..b") && !semverCheck(b"1.2.3+") && !semverCheck(b"1.2.3+a+b") &&
+  !semverCheck(b"1.2.3-a_b") && !semverCheck(b"") && !semverCheck(b"v") && !semverCheck(b"1..3") && !semverCheck(b"a.b.c") && !semverCheck(b"1.2.-3")
+  proof by decide
+// One character, whatever it is, in each place of a version (semver.org 2, 9, 10): a number part takes only a
+// digit; a pre-release or build identifier takes only ASCII letters, digits and -; before 1.2.3 only a
+// space (tab, line break …), v, or a digit 1-9 that makes the major number longer, may stand.
+law sv_one_char_everywhere(c: U8): semverCheck(svCat1(b"1.2.", c)) == (c >= 48u8 && c <= 57u8) &&
+  semverCheck(svCat1(b"1.2.3-", c)) == ((c >= 48u8 && c <= 57u8) || (c >= 65u8 && c <= 90u8) || (c >= 97u8 && c <= 122u8) || c == 45u8) &&
+  semverCheck(svCat1(b"1.2.3+", c)) == ((c >= 48u8 && c <= 57u8) || (c >= 65u8 && c <= 90u8) || (c >= 97u8 && c <= 122u8) || c == 45u8) &&
+  semverCheck(svCat(b"", c, b"1.2.3")) == (c == 32u8 || (c >= 9u8 && c <= 13u8) || c == 118u8 || (c >= 49u8 && c <= 57u8))
+fun svCat1(a: &Bytes, c: U8): Bytes { var o = Bytes(); o.append(a); o.push(c); o }
+// Every bump gives a valid version that is newer; next major/minor/patch reset the parts after them.
+law sv_bumps_are_newer(x: Bytes, k: U8): (k % 5u8 == 3u8 && semverPart(svGen(x), 3u32).len == 0u64) ||
+  (semverCheck(semverBump(svGen(x), (k % 5u8).toU32())) && semverCompare(semverBump(svGen(x), (k % 5u8).toU32()), svGen(x)) == 2u32)
+law sv_bump_patch_is_next(a: U64, b: U64, c: U64): c == 0xFFFFFFFFFFFFFFFFu64 || semverBump(svCore(a, b, c), 2u32) == svCore(a, b, c + 1u64)
+law sv_bump_minor_is_next(a: U64, b: U64, c: U64): b == 0xFFFFFFFFFFFFFFFFu64 || semverBump(svCore(a, b, c), 1u32) == svCore(a, b + 1u64, 0u64)
+law sv_bump_major_is_next(a: U64, b: U64, c: U64): a == 0xFFFFFFFFFFFFFFFFu64 || semverBump(svCore(a, b, c), 0u32) == svCore(a + 1u64, 0u64, 0u64)
+// Strictly between a release and its next patch there are only the pre-releases of that next patch
+// (so "next patch" really is the next one).
+law sv_between_release_and_next_patch(x: Bytes, z: Bytes, k: U8):
+  (semverCompare(svNear(x, z, k), semverBump(svGen(x), 3u32)) == 2u32 && semverCompare(svNear(x, z, k), semverBump(semverBump(svGen(x), 3u32), 2u32)) == 0u32) ==
+  (semverBump(svNear(x, z, k), 3u32) == semverBump(semverBump(svGen(x), 3u32), 2u32) && semverPart(svNear(x, z, k), 3u32).len > 0u64)
+law sv_near_is_often_between(x: Bytes, z: Bytes): semverCompare(svNear(x, z, 0u8), semverBump(svGen(x), 3u32)) == 2u32
+fun svNear(x: &Bytes, z: &Bytes, k: U8): Bytes =
+  if (k % 2u8 == 0u8) svCat(semverBump(semverBump(svGen(x), 3u32), 2u32), 45u8, svPre(z)) else svGen(z)
+// The number +1 is right for every 64-bit number, including when the digits carry (999 → 1000).
+law sv_inc_is_plus_one(v: U64): v == 0xFFFFFFFFFFFFFFFFu64 || svInc(svFmt(v)) == svFmt(v + 1u64)
+law sv_inc_carries(): svInc(b"18446744073709551615") == b"18446744073709551616" && svInc(b"999") == b"1000" && svInc(b"0") == b"1"
+// Anything that is not a version is refused everywhere: no parts, no bumps, and comparing says 3.
+law sv_invalid_refused(x: Bytes, y: Bytes, k: U8): semverPart(svCat(b"", 120u8, svGen(x)), (k % 6u8).toU32()).len == 0u64 &&
+  semverBump(svCat(b"", 120u8, svGen(x)), (k % 5u8).toU32()).len == 0u64 &&
+  semverCompare(svCat(b"", 120u8, svGen(x)), svGen(y)) == 3u32 && semverCompare(svGen(y), b"") == 3u32
+// Reading the parts back and joining them gives the version as compared.
+law sv_parts_rebuild(x: Bytes): semverPart(svGen(x), 5u32) == svJoin(svGen(x))
+fun svJoin(t: &Bytes): Bytes {
+  var o = svCat(svCat(semverPart(t, 0u32), 46u8, semverPart(t, 1u32)), 46u8, semverPart(t, 2u32))
+  if (semverPart(t, 3u32).len > 0u64) { o = svCat(o, 45u8, semverPart(t, 3u32)) }
+  o
+}
+// pkg:dev-semver end
+
+// pkg:dev-query begin
+// Query strings (the ?name=value&… part of a web address), read and written exactly as browsers do
+// (the WHATWG application/x-www-form-urlencoded rules that URLSearchParams follows).
+
+fun qsHexVal(c: U8): U8 =
+  if (c >= 48u8 && c <= 57u8) { c - 48u8 } else if (c >= 97u8 && c <= 102u8) { c - 87u8 }
+  else if (c >= 65u8 && c <= 70u8) { c - 55u8 } else { 255u8 }
+fun qsHexChar(v: U8): U8 = if (v < 10u8) { 48u8 + v } else { 55u8 + v }
+/// Bytes written as themselves: A-Z a-z 0-9 * - . _ (a space becomes +, everything else %XX).
+fun qsSafe(c: U8): Bool = (c >= 65u8 && c <= 90u8) || (c >= 97u8 && c <= 122u8) || (c >= 48u8 && c <= 57u8) ||
+  c == 42u8 || c == 45u8 || c == 46u8 || c == 95u8
+
+law qs_hex_roundtrip(v: U8): v >= 16u8 || qsHexVal(qsHexChar(v)) == v
+  proof by bv
+// The hex digits read are exactly 0-9, A-F and a-f, and a small letter means the same as its capital.
+law qs_hex_digits_exact(c: U8): (qsHexVal(c) != 255u8) == ((c >= 48u8 && c <= 57u8) || (c >= 65u8 && c <= 70u8) || (c >= 97u8 && c <= 102u8))
+  proof by bv
+law qs_hex_lower_same(v: U8): v < 10u8 || v >= 16u8 || qsHexVal(qsHexChar(v) + 32u8) == v
+  proof by bv
+law qs_hex_byte_roundtrip(b: U8): (qsHexVal(qsHexChar(b >> 4)) << 4) | qsHexVal(qsHexChar(b & 15u8)) == b
+  proof by bv
+fun qsWhatwgEncodeSet(c: U8): Bool =
+  c <= 0x1Fu8 || c > 0x7Eu8 ||
+  c == 32u8 || c == 34u8 || c == 35u8 || c == 60u8 || c == 62u8 ||
+  c == 63u8 || c == 96u8 || c == 123u8 || c == 125u8 ||
+  c == 47u8 || c == 58u8 || c == 59u8 || c == 61u8 || c == 64u8 || c == 91u8 || c == 92u8 || c == 93u8 || c == 94u8 || c == 124u8 ||
+  c == 36u8 || c == 37u8 || c == 38u8 || c == 43u8 || c == 44u8 ||
+  c == 33u8 || c == 39u8 || c == 40u8 || c == 41u8 || c == 126u8
+// The bytes kept as they are are exactly those outside the WHATWG URL standard's
+// application/x-www-form-urlencoded percent-encode set, built up the way the standard builds it:
+// C0 controls and above ~ ; then the query set (space " # < >), path set (? ` { }), userinfo set
+// (/ : ; = @ [ \ ] ^ |), component set ($ % & + ,) and finally ! ' ( ) ~. Proven for every byte.
+law qs_safe_is_the_standard_set(c: U8): qsSafe(c) == !qsWhatwgEncodeSet(c)
+  proof by bv
+// The characters kept as they are never include the ones with a meaning in a query: % + & = # and space.
+law qs_safe_has_no_specials(c: U8): !qsSafe(c) || (c != 37u8 && c != 43u8 && c != 38u8 && c != 61u8 && c != 35u8 && c != 32u8)
+  proof by bv
+
+/// One name or value, written for a query string (as URLSearchParams writes it).
+export fun qsEncode(b: &Bytes): Bytes {
+  var out = Bytes()
+  for (i in 0u64 until b.len) {
+    val c = b[i]
+    if (qsSafe(c)) { out.push(c) }
+    else if (c == 32u8) { out.push(43u8) }
+    else { out.push(37u8); out.push(qsHexChar(c >> 4)); out.push(qsHexChar(c & 15u8)) }
+  }
+  out
+}
+/// One name or value read from a query string: + is a space, %XX is a byte; a % without two hex digits stays as it is.
+export fun qsDecode(t: &Bytes): Bytes { qsDecodeRange(t, 0u64, t.len) }
+fun qsDecodeRange(t: &Bytes, a: U64, b: U64): Bytes {
+  var out = Bytes()
+  var i = a
+  while (i < b) decreases (b - i) {
+    val c = t[i]
+    if (c == 37u8 && i + 2u64 < b + 0u64 && qsHexVal(t[i + 1u64]) != 255u8 && qsHexVal(t[i + 2u64]) != 255u8) {
+      out.push((qsHexVal(t[i + 1u64]) << 4) | qsHexVal(t[i + 2u64]))
+      i = i + 3u64
+    } else {
+      out.push(if (c == 43u8) 32u8 else c)
+      i = i + 1u64
+    }
+  }
+  out
+}
+// The k-th piece between & signs that is not empty: (found, start, end).
+fun qsPiece(q: &Bytes, k: U64): (Bool, U64, U64) {
+  var s = 0u64
+  var n = 0u64
+  for (i in 0u64 until q.len + 1u64) {
+    if (i == q.len || q[i] == 38u8) {
+      if (i > s) {
+        if (n == k) { return (true, s, i) }
+        n = n + 1u64
+      }
+      s = i + 1u64
+    }
+  }
+  (false, 0u64, 0u64)
+}
+/// How many name=value pairs the query holds (empty pieces, as in a&&b, do not count).
+export fun queryCount(q: &Bytes): U64 {
+  var s = 0u64
+  var n = 0u64
+  for (i in 0u64 until q.len + 1u64) {
+    if (i == q.len || q[i] == 38u8) {
+      if (i > s) { n = n + 1u64 }
+      s = i + 1u64
+    }
+  }
+  n
+}
+fun qsEq(q: &Bytes, a: U64, b: U64): U64 {
+  for (i in a until b) { if (q[i] == 61u8) { return i } }
+  b
+}
+/// The name of pair k (decoded). Empty when there is no pair k.
+export fun queryName(q: &Bytes, k: U64): Bytes {
+  val (ok, a, b) = qsPiece(q, k)
+  if (!ok) { return Bytes() }
+  qsDecodeRange(q, a, qsEq(q, a, b))
+}
+/// The value of pair k (decoded): everything after the first =, or empty when there is no =.
+export fun queryValue(q: &Bytes, k: U64): Bytes {
+  val (ok, a, b) = qsPiece(q, k)
+  if (!ok) { return Bytes() }
+  val e = qsEq(q, a, b)
+  if (e == b) { return Bytes() }
+  qsDecodeRange(q, e + 1u64, b)
+}
+/// The query with one more pair at the end: q&name=value.
+export fun queryAppend(q: &Bytes, name: &Bytes, value: &Bytes): Bytes {
+  var out = Bytes()
+  out.append(q)
+  if (q.len > 0u64) { out.push(38u8) }
+  out.append(qsEncode(name))
+  out.push(61u8)
+  out.append(qsEncode(value))
+  out
+}
+
+// Any name or value, written and read back, is exactly what it was (every byte, spaces, %, +, & and =).
+law qs_roundtrip(x: Bytes): qsDecode(qsEncode(x)) == x
+// %xx codes may be written with small letters too (%e2%82%ac is the same as %E2%82%AC).
+law qs_roundtrip_small_hex(x: Bytes): qsDecode(qsSmallHex(qsEncode(x))) == x
+fun qsSmallHex(t: &Bytes): Bytes {
+  var o = Bytes()
+  for (i in 0u64 until t.len) {
+    val inCode = (i >= 1u64 && t[i - 1u64] == 37u8) || (i >= 2u64 && t[i - 2u64] == 37u8)
+    o.push(if (inCode && t[i] >= 65u8 && t[i] <= 70u8) t[i] + 32u8 else t[i])
+  }
+  o
+}
+// What is written only holds safe characters, + and %XX: never a raw & = # or space that would break the query.
+law qs_output_safe(x: Bytes): qsOnlySafe(qsEncode(x))
+fun qsOnlySafe(t: &Bytes): Bool {
+  for (i in 0u64 until t.len) { if (!(qsSafe(t[i]) || t[i] == 43u8 || t[i] == 37u8)) { return false } }
+  true
+}
+// Safe text is left exactly as it is.
+law qs_safe_unchanged(x: Bytes): !qsOnlyKept(x) || qsEncode(x) == x
+fun qsOnlyKept(t: &Bytes): Bool { for (i in 0u64 until t.len) { if (!qsSafe(t[i])) { return false } }; true }
+// Adding a pair to any query adds exactly one pair, keeps the ones before it, and reads back as what was added.
+law qs_append_counts(q: Bytes, n: Bytes, v: Bytes): queryCount(queryAppend(q, n, v)) == queryCount(q) + 1u64
+law qs_append_reads_back(q: Bytes, n: Bytes, v: Bytes): queryName(queryAppend(q, n, v), queryCount(q)) == n &&
+  queryValue(queryAppend(q, n, v), queryCount(q)) == v
+law qs_append_keeps_earlier(q: Bytes, n: Bytes, v: Bytes, k: U8): queryCount(q) == 0u64 ||
+  (queryName(queryAppend(q, n, v), k.toU64() % queryCount(q)) == queryName(q, k.toU64() % queryCount(q)) &&
+   queryValue(queryAppend(q, n, v), k.toU64() % queryCount(q)) == queryValue(q, k.toU64() % queryCount(q)))
+// A query built from pairs reads back as the same pairs, in order.
+// The first pair has no & before it: a built query is exactly name=value&name=value.
+law qs_first_pair_bare(n: Bytes, v: Bytes): queryAppend(b"", n, v) == qsJoin(qsEncode(n), 61u8, qsEncode(v))
+fun qsJoin(a: &Bytes, sep: U8, b: &Bytes): Bytes { var o = Bytes(); o.append(a); o.push(sep); o.append(b); o }
+law qs_build_then_read(a: Bytes, b: Bytes, c: Bytes, d: Bytes): queryCount(queryAppend(queryAppend(b"", a, b), c, d)) == 2u64 &&
+  queryName(queryAppend(queryAppend(b"", a, b), c, d), 0u64) == a && queryValue(queryAppend(queryAppend(b"", a, b), c, d), 0u64) == b &&
+  queryName(queryAppend(queryAppend(b"", a, b), c, d), 1u64) == c && queryValue(queryAppend(queryAppend(b"", a, b), c, d), 1u64) == d
+// Reading is the same as the browser's rules on these examples.
+law qs_read_examples(): queryCount(b"a=1&&b=2&") == 2u64 && queryName(b"a=1&&b=2&", 1u64) == b"b" &&
+  queryValue(b"x=1=2", 0u64) == b"1=2" && queryValue(b"flag", 0u64) == b"" && queryName(b"flag", 0u64) == b"flag" &&
+  queryName(b"=v", 0u64) == b"" && queryValue(b"=v", 0u64) == b"v" && queryValue(b"q=red+shoes%21", 0u64) == b"red shoes!" &&
+  queryValue(b"p=100%", 0u64) == b"100%" && queryValue(b"e=%e2%82%AC%3a", 0u64) == b"\xe2\x82\xac:" && queryValue(b"p=%zz%4", 0u64) == b"%zz%4" && queryCount(b"") == 0u64 && queryCount(b"&&&") == 0u64
+law qs_write_examples(): qsEncode(b"red shoes & socks=1") == b"red+shoes+%26+socks%3D1" && qsEncode(b"a*b-c.d_e~!") == b"a*b-c.d_e%7E%21"
+// pkg:dev-query end
+
+// pkg:dev-regex-escape begin
+// Text made safe to put inside a regular expression, so that the pattern matches exactly that text.
+
+/// The characters with a special meaning in a JavaScript regular expression: . * + ? ^ $ { } ( ) | [ ] \
+/// and, when `slash`, also / (which ends a /…/ pattern literal).
+fun reMeta(c: U8, slash: Bool): Bool =
+  c == 46u8 || c == 42u8 || c == 43u8 || c == 63u8 || c == 94u8 || c == 36u8 || c == 123u8 || c == 125u8 ||
+  c == 40u8 || c == 41u8 || c == 124u8 || c == 91u8 || c == 93u8 || c == 92u8 || (slash && c == 47u8)
+
+// The set, written a second way (as ranges of ASCII codes), so a slip in either list is caught.
+law re_meta_exact(c: U8): reMeta(c, false) == (c == 92u8 || (c >= 36u8 && c <= 46u8 && c != 37u8 && c != 38u8 && c != 39u8 && c != 44u8 && c != 45u8) ||
+  c == 63u8 || c == 91u8 || c == 93u8 || c == 94u8 || c == 123u8 || c == 124u8 || c == 125u8)
+  proof by bv
+// Adding / only adds /.
+law re_meta_slash(c: U8): reMeta(c, true) == (reMeta(c, false) || c == 47u8)
+  proof by bv
+// No letter, digit, space or byte of a non-English letter is special, so they are never touched.
+law re_meta_not_letters(c: U8): !reMeta(c, true) || (c < 128u8 && !(c >= 48u8 && c <= 57u8) && !(c >= 65u8 && c <= 90u8) && !(c >= 97u8 && c <= 122u8) && c != 32u8)
+  proof by bv
+
+/// Put a \ before each special character.
+export fun regexEscape(b: &Bytes, slash: Bool): Bytes {
+  var out = Bytes()
+  for (i in 0u64 until b.len) {
+    if (reMeta(b[i], slash)) { out.push(92u8) }
+    out.push(b[i])
+  }
+  out
+}
+
+// Reading an escaped text the way a regex engine reads literals: \x means the character x.
+fun reUnescape(t: &Bytes): Bytes {
+  var out = Bytes()
+  var i = 0u64
+  while (i < t.len) decreases (t.len - i) {
+    if (t[i] == 92u8 && i + 1u64 < t.len) { out.push(t[i + 1u64]); i = i + 2u64 } else { out.push(t[i]); i = i + 1u64 }
+  }
+  out
+}
+// Every special character is escaped: reading left to right, each \ is followed by a special character,
+// and no special character appears without a \ before it.
+fun reWellFormed(t: &Bytes, slash: Bool): Bool {
+  var i = 0u64
+  while (i < t.len) decreases (t.len - i) {
+    if (t[i] == 92u8) {
+      if (i + 1u64 >= t.len || !reMeta(t[i + 1u64], slash)) { return false }
+      i = i + 2u64
+    } else {
+      if (reMeta(t[i], slash)) { return false }
+      i = i + 1u64
+    }
+  }
+  true
+}
+fun reCount(t: &Bytes, slash: Bool): U64 { var n = 0u64; for (i in 0u64 until t.len) { if (reMeta(t[i], slash)) { n = n + 1u64 } }; n }
+
+law re_every_special_escaped(x: Bytes, s: Bool): reWellFormed(regexEscape(x, s), s)
+// The pattern stands for exactly the text: read as literals it gives back the text, so two different texts
+// never give the same pattern.
+law re_means_the_text(x: Bytes, s: Bool): reUnescape(regexEscape(x, s)) == x
+// Exactly one \ is added per special character, and nothing else changes.
+law re_adds_one_per_special(x: Bytes, s: Bool): regexEscape(x, s).len == x.len + reCount(x, s)
+// Escaping text that has no special characters changes nothing.
+law re_plain_text_unchanged(x: Bytes): regexEscape(rePlain(x), true) == rePlain(x)
+fun rePlain(x: &Bytes): Bytes { var o = Bytes(); for (i in 0u64 until x.len) { o.push(if (reMeta(x[i], true)) 95u8 else x[i]) }; o }
+law re_examples(): regexEscape(b"price: $5.00 (approx.)", false) == b"price: \\$5\\.00 \\(approx\\.\\)" &&
+  regexEscape(b"a/b", true) == b"a\\/b" && regexEscape(b"a/b", false) == b"a/b" && regexEscape(b"\\", false) == b"\\\\"
+// pkg:dev-regex-escape end
+
+// pkg:dev-uuid begin
+// UUIDs (RFC 9562): version 4 (random) and version 7 (time first, then random), and their usual text form.
+// The random bytes come from the caller (in the app: the browser's crypto.getRandomValues).
+
+/// Byte 6 with its top four bits set to the version.
+fun uuVer(b: U8, v: U8): U8 = (b & 0x0Fu8) | (v << 4)
+/// Byte 8 with its top two bits set to 10 (the RFC 9562 variant).
+fun uuVar(b: U8): U8 = (b & 0x3Fu8) | 0x80u8
+/// Byte i (0..5) of a 48-bit millisecond time, most significant first.
+fun uuTime(ms: U64, i: U64): U8 = ((ms >> (40u64 - 8u64 * i)) & 0xFFu64).truncU8()
+fun uuHex(v: U8): U8 = if (v < 10u8) { 48u8 + v } else { 87u8 + v }
+
+// The version nibble is exactly the version, and the other four bits are the random ones, unchanged.
+law uu_version_nibble(b: U8, v: U8): v >= 16u8 || ((uuVer(b, v) >> 4) == v && (uuVer(b, v) & 0x0Fu8) == (b & 0x0Fu8))
+  proof by bv
+// The variant bits are exactly 10, and the other six bits are the random ones, unchanged.
+law uu_variant_bits(b: U8): (uuVar(b) >> 6) == 2u8 && (uuVar(b) & 0x3Fu8) == (b & 0x3Fu8)
+  proof by bv
+// The six time bytes hold the time exactly (any time up to the year 10889).
+law uu_time_bytes(ms: U64): ms >= 0x1000000000000u64 ||
+  ((uuTime(ms, 0u64).toU64() << 40) | (uuTime(ms, 1u64).toU64() << 32) | (uuTime(ms, 2u64).toU64() << 24) |
+   (uuTime(ms, 3u64).toU64() << 16) | (uuTime(ms, 4u64).toU64() << 8) | uuTime(ms, 5u64).toU64()) == ms
+  proof by bv
+// A later time gives bigger time bytes, comparing byte by byte (so v7 UUIDs sort by time).
+law uu_time_order(a: U64, b: U64): a >= b || b >= 0x1000000000000u64 ||
+  uuTime(a, 0u64) < uuTime(b, 0u64) || (uuTime(a, 0u64) == uuTime(b, 0u64) && (uuTime(a, 1u64) < uuTime(b, 1u64) ||
+  (uuTime(a, 1u64) == uuTime(b, 1u64) && (uuTime(a, 2u64) < uuTime(b, 2u64) || (uuTime(a, 2u64) == uuTime(b, 2u64) &&
+  (uuTime(a, 3u64) < uuTime(b, 3u64) || (uuTime(a, 3u64) == uuTime(b, 3u64) && (uuTime(a, 4u64) < uuTime(b, 4u64) ||
+  (uuTime(a, 4u64) == uuTime(b, 4u64) && uuTime(a, 5u64) < uuTime(b, 5u64))))))))))
+  proof by bv
+
+/// The 16 bytes of a UUID: version 7 when `ver` is 7 (the first 6 bytes are `ms`, the time in milliseconds),
+/// else version 4. The other bits come from `rnd` (16 random bytes; missing ones count as 0).
+export fun uuidBytes(rnd: &Bytes, ms: U64, ver: U32): Bytes {
+  var b = Bytes.zeros(16u64)
+  for (i in 0u64 until 16u64) { b[i] = if (i < rnd.len) rnd[i] else 0u8 }
+  if (ver == 7u32) { for (i in 0u64 until 6u64) { b[i] = uuTime(ms, i) } }
+  b[6] = uuVer(b[6], if (ver == 7u32) 7u8 else 4u8)
+  b[8] = uuVar(b[8])
+  b
+}
+/// A UUID's bytes as text: 8-4-4-4-12 hex digits, in capitals when `upper`, without dashes when not `dashes`.
+export fun uuidText(b: &Bytes, upper: Bool, dashes: Bool): Bytes {
+  var out = Bytes()
+  for (i in 0u64 until b.len) {
+    if (dashes && (i == 4u64 || i == 6u64 || i == 8u64 || i == 10u64)) { out.push(45u8) }
+    val hi = uuHex(b[i] >> 4)
+    val lo = uuHex(b[i] & 15u8)
+    out.push(if (upper && hi >= 97u8) hi - 32u8 else hi)
+    out.push(if (upper && lo >= 97u8) lo - 32u8 else lo)
+  }
+  out
+}
+
+fun uuHexVal(c: U8): U8 = if (c >= 48u8 && c <= 57u8) { c - 48u8 } else if (c >= 97u8 && c <= 102u8) { c - 87u8 } else if (c >= 65u8 && c <= 70u8) { c - 55u8 } else { 255u8 }
+// Reading the text back (skipping dashes) gives the bytes.
+fun uuRead(t: &Bytes): Bytes {
+  var out = Bytes()
+  var hi = 255u8
+  for (i in 0u64 until t.len) {
+    if (t[i] != 45u8) {
+      if (hi == 255u8) { hi = uuHexVal(t[i]) } else { out.push((hi << 4) | uuHexVal(t[i])); hi = 255u8 }
+    }
+  }
+  out
+}
+fun uuShapeOk(t: &Bytes): Bool {
+  if (t.len != 36u64) { return false }
+  for (i in 0u64 until 36u64) {
+    val dash = i == 8u64 || i == 13u64 || i == 18u64 || i == 23u64
+    if (dash != (t[i] == 45u8)) { return false }
+    if (!dash && !((t[i] >= 48u8 && t[i] <= 57u8) || (t[i] >= 97u8 && t[i] <= 102u8))) { return false }
+  }
+  true
+}
+// The text is always 8-4-4-4-12 lower-case hex digits, the 13th digit is the version and the 17th is 8, 9, a or b.
+law uu_text_shape(r: Bytes, ms: U64, v: Bool): uuMarksOk(uuidText(uuidBytes(r, ms, if (v) 7u32 else 4u32), false, true), if (v) 55u8 else 52u8)
+fun uuMarksOk(t: &Bytes, ver: U8): Bool = uuShapeOk(t) && t[14] == ver && (t[19] == 56u8 || t[19] == 57u8 || t[19] == 97u8 || t[19] == 98u8)
+// The text holds exactly the bytes, in every style (capitals, no dashes).
+law uu_text_roundtrip(r: Bytes, ms: U64, u: Bool, d: Bool): uuRead(uuidText(uuidBytes(r, ms, 7u32), u, d)) == uuidBytes(r, ms, 7u32)
+// A version 7 UUID starts with its time, and keeps all the other random bits.
+law uu_v7_layout(r: Bytes, ms: U64): ms >= 0x1000000000000u64 || uuV7Ok(uuidBytes(uuPad(r), ms, 7u32), uuPad(r), ms)
+// Random bytes → exactly 16 of them.
+fun uuPad(r: &Bytes): Bytes { var o = Bytes(); for (i in 0u64 until 16u64) { o.push(if (i < r.len) r[i] else (i * 37u64 + r.len).truncU8()) }; o }
+fun uuV7Ok(b: &Bytes, r: &Bytes, ms: U64): Bool {
+  for (i in 0u64 until 6u64) { if (b[i] != uuTime(ms, i)) { return false } }
+  for (i in 6u64 until 16u64) {
+    val keep = if (i == 6u64) 0x0Fu8 else if (i == 8u64) 0x3Fu8 else 0xFFu8
+    if ((b[i] & keep) != (r[i] & keep)) { return false }
+  }
+  true
+}
+// A version 4 UUID keeps all 122 random bits.
+law uu_v4_keeps_random(r: Bytes, ms: U64): uuV4Ok(uuidBytes(uuPad(r), ms, 4u32), uuPad(r))
+fun uuV4Ok(b: &Bytes, r: &Bytes): Bool {
+  for (i in 0u64 until 16u64) {
+    val keep = if (i == 6u64) 0x0Fu8 else if (i == 8u64) 0x3Fu8 else 0xFFu8
+    if ((b[i] & keep) != (r[i] & keep)) { return false }
+  }
+  true
+}
+// Capitals and dashes change only the look: lower-casing and removing dashes gives the plain form.
+law uu_styles(r: Bytes, ms: U64): uuPlain(uuidText(uuidBytes(r, ms, 7u32), true, false)) == uuPlain(uuidText(uuidBytes(r, ms, 7u32), false, true)) &&
+  uuidText(uuidBytes(r, ms, 7u32), true, false).len == 32u64
+// Capitals are exactly the plain text in capitals; missing random bytes count as 0.
+law uu_upper_is_capitals(r: Bytes, ms: U64, d: Bool): uuidText(r, true, d) == uuUpper(uuidText(r, false, d))
+fun uuUpper(t: &Bytes): Bytes { var o = Bytes(); for (i in 0u64 until t.len) { o.push(if (t[i] >= 97u8 && t[i] <= 122u8) t[i] - 32u8 else t[i]) }; o }
+law uu_short_random(): uuidBytes(b"", 0u64, 4u32) == x"00000000000040008000000000000000" && uuidBytes(x"ff", 0u64, 4u32) == x"ff000000000040008000000000000000"
+fun uuPlain(t: &Bytes): Bytes { var o = Bytes(); for (i in 0u64 until t.len) { if (t[i] != 45u8) { o.push(if (t[i] >= 65u8 && t[i] <= 70u8) t[i] + 32u8 else t[i]) } }; o }
+// A later time gives a UUID that sorts later as text.
+law uu_v7_sorts_by_time(r: Bytes, s: Bytes, a: U64, b: U64): a >= b || b >= 0x1000000000000u64 ||
+  uuLess(uuidText(uuidBytes(r, a, 7u32), false, true), uuidText(uuidBytes(s, b, 7u32), false, true))
+fun uuLess(x: &Bytes, y: &Bytes): Bool {
+  for (i in 0u64 until x.len) { if (i >= y.len) { return false }; if (x[i] != y[i]) { return x[i] < y[i] } }
+  x.len < y.len
+}
+// pkg:dev-uuid end
+
+// pkg:dev-pick begin
+// Random strings from an alphabet, with no bias: each character of the alphabet is equally likely.
+// The randomness is given as bytes (in the app: the browser's crypto.getRandomValues); 2 bytes make one
+// 16-bit draw. A draw is used only when it is below the largest multiple of the alphabet size that fits in
+// 16 bits (rejection sampling), so `draw % size` hits every character the same number of ways.
+// Alphabets have 1 to 65,536 characters.
+
+/// The accepted draws are 0 .. pkLimit(m) - 1, for an alphabet of m characters (1 ≤ m ≤ 65536).
+fun pkLimit(m: U32): U32 = 0x10000u32 - (0x10000u32 % m)
+
+// No modulo bias: the accepted draws are a whole number of copies of 0..m-1, so each character has exactly
+// pkLimit(m) / m draws that give it. And fewer than m of the 65,536 draws are thrown away.
+law pk_no_modulo_bias(m: U32): m == 0u32 || m > 0x10000u32 ||
+  (pkLimit(m) % m == 0u32 && 0x10000u32 - pkLimit(m) < m && pkLimit(m) <= 0x10000u32)
+  proof by bv(timeout = 600)
+// No character is left out: at least the draws 0 .. m-1 are kept, one for each character.
+law pk_every_char_reachable(m: U32): m == 0u32 || m > 0x10000u32 || pkLimit(m) >= m
+  proof by bv(timeout = 600)
+
+fun pkStart(c: U8): Bool = (c & 0xC0u8) != 0x80u8     // not a UTF-8 continuation byte
+/// Where each character of a UTF-8 alphabet starts.
+fun pkStarts(abc: &Bytes): Buf<U64> {
+  var s = Buf<U64>()
+  for (i in 0u64 until abc.len) { if (pkStart(abc[i])) { s.push(i) } }
+  s
+}
+/// `n` characters picked at random from `abc` (UTF-8; a character listed twice is twice as likely), using the
+/// random bytes `rnd`. When the random bytes run out first, the answer is shorter: ask again for the rest.
+/// Empty when the alphabet is empty.
+export fun pickChars(abc: &Bytes, n: U32, rnd: &Bytes): Bytes {
+  val st = pkStarts(abc)
+  var out = Bytes()
+  val m = st.len
+  if (m == 0u64 || m > 0x10000u64) { return out }
+  val lim = pkLimit(m.truncU32()).toU64()
+  var made = 0u32
+  var j = 0u64
+  while (made < n && j + 2u64 <= rnd.len) decreases (rnd.len - j) {
+    val r = (rnd[j].toU64() << 8) | rnd[j + 1u64].toU64()
+    j = j + 2u64
+    if (r < lim) {
+      val k = r % m
+      val a = st[k]
+      val b = if (k + 1u64 < m) st[k + 1u64] else abc.len
+      for (i in a until b) { out.push(abc[i]) }
+      made = made + 1u32
+    }
+  }
+  out
+}
+/// How many characters an alphabet has (UTF-8).
+export fun pickCount(abc: &Bytes): U64 = pkStarts(abc).len
+
+// Every character of the answer is a character of the alphabet.
+law pk_only_alphabet(abc: Bytes, n: U8, r: Bytes): pkAllIn(pickChars(pkUtf8(abc), n.toU32(), r), pkUtf8(abc))
+fun pkAllIn(out: &Bytes, abc: &Bytes): Bool {
+  val so = pkStarts(out)
+  val sa = pkStarts(abc)
+  for (k in 0u64 until so.len) {
+    val a = so[k]
+    val b = if (k + 1u64 < so.len) so[k + 1u64] else out.len
+    var found = false
+    for (q in 0u64 until sa.len) {
+      val c = sa[q]
+      val d = if (q + 1u64 < sa.len) sa[q + 1u64] else abc.len
+      if (d - c == b - a) {
+        var same = true
+        for (i in 0u64 until b - a) { if (out[a + i] != abc[c + i]) { same = false } }
+        if (same) { found = true }
+      }
+    }
+    if (!found) { return false }
+  }
+  true
+}
+// Random bytes → a valid UTF-8 alphabet of 1- to 3-byte characters.
+fun pkUtf8(x: &Bytes): Bytes {
+  var o = Bytes()
+  for (i in 0u64 until x.len) {
+    val c = x[i]
+    if (c < 0x80u8) { o.push(c) }
+    else if (c < 0xC0u8) { o.push(0xC3u8); o.push(0x80u8 | (c & 0x3Fu8)) }
+    else { o.push(0xE2u8); o.push(0x82u8); o.push(0x80u8 | (c & 0x3Fu8)) }
+  }
+  o
+}
+// With enough random bytes, the answer has exactly n characters; it never has more.
+law pk_length(abc: Bytes, n: U8, r: Bytes): abc.len == 0u64 ||
+  pkStarts(pickChars(pkUtf8(abc), n.toU32(), r)).len <= n.toU64() &&
+  (r.len < 2u64 * n.toU64() || pkStarts(pickChars(pkUtf8(abc), n.toU32(), r)).len == n.toU64() || pkRejected(r, pickCount(pkUtf8(abc))))
+fun pkRejected(r: &Bytes, m: U64): Bool {
+  var j = 0u64
+  while (j + 2u64 <= r.len) decreases (r.len - j) {
+    val v = (r[j].toU64() << 8) | r[j + 1u64].toU64()
+    if (v >= pkLimit(m.truncU32()).toU64()) { return true }
+    j = j + 2u64
+  }
+  false
+}
+// Fast == plain: each accepted draw r picks character number r % m, in order (checked against a direct
+// reading of the draws, for alphabets of one-byte characters).
+law pk_is_draw_mod_size(abc: Bytes, r: Bytes): abc.len == 0u64 || pkRejected(r, abc.len) ||
+  pickChars(pkAscii(abc), (r.len / 2u64).truncU32(), r) == pkPlain(pkAscii(abc), r)
+fun pkAscii(x: &Bytes): Bytes { var o = Bytes(); for (i in 0u64 until x.len) { o.push(x[i] & 0x7Fu8) }; o }
+fun pkPlain(abc: &Bytes, r: &Bytes): Bytes {
+  var o = Bytes()
+  for (k in 0u64 until r.len / 2u64) {
+    val v = (r[2u64 * k].toU64() << 8) | r[2u64 * k + 1u64].toU64()
+    o.push(abc[v % abc.len])
+  }
+  o
+}
+// The same for alphabets of 1- to 3-byte UTF-8 characters, checked against the characters as they were made
+// (character k of pkUtf8(abc) is pkUtf8Char(abc[k])), so it does not rely on how the alphabet is split.
+law pk_utf8_is_draw_mod_size(abc: Bytes, r: Bytes): abc.len == 0u64 || pkRejected(r, abc.len) ||
+  pickChars(pkUtf8(abc), (r.len / 2u64).truncU32(), r) == pkPlainUtf8(abc, r)
+law pk_count_utf8(abc: Bytes): pickCount(pkUtf8(abc)) == abc.len
+fun pkUtf8Char(c: U8): Bytes {
+  var o = Bytes()
+  if (c < 0x80u8) { o.push(c) }
+  else if (c < 0xC0u8) { o.push(0xC3u8); o.push(0x80u8 | (c & 0x3Fu8)) }
+  else { o.push(0xE2u8); o.push(0x82u8); o.push(0x80u8 | (c & 0x3Fu8)) }
+  o
+}
+fun pkPlainUtf8(abc: &Bytes, r: &Bytes): Bytes {
+  var o = Bytes()
+  for (k in 0u64 until r.len / 2u64) {
+    val v = (r[2u64 * k].toU64() << 8) | r[2u64 * k + 1u64].toU64()
+    o.append(pkUtf8Char(abc[v % abc.len]))
+  }
+  o
+}
+// A draw at or above the limit is skipped, never mapped (that is where the bias would come from).
+law pk_skips_high_draws(m: U8): pickChars(pkFirst(3u8 + 2u8 * (m % 100u8)), 1u32, x"ffff0001") == pkNth(pkFirst(3u8 + 2u8 * (m % 100u8)), 1u64)
+fun pkFirst(m: U8): Bytes { var o = Bytes(); for (i in 0u32 until m.toU32()) { o.push(65u8 + (i % 26u32).truncU8()) }; o }
+fun pkNth(t: &Bytes, k: U64): Bytes { var o = Bytes(); o.push(t[k]); o }
+// pkg:dev-pick end
+
+// pkg:dev-cron begin
+// Cron schedules (minute hour day-of-month month day-of-week, as in crontab), read into sets of allowed
+// values, and the next times they run, on a plain calendar (minutes since 1970-01-01 00:00, no time zone:
+// the app converts to and from the person's own clock).
+
+// ── Calendar (proleptic Gregorian, from 1970) ──
+fun crLeap(y: U64): Bool = y % 4u64 == 0u64 && (y % 100u64 != 0u64 || y % 400u64 == 0u64)
+fun crMonthDays(y: U64, m: U64): U64 =
+  if (m == 2u64) { if (crLeap(y)) 29u64 else 28u64 }
+  else if (m == 4u64 || m == 6u64 || m == 9u64 || m == 11u64) { 30u64 } else { 31u64 }
+/// Days since 1970-01-01 of a date (year ≥ 1970, month 1..12, day 1..31).
+fun crDays(y: U64, m: U64, d: U64): U64 {
+  val yy = if (m <= 2u64) y - 1u64 else y
+  val era = yy / 400u64
+  val yoe = yy - era * 400u64
+  val mp = if (m > 2u64) m - 3u64 else m + 9u64
+  val doy = (153u64 * mp + 2u64) / 5u64 + d - 1u64
+  val doe = yoe * 365u64 + yoe / 4u64 - yoe / 100u64 + doy
+  era * 146097u64 + doe - 719468u64
+}
+/// The date of a day number: year * 10000 + month * 100 + day (e.g. 20241231).
+fun crDate(z: U64): U64 {
+  val zz = z + 719468u64
+  val era = zz / 146097u64
+  val doe = zz - era * 146097u64
+  val yoe = (doe - doe / 1460u64 + doe / 36524u64 - doe / 146096u64) / 365u64
+  val doy = doe - (365u64 * yoe + yoe / 4u64 - yoe / 100u64)
+  val mp = (5u64 * doy + 2u64) / 153u64
+  val d = doy - (153u64 * mp + 2u64) / 5u64 + 1u64
+  val m = if (mp < 10u64) mp + 3u64 else mp - 9u64
+  val y = yoe + era * 400u64 + (if (m <= 2u64) 1u64 else 0u64)
+  y * 10000u64 + m * 100u64 + d
+}
+/// Day of the week of a day number: 0 Sunday .. 6 Saturday (1970-01-01 was a Thursday).
+fun crWeekday(z: U64): U64 = (z + 4u64) % 7u64
+
+// Day numbers and dates match one to one (every day up to the year 11 million).
+law cr_date_roundtrip(z: U32): crDays(crDate(z.toU64()) / 10000u64, crDate(z.toU64()) / 100u64 % 100u64, crDate(z.toU64()) % 100u64) == z.toU64()
+// Every date is a real date (month 1..12, day within the month).
+law cr_date_valid(z: U32): crDate(z.toU64()) / 100u64 % 100u64 >= 1u64 && crDate(z.toU64()) / 100u64 % 100u64 <= 12u64 &&
+  crDate(z.toU64()) % 100u64 >= 1u64 && crDate(z.toU64()) % 100u64 <= crMonthDays(crDate(z.toU64()) / 10000u64, crDate(z.toU64()) / 100u64 % 100u64)
+// The day after the last day of a month is the 1st of the next month (so month lengths and leap years agree).
+law cr_month_lengths(y: U16, m: U8): (m % 12u8 == 11u8) ||
+  crDays(1970u64 + (y % 8000u16).toU64(), (m % 12u8).toU64() + 2u64, 1u64) - crDays(1970u64 + (y % 8000u16).toU64(), (m % 12u8).toU64() + 1u64, 1u64) ==
+  crMonthDays(1970u64 + (y % 8000u16).toU64(), (m % 12u8).toU64() + 1u64)
+law cr_year_lengths(y: U16): crDays(1971u64 + (y % 8000u16).toU64(), 1u64, 1u64) - crDays(1970u64 + (y % 8000u16).toU64(), 1u64, 1u64) ==
+  (if (crLeap(1970u64 + (y % 8000u16).toU64())) 366u64 else 365u64)
+law cr_known_dates(): crDays(1970u64, 1u64, 1u64) == 0u64 && crDate(0u64) == 19700101u64 && crWeekday(0u64) == 4u64 &&
+  crDays(2000u64, 3u64, 1u64) == 11017u64 && crWeekday(crDays(2000u64, 1u64, 1u64)) == 6u64 && crDate(crDays(2024u64, 2u64, 29u64)) == 20240229u64 &&
+  crWeekday(crDays(2026u64, 12u64, 10u64)) == 4u64 && crDays(2100u64, 3u64, 1u64) - crDays(2100u64, 2u64, 28u64) == 1u64
+  proof by decide
+
+// ── Reading a schedule ──
+fun crWs(c: U8): Bool = c == 32u8 || (c >= 9u8 && c <= 13u8)
+fun crLow(c: U8): U8 = if (c >= 65u8 && c <= 90u8) c + 32u8 else c
+fun crWord(c: U8): Bool = (c >= 48u8 && c <= 57u8) || (c >= 65u8 && c <= 90u8) || (c >= 97u8 && c <= 122u8) || c == 95u8
+fun crEq(t: &Bytes, a: U64, b: U64, w: &Bytes): Bool {
+  if (b - a != w.len) { return false }
+  for (i in 0u64 until w.len) { if (crLow(t[a + i]) != w[i]) { return false } }
+  true
+}
+fun crMin(f: U64): U64 = if (f == 2u64 || f == 3u64) 1u64 else 0u64
+fun crMax(f: U64): U64 = if (f == 0u64) 59u64 else if (f == 1u64) 23u64 else if (f == 2u64) 31u64 else if (f == 3u64) 12u64 else 7u64
+const CR_NAMES_MON: Array<U8, 36> = [106, 97, 110, 102, 101, 98, 109, 97, 114, 97, 112, 114, 109, 97, 121, 106, 117, 110,
+  106, 117, 108, 97, 117, 103, 115, 101, 112, 111, 99, 116, 110, 111, 118, 100, 101, 99]
+const CR_NAMES_DOW: Array<U8, 21> = [115, 117, 110, 109, 111, 110, 116, 117, 101, 119, 101, 100, 116, 104, 117, 102, 114, 105, 115, 97, 116]
+const CR_BAD: U64 = 0xFFFFFFFFu64
+/// The value of t[a, b) in field f: a number, or a 3-letter name (JAN..DEC, SUN..SAT); CR_BAD when it is neither
+/// or out of range.
+fun crValue(t: &Bytes, a: U64, b: U64, f: U64): U64 {
+  if (b <= a) { return CR_BAD }
+  if (b - a == 3u64 && (f == 3u64 || f == 4u64)) {
+    val n = if (f == 3u64) 12u64 else 7u64
+    for (k in 0u64 until n) {
+      val ok = if (f == 3u64) { crLow(t[a]) == CR_NAMES_MON[3u64 * k] && crLow(t[a + 1u64]) == CR_NAMES_MON[3u64 * k + 1u64] && crLow(t[a + 2u64]) == CR_NAMES_MON[3u64 * k + 2u64] }
+        else { crLow(t[a]) == CR_NAMES_DOW[3u64 * k] && crLow(t[a + 1u64]) == CR_NAMES_DOW[3u64 * k + 1u64] && crLow(t[a + 2u64]) == CR_NAMES_DOW[3u64 * k + 2u64] }
+      if (ok) { return if (f == 3u64) k + 1u64 else k }
+    }
+  }
+  var v = 0u64
+  for (i in a until b) {
+    val c = t[i]
+    if (c < 48u8 || c > 57u8) { return CR_BAD }
+    v = v * 10u64 + (c - 48u8).toU64()
+    if (v > 1000u64) { return CR_BAD }
+  }
+  if (v < crMin(f) || v > crMax(f)) CR_BAD else v
+}
+
+// Result of reading one field: (error code, mask, lo, hi, bad start, bad end).
+// Codes: 0 fine, 2 a piece that can't be read, 3 a step of 0, 4 a value out of range or unknown, 5 a range backwards.
+fun crField(t: &Bytes, a: U64, b: U64, f: U64): (U64, U64, U64, U64, U64, U64) {
+  var mask = 0u64
+  var s = a
+  for (i in a until b + 1u64) {
+    if (i == b || t[i] == 44u8) {
+      // the piece t[s, i): (*|?|w+(-w+)?)(/d+)?
+      var slash = i
+      for (j in s until i) { if (slash == i && t[j] == 47u8) { slash = j } }
+      var dash = slash
+      for (j in s until slash) { if (dash == slash && t[j] == 45u8) { dash = j } }
+      val star = slash - s == 1u64 && (t[s] == 42u8 || t[s] == 63u8)
+      var okShape = slash > s
+      for (j in s until slash) { if (!(crWord(t[j]) || (j == dash && j > s && j + 1u64 < slash) || star)) { okShape = false } }
+      if (slash < i) {
+        if (slash + 1u64 >= i) { okShape = false }
+        for (j in slash + 1u64 until i) { if (t[j] < 48u8 || t[j] > 57u8) { okShape = false } }
+      }
+      if (!okShape) { return (2u64, 0u64, 0u64, 0u64, s, i) }
+      var step = 1u64
+      if (slash < i) {
+        step = 0u64
+        for (j in slash + 1u64 until i) { if (step <= 1000u64) { step = step * 10u64 + (t[j] - 48u8).toU64() } }
+        if (step == 0u64) { return (3u64, 0u64, 0u64, 0u64, s, i) }
+      }
+      var lo = 0u64
+      var hi = 0u64
+      if (star) { lo = crMin(f); hi = if (f == 4u64) 6u64 else crMax(f) }
+      else if (dash < slash) {
+        lo = crValue(t, s, dash, f)
+        if (lo == CR_BAD) { return (4u64, 0u64, 0u64, 0u64, s, dash) }
+        hi = crValue(t, dash + 1u64, slash, f)
+        if (hi == CR_BAD) { return (4u64, 0u64, 0u64, 0u64, dash + 1u64, slash) }
+        if (lo > hi) { return (5u64, 0u64, lo, hi, s, slash) }
+      } else {
+        lo = crValue(t, s, slash, f)
+        if (lo == CR_BAD) { return (4u64, 0u64, 0u64, 0u64, s, slash) }
+        hi = if (slash < i) { if (f == 4u64) 6u64 else crMax(f) } else lo
+      }
+      var v = lo
+      while (v <= hi) decreases (hi + 1u64 - v) {
+        mask = mask | (1u64 << (if (f == 4u64 && v == 7u64) 0u64 else v))
+        v = v + step
+      }
+      s = i + 1u64
+    }
+  }
+  (0u64, mask, 0u64, 0u64, 0u64, 0u64)
+}
+const CR_ANY: U64 = 0x8000000000000000u64
+// The schedule's 5 fields as (start, end) pairs, after spaces are tidied and @daily etc. are written out.
+fun crExpand(t: &Bytes): Bytes {
+  var a = 0u64
+  var e = t.len
+  while (a < e && crWs(t[a])) decreases (e - a) { a = a + 1u64 }
+  while (e > a && crWs(t[e - 1u64])) decreases (e - a) { e = e - 1u64 }
+  if (crEq(t, a, e, b"@yearly") || crEq(t, a, e, b"@annually")) { return b"0 0 1 1 *" }
+  if (crEq(t, a, e, b"@monthly")) { return b"0 0 1 * *" }
+  if (crEq(t, a, e, b"@weekly")) { return b"0 0 * * 0" }
+  if (crEq(t, a, e, b"@daily") || crEq(t, a, e, b"@midnight")) { return b"0 0 * * *" }
+  if (crEq(t, a, e, b"@hourly")) { return b"0 * * * *" }
+  var o = Bytes()
+  for (i in a until e) {
+    if (crWs(t[i])) { if (o.len > 0u64 && o[o.len - 1u64] != 32u8) { o.push(32u8) } } else { o.push(t[i]) }
+  }
+  o
+}
+fun crPartStart(t: &Bytes, k: U64): U64 {
+  var n = 0u64
+  for (i in 0u64 until t.len) { if (t[i] == 32u8) { n = n + 1u64; if (n == k) { return i + 1u64 } } }
+  0u64
+}
+fun crPartEnd(t: &Bytes, k: U64): U64 {
+  var n = 0u64
+  for (i in 0u64 until t.len) { if (t[i] == 32u8) { if (n == k) { return i }; n = n + 1u64 } }
+  t.len
+}
+fun crParts(t: &Bytes): U64 {
+  var n = 1u64
+  for (i in 0u64 until t.len) { if (t[i] == 32u8) { n = n + 1u64 } }
+  if (t.len == 0u64) 0u64 else n
+}
+fun crIsReboot(t: &Bytes): Bool {
+  var a = 0u64
+  var e = t.len
+  while (a < e && crWs(t[a])) decreases (e - a) { a = a + 1u64 }
+  while (e > a && crWs(t[e - 1u64])) decreases (e - a) { e = e - 1u64 }
+  if (e - a != 7u64) { return false }
+  val w = b"@reboot"
+  for (i in 0u64 until 7u64) { if (t[a + i] != w[i]) { return false } }
+  true
+}
+
+/// Is the schedule readable? 0 when it is. Else: code | field << 8 | lo << 16 | hi << 24 | parts << 32, with
+/// code 1 the wrong number of parts (parts says how many), 2 a piece of field `field` that can't be read,
+/// 3 a step of 0, 4 a value out of range or unknown, 5 a range from lo to hi that goes backwards, 9 @reboot.
+/// cronBadText gives the text the problem is in.
+export fun cronCheck(t: &Bytes): U64 {
+  if (crIsReboot(t)) { return 9u64 }
+  val x = crExpand(t)
+  val n = crParts(x)
+  if (n != 5u64) { return 1u64 | (n << 32) }
+  for (f in 0u64 until 5u64) {
+    val (code, mask, lo, hi, bs, be) = crField(x, crPartStart(x, f), crPartEnd(x, f), f)
+    if (code != 0u64) { return code | (f << 8) | (lo << 16) | (hi << 24) }
+  }
+  0u64
+}
+/// The piece of text a cronCheck problem is about (empty when there is none).
+export fun cronBadText(t: &Bytes): Bytes {
+  val x = crExpand(t)
+  if (crParts(x) != 5u64) { return Bytes() }
+  for (f in 0u64 until 5u64) {
+    val (code, mask, lo, hi, bs, be) = crField(x, crPartStart(x, f), crPartEnd(x, f), f)
+    if (code != 0u64) { var o = Bytes(); for (i in bs until be) { o.push(x[i]) }; return o }
+  }
+  Bytes()
+}
+/// The allowed values of field f (0 minute, 1 hour, 2 day of the month, 3 month, 4 day of the week, Sunday 0)
+/// as bits (bit v set when v is allowed), plus the top bit when the field is * or ? (any).
+/// 0 when the schedule can't be read.
+export fun cronField(t: &Bytes, f: U32): U64 {
+  if (cronCheck(t) != 0u64 || f > 4u32) { return 0u64 }
+  val x = crExpand(t)
+  val a = crPartStart(x, f.toU64())
+  val b = crPartEnd(x, f.toU64())
+  val (code, mask, lo, hi, bs, be) = crField(x, a, b, f.toU64())
+  val any = b - a == 1u64 && (x[a] == 42u8 || x[a] == 63u8)
+  mask | (if (any) CR_ANY else 0u64)
+}
+/// The value of one piece in field f (a number or name; 7 in the day of the week is Sunday, 0), or 0xFFFFFFFF.
+export fun cronValue(t: &Bytes, f: U32): U64 {
+  val v = crValue(t, 0u64, t.len, f.toU64())
+  if (f == 4u32 && v == 7u64) 0u64 else v
+}
+/// The schedule with spaces tidied and @yearly, @monthly, @weekly, @daily, @midnight and @hourly written out.
+export fun cronText(t: &Bytes): Bytes = crExpand(t)
+
+// The cron day rule, written from the crontab manual: if both day fields are limited, a day runs when
+// EITHER matches; if only one is limited, only that one counts; if neither is, every day runs.
+law cr_day_rule(dom: U64, dow: U64, d: U8, wd: U8): crDayOk(dom, dow, (d % 32u8).toU64(), (wd % 8u8).toU64()) ==
+  (if ((dom & CR_ANY) == 0u64 && (dow & CR_ANY) == 0u64) ((dom & (1u64 << (d % 32u8).toU64())) != 0u64 || (dow & (1u64 << (wd % 8u8).toU64())) != 0u64)
+   else if ((dom & CR_ANY) == 0u64) (dom & (1u64 << (d % 32u8).toU64())) != 0u64
+   else if ((dow & CR_ANY) == 0u64) (dow & (1u64 << (wd % 8u8).toU64())) != 0u64
+   else true)
+  proof by bv
+// A schedule without exactly five parts has no single bad piece to point at.
+law cr_bad_text_needs_five_parts(): cronBadText(b"x") == b"" && cronBadText(b"1 2 3 4") == b"" && cronBadText(b"1 2 3 4 5 6") == b""
+fun crDayOk(dom: U64, dow: U64, d: U64, wd: U64): Bool {
+  val dm = (dom >> d) & 1u64 == 1u64
+  val dw = (dow >> wd) & 1u64 == 1u64
+  if ((dom & CR_ANY) != 0u64 && (dow & CR_ANY) != 0u64) { true }
+  else if ((dom & CR_ANY) != 0u64) { dw }
+  else if ((dow & CR_ANY) != 0u64) { dm }
+  else { dm || dw }
+}
+/// Does minute `t` (minutes since 1970-01-01 00:00) match the fields? (Days: when both day fields are
+/// restricted, either one is enough, as in crontab.)
+fun crMatches(mi: U64, ho: U64, dom: U64, mo: U64, dow: U64, t: U64): Bool {
+  val z = t / 1440u64
+  val date = crDate(z)
+  (mi >> (t % 60u64)) & 1u64 == 1u64 && (ho >> (t / 60u64 % 24u64)) & 1u64 == 1u64 &&
+    (mo >> (date / 100u64 % 100u64)) & 1u64 == 1u64 && crDayOk(dom, dow, date % 100u64, crWeekday(z))
+}
+const CR_NEVER: U64 = 0xFFFFFFFFFFFFFFFFu64
+/// The first minute after `now` that the fields allow, looking up to 400 years ahead (the calendar repeats
+/// every 400 years, so a schedule with no time by then never runs). CR_NEVER when there is none.
+fun crNext(mi: U64, ho: U64, dom: U64, mo: U64, dow: U64, now: U64): U64 {
+  val start = now + 1u64
+  var z = start / 1440u64
+  var date = crDate(z)
+  var y = date / 10000u64
+  var m = date / 100u64 % 100u64
+  var d = date % 100u64
+  for (k in 0u64 until 146100u64) {
+    if ((mo >> m) & 1u64 == 1u64 && crDayOk(dom, dow, d, crWeekday(z))) {
+      val first = if (k == 0u64) start % 1440u64 else 0u64
+      for (h in first / 60u64 until 24u64) {
+        if ((ho >> h) & 1u64 == 1u64) {
+          val m0 = if (h == first / 60u64) first % 60u64 else 0u64
+          for (q in m0 until 60u64) {
+            if ((mi >> q) & 1u64 == 1u64) { return z * 1440u64 + h * 60u64 + q }
+          }
+        }
+      }
+    }
+    z = z + 1u64
+    d = d + 1u64
+    if (d > crMonthDays(y, m)) { d = 1u64; m = m + 1u64; if (m > 12u64) { m = 1u64; y = y + 1u64 } }
+  }
+  CR_NEVER
+}
+/// The first time after minute `now` (minutes since 1970-01-01 00:00 on the person's own clock) that the
+/// schedule runs, in the same minutes. 0xFFFFFFFFFFFFFFFF when it never runs (30 February) or can't be read.
+export fun cronNext(t: &Bytes, now: U64): U64 {
+  if (cronCheck(t) != 0u64) { return CR_NEVER }
+  crNext(cronField(t, 0u32), cronField(t, 1u32), cronField(t, 2u32), cronField(t, 3u32), cronField(t, 4u32), now)
+}
+
+// ── Laws ──
+// Random bytes → field masks: dense or sparse, sometimes "any".
+fun crMaskOf(x: &Bytes, i: U64, f: U64): U64 {
+  val a = if (i < x.len) x[i] else 0u8
+  val b = if (i + 1u64 < x.len) x[i + 1u64] else 0u8
+  val lo = crMin(f)
+  val top = if (f == 4u64) 6u64 else crMax(f)
+  if (a % 4u8 == 0u8) { return CR_ANY | crRange(lo, top) }
+  val v = lo + b.toU64() % (top - lo + 1u64)
+  if (a % 4u8 == 1u8) { return 1u64 << v }
+  if (a % 4u8 == 2u8) { return (1u64 << v) | (1u64 << (lo + (a.toU64() * 7u64) % (top - lo + 1u64))) }
+  crRange(lo, top) & ~(1u64 << v)
+}
+fun crRange(lo: U64, hi: U64): U64 { var m = 0u64; for (v in lo until hi + 1u64) { m = m | (1u64 << v) }; m }
+fun crNow(x: &Bytes): U64 {
+  var v = 0u64
+  for (i in 0u64 until 4u64) { v = (v << 8) | (if (i + 10u64 < x.len) x[i + 10u64] else 0u8).toU64() }
+  v % 70000000u64      // up to about the year 2103
+}
+// The next time is always later than now, and matches every field.
+law cr_next_is_later_and_matches(x: Bytes): crNext(crMaskOf(x, 0u64, 0u64), crMaskOf(x, 2u64, 1u64), crMaskOf(x, 4u64, 2u64), crMaskOf(x, 6u64, 3u64), crMaskOf(x, 8u64, 4u64), crNow(x)) == CR_NEVER ||
+  (crNext(crMaskOf(x, 0u64, 0u64), crMaskOf(x, 2u64, 1u64), crMaskOf(x, 4u64, 2u64), crMaskOf(x, 6u64, 3u64), crMaskOf(x, 8u64, 4u64), crNow(x)) > crNow(x) &&
+   crMatches(crMaskOf(x, 0u64, 0u64), crMaskOf(x, 2u64, 1u64), crMaskOf(x, 4u64, 2u64), crMaskOf(x, 6u64, 3u64), crMaskOf(x, 8u64, 4u64),
+     crNext(crMaskOf(x, 0u64, 0u64), crMaskOf(x, 2u64, 1u64), crMaskOf(x, 4u64, 2u64), crMaskOf(x, 6u64, 3u64), crMaskOf(x, 8u64, 4u64), crNow(x))))
+// Fast == plain: it is the first such minute. Checked against a plain search that works out each day's date
+// afresh and tries every minute of every matching day, for 800 days.
+law cr_next_is_first(x: Bytes): crNextSlow(crMaskOf(x, 0u64, 0u64), crMaskOf(x, 2u64, 1u64), crMaskOf(x, 4u64, 2u64), crMaskOf(x, 6u64, 3u64), crMaskOf(x, 8u64, 4u64), crNow(x)) == CR_NEVER ||
+  crNext(crMaskOf(x, 0u64, 0u64), crMaskOf(x, 2u64, 1u64), crMaskOf(x, 4u64, 2u64), crMaskOf(x, 6u64, 3u64), crMaskOf(x, 8u64, 4u64), crNow(x)) ==
+  crNextSlow(crMaskOf(x, 0u64, 0u64), crMaskOf(x, 2u64, 1u64), crMaskOf(x, 4u64, 2u64), crMaskOf(x, 6u64, 3u64), crMaskOf(x, 8u64, 4u64), crNow(x))
+fun crNextSlow(mi: U64, ho: U64, dom: U64, mo: U64, dow: U64, now: U64): U64 {
+  for (z in now / 1440u64 until now / 1440u64 + 800u64) {
+    if (crDayMatches(dom, mo, dow, z)) {
+      for (t in z * 1440u64 until z * 1440u64 + 1440u64) { if (t > now && crMatches(mi, ho, dom, mo, dow, t)) { return t } }
+    }
+  }
+  CR_NEVER
+}
+fun crDayMatches(dom: U64, mo: U64, dow: U64, z: U64): Bool = crMatches(CR_ANY | crRange(0u64, 59u64), crRange(0u64, 23u64), dom, mo, dow, z * 1440u64)
+// Reading: a list of values allows exactly those values; a range with a step allows exactly lo, lo+step, … ≤ hi.
+law cr_list_is_exact(a: U8, b: U8): cronField(crSched(crList(a, b)), 0u32) == ((1u64 << (a % 60u8).toU64()) | (1u64 << (b % 60u8).toU64()))
+fun crList(a: U8, b: U8): Bytes { var o = crNum((a % 60u8).toU64()); o.push(44u8); o.append(crNum((b % 60u8).toU64())); o }
+law cr_range_step_is_exact(a: U8, b: U8, s: U8): (a % 24u8) > (b % 24u8) ||
+  cronField(crSched(crRangeText(a % 24u8, b % 24u8, s % 7u8 + 1u8)), 0u32) == crStepped((a % 24u8).toU64(), (b % 24u8).toU64(), (s % 7u8 + 1u8).toU64())
+fun crRangeText(a: U8, b: U8, s: U8): Bytes { var o = crNum(a.toU64()); o.push(45u8); o.append(crNum(b.toU64())); o.push(47u8); o.append(crNum(s.toU64())); o }
+fun crStepped(lo: U64, hi: U64, s: U64): U64 { var m = 0u64; for (v in lo until hi + 1u64) { if ((v - lo) % s == 0u64) { m = m | (1u64 << v) } }; m }
+fun crSched(minute: &Bytes): Bytes { var o = Bytes(); o.append(minute); o.append(b" * * * *"); o }
+fun crNum(v: U64): Bytes { var o = Bytes(); if (v >= 10u64) { o.push(48u8 + (v / 10u64).truncU8()) }; o.push(48u8 + (v % 10u64).truncU8()); o }
+// Names mean their numbers, in any case; 7 and 0 are both Sunday; * is "any"; a range going backwards is refused.
+law cr_names_examples(): cronField(b"0 0 * jan-MAR mon-fri", 3u32) == 14u64 && cronField(b"0 0 * * mon-fri", 4u32) == 62u64 &&
+  cronField(b"0 0 * * 7", 4u32) == 1u64 && cronField(b"0 0 * * SUN", 4u32) == 1u64 && cronField(b"* 0 * * *", 0u32) == (CR_ANY | crRange(0u64, 59u64)) &&
+  cronField(b"*/15 0 * * *", 0u32) == 0x200040008001u64 && cronField(b"0 0 * * */2", 4u32) == 85u64 && cronField(b"5/20 0 * * *", 0u32) == 0x200002000020u64 &&
+  cronField(b"@daily", 1u32) == 1u64 && cronField(b"  0   12  * * * ", 1u32) == 4096u64
+law cr_rejects_examples(): cronCheck(b"60 * * * *") & 255u64 == 4u64 && cronCheck(b"* 24 * * *") & 255u64 == 4u64 && cronCheck(b"* * 0 * *") & 255u64 == 4u64 &&
+  cronCheck(b"* * * 13 *") & 255u64 == 4u64 && cronCheck(b"* * * * 8") & 255u64 == 4u64 && cronCheck(b"* * * * mon-sun") & 255u64 == 5u64 &&
+  cronCheck(b"*/0 * * * *") & 255u64 == 3u64 && cronCheck(b"1-2-3 * * * *") & 255u64 == 2u64 && cronCheck(b"* * * *") == 1u64 | (4u64 << 32) &&
+  cronCheck(b"0 * * * * *") == 1u64 | (6u64 << 32) && cronCheck(b"@reboot") == 9u64 && cronCheck(b"* * * * mon-sun") >> 16 & 0xFFFFu64 == 1u64 &&
+  cronBadText(b"5 7 * foo *") == b"foo" && cronCheck(b"") == 1u64 && cronCheck(b"*,,1 * * * *") & 255u64 == 2u64 &&
+  cronCheck(b"a * * * *") & 255u64 == 4u64 && cronCheck(b"1a * * * *") & 255u64 == 4u64 && cronCheck(b"*/a * * * *") & 255u64 == 2u64 &&
+  cronCheck(b"* * * * ^") & 255u64 == 2u64 && cronCheck(b"* * * * _") & 255u64 == 4u64 && cronCheck(b"\x01* * * * *") & 255u64 == 2u64 &&
+  cronCheck(b" ") == 1u64 && cronCheck(b"\n") == 1u64 && cronCheck(b"0\t12 * *\r\n*\x0b") == 0u64 && cronCheck(b"0 0 31 12 7") == 0u64
+// Each field's whole range, as crontab(5) gives it (minute 0-59, hour 0-23, day 1-31, month 1-12, weekday 0-7
+// with 7 = Sunday), is read as exactly those values; one past either end is refused, as the value at fault.
+law cr_field_bounds(k: U8): cronField(crWithField((k % 5u8).toU64(), crFieldRange(k % 5u8)), (k % 5u8).toU32()) == crFieldAll(k % 5u8) &&
+  cronCheck(crWithField((k % 5u8).toU64(), crNum(crFieldHi(k % 5u8) + 1u64))) & 0xFFFFu64 == 4u64 | ((k % 5u8).toU64() << 8) &&
+  (crFieldLo(k % 5u8) == 0u64 || cronCheck(crWithField((k % 5u8).toU64(), crNum(crFieldLo(k % 5u8) - 1u64))) & 0xFFFFu64 == 4u64 | ((k % 5u8).toU64() << 8)) &&
+  cronField(crWithField((k % 5u8).toU64(), crNum(crFieldLo(k % 5u8))), (k % 5u8).toU32()) == 1u64 << crFieldLo(k % 5u8)
+fun crFieldLo(f: U8): U64 = if (f == 2u8 || f == 3u8) 1u64 else 0u64
+fun crFieldHi(f: U8): U64 = if (f == 0u8) 59u64 else if (f == 1u8) 23u64 else if (f == 2u8) 31u64 else if (f == 3u8) 12u64 else 7u64
+fun crFieldRange(f: U8): Bytes { var o = crNum(crFieldLo(f)); o.push(45u8); o.append(crNum(crFieldHi(f))); o }
+fun crFieldAll(f: U8): U64 {
+  var m = 0u64
+  for (v in crFieldLo(f) until crFieldHi(f) + 1u64) { m = m | (1u64 << (if (f == 4u8 && v == 7u64) 0u64 else v)) }
+  m
+}
+// One character as the minute, whatever it is: a digit is a minute; a letter or _ is a word that is not a
+// minute (code 4); * and ? mean any minute; a space or line break leaves only 4 parts (code 1); anything else
+// can't be read (code 2).
+law cr_one_char_minute(c: U8): cronCheck(crCat1(c, b" * * * *")) & 255u64 ==
+  (if (c >= 48u8 && c <= 57u8) 0u64
+   else if ((c >= 65u8 && c <= 90u8) || (c >= 97u8 && c <= 122u8) || c == 95u8) 4u64
+   else if (c == 42u8 || c == 63u8) 0u64
+   else if (c == 32u8 || (c >= 9u8 && c <= 13u8)) 1u64
+   else 2u64)
+fun crCat1(c: U8, t: &Bytes): Bytes { var o = Bytes(); o.push(c); o.append(t); o }
+// The problem text is exactly the piece at fault; a good schedule has none.
+law cr_bad_text_is_the_piece(f: U8, v: U8): cronBadText(crWithField((f % 5u8).toU64(), crBadPiece(v))) == crBadPiece(v) &&
+  cronCheck(crWithField((f % 5u8).toU64(), crBadPiece(v))) & 0xFFFFu64 == 4u64 | ((f % 5u8).toU64() << 8)
+fun crBadPiece(v: U8): Bytes { var o = crNum((v % 100u8).toU64()); o.push(120u8); o }
+fun crWithField(f: U64, piece: &Bytes): Bytes {
+  var o = Bytes()
+  for (k in 0u64 until 5u64) { if (k > 0u64) { o.push(32u8) }; if (k == f) { o.append(piece) } else { o.push(42u8) } }
+  o
+}
+law cr_good_has_no_bad_text(a: U8, b: U8): cronBadText(crSched(crList(a, b))) == b"" && cronCheck(crSched(crList(a, b))) == 0u64
+// A schedule that can't be read has no fields and never runs.
+law cr_unreadable_is_empty(f: U8, v: U8, now: U32): cronField(crWithField((f % 5u8).toU64(), crBadPiece(v)), (f % 5u8).toU32()) == 0u64 &&
+  cronNext(crWithField((f % 5u8).toU64(), crBadPiece(v)), now.toU64()) == CR_NEVER && cronField(b"", 0u32) == 0u64
+// One piece: numbers in range, and names in any case (JAN = 1, SUN = 0 and 7 = Sunday too).
+law cr_value_examples(): cronValue(b"7", 4u32) == 0u64 && cronValue(b"sun", 4u32) == 0u64 && cronValue(b"Sat", 4u32) == 6u64 &&
+  cronValue(b"JAN", 3u32) == 1u64 && cronValue(b"dec", 3u32) == 12u64 && cronValue(b"05", 0u32) == 5u64 && cronValue(b"60", 0u32) == CR_BAD &&
+  cronValue(b"", 1u32) == CR_BAD && cronValue(b"0", 2u32) == CR_BAD && cronValue(b"mon", 3u32) == CR_BAD && cronValue(b"7", 3u32) == 7u64
+// The next runs of some well-known schedules.
+law cr_next_examples(): cronNext(b"*/15 9-17 * * 1-5", crDays(2026u64, 12u64, 10u64) * 1440u64 + 8u64 * 60u64) == crDays(2026u64, 12u64, 10u64) * 1440u64 + 9u64 * 60u64 &&
+  cronNext(b"0 0 29 2 *", crDays(2025u64, 1u64, 1u64) * 1440u64) == crDays(2028u64, 2u64, 29u64) * 1440u64 &&
+  cronNext(b"0 0 30 2 *", 0u64) == CR_NEVER && cronNext(b"30 9 * * 1-5", crDays(2026u64, 12u64, 11u64) * 1440u64 + 600u64) == crDays(2026u64, 12u64, 14u64) * 1440u64 + 570u64 &&
+  cronNext(b"0 12 1 * mon", crDays(2026u64, 12u64, 1u64) * 1440u64 + 720u64) == crDays(2026u64, 12u64, 7u64) * 1440u64 + 720u64
+// pkg:dev-cron end
+
+// pkg:dev-hexdump begin
+// A hex dump, as `xxd`-style viewers show a file: one line per 16 bytes, with the offset, the bytes in hex
+// (two groups of 8) and the bytes as text between | | (a dot for anything that is not plain printable ASCII).
+
+fun hdHex(v: U8): U8 = if (v < 10u8) { 48u8 + v } else { 87u8 + v }
+fun hdShow(c: U8): U8 = if (c >= 32u8 && c < 127u8) c else 46u8
+law hd_show_printable(c: U8): (hdShow(c) == c) == (c >= 32u8 && c < 127u8) && hdShow(c) >= 32u8 && hdShow(c) < 127u8
+  proof by bv
+
+/// The hex dump of `b`, whose first byte is at offset `start` in the file. Lines end with \n, except the last.
+export fun hexDump(b: &Bytes, start: U64): Bytes {
+  var out = Bytes()
+  val rows = (b.len + 15u64) / 16u64
+  for (r in 0u64 until rows) {
+    if (r > 0u64) { out.push(10u8) }
+    val off = start + r * 16u64
+    for (k in 0u64 until 8u64) { out.push(hdHex(((off >> (28u64 - 4u64 * k)) & 15u64).truncU8())) }
+    out.push(32u8); out.push(32u8)
+    for (k in 0u64 until 16u64) {
+      if (k == 8u64) { out.push(32u8); out.push(32u8) } else if (k > 0u64) { out.push(32u8) }
+      val i = r * 16u64 + k
+      if (i < b.len) { out.push(hdHex(b[i] >> 4)); out.push(hdHex(b[i] & 15u8)) } else { out.push(32u8); out.push(32u8) }
+    }
+    out.push(32u8); out.push(32u8); out.push(124u8)
+    for (k in 0u64 until 16u64) { val i = r * 16u64 + k; if (i < b.len) { out.push(hdShow(b[i])) } }
+    out.push(124u8)
+  }
+  out
+}
+
+// ── Laws: read the dump back the way a person reads it ──
+fun hdVal(c: U8): U8 = if (c >= 48u8 && c <= 57u8) { c - 48u8 } else if (c >= 97u8 && c <= 102u8) { c - 87u8 } else { 255u8 }
+fun hdLine(d: &Bytes, r: U64): (U64, U64) {
+  var n = 0u64
+  var s = 0u64
+  for (i in 0u64 until d.len + 1u64) {
+    if (i == d.len || d[i] == 10u8) { if (n == r) { return (s, i) }; n = n + 1u64; s = i + 1u64 }
+  }
+  (0u64, 0u64)
+}
+fun hdLines(d: &Bytes): U64 { if (d.len == 0u64) { return 0u64 }; var n = 1u64; for (i in 0u64 until d.len) { if (d[i] == 10u8) { n = n + 1u64 } }; n }
+// The bytes, read from the hex columns of every line (columns 10-32 and 35-57).
+fun hdBytes(d: &Bytes): Bytes {
+  var out = Bytes()
+  for (r in 0u64 until hdLines(d)) {
+    val (s, e) = hdLine(d, r)
+    for (k in 0u64 until 16u64) {
+      val col = s + 10u64 + 3u64 * k + (if (k >= 8u64) 1u64 else 0u64)
+      if (col + 1u64 < e && hdVal(d[col]) != 255u8 && hdVal(d[col + 1u64]) != 255u8) { out.push((hdVal(d[col]) << 4) | hdVal(d[col + 1u64])) }
+    }
+  }
+  out
+}
+fun hdOffset(d: &Bytes, r: U64): U64 {
+  val (s, e) = hdLine(d, r)
+  var v = 0u64
+  for (k in 0u64 until 8u64) { v = (v << 4) | hdVal(d[s + k]).toU64() }
+  v
+}
+// The hex columns hold exactly the bytes, in order.
+law hd_hex_is_the_bytes(x: Bytes): hdBytes(hexDump(x, 0u64)) == x
+// One line per 16 bytes, each starting at its own offset.
+law hd_lines(x: Bytes, start: U32): hdLines(hexDump(x, start.toU64())) == (x.len + 15u64) / 16u64
+// (The offset column has 8 hex digits, so this holds for files up to 4 GB; the app shows the first 64 KB.)
+law hd_offsets(x: Bytes, start: U32, r: U8): x.len == 0u64 || start.toU64() + x.len > 0xFFFFFFFFu64 ||
+  hdOffset(hexDump(x, start.toU64()), r.toU64() % ((x.len + 15u64) / 16u64)) == start.toU64() + 16u64 * (r.toU64() % ((x.len + 15u64) / 16u64))
+// The text column shows each byte as itself when it is printable, else as a dot, and every line has the same
+// layout (78 characters for a full line, the text column shorter on the last).
+law hd_text_column(x: Bytes): hdTextOk(hexDump(x, 0u64), x)
+fun hdTextOk(d: &Bytes, x: &Bytes): Bool {
+  for (r in 0u64 until hdLines(d)) {
+    val (s, e) = hdLine(d, r)
+    val n = if (x.len - 16u64 * r >= 16u64) 16u64 else x.len - 16u64 * r
+    if (e - s != 62u64 + n) { return false }
+    if (d[s + 60u64] != 124u8 || d[e - 1u64] != 124u8) { return false }
+    for (k in 0u64 until n) { if (d[s + 61u64 + k] != hdShow(x[16u64 * r + k])) { return false } }
+  }
+  true
+}
+law hd_example(): hexDump(b"Hello, world!\n\x00\xffAB", 16u64) ==
+  b"00000010  48 65 6c 6c 6f 2c 20 77  6f 72 6c 64 21 0a 00 ff  |Hello, world!...|\n00000020  41 42                                             |AB|"
+// pkg:dev-hexdump end
+
+// pkg:dev-codepoints begin
+// Text ↔ character codes (A is 65, é is 233, 😀 is 128512): UTF-8 bytes to decimal Unicode code points and back.
+
+/// How many UTF-8 bytes code point `cp` takes.
+fun cpLen(cp: U32): U32 = if (cp < 0x80u32) { 1u32 } else if (cp < 0x800u32) { 2u32 } else if (cp < 0x10000u32) { 3u32 } else { 4u32 }
+/// Byte k (0-based) of the UTF-8 form of `cp` (0 past the end).
+fun cpByte(cp: U32, k: U32): U8 {
+  val n = cpLen(cp)
+  if (k == 0u32) {
+    if (n == 1u32) { cp.truncU8() }
+    else if (n == 2u32) { (0xC0u32 | (cp >> 6)).truncU8() }
+    else if (n == 3u32) { (0xE0u32 | (cp >> 12)).truncU8() }
+    else { (0xF0u32 | (cp >> 18)).truncU8() }
+  } else if (k < n) { (0x80u32 | ((cp >> (6u32 * (n - 1u32 - k))) & 0x3Fu32)).truncU8() }
+  else { 0u8 }
+}
+/// A real character: at most 0x10FFFF and not one of the surrogates D800-DFFF (halves used inside UTF-16).
+fun cpValid(cp: U32): Bool = cp <= 0x10FFFFu32 && !(cp >= 0xD800u32 && cp <= 0xDFFFu32)
+// Decode 1-4 bytes the plain way (the lead byte's top bits say how many follow).
+fun cpDecode4(b0: U8, b1: U8, b2: U8, b3: U8): U32 =
+  if (b0 < 0x80u8) { b0.toU32() }
+  else if (b0 < 0xE0u8) { ((b0 & 0x1Fu8).toU32() << 6) | (b1 & 0x3Fu8).toU32() }
+  else if (b0 < 0xF0u8) { ((b0 & 0x0Fu8).toU32() << 12) | ((b1 & 0x3Fu8).toU32() << 6) | (b2 & 0x3Fu8).toU32() }
+  else { ((b0 & 0x07u8).toU32() << 18) | ((b1 & 0x3Fu8).toU32() << 12) | ((b2 & 0x3Fu8).toU32() << 6) | (b3 & 0x3Fu8).toU32() }
+
+// Every character's UTF-8 bytes decode back to the same character (proven for all 1,112,064 of them).
+law cp_utf8_roundtrip(cp: U32): !cpValid(cp) || cpDecode4(cpByte(cp, 0u32), cpByte(cp, 1u32), cpByte(cp, 2u32), cpByte(cp, 3u32)) == cp
+  proof by bv
+/// Are the first n bytes a well-formed UTF-8 character, by Table 3-7 of the Unicode Standard (written out as
+/// printed there: it rules out overlong forms, surrogates and anything above 10FFFF)?
+fun cpT37(n: U32, b0: U8, b1: U8, b2: U8, b3: U8): Bool {
+  val c1 = b1 >= 0x80u8 && b1 <= 0xBFu8
+  val c2 = b2 >= 0x80u8 && b2 <= 0xBFu8
+  val c3 = b3 >= 0x80u8 && b3 <= 0xBFu8
+  if (n == 1u32) { b0 <= 0x7Fu8 }
+  else if (n == 2u32) { b0 >= 0xC2u8 && b0 <= 0xDFu8 && c1 }
+  else if (n == 3u32) {
+    c2 && ((b0 == 0xE0u8 && b1 >= 0xA0u8 && b1 <= 0xBFu8) || (b0 >= 0xE1u8 && b0 <= 0xECu8 && c1) ||
+      (b0 == 0xEDu8 && b1 >= 0x80u8 && b1 <= 0x9Fu8) || (b0 >= 0xEEu8 && b0 <= 0xEFu8 && c1))
+  }
+  else if (n == 4u32) {
+    c2 && c3 && ((b0 == 0xF0u8 && b1 >= 0x90u8 && b1 <= 0xBFu8) || (b0 >= 0xF1u8 && b0 <= 0xF3u8 && c1) ||
+      (b0 == 0xF4u8 && b1 >= 0x80u8 && b1 <= 0x8Fu8))
+  }
+  else { false }
+}
+// The bytes written for every character are well-formed UTF-8 by the Unicode Standard's Table 3-7, so the
+// shortest form is always used (no overlong encodings). Proven for every character.
+law cp_utf8_well_formed(cp: U32): !cpValid(cp) || cpT37(cpLen(cp), cpByte(cp, 0u32), cpByte(cp, 1u32), cpByte(cp, 2u32), cpByte(cp, 3u32))
+  proof by bv
+// And the other way: every well-formed sequence of Table 3-7 is the encoding of exactly one character.
+law cp_utf8_table_is_characters(n: U32, b0: U8, b1: U8, b2: U8, b3: U8): !cpT37(n, b0, b1, b2, b3) ||
+  (cpValid(cpDecode4(b0, b1, b2, b3)) && cpLen(cpDecode4(b0, b1, b2, b3)) == n && cpByte(cpDecode4(b0, b1, b2, b3), 0u32) == b0 &&
+   (n < 2u32 || cpByte(cpDecode4(b0, b1, b2, b3), 1u32) == b1) && (n < 3u32 || cpByte(cpDecode4(b0, b1, b2, b3), 2u32) == b2) &&
+   (n < 4u32 || cpByte(cpDecode4(b0, b1, b2, b3), 3u32) == b3))
+  proof by bv
+
+fun cpCont(c: U8): Bool = c & 0xC0u8 == 0x80u8
+// How many bytes the character starting at t[i] has, when it is well-formed UTF-8 there (else 0).
+fun cpAt(t: &Bytes, i: U64): U64 {
+  val b0 = t[i]
+  val n = if (b0 < 0x80u8) 1u64 else if (b0 >= 0xC2u8 && b0 < 0xE0u8) 2u64 else if (b0 >= 0xE0u8 && b0 < 0xF0u8) 3u64 else if (b0 >= 0xF0u8 && b0 <= 0xF4u8) 4u64 else 0u64
+  if (n == 0u64 || i + n > t.len) { return 0u64 }
+  for (k in 1u64 until n) { if (!cpCont(t[i + k])) { return 0u64 } }
+  val cp = cpDecode4(b0, if (n > 1u64) t[i + 1u64] else 0u8, if (n > 2u64) t[i + 2u64] else 0u8, if (n > 3u64) t[i + 3u64] else 0u8)
+  if (!cpValid(cp) || cpLen(cp).toU64() != n) { 0u64 } else { n }
+}
+fun cpPushDec(out: &mut Buf<U8>, v: U32) {
+  var rev = Bytes()
+  var x = v
+  for (k in 0u32 until 11u32) { rev.push(48u8 + (x % 10u32).truncU8()); x = x / 10u32; if (x == 0u32) { break } }
+  for (i in 0u64 until rev.len) { out.push(rev[rev.len - 1u64 - i]) }
+}
+/// The code point of each character of UTF-8 text, in decimal, with `sep` between them.
+/// A byte that is not part of a well-formed character counts as U+FFFD (65533), the replacement character.
+export fun codePoints(t: &Bytes, sep: &Bytes): Bytes {
+  var out = Bytes()
+  var i = 0u64
+  while (i < t.len) decreases (t.len - i) {
+    if (i > 0u64) { out.append(sep) }
+    val n = cpAt(t, i)
+    if (n == 0u64) { cpPushDec(out, 65533u32); i = i + 1u64 }
+    else {
+      cpPushDec(out, cpDecode4(t[i], if (n > 1u64) t[i + 1u64] else 0u8, if (n > 2u64) t[i + 2u64] else 0u8, if (n > 3u64) t[i + 3u64] else 0u8))
+      i = i + n
+    }
+  }
+  out
+}
+/// How many characters UTF-8 text has (each malformed byte counts as one).
+export fun charCount(t: &Bytes): U64 {
+  var c = 0u64
+  var i = 0u64
+  while (i < t.len) decreases (t.len - i) {
+    val n = cpAt(t, i)
+    i = i + (if (n == 0u64) 1u64 else n)
+    c = c + 1u64
+  }
+  c
+}
+// The numbers in `t` (runs of the digits 0-9; anything else separates them): (position of the first one that is
+// not a character code, 1-based, or 0 when all are fine; the UTF-8 text).
+fun cpRead(t: &Bytes): (U64, Bytes) {
+  var out = Bytes()
+  var i = 0u64
+  while (i < t.len) decreases (t.len - i) {
+    if (t[i] >= 48u8 && t[i] <= 57u8) {
+      val s = i
+      var v = 0u32
+      while (i < t.len && t[i] >= 48u8 && t[i] <= 57u8) decreases (t.len - i) {
+        if (v <= 0x110000u32) { v = v * 10u32 + (t[i] - 48u8).toU32() }
+        i = i + 1u64
+      }
+      if (!cpValid(v)) { return (s + 1u64, Bytes()) }
+      for (k in 0u32 until cpLen(v)) { out.push(cpByte(v, k)) }
+    } else { i = i + 1u64 }
+  }
+  (0u64, out)
+}
+/// The text whose code points are the numbers in `t` (separated by anything that is not a digit).
+/// Empty when one of them is not a character code (see codesCheck).
+export fun fromCodePoints(t: &Bytes): Bytes {
+  val (bad, out) = cpRead(t)
+  out
+}
+/// 0 when every number in `t` is a character code; else where the first one that is not starts (1-based):
+/// above 1114111, or a surrogate 55296-57343.
+export fun codesCheck(t: &Bytes): U64 {
+  val (bad, out) = cpRead(t)
+  bad
+}
+
+// ── Laws ──
+// Random bytes → valid UTF-8 text with 1- to 4-byte characters.
+fun cpText(x: &Bytes): Bytes {
+  var o = Bytes()
+  var i = 0u64
+  while (i + 2u64 < x.len) decreases (x.len - i) {
+    var cp = ((x[i].toU32() << 16) | (x[i + 1u64].toU32() << 8) | x[i + 2u64].toU32())
+    cp = if (x[i] < 100u8) cp % 128u32 else if (x[i] < 160u8) cp % 0x800u32 else if (x[i] < 220u8) cp % 0x10000u32 else cp % 0x110000u32
+    if (!cpValid(cp)) { cp = 0xFFFDu32 }
+    for (k in 0u32 until cpLen(cp)) { o.push(cpByte(cp, k)) }
+    i = i + 3u64
+  }
+  o
+}
+fun cpSep(s: U8): Bytes = if (s % 3u8 == 0u8) b" " else if (s % 3u8 == 1u8) b", " else b"\n"
+// Text → codes → text gives back exactly the text, whichever separator is used.
+law cp_roundtrip(x: Bytes, s: U8): fromCodePoints(codePoints(cpText(x), cpSep(s))) == cpText(x) && codesCheck(codePoints(cpText(x), cpSep(s))) == 0u64
+// There is one code per character: the codes are separated by exactly charCount - 1 separators.
+law cp_one_code_per_char(x: Bytes): cpCount(codePoints(cpText(x), b" "), 32u8) + (if (cpText(x).len > 0u64) 1u64 else 0u64) == charCount(cpText(x))
+fun cpCount(t: &Bytes, c: U8): U64 { var n = 0u64; for (i in 0u64 until t.len) { if (t[i] == c) { n = n + 1u64 } }; n }
+// Plain ASCII: each code is the byte itself, and charCount is the length.
+law cp_ascii_codes(x: Bytes): charCount(cpAscii(x)) == cpAscii(x).len && fromCodePoints(cpBytesAsCodes(cpAscii(x))) == cpAscii(x)
+fun cpAscii(x: &Bytes): Bytes { var o = Bytes(); for (i in 0u64 until x.len) { o.push(x[i] & 0x7Fu8) }; o }
+fun cpBytesAsCodes(x: &Bytes): Bytes { var o = Bytes(); for (i in 0u64 until x.len) { cpPushDec(o, x[i].toU32()); o.push(44u8) }; o }
+// On any bytes at all (not only good UTF-8) there is one code per character counted.
+law cp_count_matches_codes(x: Bytes): cpCount(codePoints(x, b" "), 32u8) + (if (x.len > 0u64) 1u64 else 0u64) == charCount(x)
+// Bytes that can never start a character (F8-FF) each become one U+FFFD (65533).
+law cp_bad_bytes_are_replacements(x: Bytes): codePoints(cpBad(x), b",") == cpFffds(x.len) && charCount(cpBad(x)) == x.len
+fun cpBad(x: &Bytes): Bytes { var o = Bytes(); for (i in 0u64 until x.len) { o.push(0xF8u8 | (x[i] & 7u8)) }; o }
+fun cpFffds(n: U64): Bytes { var o = Bytes(); for (i in 0u64 until n) { if (i > 0u64) { o.push(44u8) }; o.append(b"65533") }; o }
+// On any bytes (not only good UTF-8): each place that starts a well-formed character of Table 3-7 gives that
+// character's code, and each other byte gives one U+FFFD (65533). Checked against a plain reading that uses the
+// table itself, on bytes that mix stray continuation bytes, lead bytes and ASCII.
+law cp_reads_by_the_table(x: Bytes): codePoints(cpNoisy(x), b",") == cpSpecPoints(cpNoisy(x))
+fun cpGet(x: &Bytes, i: U64): U8 = if (i < x.len) x[i] else 0u8
+fun cpSpecPoints(x: &Bytes): Bytes {
+  var out = Bytes()
+  var i = 0u64
+  while (i < x.len) decreases (x.len - i) {
+    if (i > 0u64) { out.push(44u8) }
+    var n = 0u64
+    for (k in 1u64 until 5u64) {
+      if (n == 0u64 && i + k <= x.len && cpT37(k.truncU32(), x[i], cpGet(x, i + 1u64), cpGet(x, i + 2u64), cpGet(x, i + 3u64))) { n = k }
+    }
+    if (n == 0u64) { cpPushDec(out, 65533u32); i = i + 1u64 }
+    else { cpPushDec(out, cpDecode4(x[i], if (n > 1u64) x[i + 1u64] else 0u8, if (n > 2u64) x[i + 2u64] else 0u8, if (n > 3u64) x[i + 3u64] else 0u8)); i = i + n }
+  }
+  out
+}
+// Random bytes → ASCII, continuation bytes (80-BF) and lead bytes (C0-FF), mixed.
+fun cpNoisy(x: &Bytes): Bytes {
+  var o = Bytes()
+  for (i in 0u64 until x.len) {
+    val k = x[i] % 8u8
+    val v = x[i] >> 3
+    o.push(if (k <= 1u8) v else if (k <= 4u8) 0x80u8 | (v & 0x3Fu8) else if (k == 5u8) 0xC0u8 | (v & 0x1Fu8) else if (k == 6u8) 0xE0u8 | (v & 0x0Fu8) else 0xF0u8 | (v & 0x0Fu8))
+  }
+  o
+}
+// Numbers that are not characters are refused, at their own position.
+law cp_rejects(): codesCheck(b"72 1114112") == 4u64 && codesCheck(b"55296") == 1u64 && codesCheck(b"57343") == 1u64 && codesCheck(b"99999999999999999999") == 1u64 &&
+  codesCheck(b"1114111, 57344 55295") == 0u64 && fromCodePoints(b"65:66/67?68;69") == b"ABCDE" && fromCodePoints(b"8364 2048 65535 65536") == b"\xe2\x82\xac\xe0\xa0\x80\xef\xbf\xbf\xf0\x90\x80\x80" &&
+  codePoints(b"\xe2\x82\xac\xe0\x80\x80\xed\xa0\x80", b" ") == b"8364 65533 65533 65533 65533 65533 65533" && charCount(b"\xe2\x82\xac\xf0\x9f\x98\x80") == 2u64 && fromCodePoints(b"72,105 128512") == b"Hi\xf0\x9f\x98\x80" && codePoints(b"A\xc3\xa9\xff", b" ") == b"65 233 65533"
+// pkg:dev-codepoints end
+

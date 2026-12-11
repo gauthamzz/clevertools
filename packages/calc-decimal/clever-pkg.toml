@@ -1,0 +1,6 @@
+[registry]
+name = "@gauthamzz/calc_decimal"
+version = "0.1.0"
+description = "Read plain decimal text (\"86.4\") as an exact scaled whole number and write it back, rounding halves up; laws: round trip, one-digit-fewer rounding, refuses anything that is not digits and one dot (all tested)."
+license = "MIT"
+keywords = ["decimal", "parse", "fixed point", "money", "rounding", "laws"]

@@ -1,0 +1,6 @@
+[registry]
+name = "@gauthamzz/dev_cron"
+version = "0.1.0"
+description = "Cron (5-field) parser and next-run finder on a plain calendar; laws: next is later, matches, and is the first; calendar round trip"
+license = "MIT"
+keywords = ["cron", "crontab", "schedule", "calendar"]

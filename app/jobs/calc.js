@@ -31,19 +31,27 @@ function num(v, what) {
   return Number(v);
 }
 const pos = (v, what) => { const n = num(v, what); if (n <= 0) throw new Error(`${what[0].toUpperCase() + what.slice(1)} must be more than 0.`); return n; };
-// "1,234.5" or "1 234,5" → 1234.5
-function parseNum(s) {
-  const t = String(s ?? '').trim().replace(/[£$€\s_]/g, '').replace(/,(?=\d{3}(\D|$))/g, '').replace(',', '.').replace(/^−/, '-');
-  if (!/^[-+]?(\d+\.?\d*|\.\d+)(e[-+]?\d+)?$/i.test(t)) return NaN;
-  return Number(t);
-}
-function numbers(text) {
-  return String(text || '').split(/[\s;,]+(?=[-+−]?[\d.])|\n|;|\t/).flatMap(p => p.split(/\s+/)).map(s => s.trim()).filter(Boolean).map(s => {
-    const n = parseNum(s);
-    if (Number.isNaN(n)) throw new Error(`“${s}” isn’t a number. Put one number on each line, or separate them with spaces.`);
-    return n;
+// A typed list of numbers ("12, 15, 9", "£1,234.50; 7", one per line…). The core splits it and makes each number
+// plain (pkg calc-numlist); JS only turns each plain number into a JS number.
+async function numbers(text) {
+  const lines = dec((await core()).numlistTokens(enc(String(text || '')))).split('\n').filter(Boolean);
+  return lines.map(t => {
+    if (t[0] === '!') throw new Error(`“${t.slice(1)}” isn’t a number. Put one number on each line, or separate them with spaces.`);
+    return Number(t);
   });
 }
+// Lists of numbers travel to the core as 8 bytes each.
+const pack = xs => new Uint8Array(Float64Array.from(xs).buffer);
+const unpack = b => Array.from(new Float64Array(b.slice().buffer));
+// A number from a number box as a whole number of 1/10^scale units, read exactly as typed by the core
+// (pkg calc-decimal): 86.4 at scale 2 → 8640n. x must already be checked to be a number that isn't negative.
+async function scaled(x, scale, what) {
+  const api = await core(), t = String(x);
+  const v = /e-/i.test(t) ? 0n : api.decimalScaled(enc(t), scale);
+  if (v === api.decimalBad()) throw new Error(`${what[0].toUpperCase() + what.slice(1)} is too big for this calculator.`);
+  return v;
+}
+const pounds = cents => Number(cents) / 100;
 const choices = (obj) => Object.entries(obj).map(([value, u]) => ({ value, label: u.label }));
 
 // ══ Converters ═══════════════════════════════════════════════
@@ -346,20 +354,21 @@ tool({
     { id: 'a', label: 'A', type: 'number', default: 20 },
     { id: 'b', label: 'B', type: 'number', default: 150 },
   ],
+  verified: 'Tested on thousands of random examples: adding a percentage and taking the same percentage off are the same distance either side, “what percent” undoes “percent of”, and adding a percentage always comes out as a change of that same percentage.',
   async run({ options: o }) {
     const a = num(o.a, 'A'), b = num(o.b, 'B');
-    const of = a / 100 * b, what = b === 0 ? NaN : a / b * 100, change = a === 0 ? NaN : (b - a) / Math.abs(a) * 100;
+    const [of, what, change, plus, minus] = unpack((await core()).percentAll(pack([a, b])));
     const ch = Number.isNaN(change) ? 'can’t be worked out from 0' : `${change >= 0 ? 'up' : 'down'} ${fmt(Math.abs(change), 2)}%`;
     const rows = [
       [`${fmt(a)}% of ${fmt(b)}`, fmt(of)],
       [`${fmt(a)} as a percent of ${fmt(b)}`, Number.isNaN(what) ? 'can’t divide by 0' : `${fmt(what, 2)}%`],
       [`From ${fmt(a)} to ${fmt(b)}`, ch],
-      [`${fmt(b)} plus ${fmt(a)}%`, fmt(b + of)],
-      [`${fmt(b)} minus ${fmt(a)}%`, fmt(b - of)],
+      [`${fmt(b)} plus ${fmt(a)}%`, fmt(plus)],
+      [`${fmt(b)} minus ${fmt(a)}%`, fmt(minus)],
     ];
     const pick = { of: [`${fmt(a)}% of ${fmt(b)} is ${fmt(of)}`, fmt(of)], what: [Number.isNaN(what) ? 'B can’t be 0' : `${fmt(a)} is ${fmt(what, 2)}% of ${fmt(b)}`, `${fmt(what, 2)}%`],
       change: [Number.isNaN(change) ? 'A can’t be 0 for a change' : `From ${fmt(a)} to ${fmt(b)} is ${ch}`, `${fmt(change, 2)}%`],
-      add: [`${fmt(b)} plus ${fmt(a)}% is ${fmt(b + of)}`, fmt(b + of)], off: [`${fmt(b)} minus ${fmt(a)}% is ${fmt(b - of)}`, fmt(b - of)] }[o.mode];
+      add: [`${fmt(b)} plus ${fmt(a)}% is ${fmt(plus)}`, fmt(plus)], off: [`${fmt(b)} minus ${fmt(a)}% is ${fmt(minus)}`, fmt(minus)] }[o.mode];
     return { headline: pick[0], value: pick[1], rows, view: 'number' }; // views.js: big answer, working, Print
   },
 });
@@ -394,23 +403,19 @@ tool({
     { id: 'nums', label: 'Your numbers', type: 'textarea', default: '12, 15, 9, 20, 15', help: 'Separate them with commas, spaces or new lines.' },
     { id: 'weights', label: 'Weights (leave empty for a plain average)', type: 'textarea', default: '', placeholder: 'One weight for each number, like 1, 2, 1' },
   ],
+  verified: 'Tested on thousands of random lists: the numbers are sorted without losing or adding any, the average and the middle one are never outside the smallest and largest, and the order you type them in makes no difference.',
   async run({ options: o, text }) {
-    const xs = numbers(text && /\d/.test(text) && o.nums === '12, 15, 9, 20, 15' ? text : o.nums);
+    const xs = await numbers(text && /\d/.test(text) && o.nums === '12, 15, 9, 20, 15' ? text : o.nums);
     if (!xs.length) throw new Error('Type some numbers.');
-    const sum = xs.reduce((s, x) => s + x, 0), mean = sum / xs.length;
-    const s = [...xs].sort((p, q) => p - q), mid = s.length >> 1;
-    const median = s.length % 2 ? s[mid] : (s[mid - 1] + s[mid]) / 2;
-    const counts = new Map(); for (const x of xs) counts.set(x, (counts.get(x) || 0) + 1);
-    const top = Math.max(...counts.values()), modes = [...counts].filter(([, c]) => c === top).map(([x]) => x);
-    const sd = Math.sqrt(xs.reduce((t, x) => t + (x - mean) ** 2, 0) / xs.length);
-    const rows = [['How many numbers', String(xs.length)], ['Total', fmt(sum)], ['Mean (the usual average)', fmt(mean)], ['Median (the middle one)', fmt(median)],
-      ['Mode (the most common)', top === 1 ? 'none repeat' : list(modes.map(x => fmt(x)))], ['Smallest', fmt(s[0])], ['Largest', fmt(s.at(-1))], ['Range', fmt(s.at(-1) - s[0])], ['Spread (standard deviation)', fmt(sd)]];
+    const api = await core(), px = pack(xs);
+    const [count, sum, mean, median, lo, hi, range, sd] = unpack(api.avgStats(px)), modes = unpack(api.avgModes(px));
+    const rows = [['How many numbers', String(count)], ['Total', fmt(sum)], ['Mean (the usual average)', fmt(mean)], ['Median (the middle one)', fmt(median)],
+      ['Mode (the most common)', modes.length ? list(modes.map(x => fmt(x))) : 'none repeat'], ['Smallest', fmt(lo)], ['Largest', fmt(hi)], ['Range', fmt(range)], ['Spread (standard deviation)', fmt(sd)]];
     if (String(o.weights || '').trim()) {
-      const ws = numbers(o.weights);
+      const ws = await numbers(o.weights);
       if (ws.length !== xs.length) throw new Error(`There are ${xs.length} numbers but ${ws.length} weights. Give one weight for each number.`);
-      const wt = ws.reduce((t, w) => t + w, 0);
+      const [wt, wmean] = unpack(api.avgWeightedAll(px, pack(ws)));
       if (wt === 0) throw new Error('The weights add up to 0. Use weights that are more than 0.');
-      const wmean = xs.reduce((t, x, i) => t + x * ws[i], 0) / wt;
       return { headline: `The weighted average is ${fmt(wmean)}`, value: fmt(wmean), rows: [['Total of the weights', fmt(wt)], ...rows] };
     }
     return { headline: `The average is ${fmt(mean)}`, value: fmt(mean), rows };
@@ -674,15 +679,14 @@ tool({
 tool({
   id: 'calc-factorial', name: 'Work out a factorial', help: '10! = 10 × 9 × … × 1, exactly, even for big numbers', glyph: 'n!',
   words: 'factorial calculator n! permutations big number exact',
+  verified: 'Tested: n! is always exactly n times (n − 1)!, matches ordinary multiplication up to 20!, and ends in exactly the number of zeros the textbook formula gives.',
   options: [{ id: 'n', label: 'Whole number', type: 'number', default: 10, min: 0, max: 20000, step: 1 }],
   async run({ options: o }) {
     const n = num(o.n, 'the number');
     if (!Number.isInteger(n) || n < 0) throw new Error('Type a whole number that isn’t negative.');
     if (n > 20000) throw new Error('Choose a number up to 20,000. Bigger ones have too many digits to show.');
-    let f = 1n; for (let i = 2n; i <= BigInt(n); i++) f *= i;
-    const s = f.toString();
-    const zeros = s.length - s.replace(/0+$/, '').length;
-    return { headline: s.length <= 24 ? `${n}! = ${f.toLocaleString('en-GB')}` : `${n}! has ${s.length.toLocaleString('en-GB')} digits`, value: s.length <= 40 ? s : undefined,
+    const api = await core(), digits = api.factorialText(n), s = dec(digits), zeros = Number(api.bigTrailingZeros(digits));
+    return { headline: s.length <= 24 ? `${n}! = ${BigInt(s).toLocaleString('en-GB')}` : `${n}! has ${s.length.toLocaleString('en-GB')} digits`, value: s.length <= 40 ? s : undefined,
       text: s.length > 40 ? s : undefined, rows: [['Number of digits', s.length.toLocaleString('en-GB')], ['Zeros at the end', zeros.toLocaleString('en-GB')], ['Starts with', s.slice(0, 20) + (s.length > 20 ? '…' : '')]] };
   },
 });
@@ -1363,15 +1367,15 @@ tool({
     { id: 'h', label: 'Height', type: 'text', default: '5 ft 5 in' }, { id: 'w', label: 'Weight', type: 'text', default: '11 st 0 lb' },
     { id: 'act', label: 'How active are you?', type: 'select', default: '1.375', choices: ACTIVITY },
   ],
+  verified: 'Tested on thousands of random examples: more weight or height always means more calories and more years fewer, the target to gain is always more than to stay the same, and the target to lose is never below the safe minimum (1,200 kcal for women, 1,500 for men).',
   async run({ options: o }) {
     const h = parseHeight(o.h), w = parseWeight(o.w); okHW(h, w);
     const age = num(o.age, 'your age'); if (age < 15 || age > 110) throw new Error('This works for ages 15 to 110.');
-    const bmr = 10 * w + 6.25 * h * 100 - 5 * age + (o.sex === 'm' ? 5 : -161);
-    const tdee = bmr * Number(o.act);
-    const r = x => `${fmt(Math.round(x / 10) * 10, 0)} kcal`;
-    return { headline: `About ${r(tdee)} a day`, value: String(Math.round(tdee / 10) * 10),
+    const [tdee, lose, gain, bmr, kj] = unpack((await core()).caloriesAll(pack([o.sex === 'm' ? 1 : 0, w, h, age, Number(o.act)])));
+    const r = x => `${fmt(x, 0)} kcal`; // already rounded to the nearest 10 by the core
+    return { headline: `About ${r(tdee)} a day`, value: String(tdee),
       sub: 'To stay the same weight. This is an estimate (Mifflin-St Jeor); everyone is a little different. Ask your doctor before a big change to your diet.',
-      rows: [['To stay the same weight', r(tdee)], ['To lose about 1 lb (0.5 kg) a week', r(Math.max(tdee - 500, o.sex === 'm' ? 1500 : 1200))], ['To gain about 1 lb (0.5 kg) a week', r(tdee + 500)], ['Your body at rest uses', r(bmr)], ['In kilojoules', `${fmt(Math.round(tdee * 4.184 / 10) * 10, 0)} kJ`]] };
+      rows: [['To stay the same weight', r(tdee)], ['To lose about 1 lb (0.5 kg) a week', r(lose)], ['To gain about 1 lb (0.5 kg) a week', r(gain)], ['Your body at rest uses', r(bmr)], ['In kilojoules', `${fmt(kj, 0)} kJ`]] };
   },
 });
 
@@ -1410,14 +1414,14 @@ tool({
     { id: 'ex', label: 'Exercise a day', type: 'number', default: 30, unit: 'minutes' },
     { id: 'hot', label: 'It’s hot, or I sweat a lot', type: 'check', default: false },
   ],
+  verified: 'Tested on thousands of random examples: the guide is always between 1.5 and 4.5 litres, and more weight, more exercise or a hot day never means less.',
   async run({ options: o }) {
     const w = parseWeight(o.w); if (!(w > 20 && w < 400)) throw new Error('That weight looks wrong. Write it like 11 st 0 lb, or 70 kg.');
-    const ex = o.ex == null ? 0 : Math.max(0, num(o.ex, 'the exercise'));
-    const ml = Math.min(4500, Math.max(1500, w * 30 + ex / 30 * 350 + (o.hot ? 500 : 0)));
-    const glasses = Math.round(ml / 250);
+    const ex = o.ex == null ? 0 : num(o.ex, 'the exercise');
+    const [ml, glasses, mugs] = unpack((await core()).waterAll(pack([w, ex, o.hot ? 1 : 0])));
     return { headline: `About ${glasses} glasses a day`, value: `${fmt(ml / 1000, 1)} litres`,
       sub: 'Water, tea, coffee, milk and squash all count. The NHS suggests 6 to 8 glasses a day for most people. If your doctor has told you to limit fluids, follow their advice.',
-      rows: [['In litres', `${fmt(ml / 1000, 1)} l`], ['In pints (UK)', fmt(ml / 568.26, 1)], ['Glasses (250 ml)', String(glasses)], ['Mugs (350 ml)', String(Math.round(ml / 350))], ['Signs you need more', 'Feeling thirsty or light-headed, or dark yellow pee']] };
+      rows: [['In litres', `${fmt(ml / 1000, 1)} l`], ['In pints (UK)', fmt(ml / 568.26, 1)], ['Glasses (250 ml)', String(glasses)], ['Mugs (350 ml)', String(mugs)], ['Signs you need more', 'Feeling thirsty or light-headed, or dark yellow pee']] };
   },
 });
 
@@ -1429,25 +1433,30 @@ tool({
     { id: 'dia', label: 'Bottom number (diastolic)', type: 'number', default: 82, unit: 'mmHg' },
     { id: 'where', label: 'Where it was taken', type: 'choice', default: 'home', choices: [{ value: 'home', label: 'At home' }, { value: 'clinic', label: 'At the doctor’s or a pharmacy' }] },
   ],
+  verified: 'Proven for every possible reading: each one falls in exactly one band of the NHS chart and of the American chart, a higher number never gives a better band, home readings are never judged less strictly, and an American “crisis” is always “very high” on the NHS chart.',
   async run({ options: o }) {
-    const s = num(o.sys, 'the top number'), d = num(o.dia, 'the bottom number');
-    if (s < 50 || s > 300 || d < 30 || d > 200) throw new Error('Those numbers look wrong. The top number is usually between 90 and 200, and the bottom one between 50 and 120.');
-    if (d >= s) throw new Error('The top number should be bigger than the bottom number. Check you have them the right way round.');
-    const home = o.where === 'home', hi = home ? [135, 85] : [140, 90];
+    const s = num(o.sys, 'the top number'), d = num(o.dia, 'the bottom number'), api = await core();
+    // the core works in tenths of mmHg (128.5 → 1285), rounded down so every "x or higher" edge is the same as on the
+    // number typed (119.96 stays below 120); anything far outside 0–1000 is simply out of range
+    const tenths = x => x < 0 ? 0 : x > 100000 ? 1000000 : Math.floor(Math.round(x * 100) / 10);
+    const S = tenths(s), D = tenths(d), home = o.where === 'home', problem = api.bpProblem(S, D);
+    if (problem === 1) throw new Error('Those numbers look wrong. The top number is usually between 90 and 200, and the bottom one between 50 and 120.');
+    if (problem === 2) throw new Error('The top number should be bigger than the bottom number. Check you have them the right way round.');
+    const band = api.bpNhs(S, D, home);
     let nhs, what, advice;
-    if (s >= 180 || d >= 120) {
+    if (band === 4) {
       nhs = 'Very high';
       what = 'This is very high.';
       advice = 'Sit quietly for 5 minutes and measure again. If it is still this high, get medical advice today (call 111 in the UK). Call 999 (or 911 in the US) now if you also have chest pain, shortness of breath, back pain, numbness or weakness, a change in your eyesight, or trouble speaking.';
-    } else if (s >= hi[0] || d >= hi[1]) {
+    } else if (band === 3) {
       nhs = 'High';
       what = 'This is high blood pressure.';
       advice = 'One high reading isn’t a diagnosis, but book an appointment with your GP or practice nurse to check it. High blood pressure usually has no symptoms, and treatment lowers the risk of a stroke or heart attack.';
-    } else if (s >= 120 || d >= 80) {
+    } else if (band === 2) {
       nhs = 'Slightly raised';
       what = 'This is a little higher than ideal.';
       advice = 'Not usually a worry on its own, but worth keeping an eye on. Less salt, more activity, less alcohol and not smoking all help. Mention it at your next check-up.';
-    } else if (s >= 90 && d >= 60) {
+    } else if (band === 1) {
       nhs = 'Healthy';
       what = 'This is a healthy reading.';
       advice = 'Keep checking it now and then, especially if you are over 40. The NHS suggests a check at least every 5 years.';
@@ -1456,7 +1465,7 @@ tool({
       what = 'This is low blood pressure.';
       advice = 'Low blood pressure is often fine. See your GP if you often feel dizzy or faint, feel sick, have blurred vision, or fall.';
     }
-    const aha = s >= 180 || d >= 120 ? 'Hypertensive crisis' : s >= 140 || d >= 90 ? 'Stage 2 high blood pressure' : s >= 130 || d >= 80 ? 'Stage 1 high blood pressure' : s >= 120 ? 'Elevated' : 'Normal';
+    const aha = ['Normal', 'Elevated', 'Stage 1 high blood pressure', 'Stage 2 high blood pressure', 'Hypertensive crisis'][api.bpAha(S, D)];
     return {
       headline: `${fmt(s)}/${fmt(d)}: ${nhs}`, sub: `${what} ${advice}`,
       rows: [['UK (NHS) category', nhs], ['US (American Heart Association) category', aha], ['Top number', 'The pressure when your heart beats'], ['Bottom number', 'The pressure between beats'],
@@ -1474,12 +1483,13 @@ tool({
     { id: 'steps', label: 'Steps', type: 'number', default: 10000 },
     { id: 'h', label: 'Your height', type: 'text', default: '5 ft 6 in', help: 'We use it to guess how long your steps are.' },
   ],
+  verified: 'Tested on thousands of random examples: more steps or a taller person never gives a shorter distance, miles and kilometres always agree, and “steps in a mile” is never more than half a step out.',
   async run({ options: o }) {
     const n = pos(o.steps, 'the steps'), h = parseHeight(o.h);
     if (!(h > 0.5 && h < 2.6)) throw new Error('That height looks wrong. Write it like 5 ft 6 in, or 168 cm.');
-    const stride = h * 0.414, km = n * stride / 1000;
-    return { headline: `${fmt(n)} steps ≈ ${fmt(km / 1.609344, 2)} miles`, value: `${fmt(km, 2)} km`, sub: 'A guess from your height. A pedometer or phone may count a little differently.',
-      rows: [['In kilometres', fmt(km, 2)], ['In miles', fmt(km / 1.609344, 2)], ['Each step (about)', `${fmt(stride * 100, 0)} cm (${fmt(stride / 0.0254, 0)} in)`], ['Steps in a mile', fmt(Math.round(1609.344 / stride))], ['Steps in a km', fmt(Math.round(1000 / stride))], ['Walking time (about)', hm(km / 4.8 * 60)]] };
+    const [stride, km, miles, perMile, perKm, minutes] = unpack((await core()).stepsAll(pack([n, h])));
+    return { headline: `${fmt(n)} steps ≈ ${fmt(miles, 2)} miles`, value: `${fmt(km, 2)} km`, sub: 'A guess from your height. A pedometer or phone may count a little differently.',
+      rows: [['In kilometres', fmt(km, 2)], ['In miles', fmt(miles, 2)], ['Each step (about)', `${fmt(stride * 100, 0)} cm (${fmt(stride / 0.0254, 0)} in)`], ['Steps in a mile', fmt(perMile)], ['Steps in a km', fmt(perKm)], ['Walking time (about)', hm(minutes)]] };
   },
 });
 
@@ -1499,14 +1509,13 @@ tool({
     { id: 'ret', label: 'Return trip (there and back)', type: 'check', default: false },
     { id: 'people', label: 'Split between', type: 'number', default: 1, unit: 'people' },
   ],
+  verified: 'Tested on thousands of random examples: a return trip is exactly twice as far, twice the distance costs exactly twice as much, and a thriftier car never uses more fuel.',
   async run({ options: o }) {
-    let km = pos(o.dist, 'the distance') * (o.du === 'mi' ? 1.609344 : 1); if (o.ret) km *= 2;
-    const e = pos(o.eco, 'the fuel economy'), price = pos(o.price, 'the fuel price');
-    const litres = { mpg: km / 1.609344 / e * 4.54609, mpgus: km / 1.609344 / e * 3.785411784, l100: km * e / 100, kml: km / e }[o.eu];
-    const cost = litres * (o.pu === 'l' ? price : price / 3.785411784);
+    const dist = pos(o.dist, 'the distance'), e = pos(o.eco, 'the fuel economy'), price = pos(o.price, 'the fuel price');
+    const [km, litres, cost, perMile] = unpack((await core()).fuelAll(pack([dist, o.du === 'mi' ? 1 : 0, o.ret ? 1 : 0, e, { mpg: 0, mpgus: 1, l100: 2, kml: 3 }[o.eu] ?? 0, price, o.pu !== 'l' ? 1 : 0])));
     const people = Math.max(1, Math.round(o.people || 1));
     return { headline: `${money(cost, o.cur)} for ${o.ret ? 'the return trip' : 'the trip'}`, value: money(cost, o.cur),
-      rows: [['Fuel used', `${fmt(litres, 1)} litres (${fmt(litres / 4.54609, 2)} UK gallons)`], ['Distance', `${fmt(km / 1.609344, 1)} miles (${fmt(km, 1)} km)`], ['Cost per mile', money(cost / (km / 1.609344), o.cur)],
+      rows: [['Fuel used', `${fmt(litres, 1)} litres (${fmt(litres / 4.54609, 2)} UK gallons)`], ['Distance', `${fmt(km / 1.609344, 1)} miles (${fmt(km, 1)} km)`], ['Cost per mile', money(perMile, o.cur)],
         ...(people > 1 ? [['Each person pays', money(cost / people, o.cur)]] : [])] };
   },
 });
@@ -1520,12 +1529,13 @@ tool({
     { id: 'rate', label: 'Price per unit (kWh)', type: 'number', default: 25, unit: 'pence or cents', help: 'On your bill. In the UK it is about 25p.' },
     { id: 'cur', label: 'Currency', type: 'select', default: '£', choices: CURS },
   ],
+  verified: 'Tested on thousands of random examples: a year always costs 365 days, twelve months cost a year, and more watts, more hours or a dearer unit never cost less.',
   async run({ options: o }) {
-    const w = pos(o.w, 'the power'), hrs = num(o.hrs, 'the hours'), rate = pos(o.rate, 'the price') / 100;
+    const w = pos(o.w, 'the power'), hrs = num(o.hrs, 'the hours'), pence = pos(o.rate, 'the price');
     if (hrs < 0 || hrs > 24) throw new Error('Use between 0 and 24 hours a day.');
-    const kwhDay = w / 1000 * hrs, perHour = w / 1000 * rate;
-    return { headline: `${money(kwhDay * rate * 365, o.cur)} a year`, value: money(kwhDay * rate, o.cur) + ' a day',
-      rows: [['Per hour', money(perHour, o.cur)], ['Per day', money(kwhDay * rate, o.cur)], ['Per week', money(kwhDay * rate * 7, o.cur)], ['Per month (about)', money(kwhDay * rate * 365 / 12, o.cur)], ['Per year', money(kwhDay * rate * 365, o.cur)], ['Units used a day', `${fmt(kwhDay, 2)} kWh`]] };
+    const [kwhDay, perHour, day, week, month, year] = unpack((await core()).electricityAll(pack([w, hrs, pence])));
+    return { headline: `${money(year, o.cur)} a year`, value: money(day, o.cur) + ' a day',
+      rows: [['Per hour', money(perHour, o.cur)], ['Per day', money(day, o.cur)], ['Per week', money(week, o.cur)], ['Per month (about)', money(month, o.cur)], ['Per year', money(year, o.cur)], ['Units used a day', `${fmt(kwhDay, 2)} kWh`]] };
   },
 });
 
@@ -1537,16 +1547,23 @@ tool({
     { id: 'tip', label: 'Tip', type: 'number', default: 10, unit: '%' }, { id: 'cur', label: 'Currency', type: 'select', default: '£', choices: CURS },
     { id: 'round', label: 'Round each share up to a whole amount', type: 'check', default: false },
   ],
+  verified: 'Worked out exactly, in pennies. Proven for every bill up to £42 million: nobody pays more than a penny more than anyone else, and split 3 or 4 ways the shares add up to exactly the total. Tested on thousands of random bills and groups: the shares always add up to exactly the total, to the penny.',
   async run({ options: o }) {
     const bill = pos(o.bill, 'the bill'), n = num(o.people, 'the number of people'), tip = o.tip == null ? 0 : num(o.tip, 'the tip');
     if (!Number.isInteger(n) || n < 1) throw new Error('Type a whole number of people.');
-    const total = bill * (1 + tip / 100), cents = Math.round(total * 100);
-    let each = o.round ? Math.ceil(total / n) : Math.floor(cents / n) / 100;
-    const extra = o.round ? 0 : cents - Math.floor(cents / n) * n; // pennies that don't split evenly
-    return { headline: `${money(o.round ? each : (cents / n) / 100, o.cur)} each`, value: money(o.round ? each : Math.ceil(cents / n) / 100, o.cur), view: { type: 'number', unit: 'each' },
-      rows: [['Bill', money(bill, o.cur)], ['Tip', `${money(total - bill, o.cur)} (${fmt(tip)}%)`], ['Total to pay', money(total, o.cur)],
-        ...(o.round ? [['Everyone pays', money(each, o.cur)], ['Collected', money(each * n, o.cur)], ['Left over for extra tip', money(each * n - total, o.cur)]]
-          : extra ? [['To make it exact', `${extra} ${extra === 1 ? 'person pays' : 'people pay'} ${money(each + 0.01, o.cur)}, the rest ${money(each, o.cur)}`]] : [])] };
+    if (n > 1e6) throw new Error('Use a million people or fewer.');
+    if (tip < 0) throw new Error('The tip can’t be less than 0%.');
+    if (tip > 1000) throw new Error('Use a tip of 1,000% or less.');
+    if (bill > 1e10) throw new Error('The bill is too big for this calculator.');
+    // exact pennies, and the tip in parts per million (12.5% → 125000), worked out in the core (pkg calc-money)
+    const api = await core(), billC = await scaled(bill, 2, 'the bill'), ppm = await scaled(tip, 4, 'the tip'), N = BigInt(n);
+    if (!billC) throw new Error('The bill must be at least one penny (or cent).');
+    const total = api.moneyAddPercent(billC, ppm), extra = Number(api.moneySplitExtra(total, N));
+    const big = api.moneySplitShare(total, N, 0n), small = api.moneySplitShare(total, N, N - 1n), each = api.moneyRoundUpShare(total, N, 100n);
+    return { headline: `${money(o.round ? pounds(each) : Number(total) / n / 100, o.cur)} each`, value: money(pounds(o.round ? each : big), o.cur), view: { type: 'number', unit: 'each' },
+      rows: [['Bill', money(pounds(billC), o.cur)], ['Tip', `${money(pounds(total - billC), o.cur)} (${fmt(tip)}%)`], ['Total to pay', money(pounds(total), o.cur)],
+        ...(o.round ? [['Everyone pays', money(pounds(each), o.cur)], ['Collected', money(pounds(each * N), o.cur)], ['Left over for extra tip', money(pounds(each * N - total), o.cur)]]
+          : extra ? [['To make it exact', `${extra} ${extra === 1 ? 'person pays' : 'people pay'} ${money(pounds(big), o.cur)}, the rest ${money(pounds(small), o.cur)}`]] : [])] };
   },
 });
 
@@ -1554,15 +1571,25 @@ tool({
   id: 'calc-tip', name: 'Work out a tip', help: 'How much to leave at 10%, 12.5%, 15% or 20%', glyph: 'tip',
   words: 'tip calculator gratuity service charge restaurant how much to tip',
   options: [{ id: 'bill', label: 'Bill', type: 'number', default: 48.50 }, { id: 'pct', label: 'Tip', type: 'number', default: 12.5, unit: '%' }, { id: 'cur', label: 'Currency', type: 'select', default: '£', choices: CURS }],
+  verified: 'Worked out exactly, in pennies. Tested on thousands of random bills: the tip is the exact tip rounded to the nearest penny (halves up), the bill plus the tip is always exactly the total, and a bigger percentage never gives a smaller tip.',
   async run({ options: o }) {
     const bill = pos(o.bill, 'the bill'), p = num(o.pct, 'the tip');
-    const t = bill * p / 100;
-    return { headline: `Tip ${money(t, o.cur)}, total ${money(bill + t, o.cur)}`, value: money(t, o.cur), view: { type: 'number', unit: 'tip' }, sub: 'Check the bill first: some restaurants already add a service charge.',
-      rows: [10, 12.5, 15, 18, 20].map(q => [`${q}%`, `${money(bill * q / 100, o.cur)} tip · ${money(bill * (1 + q / 100), o.cur)} total`]) };
+    if (p < 0) throw new Error('The tip can’t be less than 0%.');
+    if (p > 1000) throw new Error('Use a tip of 1,000% or less.');
+    if (bill > 1e10) throw new Error('The bill is too big for this calculator.');
+    const api = await core(), billC = await scaled(bill, 2, 'the bill');
+    if (!billC) throw new Error('The bill must be at least one penny (or cent).');
+    // exact pennies, and the tip in parts per million (12.5% → 125000), worked out in the core (pkg calc-money)
+    const line = async q => { const ppm = await scaled(q, 4, 'the tip'); return [pounds(api.moneyPercentOf(billC, ppm)), pounds(api.moneyAddPercent(billC, ppm))]; };
+    const [t, total] = await line(p);
+    const rows = [];
+    for (const q of [10, 12.5, 15, 18, 20]) { const [tq, all] = await line(q); rows.push([`${q}%`, `${money(tq, o.cur)} tip · ${money(all, o.cur)} total`]); }
+    return { headline: `Tip ${money(t, o.cur)}, total ${money(total, o.cur)}`, value: money(t, o.cur), view: { type: 'number', unit: 'tip' }, sub: 'Check the bill first: some restaurants already add a service charge.', rows };
   },
 });
 
-const SIZE_UNITS = { g: ['g', 'weight', 1], kg: ['kg', 'weight', 1000], oz: ['oz', 'weight', 28.3495], lb: ['lb', 'weight', 453.592], ml: ['ml', 'volume', 1], l: ['litres', 'volume', 1000], floz: ['fl oz (US)', 'volume', 29.5735], each: ['items', 'count', 1], m: ['metres', 'length', 1], roll: ['sheets or rolls', 'count', 1] };
+// [label, kind, size of one in ten-thousandths of a gram, millilitre, item or metre]
+const SIZE_UNITS = { g: ['g', 'weight', 10000n], kg: ['kg', 'weight', 10000000n], oz: ['oz', 'weight', 283495n], lb: ['lb', 'weight', 4535920n], ml: ['ml', 'volume', 10000n], l: ['litres', 'volume', 10000000n], floz: ['fl oz (US)', 'volume', 295735n], each: ['items', 'count', 10000n], m: ['metres', 'length', 10000n], roll: ['sheets or rolls', 'count', 10000n] };
 const SU = Object.entries(SIZE_UNITS).map(([value, [label]]) => ({ value, label }));
 tool({
   id: 'calc-unit-price', name: 'Which is better value?', help: 'Compare two sizes or packs by the price per gram, litre or item', glyph: '£/g',
@@ -1572,15 +1599,21 @@ tool({
     { id: 'bp', label: 'Second: price', type: 'number', default: 3.20 }, { id: 'bs', label: 'Second: size', type: 'number', default: 750 }, { id: 'bu', label: 'Second: measured in', type: 'select', default: 'g', choices: SU },
     { id: 'cur', label: 'Currency', type: 'select', default: '£', choices: CURS },
   ],
+  verified: 'Worked out exactly, in pennies, with no rounding before the comparison. Tested on thousands of random examples: the one it picks never has a higher price per kilo (or litre, or item), swapping the two swaps the answer, and two packs at twice the price count as the same value.',
   async run({ options: o }) {
     const A = SIZE_UNITS[o.au], B = SIZE_UNITS[o.bu];
     if (A[1] !== B[1]) throw new Error(`One is measured by ${A[1]} and the other by ${B[1]}. Choose the same kind of measure for both.`);
-    const pa = pos(o.ap, 'the first price') / (pos(o.as, 'the first size') * A[2]), pb = pos(o.bp, 'the second price') / (pos(o.bs, 'the second size') * B[2]);
-    const per = { weight: [1000, 'kg'], volume: [1000, 'litre'], count: [1, 'item'], length: [1, 'metre'] }[A[1]];
-    const win = Math.abs(pa - pb) / Math.max(pa, pb) < 0.005 ? 0 : pa < pb ? 1 : 2;
-    const save = Math.abs(pa - pb) / Math.max(pa, pb) * 100;
+    const ap = pos(o.ap, 'the first price'), as = pos(o.as, 'the first size'), bp = pos(o.bp, 'the second price'), bs = pos(o.bs, 'the second size');
+    if (Math.max(ap, bp) > 1e9 || Math.max(as, bs) > 1e9) throw new Error('Those numbers are too big for this calculator.');
+    // exact: prices in ten-thousandths (139.9p → 13990), sizes in thousandths, compared by cross-multiplying in the core
+    const api = await core();
+    const pa = await scaled(ap, 4, 'the first price'), sa = await scaled(as, 3, 'the first size'), pb = await scaled(bp, 4, 'the second price'), sb = await scaled(bs, 3, 'the second size');
+    if (!pa || !pb) throw new Error('A price must be more than 0.');
+    if (!sa || !sb) throw new Error('A size must be more than 0.');
+    const per = { weight: [1000n, 'kg'], volume: [1000n, 'litre'], count: [1n, 'item'], length: [1n, 'metre'] }[A[1]];
+    const win = api.unitCompare(pa, sa, A[2], pb, sb, B[2]), save = Number(api.unitSaving(pa, sa, A[2], pb, sb, B[2])) / 1e7;
     return { headline: win === 0 ? 'They’re the same value' : `The ${win === 1 ? 'first' : 'second'} one is better value`, sub: win ? `It’s ${fmt(save, 1)}% cheaper for the same amount. Only buy the bigger one if you’ll use it all.` : '',
-      rows: [[`First: price per ${per[1]}`, money(pa * per[0], o.cur)], [`Second: price per ${per[1]}`, money(pb * per[0], o.cur)]] };
+      rows: [[`First: price per ${per[1]}`, money(pounds(api.unitPricePer(pa, sa, A[2], per[0])), o.cur)], [`Second: price per ${per[1]}`, money(pounds(api.unitPricePer(pb, sb, B[2], per[0])), o.cur)]] };
   },
 });
 
@@ -1593,19 +1626,18 @@ tool({
     { id: 'doors', label: 'Doors', type: 'number', default: 1 }, { id: 'windows', label: 'Windows', type: 'number', default: 1 },
     { id: 'coats', label: 'Coats of paint', type: 'number', default: 2 },
   ],
+  verified: 'Tested on thousands of random rooms: the tins always hold enough paint without a spare tin, the wallpaper rolls always cover every strip with no roll too many, and more doors or windows never add wall.',
   async run({ options: o }) {
-    const k = o.units === 'ft' ? 0.3048 : 1;
-    const L = pos(o.l, 'the length') * k, W = pos(o.w, 'the width') * k, H = pos(o.h, 'the height') * k;
+    const l = pos(o.l, 'the length'), w = pos(o.w, 'the width'), h = pos(o.h, 'the height');
     const doors = Math.max(0, Math.round(o.doors || 0)), wins = Math.max(0, Math.round(o.windows || 0)), coats = Math.max(1, Math.round(o.coats || 2));
-    const perim = 2 * (L + W), walls = Math.max(0, perim * H - doors * 1.9 - wins * 1.5);
-    const litres = walls * coats / 12 * 1.1; // 12 m² per litre, plus 10%
-    const ceiling = L * W * 2 / 12 * 1.1;
-    const tins = l => { const five = Math.floor(l / 5), rest = l - five * 5; return rest <= 0 ? `${five} × 5 l` : rest <= 2.5 ? `${five ? `${five} × 5 l + ` : ''}1 × 2.5 l` : `${five + 1} × 5 l`; };
-    // Standard UK roll: 10.05 m × 0.53 m. Drops per roll from the wall height (plus 10 cm for trimming).
-    const drops = Math.floor(10.05 / (H + 0.1)), strips = Math.ceil(perim / 0.53), rolls = drops ? Math.ceil(strips / drops) : NaN;
-    return { headline: `About ${fmt(Math.ceil(litres * 2) / 2, 1)} litres of paint`, value: tins(litres), sub: `For ${coats} coats on ${fmt(walls, 1)} m² of wall, with 10% extra. Check the tin: coverage varies.`,
-      rows: [['Paint for the walls', `${fmt(litres, 1)} l (${tins(litres)})`], ['Paint for the ceiling too', `${fmt(ceiling, 1)} l more`], ['Wall area', `${fmt(walls, 1)} m² (${fmt(walls / 0.09290304, 0)} sq ft)`],
-        ['Wallpaper instead', Number.isNaN(rolls) ? 'The walls are too high for a standard roll' : `${rolls} rolls (standard 10 m × 53 cm), plus 1 or 2 for a pattern`]] };
+    // 12 m² per litre a coat, plus 10%; tins of 5 l and 2.5 l; standard UK rolls of 10.05 m × 0.53 m
+    const r = unpack((await core()).paintAll(pack([l, w, h, o.units === 'ft' ? 1 : 0, doors, wins, coats])));
+    if (!r.length) throw new Error('Those sizes look too big for a room. Check the length, width, height, doors, windows and coats.');
+    const [walls, litres, ceiling, halfUp, five, small, rolls] = r;
+    const tins = small ? `${five ? `${five} × 5 l + ` : ''}1 × 2.5 l` : `${five} × 5 l`;
+    return { headline: `About ${fmt(halfUp, 1)} litres of paint`, value: tins, sub: `For ${coats} coats on ${fmt(walls, 1)} m² of wall, with 10% extra. Check the tin: coverage varies.`,
+      rows: [['Paint for the walls', `${fmt(litres, 1)} l (${tins})`], ['Paint for the ceiling too', `${fmt(ceiling, 1)} l more`], ['Wall area', `${fmt(walls, 1)} m² (${fmt(walls / 0.09290304, 0)} sq ft)`],
+        ['Wallpaper instead', rolls === 0 ? 'The walls are too high for a standard roll' : `${rolls} rolls (standard 10 m × 53 cm), plus 1 or 2 for a pattern`]] };
   },
 });
 

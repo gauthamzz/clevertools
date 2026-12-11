@@ -20,9 +20,11 @@ for src in "$@"; do
   name=$(basename "$src" .clvr)
   "$CLEVER" check "$src"
   out=$("$CLEVER" prove "$src" -o ".proofs/$name.proofs.json" 2>&1) || { echo "$out"; exit 1; }
-  if echo "$out" | grep -qE '^(failed|refuted|disproven|error)'; then echo "$out"; echo "✗ $name: a proof failed"; exit 1; fi
+  if echo "$out" | grep -qiE '^(failed|refuted|disproven|error)'; then echo "$out"; echo "✗ $name: a proof failed"; exit 1; fi
   proven=$(echo "$out" | grep -c '^proven' || true)
-  "$CLEVER" test "$src" --n 1000 | tail -1
+  # a failing law must stop the build (a pipe into tail would hide clever's exit code)
+  tout=$("$CLEVER" test "$src" --n 1000 2>&1) || { echo "$tout"; echo "✗ $name: a law failed its tests"; exit 1; }
+  echo "$tout" | tail -1
   "$CLEVER" js "$src" -o "app/cores/$name.mjs"
   echo "✓ $name: $proven laws proven for all inputs → app/cores/$name.mjs"
   # WebAssembly build. Never fails the build. Two routes, each through the same differential gate

@@ -1,0 +1,6 @@
+[registry]
+name = "@gauthamzz/util_keytext"
+version = "0.1.0"
+description = "Hex and Base64/Base64url encode and decode (RFC 4648); laws: digit and alphabet round trips proven (bv), byte round trip and exact lengths tested, RFC 4648 vectors"
+license = "MIT"
+keywords = ["hex", "base64", "base64url", "rfc4648", "encoding"]

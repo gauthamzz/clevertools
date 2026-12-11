@@ -1,0 +1,10 @@
+{ "version": 1, "lean": "4.34.0", "source": "packages/dev-regex-escape/src/dev-regex-escape.clvr", "source_sha256": "sha256:a52aa6bc58a81c4f81131f1a73c5bca47fa3d62e9ebc73356c7984892bf26668",
+  "laws": [
+    { "name": "re_meta_exact", "kind": "law", "key": "sha256:3c7dc7effbd410f9b6047f2e4ad6256b6a5f12c9fd318eaeb1075c20d6b369d5", "status": "proven (clever kernel)", "message": "bv" },
+    { "name": "re_meta_slash", "kind": "law", "key": "sha256:948403c715df321960f26c66bf8acb880837e96fc78e85b8e851f0b695e5c16d", "status": "proven (clever kernel)", "message": "bv" },
+    { "name": "re_meta_not_letters", "kind": "law", "key": "sha256:7b8691239811ff71105ef1480684fd82ea6d9ca2ebac1a18f8be545a08fe22bf", "status": "proven (clever kernel)", "message": "bv" },
+    { "name": "re_every_special_escaped", "kind": "law", "key": "sha256:e0fc8ba32bae3fa58ef402455eaf5b3c0d12cd50862d1f79c3a2703c1ce40c7d", "status": "unproven" },
+    { "name": "re_means_the_text", "kind": "law", "key": "sha256:2a30ba2d3bce758d7480aff9eb18b47421ad9f6e1e763300e7a982e3842942be", "status": "unproven" },
+    { "name": "re_adds_one_per_special", "kind": "law", "key": "sha256:368aeab52d254b806554d108484d6fb3e69a44c7d419a1d0b97c9a9542952507", "status": "unproven" },
+    { "name": "re_plain_text_unchanged", "kind": "law", "key": "sha256:ef02247ed52ab4a186cd8b1f8492379e73808dd8d5a5bddb1921b240fa31a725", "status": "unproven" },
+    { "name": "re_examples", "kind": "law", "key": "sha256:aa3ecdd717fb402068e477a8bcad45bf78b56c06a4c0ba2b0dde3f543cf7d439", "status": "unproven" } ] }

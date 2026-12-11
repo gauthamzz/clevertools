@@ -1,0 +1,6 @@
+[registry]
+name = "@gauthamzz/calc_numlist"
+version = "0.1.0"
+description = "Split a typed or pasted list of numbers (commas, spaces, semicolons, new lines, currency signs, thousands commas, the minus sign) into plain numbers; laws: plain lists round trip, idempotent, errors quote the input exactly, the same whitespace as JavaScript's \\s (tested)."
+license = "MIT"
+keywords = ["parse", "numbers", "list", "csv", "tokenize", "input", "laws"]

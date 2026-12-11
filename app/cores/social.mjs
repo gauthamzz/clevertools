@@ -1010,7 +1010,7 @@ export function instantiate(imports = {}) {
     blen_hi_263 = dv.getInt32((clv$bytes0_4 >>> 0) + 12, true);
     p_6 = ((clv$bytes0_4 >>> 0) + 32) | 0;
     call_7 = f4_hasCI(b_0, b_len_lo_1, b_len_hi_260, s_lo_2, s_hi_261, e_lo_3, e_hi_262, p_6, blen_lo_5, blen_hi_263);
-    f29_clv$buf$drop(clv$bytes0_4);
+    f53_clv$buf$drop(clv$bytes0_4);
     if (call_7 !== 0) {
       lg_303 = +((e_hi_262 >>> 0) < (s_hi_261 >>> 0));
       lg_304 = +(e_hi_262 === s_hi_261);
@@ -1035,7 +1035,7 @@ export function instantiate(imports = {}) {
     blen_hi_265 = dv.getInt32((clv$bytes1_11 >>> 0) + 12, true);
     p_13 = ((clv$bytes1_11 >>> 0) + 32) | 0;
     call_14 = f4_hasCI(b_0, b_len_lo_1, b_len_hi_260, s_lo_2, s_hi_261, e_lo_3, e_hi_262, p_13, blen_lo_12, blen_hi_265);
-    f29_clv$buf$drop(clv$bytes1_11);
+    f53_clv$buf$drop(clv$bytes1_11);
     if (call_14 !== 0) {
       lg_317 = +((e_hi_262 >>> 0) < (s_hi_261 >>> 0));
       lg_318 = +(e_hi_262 === s_hi_261);
@@ -1165,7 +1165,7 @@ export function instantiate(imports = {}) {
     blen_hi_275 = dv.getInt32((clv$bytes2_43 >>> 0) + 12, true);
     p_45 = ((clv$bytes2_43 >>> 0) + 32) | 0;
     call_46 = f4_hasCI(b_0, b_len_lo_1, b_len_hi_260, s_lo_2, s_hi_261, h_lo_18, h_hi_267, p_45, blen_lo_44, blen_hi_275);
-    f29_clv$buf$drop(clv$bytes2_43);
+    f53_clv$buf$drop(clv$bytes2_43);
     lg_377 = (h_lo_18 - s_lo_2) | 0;
     lg_378 = +((h_lo_18 >>> 0) < (s_lo_2 >>> 0));
     lg_379 = (h_hi_267 - s_hi_261) | 0;
@@ -1270,7 +1270,7 @@ export function instantiate(imports = {}) {
     blen_hi_282 = dv.getInt32((clv$bytes3_69 >>> 0) + 12, true);
     p_71 = ((clv$bytes3_69 >>> 0) + 32) | 0;
     call_72 = f5_tldIs(b_0, b_len_lo_1, b_len_hi_260, lg_422, lg_425, h_lo_18, h_hi_267, p_71, blen_lo_70, blen_hi_282);
-    f29_clv$buf$drop(clv$bytes3_69);
+    f53_clv$buf$drop(clv$bytes3_69);
     if (call_72 !== 0) {
       or_73 = 1;
     } else {
@@ -1278,7 +1278,7 @@ export function instantiate(imports = {}) {
       blen_hi_283 = dv.getInt32((clv$bytes4_74 >>> 0) + 12, true);
       p_76 = ((clv$bytes4_74 >>> 0) + 32) | 0;
       call_77 = f5_tldIs(b_0, b_len_lo_1, b_len_hi_260, lg_422, lg_425, h_lo_18, h_hi_267, p_76, blen_lo_75, blen_hi_283);
-      f29_clv$buf$drop(clv$bytes4_74);
+      f53_clv$buf$drop(clv$bytes4_74);
       or_73 = call_77;
     }
     if (or_73 !== 0) {
@@ -1288,7 +1288,7 @@ export function instantiate(imports = {}) {
       blen_hi_284 = dv.getInt32((clv$bytes5_79 >>> 0) + 12, true);
       p_81 = ((clv$bytes5_79 >>> 0) + 32) | 0;
       call_82 = f5_tldIs(b_0, b_len_lo_1, b_len_hi_260, lg_422, lg_425, h_lo_18, h_hi_267, p_81, blen_lo_80, blen_hi_284);
-      f29_clv$buf$drop(clv$bytes5_79);
+      f53_clv$buf$drop(clv$bytes5_79);
       or_78 = call_82;
     }
     if (or_78 !== 0) {
@@ -1298,7 +1298,7 @@ export function instantiate(imports = {}) {
       blen_hi_285 = dv.getInt32((clv$bytes6_84 >>> 0) + 12, true);
       p_86 = ((clv$bytes6_84 >>> 0) + 32) | 0;
       call_87 = f5_tldIs(b_0, b_len_lo_1, b_len_hi_260, lg_422, lg_425, h_lo_18, h_hi_267, p_86, blen_lo_85, blen_hi_285);
-      f29_clv$buf$drop(clv$bytes6_84);
+      f53_clv$buf$drop(clv$bytes6_84);
       or_83 = call_87;
     }
     if (or_83 !== 0) {
@@ -1308,7 +1308,7 @@ export function instantiate(imports = {}) {
       blen_hi_286 = dv.getInt32((clv$bytes7_89 >>> 0) + 12, true);
       p_91 = ((clv$bytes7_89 >>> 0) + 32) | 0;
       call_92 = f5_tldIs(b_0, b_len_lo_1, b_len_hi_260, lg_422, lg_425, h_lo_18, h_hi_267, p_91, blen_lo_90, blen_hi_286);
-      f29_clv$buf$drop(clv$bytes7_89);
+      f53_clv$buf$drop(clv$bytes7_89);
       or_88 = call_92;
     }
     if (or_88 !== 0) {
@@ -1318,7 +1318,7 @@ export function instantiate(imports = {}) {
       blen_hi_287 = dv.getInt32((clv$bytes8_94 >>> 0) + 12, true);
       p_96 = ((clv$bytes8_94 >>> 0) + 32) | 0;
       call_97 = f5_tldIs(b_0, b_len_lo_1, b_len_hi_260, lg_422, lg_425, h_lo_18, h_hi_267, p_96, blen_lo_95, blen_hi_287);
-      f29_clv$buf$drop(clv$bytes8_94);
+      f53_clv$buf$drop(clv$bytes8_94);
       or_93 = call_97;
     }
     if (or_93 !== 0) {
@@ -1328,7 +1328,7 @@ export function instantiate(imports = {}) {
       blen_hi_288 = dv.getInt32((clv$bytes9_99 >>> 0) + 12, true);
       p_101 = ((clv$bytes9_99 >>> 0) + 32) | 0;
       call_102 = f5_tldIs(b_0, b_len_lo_1, b_len_hi_260, lg_422, lg_425, h_lo_18, h_hi_267, p_101, blen_lo_100, blen_hi_288);
-      f29_clv$buf$drop(clv$bytes9_99);
+      f53_clv$buf$drop(clv$bytes9_99);
       or_98 = call_102;
     }
     if (or_98 !== 0) {
@@ -1338,7 +1338,7 @@ export function instantiate(imports = {}) {
       blen_hi_289 = dv.getInt32((clv$bytes10_104 >>> 0) + 12, true);
       p_106 = ((clv$bytes10_104 >>> 0) + 32) | 0;
       call_107 = f5_tldIs(b_0, b_len_lo_1, b_len_hi_260, lg_422, lg_425, h_lo_18, h_hi_267, p_106, blen_lo_105, blen_hi_289);
-      f29_clv$buf$drop(clv$bytes10_104);
+      f53_clv$buf$drop(clv$bytes10_104);
       or_103 = call_107;
     }
     if (or_103 !== 0) {
@@ -1348,7 +1348,7 @@ export function instantiate(imports = {}) {
       blen_hi_290 = dv.getInt32((clv$bytes11_109 >>> 0) + 12, true);
       p_111 = ((clv$bytes11_109 >>> 0) + 32) | 0;
       call_112 = f5_tldIs(b_0, b_len_lo_1, b_len_hi_260, lg_422, lg_425, h_lo_18, h_hi_267, p_111, blen_lo_110, blen_hi_290);
-      f29_clv$buf$drop(clv$bytes11_109);
+      f53_clv$buf$drop(clv$bytes11_109);
       or_108 = call_112;
     }
     if (or_108 !== 0) {
@@ -1358,7 +1358,7 @@ export function instantiate(imports = {}) {
       blen_hi_291 = dv.getInt32((clv$bytes12_114 >>> 0) + 12, true);
       p_116 = ((clv$bytes12_114 >>> 0) + 32) | 0;
       call_117 = f5_tldIs(b_0, b_len_lo_1, b_len_hi_260, lg_422, lg_425, h_lo_18, h_hi_267, p_116, blen_lo_115, blen_hi_291);
-      f29_clv$buf$drop(clv$bytes12_114);
+      f53_clv$buf$drop(clv$bytes12_114);
       or_113 = call_117;
     }
     if (or_113 !== 0) {
@@ -1368,7 +1368,7 @@ export function instantiate(imports = {}) {
       blen_hi_292 = dv.getInt32((clv$bytes13_119 >>> 0) + 12, true);
       p_121 = ((clv$bytes13_119 >>> 0) + 32) | 0;
       call_122 = f5_tldIs(b_0, b_len_lo_1, b_len_hi_260, lg_422, lg_425, h_lo_18, h_hi_267, p_121, blen_lo_120, blen_hi_292);
-      f29_clv$buf$drop(clv$bytes13_119);
+      f53_clv$buf$drop(clv$bytes13_119);
       or_118 = call_122;
     }
     if (or_118 !== 0) {
@@ -1378,7 +1378,7 @@ export function instantiate(imports = {}) {
       blen_hi_293 = dv.getInt32((clv$bytes14_124 >>> 0) + 12, true);
       p_126 = ((clv$bytes14_124 >>> 0) + 32) | 0;
       call_127 = f5_tldIs(b_0, b_len_lo_1, b_len_hi_260, lg_422, lg_425, h_lo_18, h_hi_267, p_126, blen_lo_125, blen_hi_293);
-      f29_clv$buf$drop(clv$bytes14_124);
+      f53_clv$buf$drop(clv$bytes14_124);
       or_123 = call_127;
     }
     if (or_123 !== 0) {
@@ -1388,7 +1388,7 @@ export function instantiate(imports = {}) {
       blen_hi_294 = dv.getInt32((clv$bytes15_129 >>> 0) + 12, true);
       p_131 = ((clv$bytes15_129 >>> 0) + 32) | 0;
       call_132 = f5_tldIs(b_0, b_len_lo_1, b_len_hi_260, lg_422, lg_425, h_lo_18, h_hi_267, p_131, blen_lo_130, blen_hi_294);
-      f29_clv$buf$drop(clv$bytes15_129);
+      f53_clv$buf$drop(clv$bytes15_129);
       or_128 = call_132;
     }
     if (or_128 !== 0) {
@@ -1398,7 +1398,7 @@ export function instantiate(imports = {}) {
       blen_hi_295 = dv.getInt32((clv$bytes16_134 >>> 0) + 12, true);
       p_136 = ((clv$bytes16_134 >>> 0) + 32) | 0;
       call_137 = f5_tldIs(b_0, b_len_lo_1, b_len_hi_260, lg_422, lg_425, h_lo_18, h_hi_267, p_136, blen_lo_135, blen_hi_295);
-      f29_clv$buf$drop(clv$bytes16_134);
+      f53_clv$buf$drop(clv$bytes16_134);
       or_133 = call_137;
     }
     if (or_133 !== 0) {
@@ -1408,7 +1408,7 @@ export function instantiate(imports = {}) {
       blen_hi_296 = dv.getInt32((clv$bytes17_139 >>> 0) + 12, true);
       p_141 = ((clv$bytes17_139 >>> 0) + 32) | 0;
       call_142 = f5_tldIs(b_0, b_len_lo_1, b_len_hi_260, lg_422, lg_425, h_lo_18, h_hi_267, p_141, blen_lo_140, blen_hi_296);
-      f29_clv$buf$drop(clv$bytes17_139);
+      f53_clv$buf$drop(clv$bytes17_139);
       or_138 = call_142;
     }
     if (or_138 !== 0) {
@@ -1418,7 +1418,7 @@ export function instantiate(imports = {}) {
       blen_hi_297 = dv.getInt32((clv$bytes18_144 >>> 0) + 12, true);
       p_146 = ((clv$bytes18_144 >>> 0) + 32) | 0;
       call_147 = f5_tldIs(b_0, b_len_lo_1, b_len_hi_260, lg_422, lg_425, h_lo_18, h_hi_267, p_146, blen_lo_145, blen_hi_297);
-      f29_clv$buf$drop(clv$bytes18_144);
+      f53_clv$buf$drop(clv$bytes18_144);
       or_143 = call_147;
     }
     if (or_143 !== 0) {
@@ -1428,7 +1428,7 @@ export function instantiate(imports = {}) {
       blen_hi_298 = dv.getInt32((clv$bytes19_149 >>> 0) + 12, true);
       p_151 = ((clv$bytes19_149 >>> 0) + 32) | 0;
       call_152 = f5_tldIs(b_0, b_len_lo_1, b_len_hi_260, lg_422, lg_425, h_lo_18, h_hi_267, p_151, blen_lo_150, blen_hi_298);
-      f29_clv$buf$drop(clv$bytes19_149);
+      f53_clv$buf$drop(clv$bytes19_149);
       or_148 = call_152;
     }
     if (or_148 !== 0) {
@@ -1438,7 +1438,7 @@ export function instantiate(imports = {}) {
       blen_hi_299 = dv.getInt32((clv$bytes20_154 >>> 0) + 12, true);
       p_156 = ((clv$bytes20_154 >>> 0) + 32) | 0;
       call_157 = f5_tldIs(b_0, b_len_lo_1, b_len_hi_260, lg_422, lg_425, h_lo_18, h_hi_267, p_156, blen_lo_155, blen_hi_299);
-      f29_clv$buf$drop(clv$bytes20_154);
+      f53_clv$buf$drop(clv$bytes20_154);
       or_153 = call_157;
     }
     if (or_153 !== 0) {
@@ -1448,7 +1448,7 @@ export function instantiate(imports = {}) {
       blen_hi_300 = dv.getInt32((clv$bytes21_159 >>> 0) + 12, true);
       p_161 = ((clv$bytes21_159 >>> 0) + 32) | 0;
       call_162 = f5_tldIs(b_0, b_len_lo_1, b_len_hi_260, lg_422, lg_425, h_lo_18, h_hi_267, p_161, blen_lo_160, blen_hi_300);
-      f29_clv$buf$drop(clv$bytes21_159);
+      f53_clv$buf$drop(clv$bytes21_159);
       or_158 = call_162;
     }
     if (or_158 !== 0) {
@@ -1458,7 +1458,7 @@ export function instantiate(imports = {}) {
       blen_hi_301 = dv.getInt32((clv$bytes22_164 >>> 0) + 12, true);
       p_166 = ((clv$bytes22_164 >>> 0) + 32) | 0;
       call_167 = f5_tldIs(b_0, b_len_lo_1, b_len_hi_260, lg_422, lg_425, h_lo_18, h_hi_267, p_166, blen_lo_165, blen_hi_301);
-      f29_clv$buf$drop(clv$bytes22_164);
+      f53_clv$buf$drop(clv$bytes22_164);
       or_163 = call_167;
     }
     return or_163;
@@ -2773,7 +2773,7 @@ export function instantiate(imports = {}) {
         if (inplace_20 !== 0) {
           hd_21 = hd_13;
         } else {
-          hd_21 = f28_clv$buf$reserve(hd_13, lg_58, lg_61, 1, 0, 32, 0);
+          hd_21 = f52_clv$buf$reserve(hd_13, lg_58, lg_61, 1, 0, 32, 0);
         }
         dv.setInt32((o_0 >>> 0), hd_21, true);
         dv.setUint32((o_0 >>> 0) + 4, 0, true);
@@ -3042,7 +3042,7 @@ export function instantiate(imports = {}) {
           if (inplace_72 !== 0) {
             hd_73 = hd_65;
           } else {
-            hd_73 = f28_clv$buf$reserve(hd_65, lg_256, lg_259, 1, 0, 32, 0);
+            hd_73 = f52_clv$buf$reserve(hd_65, lg_256, lg_259, 1, 0, 32, 0);
           }
           dv.setInt32((o_4 >>> 0), hd_73, true);
           dv.setUint32((o_4 >>> 0) + 4, 0, true);
@@ -3064,7 +3064,7 @@ export function instantiate(imports = {}) {
     dv.setInt32((o_4 >>> 0), clv$empty_3, true);
     dv.setUint32((o_4 >>> 0) + 4, 0, true);
     hd_82 = dv.getInt32((o_4 >>> 0), true);
-    f29_clv$buf$drop(hd_82);
+    f53_clv$buf$drop(hd_82);
     SP = sp0;
     return hd_81;
     SP = sp0;
@@ -3189,7 +3189,7 @@ export function instantiate(imports = {}) {
         if (lg_156 !== 0) {
           throw new CleverTrap("division by zero");
         }
-        q_lo_157 = f34___clever_udivmod64(x_lo_9, x_hi_69, p_lo_3, p_hi_65);
+        q_lo_157 = f63___clever_udivmod64(x_lo_9, x_hi_69, p_lo_3, p_hi_65);
         q_hi_158 = R1;
         r_lo_159 = R2;
         r_hi_160 = R3;
@@ -3228,14 +3228,14 @@ export function instantiate(imports = {}) {
         if (inplace_24 !== 0) {
           hd_25 = hd_17;
         } else {
-          hd_25 = f28_clv$buf$reserve(hd_17, lg_170, lg_173, 1, 0, 32, 0);
+          hd_25 = f52_clv$buf$reserve(hd_17, lg_170, lg_173, 1, 0, 32, 0);
         }
         dv.setInt32((o_0 >>> 0), hd_25, true);
         dv.setUint32((o_0 >>> 0) + 4, 0, true);
         dv.setUint8((hd_25 >>> 0) + (blen_lo_18 >>> 0) + 32, t_16);
         dv.setInt32((hd_25 >>> 0) + 8, lg_170, true);
         dv.setInt32((hd_25 >>> 0) + 12, lg_173, true);
-        q_lo_182 = f34___clever_udivmod64(x_lo_9, x_hi_69, p_lo_3, p_hi_65);
+        q_lo_182 = f63___clever_udivmod64(x_lo_9, x_hi_69, p_lo_3, p_hi_65);
         q_hi_183 = R1;
         r_lo_184 = R2;
         r_hi_185 = R3;
@@ -3247,7 +3247,7 @@ export function instantiate(imports = {}) {
         lg_189 = lg_187 & lg_188;
         lg_190 = lg_186 | lg_189;
         if (lg_190 !== 0) {
-          q_lo_191 = f34___clever_udivmod64(p_lo_3, p_hi_65, 10, 0);
+          q_lo_191 = f63___clever_udivmod64(p_lo_3, p_hi_65, 10, 0);
           q_hi_192 = R1;
           r_lo_193 = R2;
           r_hi_194 = R3;
@@ -3456,11 +3456,11 @@ export function instantiate(imports = {}) {
       dv.setInt32((one_26 >>> 0), clv$empty_23, true);
       dv.setUint32((one_26 >>> 0) + 4, 0, true);
       hd_28 = dv.getInt32((one_26 >>> 0), true);
-      f29_clv$buf$drop(hd_28);
+      f53_clv$buf$drop(hd_28);
       SP = sp0;
       return hd_27;
       hd_29 = dv.getInt32((one_26 >>> 0), true);
-      f29_clv$buf$drop(hd_29);
+      f53_clv$buf$drop(hd_29);
     }
     d_lo_30 = 1;
     d_hi_203 = 0;
@@ -3583,7 +3583,7 @@ export function instantiate(imports = {}) {
                 if (inplace_67 !== 0) {
                   hd_68 = hd_60;
                 } else {
-                  hd_68 = f28_clv$buf$reserve(hd_60, lg_339, lg_342, 1, 0, 32, 0);
+                  hd_68 = f52_clv$buf$reserve(hd_60, lg_339, lg_342, 1, 0, 32, 0);
                 }
                 dv.setInt32((o_45 >>> 0), hd_68, true);
                 dv.setUint32((o_45 >>> 0) + 4, 0, true);
@@ -3614,7 +3614,7 @@ export function instantiate(imports = {}) {
                 if (inplace_76 !== 0) {
                   hd_77 = hd_69;
                 } else {
-                  hd_77 = f28_clv$buf$reserve(hd_69, lg_351, lg_354, 1, 0, 32, 0);
+                  hd_77 = f52_clv$buf$reserve(hd_69, lg_351, lg_354, 1, 0, 32, 0);
                 }
                 dv.setInt32((o_45 >>> 0), hd_77, true);
                 dv.setUint32((o_45 >>> 0) + 4, 0, true);
@@ -3645,7 +3645,7 @@ export function instantiate(imports = {}) {
                 if (inplace_85 !== 0) {
                   hd_86 = hd_78;
                 } else {
-                  hd_86 = f28_clv$buf$reserve(hd_78, lg_363, lg_366, 1, 0, 32, 0);
+                  hd_86 = f52_clv$buf$reserve(hd_78, lg_363, lg_366, 1, 0, 32, 0);
                 }
                 dv.setInt32((o_45 >>> 0), hd_86, true);
                 dv.setUint32((o_45 >>> 0) + 4, 0, true);
@@ -3695,7 +3695,7 @@ export function instantiate(imports = {}) {
                 if (inplace_101 !== 0) {
                   hd_102 = hd_94;
                 } else {
-                  hd_102 = f28_clv$buf$reserve(hd_94, lg_384, lg_387, 1, 0, 32, 0);
+                  hd_102 = f52_clv$buf$reserve(hd_94, lg_384, lg_387, 1, 0, 32, 0);
                 }
                 dv.setInt32((o_45 >>> 0), hd_102, true);
                 dv.setUint32((o_45 >>> 0) + 4, 0, true);
@@ -3736,7 +3736,7 @@ export function instantiate(imports = {}) {
           if (inplace_110 !== 0) {
             hd_111 = hd_103;
           } else {
-            hd_111 = f28_clv$buf$reserve(hd_103, lg_400, lg_403, 1, 0, 32, 0);
+            hd_111 = f52_clv$buf$reserve(hd_103, lg_400, lg_403, 1, 0, 32, 0);
           }
           dv.setInt32((o_45 >>> 0), hd_111, true);
           dv.setUint32((o_45 >>> 0) + 4, 0, true);
@@ -3767,7 +3767,7 @@ export function instantiate(imports = {}) {
           if (inplace_119 !== 0) {
             hd_120 = hd_112;
           } else {
-            hd_120 = f28_clv$buf$reserve(hd_112, lg_412, lg_415, 1, 0, 32, 0);
+            hd_120 = f52_clv$buf$reserve(hd_112, lg_412, lg_415, 1, 0, 32, 0);
           }
           dv.setInt32((o_45 >>> 0), hd_120, true);
           dv.setUint32((o_45 >>> 0) + 4, 0, true);
@@ -3779,16 +3779,16 @@ export function instantiate(imports = {}) {
           dv.setInt32((o_45 >>> 0), clv$empty_23, true);
           dv.setUint32((o_45 >>> 0) + 4, 0, true);
           hd_122 = dv.getInt32((o_45 >>> 0), true);
-          f29_clv$buf$drop(hd_122);
+          f53_clv$buf$drop(hd_122);
           hd_123 = dv.getInt32((plain_38 >>> 0), true);
-          f29_clv$buf$drop(hd_123);
+          f53_clv$buf$drop(hd_123);
           SP = sp0;
           return hd_121;
           hd_124 = dv.getInt32((o_45 >>> 0), true);
-          f29_clv$buf$drop(hd_124);
+          f53_clv$buf$drop(hd_124);
         }
         hd_125 = dv.getInt32((plain_38 >>> 0), true);
-        f29_clv$buf$drop(hd_125);
+        f53_clv$buf$drop(hd_125);
         lg_424 = (d_lo_30 + 1) | 0;
         lg_425 = +((lg_424 >>> 0) < (d_lo_30 >>> 0));
         lg_426 = (d_hi_203 + 0) | 0;
@@ -4133,8 +4133,5210 @@ export function instantiate(imports = {}) {
     return lg_155;
   }
 
+  // `utCont`
+  function f26_utCont(b_0, b_len_lo_1, b_len_hi_12, i_lo_2, i_hi_13) {
+    let and_4 = 0, ld_6 = 0, t_7 = 0, lg_14 = 0, lg_15 = 0, lg_16 = 0, lg_17 = 0, lg_18 = 0;
+    let lg_19 = 0;
+    lg_14 = +((i_hi_13 >>> 0) < (b_len_hi_12 >>> 0));
+    lg_15 = +(i_hi_13 === b_len_hi_12);
+    lg_16 = +((i_lo_2 >>> 0) < (b_len_lo_1 >>> 0));
+    lg_17 = lg_15 & lg_16;
+    lg_18 = lg_14 | lg_17;
+    if (lg_18 !== 0) {
+      ld_6 = dv.getUint8((b_0 >>> 0) + (i_lo_2 >>> 0));
+      t_7 = ld_6 & 192;
+      lg_19 = +(t_7 === 128);
+      and_4 = lg_19;
+    } else {
+      and_4 = 0;
+    }
+    return and_4;
+  }
+
+  // `utLen`
+  function f27_utLen(b_0, b_len_lo_1, b_len_hi_54, i_lo_2, i_hi_55) {
+    let ld_4 = 0, ite_lo_6 = 0, ite_hi_56 = 0, and_8 = 0, ite_lo_10 = 0, ite_hi_57 = 0, and_12 = 0, ite_lo_14 = 0;
+    let ite_hi_58 = 0, and_16 = 0, ite_lo_18 = 0, ite_hi_59 = 0, k_lo_20 = 0, k_hi_60 = 0, call_24 = 0, t_25 = 0;
+    let ifc_cond_38 = 0, lg_64 = 0, lg_65 = 0, lg_66 = 0, lg_67 = 0, lg_68 = 0, lg_69 = 0, lg_70 = 0;
+    let lg_71 = 0, lg_72 = 0, lg_73 = 0, lg_74 = 0, lg_75 = 0, lg_76 = 0, lg_77 = 0, lg_78 = 0;
+    let lg_79 = 0, lg_80 = 0, lg_81 = 0, lg_82 = 0, lg_83 = 0, lg_84 = 0, lg_85 = 0, lg_86 = 0;
+    let lg_87 = 0, lg_88 = 0, lg_89 = 0, lg_90 = 0, lg_91 = 0, lg_92 = 0, lg_93 = 0, lg_94 = 0;
+    let lg_95 = 0, lg_96 = 0;
+    lg_64 = +((b_len_hi_54 >>> 0) < (i_hi_55 >>> 0));
+    lg_65 = +(b_len_hi_54 === i_hi_55);
+    lg_66 = +((b_len_lo_1 >>> 0) <= (i_lo_2 >>> 0));
+    lg_67 = lg_65 & lg_66;
+    lg_68 = lg_64 | lg_67;
+    if (lg_68 !== 0) {
+      throw new CleverTrap("index out of bounds");
+    }
+    ld_4 = dv.getUint8((b_0 >>> 0) + (i_lo_2 >>> 0));
+    lg_69 = +((ld_4 >>> 0) < 128);
+    if (lg_69 !== 0) {
+      ite_lo_6 = 1;
+      ite_hi_56 = 0;
+    } else {
+      lg_70 = +((ld_4 >>> 0) >= 194);
+      lg_71 = +((ld_4 >>> 0) <= 223);
+      and_8 = lg_70 !== 0 ? lg_71 : 0;
+      if (and_8 !== 0) {
+        ite_lo_10 = 2;
+        ite_hi_57 = 0;
+      } else {
+        lg_72 = +((ld_4 >>> 0) >= 224);
+        lg_73 = +((ld_4 >>> 0) <= 239);
+        and_12 = lg_72 !== 0 ? lg_73 : 0;
+        if (and_12 !== 0) {
+          ite_lo_14 = 3;
+          ite_hi_58 = 0;
+        } else {
+          lg_74 = +((ld_4 >>> 0) >= 240);
+          lg_75 = +((ld_4 >>> 0) <= 244);
+          and_16 = lg_74 !== 0 ? lg_75 : 0;
+          ifc_cond_38 = and_16;
+          ite_lo_18 = ifc_cond_38 !== 0 ? 4 : 1;
+          ite_hi_59 = ifc_cond_38 !== 0 ? 0 : 0;
+          ite_lo_14 = ite_lo_18;
+          ite_hi_58 = ite_hi_59;
+        }
+        ite_lo_10 = ite_lo_14;
+        ite_hi_57 = ite_hi_58;
+      }
+      ite_lo_6 = ite_lo_10;
+      ite_hi_56 = ite_hi_57;
+    }
+    lg_76 = +(ite_lo_6 === 1);
+    lg_77 = +(ite_hi_56 === 0);
+    lg_78 = lg_76 & lg_77;
+    if (lg_78 !== 0) {
+      R1 = 0;
+      return 1;
+    }
+    k_lo_20 = 1;
+    k_hi_60 = 0;
+    L0: {
+      L1: for (;;) {
+        lg_79 = +((ite_hi_56 >>> 0) < (k_hi_60 >>> 0));
+        lg_80 = +(ite_hi_56 === k_hi_60);
+        lg_81 = +((ite_lo_6 >>> 0) <= (k_lo_20 >>> 0));
+        lg_82 = lg_80 & lg_81;
+        lg_83 = lg_79 | lg_82;
+        if (lg_83 !== 0) break L0;
+        lg_84 = (i_lo_2 + k_lo_20) | 0;
+        lg_85 = +((lg_84 >>> 0) < (i_lo_2 >>> 0));
+        lg_86 = (i_hi_55 + k_hi_60) | 0;
+        lg_87 = (lg_86 + lg_85) | 0;
+        lg_88 = +((lg_87 >>> 0) < (i_hi_55 >>> 0));
+        lg_89 = +(lg_87 === i_hi_55);
+        lg_90 = +((lg_84 >>> 0) < (i_lo_2 >>> 0));
+        lg_91 = lg_89 & lg_90;
+        lg_92 = lg_88 | lg_91;
+        if (lg_92 !== 0) {
+          throw new CleverTrap("overflow");
+        }
+        call_24 = f26_utCont(b_0, b_len_lo_1, b_len_hi_54, lg_84, lg_87);
+        t_25 = call_24 ^ 1;
+        if (t_25 !== 0) {
+          R1 = 0;
+          return 1;
+        }
+        lg_93 = (k_lo_20 + 1) | 0;
+        lg_94 = +((lg_93 >>> 0) < (k_lo_20 >>> 0));
+        lg_95 = (k_hi_60 + 0) | 0;
+        lg_96 = (lg_95 + lg_94) | 0;
+        k_lo_20 = lg_93;
+        k_hi_60 = lg_96;
+        continue L1;
+        break L1;
+      }
+    }
+    R1 = ite_hi_56;
+    return ite_lo_6;
+  }
+
+  // `utCp`
+  function f28_utCp(b_0, b_len_lo_1, b_len_hi_85, i_lo_2, i_hi_86, n_lo_3, n_hi_87) {
+    let ld_5 = 0, ite_9 = 0, t_11 = 0, t_12 = 0, ld_16 = 0, t_18 = 0, t_19 = 0, t_21 = 0;
+    let t_22 = 0, ld_26 = 0, t_28 = 0, t_29 = 0, t_30 = 0, ld_34 = 0, t_36 = 0, t_37 = 0;
+    let t_38 = 0, t_39 = 0, ld_43 = 0, t_45 = 0, t_46 = 0, t_47 = 0, ld_51 = 0, t_53 = 0;
+    let t_54 = 0, t_55 = 0, ld_59 = 0, t_61 = 0, t_62 = 0, lg_94 = 0, lg_95 = 0, lg_96 = 0;
+    let lg_97 = 0, lg_98 = 0, lg_99 = 0, lg_100 = 0, lg_101 = 0, lg_102 = 0, lg_103 = 0, lg_104 = 0;
+    let lg_105 = 0, lg_106 = 0, lg_107 = 0, lg_108 = 0, lg_109 = 0, lg_110 = 0, lg_111 = 0, lg_112 = 0;
+    let lg_113 = 0, lg_114 = 0, lg_115 = 0, lg_116 = 0, lg_117 = 0, lg_118 = 0, lg_119 = 0, lg_120 = 0;
+    let lg_121 = 0, lg_122 = 0, lg_123 = 0, lg_124 = 0, lg_125 = 0, lg_126 = 0, lg_127 = 0, lg_128 = 0;
+    let lg_129 = 0, lg_130 = 0, lg_131 = 0, lg_132 = 0, lg_133 = 0, lg_134 = 0, lg_135 = 0, lg_136 = 0;
+    let lg_137 = 0, lg_138 = 0, lg_139 = 0, lg_140 = 0, lg_141 = 0, lg_142 = 0, lg_143 = 0, lg_144 = 0;
+    let lg_145 = 0, lg_146 = 0, lg_147 = 0, lg_148 = 0, lg_149 = 0, lg_150 = 0, lg_151 = 0, lg_152 = 0;
+    let lg_153 = 0, lg_154 = 0, lg_155 = 0, lg_156 = 0, lg_157 = 0, lg_158 = 0, lg_159 = 0, lg_160 = 0;
+    let lg_161 = 0, lg_162 = 0;
+    lg_94 = +((b_len_hi_85 >>> 0) < (i_hi_86 >>> 0));
+    lg_95 = +(b_len_hi_85 === i_hi_86);
+    lg_96 = +((b_len_lo_1 >>> 0) <= (i_lo_2 >>> 0));
+    lg_97 = lg_95 & lg_96;
+    lg_98 = lg_94 | lg_97;
+    if (lg_98 !== 0) {
+      throw new CleverTrap("index out of bounds");
+    }
+    ld_5 = dv.getUint8((b_0 >>> 0) + (i_lo_2 >>> 0));
+    lg_99 = +(n_lo_3 === 1);
+    lg_100 = +(n_hi_87 === 0);
+    lg_101 = lg_99 & lg_100;
+    if (lg_101 !== 0) {
+      lg_102 = +((ld_5 >>> 0) < 128);
+      ite_9 = lg_102 !== 0 ? ld_5 : 65533;
+      return ite_9;
+    }
+    lg_103 = +(n_lo_3 === 2);
+    lg_104 = +(n_hi_87 === 0);
+    lg_105 = lg_103 & lg_104;
+    if (lg_105 !== 0) {
+      t_11 = ld_5 & 31;
+      t_12 = t_11 << 6;
+      lg_106 = (i_lo_2 + 1) | 0;
+      lg_107 = +((lg_106 >>> 0) < (i_lo_2 >>> 0));
+      lg_108 = (i_hi_86 + 0) | 0;
+      lg_109 = (lg_108 + lg_107) | 0;
+      lg_110 = +((b_len_hi_85 >>> 0) < (lg_109 >>> 0));
+      lg_111 = +(b_len_hi_85 === lg_109);
+      lg_112 = +((b_len_lo_1 >>> 0) <= (lg_106 >>> 0));
+      lg_113 = lg_111 & lg_112;
+      lg_114 = lg_110 | lg_113;
+      if (lg_114 !== 0) {
+        throw new CleverTrap("index out of bounds");
+      }
+      ld_16 = dv.getUint8((b_0 >>> 0) + (lg_106 >>> 0));
+      t_18 = ld_16 & 63;
+      t_19 = t_12 | t_18;
+      return t_19;
+    }
+    lg_115 = +(n_lo_3 === 3);
+    lg_116 = +(n_hi_87 === 0);
+    lg_117 = lg_115 & lg_116;
+    if (lg_117 !== 0) {
+      t_21 = ld_5 & 15;
+      t_22 = t_21 << 12;
+      lg_118 = (i_lo_2 + 1) | 0;
+      lg_119 = +((lg_118 >>> 0) < (i_lo_2 >>> 0));
+      lg_120 = (i_hi_86 + 0) | 0;
+      lg_121 = (lg_120 + lg_119) | 0;
+      lg_122 = +((b_len_hi_85 >>> 0) < (lg_121 >>> 0));
+      lg_123 = +(b_len_hi_85 === lg_121);
+      lg_124 = +((b_len_lo_1 >>> 0) <= (lg_118 >>> 0));
+      lg_125 = lg_123 & lg_124;
+      lg_126 = lg_122 | lg_125;
+      if (lg_126 !== 0) {
+        throw new CleverTrap("index out of bounds");
+      }
+      ld_26 = dv.getUint8((b_0 >>> 0) + (lg_118 >>> 0));
+      t_28 = ld_26 & 63;
+      t_29 = t_28 << 6;
+      t_30 = t_22 | t_29;
+      lg_127 = (i_lo_2 + 2) | 0;
+      lg_128 = +((lg_127 >>> 0) < (i_lo_2 >>> 0));
+      lg_129 = (i_hi_86 + 0) | 0;
+      lg_130 = (lg_129 + lg_128) | 0;
+      lg_131 = +((b_len_hi_85 >>> 0) < (lg_130 >>> 0));
+      lg_132 = +(b_len_hi_85 === lg_130);
+      lg_133 = +((b_len_lo_1 >>> 0) <= (lg_127 >>> 0));
+      lg_134 = lg_132 & lg_133;
+      lg_135 = lg_131 | lg_134;
+      if (lg_135 !== 0) {
+        throw new CleverTrap("index out of bounds");
+      }
+      ld_34 = dv.getUint8((b_0 >>> 0) + (lg_127 >>> 0));
+      t_36 = ld_34 & 63;
+      t_37 = t_30 | t_36;
+      return t_37;
+    }
+    t_38 = ld_5 & 7;
+    t_39 = t_38 << 18;
+    lg_136 = (i_lo_2 + 1) | 0;
+    lg_137 = +((lg_136 >>> 0) < (i_lo_2 >>> 0));
+    lg_138 = (i_hi_86 + 0) | 0;
+    lg_139 = (lg_138 + lg_137) | 0;
+    lg_140 = +((b_len_hi_85 >>> 0) < (lg_139 >>> 0));
+    lg_141 = +(b_len_hi_85 === lg_139);
+    lg_142 = +((b_len_lo_1 >>> 0) <= (lg_136 >>> 0));
+    lg_143 = lg_141 & lg_142;
+    lg_144 = lg_140 | lg_143;
+    if (lg_144 !== 0) {
+      throw new CleverTrap("index out of bounds");
+    }
+    ld_43 = dv.getUint8((b_0 >>> 0) + (lg_136 >>> 0));
+    t_45 = ld_43 & 63;
+    t_46 = t_45 << 12;
+    t_47 = t_39 | t_46;
+    lg_145 = (i_lo_2 + 2) | 0;
+    lg_146 = +((lg_145 >>> 0) < (i_lo_2 >>> 0));
+    lg_147 = (i_hi_86 + 0) | 0;
+    lg_148 = (lg_147 + lg_146) | 0;
+    lg_149 = +((b_len_hi_85 >>> 0) < (lg_148 >>> 0));
+    lg_150 = +(b_len_hi_85 === lg_148);
+    lg_151 = +((b_len_lo_1 >>> 0) <= (lg_145 >>> 0));
+    lg_152 = lg_150 & lg_151;
+    lg_153 = lg_149 | lg_152;
+    if (lg_153 !== 0) {
+      throw new CleverTrap("index out of bounds");
+    }
+    ld_51 = dv.getUint8((b_0 >>> 0) + (lg_145 >>> 0));
+    t_53 = ld_51 & 63;
+    t_54 = t_53 << 6;
+    t_55 = t_47 | t_54;
+    lg_154 = (i_lo_2 + 3) | 0;
+    lg_155 = +((lg_154 >>> 0) < (i_lo_2 >>> 0));
+    lg_156 = (i_hi_86 + 0) | 0;
+    lg_157 = (lg_156 + lg_155) | 0;
+    lg_158 = +((b_len_hi_85 >>> 0) < (lg_157 >>> 0));
+    lg_159 = +(b_len_hi_85 === lg_157);
+    lg_160 = +((b_len_lo_1 >>> 0) <= (lg_154 >>> 0));
+    lg_161 = lg_159 & lg_160;
+    lg_162 = lg_158 | lg_161;
+    if (lg_162 !== 0) {
+      throw new CleverTrap("index out of bounds");
+    }
+    ld_59 = dv.getUint8((b_0 >>> 0) + (lg_154 >>> 0));
+    t_61 = ld_59 & 63;
+    t_62 = t_55 | t_61;
+    return t_62;
+  }
+
+  // `utPut`
+  function f29_utPut(out_0, cp_1) {
+    let t_3 = 0, hd_4 = 0, blen_lo_5 = 0, blen_hi_159 = 0, rc_lo_7 = 0, rc_hi_161 = 0, cap_lo_8 = 0, cap_hi_162 = 0;
+    let inplace_11 = 0, hd_12 = 0, t_14 = 0, t_15 = 0, t_16 = 0, hd_17 = 0, blen_lo_18 = 0, blen_hi_163 = 0;
+    let rc_lo_20 = 0, rc_hi_165 = 0, cap_lo_21 = 0, cap_hi_166 = 0, inplace_24 = 0, hd_25 = 0, t_26 = 0, t_27 = 0;
+    let t_28 = 0, hd_29 = 0, blen_lo_30 = 0, blen_hi_167 = 0, rc_lo_32 = 0, rc_hi_169 = 0, cap_lo_33 = 0, cap_hi_170 = 0;
+    let inplace_36 = 0, hd_37 = 0, t_39 = 0, t_40 = 0, t_41 = 0, hd_42 = 0, blen_lo_43 = 0, blen_hi_171 = 0;
+    let rc_lo_45 = 0, rc_hi_173 = 0, cap_lo_46 = 0, cap_hi_174 = 0, inplace_49 = 0, hd_50 = 0, t_51 = 0, t_52 = 0;
+    let t_53 = 0, t_54 = 0, hd_55 = 0, blen_lo_56 = 0, blen_hi_175 = 0, rc_lo_58 = 0, rc_hi_177 = 0, cap_lo_59 = 0;
+    let cap_hi_178 = 0, inplace_62 = 0, hd_63 = 0, t_64 = 0, t_65 = 0, t_66 = 0, hd_67 = 0, blen_lo_68 = 0;
+    let blen_hi_179 = 0, rc_lo_70 = 0, rc_hi_181 = 0, cap_lo_71 = 0, cap_hi_182 = 0, inplace_74 = 0, hd_75 = 0, t_76 = 0;
+    let t_77 = 0, t_78 = 0, hd_79 = 0, blen_lo_80 = 0, blen_hi_183 = 0, rc_lo_82 = 0, rc_hi_185 = 0, cap_lo_83 = 0;
+    let cap_hi_186 = 0, inplace_86 = 0, hd_87 = 0, t_88 = 0, t_89 = 0, t_90 = 0, t_91 = 0, hd_92 = 0;
+    let blen_lo_93 = 0, blen_hi_187 = 0, rc_lo_95 = 0, rc_hi_189 = 0, cap_lo_96 = 0, cap_hi_190 = 0, inplace_99 = 0, hd_100 = 0;
+    let t_101 = 0, t_102 = 0, t_103 = 0, t_104 = 0, hd_105 = 0, blen_lo_106 = 0, blen_hi_191 = 0, rc_lo_108 = 0;
+    let rc_hi_193 = 0, cap_lo_109 = 0, cap_hi_194 = 0, inplace_112 = 0, hd_113 = 0, t_114 = 0, t_115 = 0, t_116 = 0;
+    let hd_117 = 0, blen_lo_118 = 0, blen_hi_195 = 0, rc_lo_120 = 0, rc_hi_197 = 0, cap_lo_121 = 0, cap_hi_198 = 0, inplace_124 = 0;
+    let hd_125 = 0, lg_199 = 0, lg_200 = 0, lg_201 = 0, lg_202 = 0, lg_203 = 0, lg_204 = 0, lg_205 = 0;
+    let lg_206 = 0, lg_207 = 0, lg_208 = 0, lg_209 = 0, lg_210 = 0, lg_211 = 0, lg_212 = 0, lg_213 = 0;
+    let lg_214 = 0, lg_215 = 0, lg_216 = 0, lg_217 = 0, lg_218 = 0, lg_219 = 0, lg_220 = 0, lg_221 = 0;
+    let lg_222 = 0, lg_223 = 0, lg_224 = 0, lg_225 = 0, lg_226 = 0, lg_227 = 0, lg_228 = 0, lg_229 = 0;
+    let lg_230 = 0, lg_231 = 0, lg_232 = 0, lg_233 = 0, lg_234 = 0, lg_235 = 0, lg_236 = 0, lg_237 = 0;
+    let lg_238 = 0, lg_239 = 0, lg_240 = 0, lg_241 = 0, lg_242 = 0, lg_243 = 0, lg_244 = 0, lg_245 = 0;
+    let lg_246 = 0, lg_247 = 0, lg_248 = 0, lg_249 = 0, lg_250 = 0, lg_251 = 0, lg_252 = 0, lg_253 = 0;
+    let lg_254 = 0, lg_255 = 0, lg_256 = 0, lg_257 = 0, lg_258 = 0, lg_259 = 0, lg_260 = 0, lg_261 = 0;
+    let lg_262 = 0, lg_263 = 0, lg_264 = 0, lg_265 = 0, lg_266 = 0, lg_267 = 0, lg_268 = 0, lg_269 = 0;
+    let lg_270 = 0, lg_271 = 0, lg_272 = 0, lg_273 = 0, lg_274 = 0, lg_275 = 0, lg_276 = 0, lg_277 = 0;
+    let lg_278 = 0, lg_279 = 0, lg_280 = 0, lg_281 = 0, lg_282 = 0, lg_283 = 0, lg_284 = 0, lg_285 = 0;
+    let lg_286 = 0, lg_287 = 0, lg_288 = 0, lg_289 = 0, lg_290 = 0, lg_291 = 0, lg_292 = 0, lg_293 = 0;
+    let lg_294 = 0, lg_295 = 0, lg_296 = 0, lg_297 = 0, lg_298 = 0, lg_299 = 0, lg_300 = 0, lg_301 = 0;
+    let lg_302 = 0, lg_303 = 0, lg_304 = 0, lg_305 = 0, lg_306 = 0, lg_307 = 0, lg_308 = 0, lg_309 = 0;
+    let lg_310 = 0, lg_311 = 0, lg_312 = 0, lg_313 = 0, lg_314 = 0, lg_315 = 0, lg_316 = 0, lg_317 = 0;
+    let lg_318 = 0, lg_319 = 0, lg_320 = 0, lg_321 = 0;
+    lg_199 = +((cp_1 >>> 0) < 128);
+    if (lg_199 !== 0) {
+      t_3 = cp_1 & 255;
+      hd_4 = dv.getInt32((out_0 >>> 0), true);
+      blen_lo_5 = dv.getInt32((hd_4 >>> 0) + 8, true);
+      blen_hi_159 = dv.getInt32((hd_4 >>> 0) + 12, true);
+      lg_200 = (blen_lo_5 + 1) | 0;
+      lg_201 = +((lg_200 >>> 0) < (blen_lo_5 >>> 0));
+      lg_202 = (blen_hi_159 + 0) | 0;
+      lg_203 = (lg_202 + lg_201) | 0;
+      rc_lo_7 = dv.getInt32((hd_4 >>> 0), true);
+      rc_hi_161 = dv.getInt32((hd_4 >>> 0) + 4, true);
+      cap_lo_8 = dv.getInt32((hd_4 >>> 0) + 16, true);
+      cap_hi_162 = dv.getInt32((hd_4 >>> 0) + 20, true);
+      lg_204 = +(rc_lo_7 === 1);
+      lg_205 = +(rc_hi_161 === 0);
+      lg_206 = lg_204 & lg_205;
+      lg_207 = +((lg_203 >>> 0) < (cap_hi_162 >>> 0));
+      lg_208 = +(lg_203 === cap_hi_162);
+      lg_209 = +((lg_200 >>> 0) <= (cap_lo_8 >>> 0));
+      lg_210 = lg_208 & lg_209;
+      lg_211 = lg_207 | lg_210;
+      inplace_11 = lg_206 & lg_211;
+      if (inplace_11 !== 0) {
+        hd_12 = hd_4;
+      } else {
+        hd_12 = f52_clv$buf$reserve(hd_4, lg_200, lg_203, 1, 0, 32, 0);
+      }
+      dv.setInt32((out_0 >>> 0), hd_12, true);
+      dv.setUint32((out_0 >>> 0) + 4, 0, true);
+      dv.setUint8((hd_12 >>> 0) + (blen_lo_5 >>> 0) + 32, t_3);
+      dv.setInt32((hd_12 >>> 0) + 8, lg_200, true);
+      dv.setInt32((hd_12 >>> 0) + 12, lg_203, true);
+    } else {
+      lg_212 = +((cp_1 >>> 0) < 2048);
+      if (lg_212 !== 0) {
+        t_14 = (cp_1 >>> 6) | 0;
+        t_15 = 192 | t_14;
+        t_16 = t_15 & 255;
+        hd_17 = dv.getInt32((out_0 >>> 0), true);
+        blen_lo_18 = dv.getInt32((hd_17 >>> 0) + 8, true);
+        blen_hi_163 = dv.getInt32((hd_17 >>> 0) + 12, true);
+        lg_213 = (blen_lo_18 + 1) | 0;
+        lg_214 = +((lg_213 >>> 0) < (blen_lo_18 >>> 0));
+        lg_215 = (blen_hi_163 + 0) | 0;
+        lg_216 = (lg_215 + lg_214) | 0;
+        rc_lo_20 = dv.getInt32((hd_17 >>> 0), true);
+        rc_hi_165 = dv.getInt32((hd_17 >>> 0) + 4, true);
+        cap_lo_21 = dv.getInt32((hd_17 >>> 0) + 16, true);
+        cap_hi_166 = dv.getInt32((hd_17 >>> 0) + 20, true);
+        lg_217 = +(rc_lo_20 === 1);
+        lg_218 = +(rc_hi_165 === 0);
+        lg_219 = lg_217 & lg_218;
+        lg_220 = +((lg_216 >>> 0) < (cap_hi_166 >>> 0));
+        lg_221 = +(lg_216 === cap_hi_166);
+        lg_222 = +((lg_213 >>> 0) <= (cap_lo_21 >>> 0));
+        lg_223 = lg_221 & lg_222;
+        lg_224 = lg_220 | lg_223;
+        inplace_24 = lg_219 & lg_224;
+        if (inplace_24 !== 0) {
+          hd_25 = hd_17;
+        } else {
+          hd_25 = f52_clv$buf$reserve(hd_17, lg_213, lg_216, 1, 0, 32, 0);
+        }
+        dv.setInt32((out_0 >>> 0), hd_25, true);
+        dv.setUint32((out_0 >>> 0) + 4, 0, true);
+        dv.setUint8((hd_25 >>> 0) + (blen_lo_18 >>> 0) + 32, t_16);
+        dv.setInt32((hd_25 >>> 0) + 8, lg_213, true);
+        dv.setInt32((hd_25 >>> 0) + 12, lg_216, true);
+        t_26 = cp_1 & 63;
+        t_27 = 128 | t_26;
+        t_28 = t_27 & 255;
+        hd_29 = dv.getInt32((out_0 >>> 0), true);
+        blen_lo_30 = dv.getInt32((hd_29 >>> 0) + 8, true);
+        blen_hi_167 = dv.getInt32((hd_29 >>> 0) + 12, true);
+        lg_225 = (blen_lo_30 + 1) | 0;
+        lg_226 = +((lg_225 >>> 0) < (blen_lo_30 >>> 0));
+        lg_227 = (blen_hi_167 + 0) | 0;
+        lg_228 = (lg_227 + lg_226) | 0;
+        rc_lo_32 = dv.getInt32((hd_29 >>> 0), true);
+        rc_hi_169 = dv.getInt32((hd_29 >>> 0) + 4, true);
+        cap_lo_33 = dv.getInt32((hd_29 >>> 0) + 16, true);
+        cap_hi_170 = dv.getInt32((hd_29 >>> 0) + 20, true);
+        lg_229 = +(rc_lo_32 === 1);
+        lg_230 = +(rc_hi_169 === 0);
+        lg_231 = lg_229 & lg_230;
+        lg_232 = +((lg_228 >>> 0) < (cap_hi_170 >>> 0));
+        lg_233 = +(lg_228 === cap_hi_170);
+        lg_234 = +((lg_225 >>> 0) <= (cap_lo_33 >>> 0));
+        lg_235 = lg_233 & lg_234;
+        lg_236 = lg_232 | lg_235;
+        inplace_36 = lg_231 & lg_236;
+        if (inplace_36 !== 0) {
+          hd_37 = hd_29;
+        } else {
+          hd_37 = f52_clv$buf$reserve(hd_29, lg_225, lg_228, 1, 0, 32, 0);
+        }
+        dv.setInt32((out_0 >>> 0), hd_37, true);
+        dv.setUint32((out_0 >>> 0) + 4, 0, true);
+        dv.setUint8((hd_37 >>> 0) + (blen_lo_30 >>> 0) + 32, t_28);
+        dv.setInt32((hd_37 >>> 0) + 8, lg_225, true);
+        dv.setInt32((hd_37 >>> 0) + 12, lg_228, true);
+      } else {
+        lg_237 = +((cp_1 >>> 0) < 0x10000);
+        if (lg_237 !== 0) {
+          t_39 = (cp_1 >>> 12) | 0;
+          t_40 = 224 | t_39;
+          t_41 = t_40 & 255;
+          hd_42 = dv.getInt32((out_0 >>> 0), true);
+          blen_lo_43 = dv.getInt32((hd_42 >>> 0) + 8, true);
+          blen_hi_171 = dv.getInt32((hd_42 >>> 0) + 12, true);
+          lg_238 = (blen_lo_43 + 1) | 0;
+          lg_239 = +((lg_238 >>> 0) < (blen_lo_43 >>> 0));
+          lg_240 = (blen_hi_171 + 0) | 0;
+          lg_241 = (lg_240 + lg_239) | 0;
+          rc_lo_45 = dv.getInt32((hd_42 >>> 0), true);
+          rc_hi_173 = dv.getInt32((hd_42 >>> 0) + 4, true);
+          cap_lo_46 = dv.getInt32((hd_42 >>> 0) + 16, true);
+          cap_hi_174 = dv.getInt32((hd_42 >>> 0) + 20, true);
+          lg_242 = +(rc_lo_45 === 1);
+          lg_243 = +(rc_hi_173 === 0);
+          lg_244 = lg_242 & lg_243;
+          lg_245 = +((lg_241 >>> 0) < (cap_hi_174 >>> 0));
+          lg_246 = +(lg_241 === cap_hi_174);
+          lg_247 = +((lg_238 >>> 0) <= (cap_lo_46 >>> 0));
+          lg_248 = lg_246 & lg_247;
+          lg_249 = lg_245 | lg_248;
+          inplace_49 = lg_244 & lg_249;
+          if (inplace_49 !== 0) {
+            hd_50 = hd_42;
+          } else {
+            hd_50 = f52_clv$buf$reserve(hd_42, lg_238, lg_241, 1, 0, 32, 0);
+          }
+          dv.setInt32((out_0 >>> 0), hd_50, true);
+          dv.setUint32((out_0 >>> 0) + 4, 0, true);
+          dv.setUint8((hd_50 >>> 0) + (blen_lo_43 >>> 0) + 32, t_41);
+          dv.setInt32((hd_50 >>> 0) + 8, lg_238, true);
+          dv.setInt32((hd_50 >>> 0) + 12, lg_241, true);
+          t_51 = (cp_1 >>> 6) | 0;
+          t_52 = t_51 & 63;
+          t_53 = 128 | t_52;
+          t_54 = t_53 & 255;
+          hd_55 = dv.getInt32((out_0 >>> 0), true);
+          blen_lo_56 = dv.getInt32((hd_55 >>> 0) + 8, true);
+          blen_hi_175 = dv.getInt32((hd_55 >>> 0) + 12, true);
+          lg_250 = (blen_lo_56 + 1) | 0;
+          lg_251 = +((lg_250 >>> 0) < (blen_lo_56 >>> 0));
+          lg_252 = (blen_hi_175 + 0) | 0;
+          lg_253 = (lg_252 + lg_251) | 0;
+          rc_lo_58 = dv.getInt32((hd_55 >>> 0), true);
+          rc_hi_177 = dv.getInt32((hd_55 >>> 0) + 4, true);
+          cap_lo_59 = dv.getInt32((hd_55 >>> 0) + 16, true);
+          cap_hi_178 = dv.getInt32((hd_55 >>> 0) + 20, true);
+          lg_254 = +(rc_lo_58 === 1);
+          lg_255 = +(rc_hi_177 === 0);
+          lg_256 = lg_254 & lg_255;
+          lg_257 = +((lg_253 >>> 0) < (cap_hi_178 >>> 0));
+          lg_258 = +(lg_253 === cap_hi_178);
+          lg_259 = +((lg_250 >>> 0) <= (cap_lo_59 >>> 0));
+          lg_260 = lg_258 & lg_259;
+          lg_261 = lg_257 | lg_260;
+          inplace_62 = lg_256 & lg_261;
+          if (inplace_62 !== 0) {
+            hd_63 = hd_55;
+          } else {
+            hd_63 = f52_clv$buf$reserve(hd_55, lg_250, lg_253, 1, 0, 32, 0);
+          }
+          dv.setInt32((out_0 >>> 0), hd_63, true);
+          dv.setUint32((out_0 >>> 0) + 4, 0, true);
+          dv.setUint8((hd_63 >>> 0) + (blen_lo_56 >>> 0) + 32, t_54);
+          dv.setInt32((hd_63 >>> 0) + 8, lg_250, true);
+          dv.setInt32((hd_63 >>> 0) + 12, lg_253, true);
+          t_64 = cp_1 & 63;
+          t_65 = 128 | t_64;
+          t_66 = t_65 & 255;
+          hd_67 = dv.getInt32((out_0 >>> 0), true);
+          blen_lo_68 = dv.getInt32((hd_67 >>> 0) + 8, true);
+          blen_hi_179 = dv.getInt32((hd_67 >>> 0) + 12, true);
+          lg_262 = (blen_lo_68 + 1) | 0;
+          lg_263 = +((lg_262 >>> 0) < (blen_lo_68 >>> 0));
+          lg_264 = (blen_hi_179 + 0) | 0;
+          lg_265 = (lg_264 + lg_263) | 0;
+          rc_lo_70 = dv.getInt32((hd_67 >>> 0), true);
+          rc_hi_181 = dv.getInt32((hd_67 >>> 0) + 4, true);
+          cap_lo_71 = dv.getInt32((hd_67 >>> 0) + 16, true);
+          cap_hi_182 = dv.getInt32((hd_67 >>> 0) + 20, true);
+          lg_266 = +(rc_lo_70 === 1);
+          lg_267 = +(rc_hi_181 === 0);
+          lg_268 = lg_266 & lg_267;
+          lg_269 = +((lg_265 >>> 0) < (cap_hi_182 >>> 0));
+          lg_270 = +(lg_265 === cap_hi_182);
+          lg_271 = +((lg_262 >>> 0) <= (cap_lo_71 >>> 0));
+          lg_272 = lg_270 & lg_271;
+          lg_273 = lg_269 | lg_272;
+          inplace_74 = lg_268 & lg_273;
+          if (inplace_74 !== 0) {
+            hd_75 = hd_67;
+          } else {
+            hd_75 = f52_clv$buf$reserve(hd_67, lg_262, lg_265, 1, 0, 32, 0);
+          }
+          dv.setInt32((out_0 >>> 0), hd_75, true);
+          dv.setUint32((out_0 >>> 0) + 4, 0, true);
+          dv.setUint8((hd_75 >>> 0) + (blen_lo_68 >>> 0) + 32, t_66);
+          dv.setInt32((hd_75 >>> 0) + 8, lg_262, true);
+          dv.setInt32((hd_75 >>> 0) + 12, lg_265, true);
+        } else {
+          t_76 = (cp_1 >>> 18) | 0;
+          t_77 = 240 | t_76;
+          t_78 = t_77 & 255;
+          hd_79 = dv.getInt32((out_0 >>> 0), true);
+          blen_lo_80 = dv.getInt32((hd_79 >>> 0) + 8, true);
+          blen_hi_183 = dv.getInt32((hd_79 >>> 0) + 12, true);
+          lg_274 = (blen_lo_80 + 1) | 0;
+          lg_275 = +((lg_274 >>> 0) < (blen_lo_80 >>> 0));
+          lg_276 = (blen_hi_183 + 0) | 0;
+          lg_277 = (lg_276 + lg_275) | 0;
+          rc_lo_82 = dv.getInt32((hd_79 >>> 0), true);
+          rc_hi_185 = dv.getInt32((hd_79 >>> 0) + 4, true);
+          cap_lo_83 = dv.getInt32((hd_79 >>> 0) + 16, true);
+          cap_hi_186 = dv.getInt32((hd_79 >>> 0) + 20, true);
+          lg_278 = +(rc_lo_82 === 1);
+          lg_279 = +(rc_hi_185 === 0);
+          lg_280 = lg_278 & lg_279;
+          lg_281 = +((lg_277 >>> 0) < (cap_hi_186 >>> 0));
+          lg_282 = +(lg_277 === cap_hi_186);
+          lg_283 = +((lg_274 >>> 0) <= (cap_lo_83 >>> 0));
+          lg_284 = lg_282 & lg_283;
+          lg_285 = lg_281 | lg_284;
+          inplace_86 = lg_280 & lg_285;
+          if (inplace_86 !== 0) {
+            hd_87 = hd_79;
+          } else {
+            hd_87 = f52_clv$buf$reserve(hd_79, lg_274, lg_277, 1, 0, 32, 0);
+          }
+          dv.setInt32((out_0 >>> 0), hd_87, true);
+          dv.setUint32((out_0 >>> 0) + 4, 0, true);
+          dv.setUint8((hd_87 >>> 0) + (blen_lo_80 >>> 0) + 32, t_78);
+          dv.setInt32((hd_87 >>> 0) + 8, lg_274, true);
+          dv.setInt32((hd_87 >>> 0) + 12, lg_277, true);
+          t_88 = (cp_1 >>> 12) | 0;
+          t_89 = t_88 & 63;
+          t_90 = 128 | t_89;
+          t_91 = t_90 & 255;
+          hd_92 = dv.getInt32((out_0 >>> 0), true);
+          blen_lo_93 = dv.getInt32((hd_92 >>> 0) + 8, true);
+          blen_hi_187 = dv.getInt32((hd_92 >>> 0) + 12, true);
+          lg_286 = (blen_lo_93 + 1) | 0;
+          lg_287 = +((lg_286 >>> 0) < (blen_lo_93 >>> 0));
+          lg_288 = (blen_hi_187 + 0) | 0;
+          lg_289 = (lg_288 + lg_287) | 0;
+          rc_lo_95 = dv.getInt32((hd_92 >>> 0), true);
+          rc_hi_189 = dv.getInt32((hd_92 >>> 0) + 4, true);
+          cap_lo_96 = dv.getInt32((hd_92 >>> 0) + 16, true);
+          cap_hi_190 = dv.getInt32((hd_92 >>> 0) + 20, true);
+          lg_290 = +(rc_lo_95 === 1);
+          lg_291 = +(rc_hi_189 === 0);
+          lg_292 = lg_290 & lg_291;
+          lg_293 = +((lg_289 >>> 0) < (cap_hi_190 >>> 0));
+          lg_294 = +(lg_289 === cap_hi_190);
+          lg_295 = +((lg_286 >>> 0) <= (cap_lo_96 >>> 0));
+          lg_296 = lg_294 & lg_295;
+          lg_297 = lg_293 | lg_296;
+          inplace_99 = lg_292 & lg_297;
+          if (inplace_99 !== 0) {
+            hd_100 = hd_92;
+          } else {
+            hd_100 = f52_clv$buf$reserve(hd_92, lg_286, lg_289, 1, 0, 32, 0);
+          }
+          dv.setInt32((out_0 >>> 0), hd_100, true);
+          dv.setUint32((out_0 >>> 0) + 4, 0, true);
+          dv.setUint8((hd_100 >>> 0) + (blen_lo_93 >>> 0) + 32, t_91);
+          dv.setInt32((hd_100 >>> 0) + 8, lg_286, true);
+          dv.setInt32((hd_100 >>> 0) + 12, lg_289, true);
+          t_101 = (cp_1 >>> 6) | 0;
+          t_102 = t_101 & 63;
+          t_103 = 128 | t_102;
+          t_104 = t_103 & 255;
+          hd_105 = dv.getInt32((out_0 >>> 0), true);
+          blen_lo_106 = dv.getInt32((hd_105 >>> 0) + 8, true);
+          blen_hi_191 = dv.getInt32((hd_105 >>> 0) + 12, true);
+          lg_298 = (blen_lo_106 + 1) | 0;
+          lg_299 = +((lg_298 >>> 0) < (blen_lo_106 >>> 0));
+          lg_300 = (blen_hi_191 + 0) | 0;
+          lg_301 = (lg_300 + lg_299) | 0;
+          rc_lo_108 = dv.getInt32((hd_105 >>> 0), true);
+          rc_hi_193 = dv.getInt32((hd_105 >>> 0) + 4, true);
+          cap_lo_109 = dv.getInt32((hd_105 >>> 0) + 16, true);
+          cap_hi_194 = dv.getInt32((hd_105 >>> 0) + 20, true);
+          lg_302 = +(rc_lo_108 === 1);
+          lg_303 = +(rc_hi_193 === 0);
+          lg_304 = lg_302 & lg_303;
+          lg_305 = +((lg_301 >>> 0) < (cap_hi_194 >>> 0));
+          lg_306 = +(lg_301 === cap_hi_194);
+          lg_307 = +((lg_298 >>> 0) <= (cap_lo_109 >>> 0));
+          lg_308 = lg_306 & lg_307;
+          lg_309 = lg_305 | lg_308;
+          inplace_112 = lg_304 & lg_309;
+          if (inplace_112 !== 0) {
+            hd_113 = hd_105;
+          } else {
+            hd_113 = f52_clv$buf$reserve(hd_105, lg_298, lg_301, 1, 0, 32, 0);
+          }
+          dv.setInt32((out_0 >>> 0), hd_113, true);
+          dv.setUint32((out_0 >>> 0) + 4, 0, true);
+          dv.setUint8((hd_113 >>> 0) + (blen_lo_106 >>> 0) + 32, t_104);
+          dv.setInt32((hd_113 >>> 0) + 8, lg_298, true);
+          dv.setInt32((hd_113 >>> 0) + 12, lg_301, true);
+          t_114 = cp_1 & 63;
+          t_115 = 128 | t_114;
+          t_116 = t_115 & 255;
+          hd_117 = dv.getInt32((out_0 >>> 0), true);
+          blen_lo_118 = dv.getInt32((hd_117 >>> 0) + 8, true);
+          blen_hi_195 = dv.getInt32((hd_117 >>> 0) + 12, true);
+          lg_310 = (blen_lo_118 + 1) | 0;
+          lg_311 = +((lg_310 >>> 0) < (blen_lo_118 >>> 0));
+          lg_312 = (blen_hi_195 + 0) | 0;
+          lg_313 = (lg_312 + lg_311) | 0;
+          rc_lo_120 = dv.getInt32((hd_117 >>> 0), true);
+          rc_hi_197 = dv.getInt32((hd_117 >>> 0) + 4, true);
+          cap_lo_121 = dv.getInt32((hd_117 >>> 0) + 16, true);
+          cap_hi_198 = dv.getInt32((hd_117 >>> 0) + 20, true);
+          lg_314 = +(rc_lo_120 === 1);
+          lg_315 = +(rc_hi_197 === 0);
+          lg_316 = lg_314 & lg_315;
+          lg_317 = +((lg_313 >>> 0) < (cap_hi_198 >>> 0));
+          lg_318 = +(lg_313 === cap_hi_198);
+          lg_319 = +((lg_310 >>> 0) <= (cap_lo_121 >>> 0));
+          lg_320 = lg_318 & lg_319;
+          lg_321 = lg_317 | lg_320;
+          inplace_124 = lg_316 & lg_321;
+          if (inplace_124 !== 0) {
+            hd_125 = hd_117;
+          } else {
+            hd_125 = f52_clv$buf$reserve(hd_117, lg_310, lg_313, 1, 0, 32, 0);
+          }
+          dv.setInt32((out_0 >>> 0), hd_125, true);
+          dv.setUint32((out_0 >>> 0) + 4, 0, true);
+          dv.setUint8((hd_125 >>> 0) + (blen_lo_118 >>> 0) + 32, t_116);
+          dv.setInt32((hd_125 >>> 0) + 8, lg_310, true);
+          dv.setInt32((hd_125 >>> 0) + 12, lg_313, true);
+        }
+      }
+    }
+    return;
+  }
+
+  // `utIsSpace`, exported as "utIsSpace"
+  function f30_utIsSpace(cp_0) {
+    let and_2 = 0, or_4 = 0, or_6 = 0, or_8 = 0, or_10 = 0, or_14 = 0, or_16 = 0, or_18 = 0;
+    let or_20 = 0, or_22 = 0, or_24 = 0, ifc_cond_30 = 0, ifc_cond_34 = 0, ifc_cond_38 = 0, ifc_cond_46 = 0, ifc_slot_49 = 0;
+    let ifc_cond_51 = 0, ifc_cond_55 = 0, ifc_cond_59 = 0, ifc_cond_63 = 0, ifc_cond_67 = 0, ifc_cond_71 = 0, lg_88 = 0, lg_89 = 0;
+    let lg_90 = 0, lg_91 = 0, lg_92 = 0, lg_93 = 0, lg_94 = 0, lg_95 = 0, lg_96 = 0, lg_97 = 0;
+    let lg_98 = 0, lg_99 = 0, lg_100 = 0;
+    lg_88 = +((cp_0 >>> 0) >= 9);
+    lg_89 = +((cp_0 >>> 0) <= 13);
+    and_2 = lg_88 !== 0 ? lg_89 : 0;
+    ifc_cond_30 = and_2;
+    lg_90 = +(cp_0 === 32);
+    or_4 = ifc_cond_30 !== 0 ? 1 : lg_90;
+    ifc_cond_34 = or_4;
+    lg_91 = +(cp_0 === 160);
+    or_6 = ifc_cond_34 !== 0 ? 1 : lg_91;
+    ifc_cond_38 = or_6;
+    lg_92 = +(cp_0 === 5760);
+    or_8 = ifc_cond_38 !== 0 ? 1 : lg_92;
+    ifc_cond_46 = or_8;
+    lg_93 = +((cp_0 >>> 0) >= 8192);
+    lg_94 = +((cp_0 >>> 0) <= 8202);
+    ifc_slot_49 = lg_93 !== 0 ? lg_94 : 0;
+    or_10 = ifc_cond_46 !== 0 ? 1 : ifc_slot_49;
+    ifc_cond_51 = or_10;
+    lg_95 = +(cp_0 === 8232);
+    or_14 = ifc_cond_51 !== 0 ? 1 : lg_95;
+    ifc_cond_55 = or_14;
+    lg_96 = +(cp_0 === 8233);
+    or_16 = ifc_cond_55 !== 0 ? 1 : lg_96;
+    ifc_cond_59 = or_16;
+    lg_97 = +(cp_0 === 8239);
+    or_18 = ifc_cond_59 !== 0 ? 1 : lg_97;
+    ifc_cond_63 = or_18;
+    lg_98 = +(cp_0 === 8287);
+    or_20 = ifc_cond_63 !== 0 ? 1 : lg_98;
+    ifc_cond_67 = or_20;
+    lg_99 = +(cp_0 === 12288);
+    or_22 = ifc_cond_67 !== 0 ? 1 : lg_99;
+    ifc_cond_71 = or_22;
+    lg_100 = +(cp_0 === 65279);
+    or_24 = ifc_cond_71 !== 0 ? 1 : lg_100;
+    return or_24;
+  }
+
+  // `utIsSep`, exported as "utIsSep"
+  function f31_utIsSep(cp_0) {
+    let ite_2 = 0, and_4 = 0, or_6 = 0, or_10 = 0, or_14 = 0, t_16 = 0, ite_18 = 0, or_20 = 0;
+    let or_22 = 0, or_24 = 0, or_26 = 0, or_28 = 0, or_30 = 0, t_34 = 0, ite_36 = 0, or_38 = 0;
+    let or_40 = 0, or_44 = 0, or_48 = 0, or_52 = 0, or_54 = 0, or_58 = 0, or_60 = 0, or_62 = 0;
+    let or_64 = 0, or_66 = 0, or_68 = 0, or_70 = 0, or_72 = 0, or_74 = 0, or_76 = 0, or_78 = 0;
+    let or_80 = 0, or_82 = 0, or_84 = 0, or_86 = 0, or_88 = 0, or_90 = 0, or_92 = 0, or_94 = 0;
+    let or_96 = 0, or_98 = 0, or_100 = 0, or_102 = 0, or_104 = 0, or_108 = 0, or_110 = 0, or_112 = 0;
+    let or_114 = 0, or_116 = 0, or_118 = 0, or_120 = 0, or_122 = 0, or_124 = 0, ite_127 = 0, or_129 = 0;
+    let or_133 = 0, and_135 = 0, and_137 = 0, t_141 = 0, and_142 = 0, t_146 = 0, and_147 = 0, t_151 = 0;
+    let or_152 = 0, ite_157 = 0, or_161 = 0, or_165 = 0, or_167 = 0, or_171 = 0, or_173 = 0, or_175 = 0;
+    let or_177 = 0, or_179 = 0, or_183 = 0, or_187 = 0, or_191 = 0, or_193 = 0, or_197 = 0, or_201 = 0;
+    let or_205 = 0, or_209 = 0, and_214 = 0, or_216 = 0, or_220 = 0, or_224 = 0, ifc_cond_234 = 0, ifc_slot_237 = 0;
+    let ifc_cond_243 = 0, ifc_slot_246 = 0, ifc_cond_248 = 0, ifc_cond_256 = 0, ifc_cond_260 = 0, ifc_cond_264 = 0, ifc_cond_268 = 0, ifc_cond_276 = 0;
+    let ifc_slot_279 = 0, ifc_cond_289 = 0, ifc_slot_292 = 0, ifc_cond_298 = 0, ifc_slot_301 = 0, ifc_cond_307 = 0, ifc_slot_310 = 0, ifc_cond_312 = 0;
+    let ifc_cond_320 = 0, ifc_slot_323 = 0, ifc_cond_325 = 0, ifc_cond_329 = 0, ifc_cond_333 = 0, ifc_cond_337 = 0, ifc_cond_341 = 0, ifc_cond_345 = 0;
+    let ifc_cond_349 = 0, ifc_cond_353 = 0, ifc_cond_357 = 0, ifc_cond_361 = 0, ifc_cond_365 = 0, ifc_cond_369 = 0, ifc_cond_373 = 0, ifc_cond_377 = 0;
+    let ifc_cond_381 = 0, ifc_cond_385 = 0, ifc_cond_389 = 0, ifc_cond_393 = 0, ifc_cond_397 = 0, ifc_cond_401 = 0, ifc_cond_405 = 0, ifc_cond_409 = 0;
+    let ifc_cond_413 = 0, ifc_cond_421 = 0, ifc_slot_424 = 0, ifc_cond_426 = 0, ifc_cond_430 = 0, ifc_cond_434 = 0, ifc_cond_438 = 0, ifc_cond_442 = 0;
+    let ifc_cond_446 = 0, ifc_cond_450 = 0, ifc_cond_454 = 0, ifc_cond_458 = 0, ifc_slot_469 = 0, ifc_cond_479 = 0, ifc_slot_481 = 0, ifc_cond_488 = 0;
+    let ifc_slot_490 = 0, ifc_cond_497 = 0, ifc_slot_499 = 0, ifc_cond_506 = 0, ifc_slot_509 = 0, ifc_slot_518 = 0, ifc_cond_520 = 0, ifc_cond_528 = 0;
+    let ifc_slot_531 = 0, ifc_cond_533 = 0, ifc_cond_537 = 0, ifc_cond_541 = 0, ifc_cond_545 = 0, ifc_cond_553 = 0, ifc_slot_556 = 0, ifc_cond_562 = 0;
+    let ifc_slot_565 = 0, ifc_cond_571 = 0, ifc_slot_574 = 0, ifc_cond_576 = 0, ifc_cond_584 = 0, ifc_slot_587 = 0, ifc_cond_593 = 0, ifc_slot_596 = 0;
+    let ifc_cond_602 = 0, ifc_slot_605 = 0, ifc_cond_611 = 0, ifc_slot_614 = 0, ifc_cond_620 = 0, ifc_slot_623 = 0, ifc_cond_633 = 0, ifc_slot_636 = 0;
+    let ifc_cond_642 = 0, ifc_slot_645 = 0, ifc_cond_647 = 0, lg_762 = 0, lg_763 = 0, lg_764 = 0, lg_765 = 0, lg_766 = 0;
+    let lg_767 = 0, lg_768 = 0, lg_769 = 0, lg_770 = 0, lg_771 = 0, lg_772 = 0, lg_773 = 0, lg_774 = 0;
+    let lg_775 = 0, lg_776 = 0, lg_777 = 0, lg_778 = 0, lg_779 = 0, lg_780 = 0, lg_781 = 0, lg_782 = 0;
+    let lg_783 = 0, lg_784 = 0, lg_785 = 0, lg_786 = 0, lg_787 = 0, lg_788 = 0, lg_789 = 0, lg_790 = 0;
+    let lg_791 = 0, lg_792 = 0, lg_793 = 0, lg_794 = 0, lg_795 = 0, lg_796 = 0, lg_797 = 0, lg_798 = 0;
+    let lg_799 = 0, lg_800 = 0, lg_801 = 0, lg_802 = 0, lg_803 = 0, lg_804 = 0, lg_805 = 0, lg_806 = 0;
+    let lg_807 = 0, lg_808 = 0, lg_809 = 0, lg_810 = 0, lg_811 = 0, lg_812 = 0, lg_813 = 0, lg_814 = 0;
+    let lg_815 = 0, lg_816 = 0, lg_817 = 0, lg_818 = 0, lg_819 = 0, lg_820 = 0, lg_821 = 0, lg_822 = 0;
+    let lg_823 = 0, lg_824 = 0, lg_825 = 0, lg_826 = 0, lg_827 = 0, lg_828 = 0, lg_829 = 0, lg_830 = 0;
+    let lg_831 = 0, lg_832 = 0, lg_833 = 0, lg_834 = 0, lg_835 = 0, lg_836 = 0, lg_837 = 0, lg_838 = 0;
+    let lg_839 = 0, lg_840 = 0, lg_841 = 0, lg_842 = 0, lg_843 = 0, lg_844 = 0, lg_845 = 0, lg_846 = 0;
+    let lg_847 = 0, lg_848 = 0, lg_849 = 0, lg_850 = 0, lg_851 = 0, lg_852 = 0, lg_853 = 0, lg_854 = 0;
+    let lg_855 = 0, lg_856 = 0, lg_857 = 0, lg_858 = 0, lg_859 = 0, lg_860 = 0, lg_861 = 0, lg_862 = 0;
+    let lg_863 = 0, lg_864 = 0, lg_865 = 0, lg_866 = 0, lg_867 = 0, lg_868 = 0, lg_869 = 0, lg_870 = 0;
+    let lg_871 = 0, lg_872 = 0;
+    lg_762 = +((cp_0 >>> 0) < 128);
+    if (lg_762 !== 0) {
+      lg_763 = +((cp_0 >>> 0) >= 48);
+      lg_764 = +((cp_0 >>> 0) <= 57);
+      and_4 = lg_763 !== 0 ? lg_764 : 0;
+      ifc_cond_234 = and_4;
+      lg_765 = +((cp_0 >>> 0) >= 65);
+      lg_766 = +((cp_0 >>> 0) <= 90);
+      ifc_slot_237 = lg_765 !== 0 ? lg_766 : 0;
+      or_6 = ifc_cond_234 !== 0 ? 1 : ifc_slot_237;
+      ifc_cond_243 = or_6;
+      lg_767 = +((cp_0 >>> 0) >= 97);
+      lg_768 = +((cp_0 >>> 0) <= 122);
+      ifc_slot_246 = lg_767 !== 0 ? lg_768 : 0;
+      or_10 = ifc_cond_243 !== 0 ? 1 : ifc_slot_246;
+      ifc_cond_248 = or_10;
+      lg_769 = +(cp_0 === 95);
+      or_14 = ifc_cond_248 !== 0 ? 1 : lg_769;
+      t_16 = or_14 ^ 1;
+      ite_2 = t_16;
+    } else {
+      lg_770 = +((cp_0 >>> 0) < 192);
+      if (lg_770 !== 0) {
+        lg_771 = +(cp_0 === 170);
+        lg_772 = +(cp_0 === 178);
+        or_20 = lg_771 !== 0 ? 1 : lg_772;
+        ifc_cond_256 = or_20;
+        lg_773 = +(cp_0 === 179);
+        or_22 = ifc_cond_256 !== 0 ? 1 : lg_773;
+        ifc_cond_260 = or_22;
+        lg_774 = +(cp_0 === 181);
+        or_24 = ifc_cond_260 !== 0 ? 1 : lg_774;
+        ifc_cond_264 = or_24;
+        lg_775 = +(cp_0 === 185);
+        or_26 = ifc_cond_264 !== 0 ? 1 : lg_775;
+        ifc_cond_268 = or_26;
+        lg_776 = +(cp_0 === 186);
+        or_28 = ifc_cond_268 !== 0 ? 1 : lg_776;
+        ifc_cond_276 = or_28;
+        lg_777 = +((cp_0 >>> 0) >= 188);
+        lg_778 = +((cp_0 >>> 0) <= 190);
+        ifc_slot_279 = lg_777 !== 0 ? lg_778 : 0;
+        or_30 = ifc_cond_276 !== 0 ? 1 : ifc_slot_279;
+        t_34 = or_30 ^ 1;
+        ite_18 = t_34;
+      } else {
+        lg_779 = +((cp_0 >>> 0) < 8192);
+        if (lg_779 !== 0) {
+          lg_780 = +(cp_0 === 215);
+          lg_781 = +(cp_0 === 247);
+          or_38 = lg_780 !== 0 ? 1 : lg_781;
+          ifc_cond_289 = or_38;
+          lg_782 = +((cp_0 >>> 0) >= 706);
+          lg_783 = +((cp_0 >>> 0) <= 709);
+          ifc_slot_292 = lg_782 !== 0 ? lg_783 : 0;
+          or_40 = ifc_cond_289 !== 0 ? 1 : ifc_slot_292;
+          ifc_cond_298 = or_40;
+          lg_784 = +((cp_0 >>> 0) >= 722);
+          lg_785 = +((cp_0 >>> 0) <= 735);
+          ifc_slot_301 = lg_784 !== 0 ? lg_785 : 0;
+          or_44 = ifc_cond_298 !== 0 ? 1 : ifc_slot_301;
+          ifc_cond_307 = or_44;
+          lg_786 = +((cp_0 >>> 0) >= 741);
+          lg_787 = +((cp_0 >>> 0) <= 747);
+          ifc_slot_310 = lg_786 !== 0 ? lg_787 : 0;
+          or_48 = ifc_cond_307 !== 0 ? 1 : ifc_slot_310;
+          ifc_cond_312 = or_48;
+          lg_788 = +(cp_0 === 749);
+          or_52 = ifc_cond_312 !== 0 ? 1 : lg_788;
+          ifc_cond_320 = or_52;
+          lg_789 = +((cp_0 >>> 0) >= 751);
+          lg_790 = +((cp_0 >>> 0) <= 767);
+          ifc_slot_323 = lg_789 !== 0 ? lg_790 : 0;
+          or_54 = ifc_cond_320 !== 0 ? 1 : ifc_slot_323;
+          ifc_cond_325 = or_54;
+          lg_791 = +(cp_0 === 885);
+          or_58 = ifc_cond_325 !== 0 ? 1 : lg_791;
+          ifc_cond_329 = or_58;
+          lg_792 = +(cp_0 === 894);
+          or_60 = ifc_cond_329 !== 0 ? 1 : lg_792;
+          ifc_cond_333 = or_60;
+          lg_793 = +(cp_0 === 900);
+          or_62 = ifc_cond_333 !== 0 ? 1 : lg_793;
+          ifc_cond_337 = or_62;
+          lg_794 = +(cp_0 === 901);
+          or_64 = ifc_cond_337 !== 0 ? 1 : lg_794;
+          ifc_cond_341 = or_64;
+          lg_795 = +(cp_0 === 903);
+          or_66 = ifc_cond_341 !== 0 ? 1 : lg_795;
+          ifc_cond_345 = or_66;
+          lg_796 = +(cp_0 === 1154);
+          or_68 = ifc_cond_345 !== 0 ? 1 : lg_796;
+          ifc_cond_349 = or_68;
+          lg_797 = +(cp_0 === 1370);
+          or_70 = ifc_cond_349 !== 0 ? 1 : lg_797;
+          ifc_cond_353 = or_70;
+          lg_798 = +(cp_0 === 1371);
+          or_72 = ifc_cond_353 !== 0 ? 1 : lg_798;
+          ifc_cond_357 = or_72;
+          lg_799 = +(cp_0 === 1372);
+          or_74 = ifc_cond_357 !== 0 ? 1 : lg_799;
+          ifc_cond_361 = or_74;
+          lg_800 = +(cp_0 === 1373);
+          or_76 = ifc_cond_361 !== 0 ? 1 : lg_800;
+          ifc_cond_365 = or_76;
+          lg_801 = +(cp_0 === 1374);
+          or_78 = ifc_cond_365 !== 0 ? 1 : lg_801;
+          ifc_cond_369 = or_78;
+          lg_802 = +(cp_0 === 1375);
+          or_80 = ifc_cond_369 !== 0 ? 1 : lg_802;
+          ifc_cond_373 = or_80;
+          lg_803 = +(cp_0 === 1417);
+          or_82 = ifc_cond_373 !== 0 ? 1 : lg_803;
+          ifc_cond_377 = or_82;
+          lg_804 = +(cp_0 === 1418);
+          or_84 = ifc_cond_377 !== 0 ? 1 : lg_804;
+          ifc_cond_381 = or_84;
+          lg_805 = +(cp_0 === 1470);
+          or_86 = ifc_cond_381 !== 0 ? 1 : lg_805;
+          ifc_cond_385 = or_86;
+          lg_806 = +(cp_0 === 1472);
+          or_88 = ifc_cond_385 !== 0 ? 1 : lg_806;
+          ifc_cond_389 = or_88;
+          lg_807 = +(cp_0 === 1475);
+          or_90 = ifc_cond_389 !== 0 ? 1 : lg_807;
+          ifc_cond_393 = or_90;
+          lg_808 = +(cp_0 === 1478);
+          or_92 = ifc_cond_393 !== 0 ? 1 : lg_808;
+          ifc_cond_397 = or_92;
+          lg_809 = +(cp_0 === 1523);
+          or_94 = ifc_cond_397 !== 0 ? 1 : lg_809;
+          ifc_cond_401 = or_94;
+          lg_810 = +(cp_0 === 1524);
+          or_96 = ifc_cond_401 !== 0 ? 1 : lg_810;
+          ifc_cond_405 = or_96;
+          lg_811 = +(cp_0 === 1548);
+          or_98 = ifc_cond_405 !== 0 ? 1 : lg_811;
+          ifc_cond_409 = or_98;
+          lg_812 = +(cp_0 === 1563);
+          or_100 = ifc_cond_409 !== 0 ? 1 : lg_812;
+          ifc_cond_413 = or_100;
+          lg_813 = +(cp_0 === 1567);
+          or_102 = ifc_cond_413 !== 0 ? 1 : lg_813;
+          ifc_cond_421 = or_102;
+          lg_814 = +((cp_0 >>> 0) >= 1642);
+          lg_815 = +((cp_0 >>> 0) <= 1645);
+          ifc_slot_424 = lg_814 !== 0 ? lg_815 : 0;
+          or_104 = ifc_cond_421 !== 0 ? 1 : ifc_slot_424;
+          ifc_cond_426 = or_104;
+          lg_816 = +(cp_0 === 1748);
+          or_108 = ifc_cond_426 !== 0 ? 1 : lg_816;
+          ifc_cond_430 = or_108;
+          lg_817 = +(cp_0 === 2404);
+          or_110 = ifc_cond_430 !== 0 ? 1 : lg_817;
+          ifc_cond_434 = or_110;
+          lg_818 = +(cp_0 === 2405);
+          or_112 = ifc_cond_434 !== 0 ? 1 : lg_818;
+          ifc_cond_438 = or_112;
+          lg_819 = +(cp_0 === 2416);
+          or_114 = ifc_cond_438 !== 0 ? 1 : lg_819;
+          ifc_cond_442 = or_114;
+          lg_820 = +(cp_0 === 3647);
+          or_116 = ifc_cond_442 !== 0 ? 1 : lg_820;
+          ifc_cond_446 = or_116;
+          lg_821 = +(cp_0 === 3663);
+          or_118 = ifc_cond_446 !== 0 ? 1 : lg_821;
+          ifc_cond_450 = or_118;
+          lg_822 = +(cp_0 === 3674);
+          or_120 = ifc_cond_450 !== 0 ? 1 : lg_822;
+          ifc_cond_454 = or_120;
+          lg_823 = +(cp_0 === 3675);
+          or_122 = ifc_cond_454 !== 0 ? 1 : lg_823;
+          ifc_cond_458 = or_122;
+          lg_824 = +(cp_0 === 5760);
+          or_124 = ifc_cond_458 !== 0 ? 1 : lg_824;
+          ite_36 = or_124;
+        } else {
+          lg_825 = +((cp_0 >>> 0) < 12288);
+          if (lg_825 !== 0) {
+            lg_826 = +((cp_0 >>> 0) <= 8303);
+            lg_827 = +((cp_0 >>> 0) >= 8352);
+            lg_828 = +((cp_0 >>> 0) <= 8527);
+            ifc_slot_469 = lg_827 !== 0 ? lg_828 : 0;
+            or_129 = lg_826 !== 0 ? 1 : ifc_slot_469;
+            if (or_129 !== 0) {
+              or_133 = 1;
+            } else {
+              lg_829 = +((cp_0 >>> 0) >= 8592);
+              lg_830 = +((cp_0 >>> 0) <= 11263);
+              and_135 = lg_829 !== 0 ? lg_830 : 0;
+              ifc_cond_479 = and_135;
+              lg_831 = +((cp_0 >>> 0) >= 9312);
+              lg_832 = +((cp_0 >>> 0) <= 9371);
+              ifc_slot_481 = lg_831 !== 0 ? lg_832 : 0;
+              t_141 = ifc_slot_481 ^ 1;
+              and_137 = ifc_cond_479 !== 0 ? t_141 : 0;
+              ifc_cond_488 = and_137;
+              lg_833 = +((cp_0 >>> 0) >= 9450);
+              lg_834 = +((cp_0 >>> 0) <= 9471);
+              ifc_slot_490 = lg_833 !== 0 ? lg_834 : 0;
+              t_146 = ifc_slot_490 ^ 1;
+              and_142 = ifc_cond_488 !== 0 ? t_146 : 0;
+              ifc_cond_497 = and_142;
+              lg_835 = +((cp_0 >>> 0) >= 10102);
+              lg_836 = +((cp_0 >>> 0) <= 10131);
+              ifc_slot_499 = lg_835 !== 0 ? lg_836 : 0;
+              t_151 = ifc_slot_499 ^ 1;
+              and_147 = ifc_cond_497 !== 0 ? t_151 : 0;
+              or_133 = and_147;
+            }
+            ifc_cond_506 = or_133;
+            lg_837 = +((cp_0 >>> 0) >= 11776);
+            lg_838 = +((cp_0 >>> 0) <= 11903);
+            ifc_slot_509 = lg_837 !== 0 ? lg_838 : 0;
+            or_152 = ifc_cond_506 !== 0 ? 1 : ifc_slot_509;
+            ite_127 = or_152;
+          } else {
+            lg_839 = +((cp_0 >>> 0) < 0x10000);
+            if (lg_839 !== 0) {
+              lg_840 = +((cp_0 >>> 0) <= 12292);
+              lg_841 = +((cp_0 >>> 0) >= 12296);
+              lg_842 = +((cp_0 >>> 0) <= 12320);
+              ifc_slot_518 = lg_841 !== 0 ? lg_842 : 0;
+              or_161 = lg_840 !== 0 ? 1 : ifc_slot_518;
+              ifc_cond_520 = or_161;
+              lg_843 = +(cp_0 === 12336);
+              or_165 = ifc_cond_520 !== 0 ? 1 : lg_843;
+              ifc_cond_528 = or_165;
+              lg_844 = +((cp_0 >>> 0) >= 12349);
+              lg_845 = +((cp_0 >>> 0) <= 12351);
+              ifc_slot_531 = lg_844 !== 0 ? lg_845 : 0;
+              or_167 = ifc_cond_528 !== 0 ? 1 : ifc_slot_531;
+              ifc_cond_533 = or_167;
+              lg_846 = +(cp_0 === 12443);
+              or_171 = ifc_cond_533 !== 0 ? 1 : lg_846;
+              ifc_cond_537 = or_171;
+              lg_847 = +(cp_0 === 12444);
+              or_173 = ifc_cond_537 !== 0 ? 1 : lg_847;
+              ifc_cond_541 = or_173;
+              lg_848 = +(cp_0 === 12448);
+              or_175 = ifc_cond_541 !== 0 ? 1 : lg_848;
+              ifc_cond_545 = or_175;
+              lg_849 = +(cp_0 === 12539);
+              or_177 = ifc_cond_545 !== 0 ? 1 : lg_849;
+              ifc_cond_553 = or_177;
+              lg_850 = +((cp_0 >>> 0) >= 57344);
+              lg_851 = +((cp_0 >>> 0) <= 63743);
+              ifc_slot_556 = lg_850 !== 0 ? lg_851 : 0;
+              or_179 = ifc_cond_553 !== 0 ? 1 : ifc_slot_556;
+              ifc_cond_562 = or_179;
+              lg_852 = +((cp_0 >>> 0) >= 65024);
+              lg_853 = +((cp_0 >>> 0) <= 65049);
+              ifc_slot_565 = lg_852 !== 0 ? lg_853 : 0;
+              or_183 = ifc_cond_562 !== 0 ? 1 : ifc_slot_565;
+              ifc_cond_571 = or_183;
+              lg_854 = +((cp_0 >>> 0) >= 65072);
+              lg_855 = +((cp_0 >>> 0) <= 65135);
+              ifc_slot_574 = lg_854 !== 0 ? lg_855 : 0;
+              or_187 = ifc_cond_571 !== 0 ? 1 : ifc_slot_574;
+              ifc_cond_576 = or_187;
+              lg_856 = +(cp_0 === 65279);
+              or_191 = ifc_cond_576 !== 0 ? 1 : lg_856;
+              ifc_cond_584 = or_191;
+              lg_857 = +((cp_0 >>> 0) >= 65281);
+              lg_858 = +((cp_0 >>> 0) <= 65295);
+              ifc_slot_587 = lg_857 !== 0 ? lg_858 : 0;
+              or_193 = ifc_cond_584 !== 0 ? 1 : ifc_slot_587;
+              ifc_cond_593 = or_193;
+              lg_859 = +((cp_0 >>> 0) >= 65306);
+              lg_860 = +((cp_0 >>> 0) <= 65312);
+              ifc_slot_596 = lg_859 !== 0 ? lg_860 : 0;
+              or_197 = ifc_cond_593 !== 0 ? 1 : ifc_slot_596;
+              ifc_cond_602 = or_197;
+              lg_861 = +((cp_0 >>> 0) >= 65339);
+              lg_862 = +((cp_0 >>> 0) <= 65344);
+              ifc_slot_605 = lg_861 !== 0 ? lg_862 : 0;
+              or_201 = ifc_cond_602 !== 0 ? 1 : ifc_slot_605;
+              ifc_cond_611 = or_201;
+              lg_863 = +((cp_0 >>> 0) >= 65371);
+              lg_864 = +((cp_0 >>> 0) <= 65381);
+              ifc_slot_614 = lg_863 !== 0 ? lg_864 : 0;
+              or_205 = ifc_cond_611 !== 0 ? 1 : ifc_slot_614;
+              ifc_cond_620 = or_205;
+              lg_865 = +((cp_0 >>> 0) >= 65504);
+              ifc_slot_623 = lg_865 !== 0 ? 1 : 0;
+              or_209 = ifc_cond_620 !== 0 ? 1 : ifc_slot_623;
+              ite_157 = or_209;
+            } else {
+              lg_866 = +((cp_0 >>> 0) >= 0x1d100);
+              lg_867 = +((cp_0 >>> 0) <= 0x1d1ff);
+              and_214 = lg_866 !== 0 ? lg_867 : 0;
+              ifc_cond_633 = and_214;
+              lg_868 = +((cp_0 >>> 0) >= 0x1f000);
+              lg_869 = +((cp_0 >>> 0) <= 0x1faff);
+              ifc_slot_636 = lg_868 !== 0 ? lg_869 : 0;
+              or_216 = ifc_cond_633 !== 0 ? 1 : ifc_slot_636;
+              ifc_cond_642 = or_216;
+              lg_870 = +((cp_0 >>> 0) >= 0xe0000);
+              lg_871 = +((cp_0 >>> 0) <= 0xe01ef);
+              ifc_slot_645 = lg_870 !== 0 ? lg_871 : 0;
+              or_220 = ifc_cond_642 !== 0 ? 1 : ifc_slot_645;
+              ifc_cond_647 = or_220;
+              lg_872 = +((cp_0 >>> 0) >= 0xf0000);
+              or_224 = ifc_cond_647 !== 0 ? 1 : lg_872;
+              ite_157 = or_224;
+            }
+            ite_127 = ite_157;
+          }
+          ite_36 = ite_127;
+        }
+        ite_18 = ite_36;
+      }
+      ite_2 = ite_18;
+    }
+    return ite_2;
+  }
+
+  // `utUpper`, exported as "utUpper"
+  function f32_utUpper(cp_0) {
+    let and_2 = 0, ite_4 = 0, t_6 = 0, ite_8 = 0, ite_10 = 0, ite_12 = 0, t_14 = 0, ite_16 = 0;
+    let ite_18 = 0, or_20 = 0, or_24 = 0, ite_28 = 0, t_29 = 0, ite_31 = 0, t_33 = 0, and_35 = 0;
+    let or_37 = 0, ite_41 = 0, t_42 = 0, ite_44 = 0, t_46 = 0, and_48 = 0, or_50 = 0, or_54 = 0;
+    let or_58 = 0, or_62 = 0, or_66 = 0, ite_70 = 0, t_71 = 0, ite_73 = 0, t_75 = 0, ite_77 = 0;
+    let and_79 = 0, ite_81 = 0, t_82 = 0, ite_84 = 0, t_86 = 0, ite_88 = 0, and_90 = 0, ite_92 = 0;
+    let t_94 = 0, and_96 = 0, and_98 = 0, ite_100 = 0, t_102 = 0, ite_104 = 0, or_106 = 0, ite_108 = 0;
+    let t_110 = 0, and_112 = 0, ite_114 = 0, t_116 = 0, and_118 = 0, ite_120 = 0, t_122 = 0, and_124 = 0;
+    let or_126 = 0, or_130 = 0, ite_134 = 0, t_135 = 0, ite_137 = 0, t_139 = 0, and_141 = 0, ite_143 = 0;
+    let t_144 = 0, ite_146 = 0, t_148 = 0, and_150 = 0, ite_152 = 0, t_154 = 0, and_156 = 0, or_158 = 0;
+    let ite_162 = 0, t_163 = 0, ite_165 = 0, t_167 = 0, and_169 = 0, ite_171 = 0, t_173 = 0, ifc_slot_189 = 0;
+    let ifc_cond_195 = 0, ifc_slot_198 = 0, ifc_cond_212 = 0, ifc_slot_215 = 0, ifc_cond_229 = 0, ifc_slot_232 = 0, ifc_cond_238 = 0, ifc_slot_241 = 0;
+    let ifc_cond_247 = 0, ifc_slot_250 = 0, ifc_cond_256 = 0, ifc_slot_259 = 0, ifc_cond_265 = 0, ifc_slot_268 = 0, ifc_cond_290 = 0, ifc_cond_314 = 0;
+    let ifc_slot_317 = 0, ifc_cond_323 = 0, ifc_slot_326 = 0, ifc_cond_352 = 0, ifc_slot_355 = 0, ifc_cond_365 = 0, lg_436 = 0, lg_437 = 0;
+    let lg_438 = 0, lg_439 = 0, lg_440 = 0, lg_441 = 0, lg_442 = 0, lg_443 = 0, lg_444 = 0, lg_445 = 0;
+    let lg_446 = 0, lg_447 = 0, lg_448 = 0, lg_449 = 0, lg_450 = 0, lg_451 = 0, lg_452 = 0, lg_453 = 0;
+    let lg_454 = 0, lg_455 = 0, lg_456 = 0, lg_457 = 0, lg_458 = 0, lg_459 = 0, lg_460 = 0, lg_461 = 0;
+    let lg_462 = 0, lg_463 = 0, lg_464 = 0, lg_465 = 0, lg_466 = 0, lg_467 = 0, lg_468 = 0, lg_469 = 0;
+    let lg_470 = 0, lg_471 = 0, lg_472 = 0, lg_473 = 0, lg_474 = 0, lg_475 = 0, lg_476 = 0, lg_477 = 0;
+    let lg_478 = 0, lg_479 = 0, lg_480 = 0, lg_481 = 0, lg_482 = 0, lg_483 = 0, lg_484 = 0, lg_485 = 0;
+    let lg_486 = 0, lg_487 = 0, lg_488 = 0, lg_489 = 0, lg_490 = 0, lg_491 = 0, lg_492 = 0, lg_493 = 0;
+    let lg_494 = 0, lg_495 = 0, lg_496 = 0, lg_497 = 0, lg_498 = 0, lg_499 = 0, lg_500 = 0, lg_501 = 0;
+    let lg_502 = 0;
+    lg_436 = +((cp_0 >>> 0) >= 97);
+    lg_437 = +((cp_0 >>> 0) <= 122);
+    and_2 = lg_436 !== 0 ? lg_437 : 0;
+    if (and_2 !== 0) {
+      t_6 = (cp_0 - 32) | 0;
+      ite_4 = t_6;
+    } else {
+      lg_438 = +((cp_0 >>> 0) < 224);
+      if (lg_438 !== 0) {
+        ite_8 = cp_0;
+      } else {
+        lg_439 = +((cp_0 >>> 0) <= 254);
+        if (lg_439 !== 0) {
+          lg_440 = +(cp_0 === 247);
+          t_14 = (cp_0 - 32) | 0;
+          ite_12 = lg_440 !== 0 ? cp_0 : t_14;
+          ite_10 = ite_12;
+        } else {
+          lg_441 = +(cp_0 === 255);
+          if (lg_441 !== 0) {
+            ite_16 = 376;
+          } else {
+            lg_442 = +((cp_0 >>> 0) < 256);
+            if (lg_442 !== 0) {
+              ite_18 = cp_0;
+            } else {
+              lg_443 = +((cp_0 >>> 0) <= 303);
+              lg_444 = +((cp_0 >>> 0) >= 306);
+              lg_445 = +((cp_0 >>> 0) <= 311);
+              ifc_slot_189 = lg_444 !== 0 ? lg_445 : 0;
+              or_20 = lg_443 !== 0 ? 1 : ifc_slot_189;
+              ifc_cond_195 = or_20;
+              lg_446 = +((cp_0 >>> 0) >= 330);
+              lg_447 = +((cp_0 >>> 0) <= 375);
+              ifc_slot_198 = lg_446 !== 0 ? lg_447 : 0;
+              or_24 = ifc_cond_195 !== 0 ? 1 : ifc_slot_198;
+              if (or_24 !== 0) {
+                t_29 = cp_0 & 1;
+                lg_448 = +(t_29 === 1);
+                t_33 = (cp_0 - 1) | 0;
+                ite_31 = lg_448 !== 0 ? t_33 : cp_0;
+                ite_28 = ite_31;
+              } else {
+                lg_449 = +((cp_0 >>> 0) >= 313);
+                lg_450 = +((cp_0 >>> 0) <= 328);
+                and_35 = lg_449 !== 0 ? lg_450 : 0;
+                ifc_cond_212 = and_35;
+                lg_451 = +((cp_0 >>> 0) >= 377);
+                lg_452 = +((cp_0 >>> 0) <= 382);
+                ifc_slot_215 = lg_451 !== 0 ? lg_452 : 0;
+                or_37 = ifc_cond_212 !== 0 ? 1 : ifc_slot_215;
+                if (or_37 !== 0) {
+                  t_42 = cp_0 & 1;
+                  lg_453 = +(t_42 === 0);
+                  t_46 = (cp_0 - 1) | 0;
+                  ite_44 = lg_453 !== 0 ? t_46 : cp_0;
+                  ite_41 = ite_44;
+                } else {
+                  lg_454 = +((cp_0 >>> 0) >= 416);
+                  lg_455 = +((cp_0 >>> 0) <= 421);
+                  and_48 = lg_454 !== 0 ? lg_455 : 0;
+                  ifc_cond_229 = and_48;
+                  lg_456 = +((cp_0 >>> 0) >= 478);
+                  lg_457 = +((cp_0 >>> 0) <= 495);
+                  ifc_slot_232 = lg_456 !== 0 ? lg_457 : 0;
+                  or_50 = ifc_cond_229 !== 0 ? 1 : ifc_slot_232;
+                  ifc_cond_238 = or_50;
+                  lg_458 = +((cp_0 >>> 0) >= 504);
+                  lg_459 = +((cp_0 >>> 0) <= 543);
+                  ifc_slot_241 = lg_458 !== 0 ? lg_459 : 0;
+                  or_54 = ifc_cond_238 !== 0 ? 1 : ifc_slot_241;
+                  ifc_cond_247 = or_54;
+                  lg_460 = +((cp_0 >>> 0) >= 546);
+                  lg_461 = +((cp_0 >>> 0) <= 563);
+                  ifc_slot_250 = lg_460 !== 0 ? lg_461 : 0;
+                  or_58 = ifc_cond_247 !== 0 ? 1 : ifc_slot_250;
+                  ifc_cond_256 = or_58;
+                  lg_462 = +((cp_0 >>> 0) >= 582);
+                  lg_463 = +((cp_0 >>> 0) <= 591);
+                  ifc_slot_259 = lg_462 !== 0 ? lg_463 : 0;
+                  or_62 = ifc_cond_256 !== 0 ? 1 : ifc_slot_259;
+                  ifc_cond_265 = or_62;
+                  lg_464 = +((cp_0 >>> 0) >= 984);
+                  lg_465 = +((cp_0 >>> 0) <= 1007);
+                  ifc_slot_268 = lg_464 !== 0 ? lg_465 : 0;
+                  or_66 = ifc_cond_265 !== 0 ? 1 : ifc_slot_268;
+                  if (or_66 !== 0) {
+                    t_71 = cp_0 & 1;
+                    lg_466 = +(t_71 === 1);
+                    t_75 = (cp_0 - 1) | 0;
+                    ite_73 = lg_466 !== 0 ? t_75 : cp_0;
+                    ite_70 = ite_73;
+                  } else {
+                    lg_467 = +(cp_0 === 432);
+                    if (lg_467 !== 0) {
+                      ite_77 = 431;
+                    } else {
+                      lg_468 = +((cp_0 >>> 0) >= 461);
+                      lg_469 = +((cp_0 >>> 0) <= 476);
+                      and_79 = lg_468 !== 0 ? lg_469 : 0;
+                      if (and_79 !== 0) {
+                        t_82 = cp_0 & 1;
+                        lg_470 = +(t_82 === 0);
+                        t_86 = (cp_0 - 1) | 0;
+                        ite_84 = lg_470 !== 0 ? t_86 : cp_0;
+                        ite_81 = ite_84;
+                      } else {
+                        lg_471 = +(cp_0 === 940);
+                        if (lg_471 !== 0) {
+                          ite_88 = 902;
+                        } else {
+                          lg_472 = +((cp_0 >>> 0) >= 941);
+                          lg_473 = +((cp_0 >>> 0) <= 943);
+                          and_90 = lg_472 !== 0 ? lg_473 : 0;
+                          if (and_90 !== 0) {
+                            t_94 = (cp_0 - 37) | 0;
+                            ite_92 = t_94;
+                          } else {
+                            lg_474 = +((cp_0 >>> 0) >= 945);
+                            lg_475 = +((cp_0 >>> 0) <= 971);
+                            and_96 = lg_474 !== 0 ? lg_475 : 0;
+                            ifc_cond_290 = and_96;
+                            lg_476 = +(cp_0 !== 962);
+                            and_98 = ifc_cond_290 !== 0 ? lg_476 : 0;
+                            if (and_98 !== 0) {
+                              t_102 = (cp_0 - 32) | 0;
+                              ite_100 = t_102;
+                            } else {
+                              lg_477 = +(cp_0 === 972);
+                              if (lg_477 !== 0) {
+                                ite_104 = 908;
+                              } else {
+                                lg_478 = +(cp_0 === 973);
+                                lg_479 = +(cp_0 === 974);
+                                or_106 = lg_478 !== 0 ? 1 : lg_479;
+                                if (or_106 !== 0) {
+                                  t_110 = (cp_0 - 63) | 0;
+                                  ite_108 = t_110;
+                                } else {
+                                  lg_480 = +((cp_0 >>> 0) >= 1072);
+                                  lg_481 = +((cp_0 >>> 0) <= 1103);
+                                  and_112 = lg_480 !== 0 ? lg_481 : 0;
+                                  if (and_112 !== 0) {
+                                    t_116 = (cp_0 - 32) | 0;
+                                    ite_114 = t_116;
+                                  } else {
+                                    lg_482 = +((cp_0 >>> 0) >= 1104);
+                                    lg_483 = +((cp_0 >>> 0) <= 1119);
+                                    and_118 = lg_482 !== 0 ? lg_483 : 0;
+                                    if (and_118 !== 0) {
+                                      t_122 = (cp_0 - 80) | 0;
+                                      ite_120 = t_122;
+                                    } else {
+                                      lg_484 = +((cp_0 >>> 0) >= 1120);
+                                      lg_485 = +((cp_0 >>> 0) <= 1153);
+                                      and_124 = lg_484 !== 0 ? lg_485 : 0;
+                                      ifc_cond_314 = and_124;
+                                      lg_486 = +((cp_0 >>> 0) >= 1162);
+                                      lg_487 = +((cp_0 >>> 0) <= 1215);
+                                      ifc_slot_317 = lg_486 !== 0 ? lg_487 : 0;
+                                      or_126 = ifc_cond_314 !== 0 ? 1 : ifc_slot_317;
+                                      ifc_cond_323 = or_126;
+                                      lg_488 = +((cp_0 >>> 0) >= 1232);
+                                      lg_489 = +((cp_0 >>> 0) <= 1327);
+                                      ifc_slot_326 = lg_488 !== 0 ? lg_489 : 0;
+                                      or_130 = ifc_cond_323 !== 0 ? 1 : ifc_slot_326;
+                                      if (or_130 !== 0) {
+                                        t_135 = cp_0 & 1;
+                                        lg_490 = +(t_135 === 1);
+                                        t_139 = (cp_0 - 1) | 0;
+                                        ite_137 = lg_490 !== 0 ? t_139 : cp_0;
+                                        ite_134 = ite_137;
+                                      } else {
+                                        lg_491 = +((cp_0 >>> 0) >= 1217);
+                                        lg_492 = +((cp_0 >>> 0) <= 1230);
+                                        and_141 = lg_491 !== 0 ? lg_492 : 0;
+                                        if (and_141 !== 0) {
+                                          t_144 = cp_0 & 1;
+                                          lg_493 = +(t_144 === 0);
+                                          t_148 = (cp_0 - 1) | 0;
+                                          ite_146 = lg_493 !== 0 ? t_148 : cp_0;
+                                          ite_143 = ite_146;
+                                        } else {
+                                          lg_494 = +((cp_0 >>> 0) >= 1377);
+                                          lg_495 = +((cp_0 >>> 0) <= 1414);
+                                          and_150 = lg_494 !== 0 ? lg_495 : 0;
+                                          if (and_150 !== 0) {
+                                            t_154 = (cp_0 - 48) | 0;
+                                            ite_152 = t_154;
+                                          } else {
+                                            lg_496 = +((cp_0 >>> 0) >= 7680);
+                                            lg_497 = +((cp_0 >>> 0) <= 7829);
+                                            and_156 = lg_496 !== 0 ? lg_497 : 0;
+                                            ifc_cond_352 = and_156;
+                                            lg_498 = +((cp_0 >>> 0) >= 7840);
+                                            lg_499 = +((cp_0 >>> 0) <= 7935);
+                                            ifc_slot_355 = lg_498 !== 0 ? lg_499 : 0;
+                                            or_158 = ifc_cond_352 !== 0 ? 1 : ifc_slot_355;
+                                            if (or_158 !== 0) {
+                                              t_163 = cp_0 & 1;
+                                              lg_500 = +(t_163 === 1);
+                                              t_167 = (cp_0 - 1) | 0;
+                                              ite_165 = lg_500 !== 0 ? t_167 : cp_0;
+                                              ite_162 = ite_165;
+                                            } else {
+                                              lg_501 = +((cp_0 >>> 0) >= 65345);
+                                              lg_502 = +((cp_0 >>> 0) <= 65370);
+                                              and_169 = lg_501 !== 0 ? lg_502 : 0;
+                                              ifc_cond_365 = and_169;
+                                              t_173 = (cp_0 - 32) | 0;
+                                              ite_171 = ifc_cond_365 !== 0 ? t_173 : cp_0;
+                                              ite_162 = ite_171;
+                                            }
+                                            ite_152 = ite_162;
+                                          }
+                                          ite_143 = ite_152;
+                                        }
+                                        ite_134 = ite_143;
+                                      }
+                                      ite_120 = ite_134;
+                                    }
+                                    ite_114 = ite_120;
+                                  }
+                                  ite_108 = ite_114;
+                                }
+                                ite_104 = ite_108;
+                              }
+                              ite_100 = ite_104;
+                            }
+                            ite_92 = ite_100;
+                          }
+                          ite_88 = ite_92;
+                        }
+                        ite_81 = ite_88;
+                      }
+                      ite_77 = ite_81;
+                    }
+                    ite_70 = ite_77;
+                  }
+                  ite_41 = ite_70;
+                }
+                ite_28 = ite_41;
+              }
+              ite_18 = ite_28;
+            }
+            ite_16 = ite_18;
+          }
+          ite_10 = ite_16;
+        }
+        ite_8 = ite_10;
+      }
+      ite_4 = ite_8;
+    }
+    return ite_4;
+  }
+
+  // `utLower`, exported as "utLower"
+  function f33_utLower(cp_0) {
+    let and_2 = 0, ite_4 = 0, t_5 = 0, ite_8 = 0, ite_10 = 0, ite_12 = 0, t_13 = 0, ite_16 = 0;
+    let or_18 = 0, or_22 = 0, ite_26 = 0, t_27 = 0, ite_29 = 0, t_30 = 0, ite_33 = 0, and_35 = 0;
+    let or_37 = 0, ite_41 = 0, t_42 = 0, ite_44 = 0, t_45 = 0, and_48 = 0, or_50 = 0, or_54 = 0;
+    let or_58 = 0, or_62 = 0, or_66 = 0, ite_70 = 0, t_71 = 0, ite_73 = 0, t_74 = 0, ite_77 = 0;
+    let and_79 = 0, ite_81 = 0, t_82 = 0, ite_84 = 0, t_85 = 0, ite_88 = 0, and_90 = 0, ite_92 = 0;
+    let t_93 = 0, ite_96 = 0, or_98 = 0, ite_100 = 0, t_101 = 0, and_104 = 0, and_106 = 0, ite_108 = 0;
+    let t_109 = 0, and_112 = 0, ite_114 = 0, t_115 = 0, and_118 = 0, ite_120 = 0, t_121 = 0, and_124 = 0;
+    let or_126 = 0, or_130 = 0, ite_134 = 0, t_135 = 0, ite_137 = 0, t_138 = 0, and_141 = 0, ite_143 = 0;
+    let t_144 = 0, ite_146 = 0, t_147 = 0, and_150 = 0, ite_152 = 0, t_153 = 0, and_156 = 0, or_158 = 0;
+    let ite_162 = 0, t_163 = 0, ite_165 = 0, t_166 = 0, and_169 = 0, ite_171 = 0, t_172 = 0, ifc_slot_189 = 0;
+    let ifc_cond_195 = 0, ifc_slot_198 = 0, ifc_guard_202 = 0, ifc_cond_213 = 0, ifc_slot_216 = 0, ifc_cond_230 = 0, ifc_slot_233 = 0, ifc_cond_239 = 0;
+    let ifc_slot_242 = 0, ifc_cond_248 = 0, ifc_slot_251 = 0, ifc_cond_257 = 0, ifc_slot_260 = 0, ifc_cond_266 = 0, ifc_slot_269 = 0, ifc_guard_273 = 0;
+    let ifc_cond_296 = 0, ifc_cond_316 = 0, ifc_slot_319 = 0, ifc_cond_325 = 0, ifc_slot_328 = 0, ifc_guard_332 = 0, ifc_cond_355 = 0, ifc_slot_358 = 0;
+    let ifc_cond_368 = 0, lg_442 = 0, lg_443 = 0, lg_444 = 0, lg_445 = 0, lg_446 = 0, lg_447 = 0, lg_448 = 0;
+    let lg_449 = 0, lg_450 = 0, lg_451 = 0, lg_452 = 0, lg_453 = 0, lg_454 = 0, lg_455 = 0, lg_456 = 0;
+    let lg_457 = 0, lg_458 = 0, lg_459 = 0, lg_460 = 0, lg_461 = 0, lg_462 = 0, lg_463 = 0, lg_464 = 0;
+    let lg_465 = 0, lg_466 = 0, lg_467 = 0, lg_468 = 0, lg_469 = 0, lg_470 = 0, lg_471 = 0, lg_472 = 0;
+    let lg_473 = 0, lg_474 = 0, lg_475 = 0, lg_476 = 0, lg_477 = 0, lg_478 = 0, lg_479 = 0, lg_480 = 0;
+    let lg_481 = 0, lg_482 = 0, lg_483 = 0, lg_484 = 0, lg_485 = 0, lg_486 = 0, lg_487 = 0, lg_488 = 0;
+    let lg_489 = 0, lg_490 = 0, lg_491 = 0, lg_492 = 0, lg_493 = 0, lg_494 = 0, lg_495 = 0, lg_496 = 0;
+    let lg_497 = 0, lg_498 = 0, lg_499 = 0, lg_500 = 0, lg_501 = 0, lg_502 = 0, lg_503 = 0, lg_504 = 0;
+    let lg_505 = 0, lg_506 = 0, lg_507 = 0, lg_508 = 0, lg_509 = 0, lg_510 = 0, lg_511 = 0;
+    lg_442 = +((cp_0 >>> 0) >= 65);
+    lg_443 = +((cp_0 >>> 0) <= 90);
+    and_2 = lg_442 !== 0 ? lg_443 : 0;
+    if (and_2 !== 0) {
+      t_5 = (cp_0 + 32) | 0;
+      ite_4 = t_5;
+    } else {
+      lg_444 = +((cp_0 >>> 0) < 192);
+      if (lg_444 !== 0) {
+        ite_8 = cp_0;
+      } else {
+        lg_445 = +((cp_0 >>> 0) <= 222);
+        if (lg_445 !== 0) {
+          lg_446 = +(cp_0 === 215);
+          t_13 = (cp_0 + 32) | 0;
+          ite_12 = lg_446 !== 0 ? cp_0 : t_13;
+          ite_10 = ite_12;
+        } else {
+          lg_447 = +((cp_0 >>> 0) < 256);
+          if (lg_447 !== 0) {
+            ite_16 = cp_0;
+          } else {
+            lg_448 = +((cp_0 >>> 0) <= 303);
+            lg_449 = +((cp_0 >>> 0) >= 306);
+            lg_450 = +((cp_0 >>> 0) <= 311);
+            ifc_slot_189 = lg_449 !== 0 ? lg_450 : 0;
+            or_18 = lg_448 !== 0 ? 1 : ifc_slot_189;
+            ifc_cond_195 = or_18;
+            lg_451 = +((cp_0 >>> 0) >= 330);
+            lg_452 = +((cp_0 >>> 0) <= 375);
+            ifc_slot_198 = lg_451 !== 0 ? lg_452 : 0;
+            or_22 = ifc_cond_195 !== 0 ? 1 : ifc_slot_198;
+            if (or_22 !== 0) {
+              t_27 = cp_0 & 1;
+              lg_453 = +(t_27 === 0);
+              t_30 = (cp_0 + 1) | 0;
+              lg_454 = +((t_30 >>> 0) < (cp_0 >>> 0));
+              ifc_guard_202 = lg_453 & lg_454;
+              if (ifc_guard_202 !== 0) {
+                throw new CleverTrap("overflow");
+              }
+              ite_29 = lg_453 !== 0 ? t_30 : cp_0;
+              ite_26 = ite_29;
+            } else {
+              lg_455 = +(cp_0 === 376);
+              if (lg_455 !== 0) {
+                ite_33 = 255;
+              } else {
+                lg_456 = +((cp_0 >>> 0) >= 313);
+                lg_457 = +((cp_0 >>> 0) <= 328);
+                and_35 = lg_456 !== 0 ? lg_457 : 0;
+                ifc_cond_213 = and_35;
+                lg_458 = +((cp_0 >>> 0) >= 377);
+                lg_459 = +((cp_0 >>> 0) <= 382);
+                ifc_slot_216 = lg_458 !== 0 ? lg_459 : 0;
+                or_37 = ifc_cond_213 !== 0 ? 1 : ifc_slot_216;
+                if (or_37 !== 0) {
+                  t_42 = cp_0 & 1;
+                  lg_460 = +(t_42 === 1);
+                  t_45 = (cp_0 + 1) | 0;
+                  ite_44 = lg_460 !== 0 ? t_45 : cp_0;
+                  ite_41 = ite_44;
+                } else {
+                  lg_461 = +((cp_0 >>> 0) >= 416);
+                  lg_462 = +((cp_0 >>> 0) <= 421);
+                  and_48 = lg_461 !== 0 ? lg_462 : 0;
+                  ifc_cond_230 = and_48;
+                  lg_463 = +((cp_0 >>> 0) >= 478);
+                  lg_464 = +((cp_0 >>> 0) <= 495);
+                  ifc_slot_233 = lg_463 !== 0 ? lg_464 : 0;
+                  or_50 = ifc_cond_230 !== 0 ? 1 : ifc_slot_233;
+                  ifc_cond_239 = or_50;
+                  lg_465 = +((cp_0 >>> 0) >= 504);
+                  lg_466 = +((cp_0 >>> 0) <= 543);
+                  ifc_slot_242 = lg_465 !== 0 ? lg_466 : 0;
+                  or_54 = ifc_cond_239 !== 0 ? 1 : ifc_slot_242;
+                  ifc_cond_248 = or_54;
+                  lg_467 = +((cp_0 >>> 0) >= 546);
+                  lg_468 = +((cp_0 >>> 0) <= 563);
+                  ifc_slot_251 = lg_467 !== 0 ? lg_468 : 0;
+                  or_58 = ifc_cond_248 !== 0 ? 1 : ifc_slot_251;
+                  ifc_cond_257 = or_58;
+                  lg_469 = +((cp_0 >>> 0) >= 582);
+                  lg_470 = +((cp_0 >>> 0) <= 591);
+                  ifc_slot_260 = lg_469 !== 0 ? lg_470 : 0;
+                  or_62 = ifc_cond_257 !== 0 ? 1 : ifc_slot_260;
+                  ifc_cond_266 = or_62;
+                  lg_471 = +((cp_0 >>> 0) >= 984);
+                  lg_472 = +((cp_0 >>> 0) <= 1007);
+                  ifc_slot_269 = lg_471 !== 0 ? lg_472 : 0;
+                  or_66 = ifc_cond_266 !== 0 ? 1 : ifc_slot_269;
+                  if (or_66 !== 0) {
+                    t_71 = cp_0 & 1;
+                    lg_473 = +(t_71 === 0);
+                    t_74 = (cp_0 + 1) | 0;
+                    lg_474 = +((t_74 >>> 0) < (cp_0 >>> 0));
+                    ifc_guard_273 = lg_473 & lg_474;
+                    if (ifc_guard_273 !== 0) {
+                      throw new CleverTrap("overflow");
+                    }
+                    ite_73 = lg_473 !== 0 ? t_74 : cp_0;
+                    ite_70 = ite_73;
+                  } else {
+                    lg_475 = +(cp_0 === 431);
+                    if (lg_475 !== 0) {
+                      ite_77 = 432;
+                    } else {
+                      lg_476 = +((cp_0 >>> 0) >= 461);
+                      lg_477 = +((cp_0 >>> 0) <= 476);
+                      and_79 = lg_476 !== 0 ? lg_477 : 0;
+                      if (and_79 !== 0) {
+                        t_82 = cp_0 & 1;
+                        lg_478 = +(t_82 === 1);
+                        t_85 = (cp_0 + 1) | 0;
+                        ite_84 = lg_478 !== 0 ? t_85 : cp_0;
+                        ite_81 = ite_84;
+                      } else {
+                        lg_479 = +(cp_0 === 902);
+                        if (lg_479 !== 0) {
+                          ite_88 = 940;
+                        } else {
+                          lg_480 = +((cp_0 >>> 0) >= 904);
+                          lg_481 = +((cp_0 >>> 0) <= 906);
+                          and_90 = lg_480 !== 0 ? lg_481 : 0;
+                          if (and_90 !== 0) {
+                            t_93 = (cp_0 + 37) | 0;
+                            ite_92 = t_93;
+                          } else {
+                            lg_482 = +(cp_0 === 908);
+                            if (lg_482 !== 0) {
+                              ite_96 = 972;
+                            } else {
+                              lg_483 = +(cp_0 === 910);
+                              lg_484 = +(cp_0 === 911);
+                              or_98 = lg_483 !== 0 ? 1 : lg_484;
+                              if (or_98 !== 0) {
+                                t_101 = (cp_0 + 63) | 0;
+                                ite_100 = t_101;
+                              } else {
+                                lg_485 = +((cp_0 >>> 0) >= 913);
+                                lg_486 = +((cp_0 >>> 0) <= 939);
+                                and_104 = lg_485 !== 0 ? lg_486 : 0;
+                                ifc_cond_296 = and_104;
+                                lg_487 = +(cp_0 !== 930);
+                                and_106 = ifc_cond_296 !== 0 ? lg_487 : 0;
+                                if (and_106 !== 0) {
+                                  t_109 = (cp_0 + 32) | 0;
+                                  ite_108 = t_109;
+                                } else {
+                                  lg_488 = +((cp_0 >>> 0) >= 1024);
+                                  lg_489 = +((cp_0 >>> 0) <= 1039);
+                                  and_112 = lg_488 !== 0 ? lg_489 : 0;
+                                  if (and_112 !== 0) {
+                                    t_115 = (cp_0 + 80) | 0;
+                                    ite_114 = t_115;
+                                  } else {
+                                    lg_490 = +((cp_0 >>> 0) >= 1040);
+                                    lg_491 = +((cp_0 >>> 0) <= 1071);
+                                    and_118 = lg_490 !== 0 ? lg_491 : 0;
+                                    if (and_118 !== 0) {
+                                      t_121 = (cp_0 + 32) | 0;
+                                      ite_120 = t_121;
+                                    } else {
+                                      lg_492 = +((cp_0 >>> 0) >= 1120);
+                                      lg_493 = +((cp_0 >>> 0) <= 1153);
+                                      and_124 = lg_492 !== 0 ? lg_493 : 0;
+                                      ifc_cond_316 = and_124;
+                                      lg_494 = +((cp_0 >>> 0) >= 1162);
+                                      lg_495 = +((cp_0 >>> 0) <= 1215);
+                                      ifc_slot_319 = lg_494 !== 0 ? lg_495 : 0;
+                                      or_126 = ifc_cond_316 !== 0 ? 1 : ifc_slot_319;
+                                      ifc_cond_325 = or_126;
+                                      lg_496 = +((cp_0 >>> 0) >= 1232);
+                                      lg_497 = +((cp_0 >>> 0) <= 1327);
+                                      ifc_slot_328 = lg_496 !== 0 ? lg_497 : 0;
+                                      or_130 = ifc_cond_325 !== 0 ? 1 : ifc_slot_328;
+                                      if (or_130 !== 0) {
+                                        t_135 = cp_0 & 1;
+                                        lg_498 = +(t_135 === 0);
+                                        t_138 = (cp_0 + 1) | 0;
+                                        lg_499 = +((t_138 >>> 0) < (cp_0 >>> 0));
+                                        ifc_guard_332 = lg_498 & lg_499;
+                                        if (ifc_guard_332 !== 0) {
+                                          throw new CleverTrap("overflow");
+                                        }
+                                        ite_137 = lg_498 !== 0 ? t_138 : cp_0;
+                                        ite_134 = ite_137;
+                                      } else {
+                                        lg_500 = +((cp_0 >>> 0) >= 1217);
+                                        lg_501 = +((cp_0 >>> 0) <= 1230);
+                                        and_141 = lg_500 !== 0 ? lg_501 : 0;
+                                        if (and_141 !== 0) {
+                                          t_144 = cp_0 & 1;
+                                          lg_502 = +(t_144 === 1);
+                                          t_147 = (cp_0 + 1) | 0;
+                                          ite_146 = lg_502 !== 0 ? t_147 : cp_0;
+                                          ite_143 = ite_146;
+                                        } else {
+                                          lg_503 = +((cp_0 >>> 0) >= 1329);
+                                          lg_504 = +((cp_0 >>> 0) <= 1366);
+                                          and_150 = lg_503 !== 0 ? lg_504 : 0;
+                                          if (and_150 !== 0) {
+                                            t_153 = (cp_0 + 48) | 0;
+                                            ite_152 = t_153;
+                                          } else {
+                                            lg_505 = +((cp_0 >>> 0) >= 7680);
+                                            lg_506 = +((cp_0 >>> 0) <= 7829);
+                                            and_156 = lg_505 !== 0 ? lg_506 : 0;
+                                            ifc_cond_355 = and_156;
+                                            lg_507 = +((cp_0 >>> 0) >= 7840);
+                                            lg_508 = +((cp_0 >>> 0) <= 7935);
+                                            ifc_slot_358 = lg_507 !== 0 ? lg_508 : 0;
+                                            or_158 = ifc_cond_355 !== 0 ? 1 : ifc_slot_358;
+                                            if (or_158 !== 0) {
+                                              t_163 = cp_0 & 1;
+                                              lg_509 = +(t_163 === 0);
+                                              t_166 = (cp_0 + 1) | 0;
+                                              ite_165 = lg_509 !== 0 ? t_166 : cp_0;
+                                              ite_162 = ite_165;
+                                            } else {
+                                              lg_510 = +((cp_0 >>> 0) >= 65313);
+                                              lg_511 = +((cp_0 >>> 0) <= 65338);
+                                              and_169 = lg_510 !== 0 ? lg_511 : 0;
+                                              ifc_cond_368 = and_169;
+                                              t_172 = (cp_0 + 32) | 0;
+                                              ite_171 = ifc_cond_368 !== 0 ? t_172 : cp_0;
+                                              ite_162 = ite_171;
+                                            }
+                                            ite_152 = ite_162;
+                                          }
+                                          ite_143 = ite_152;
+                                        }
+                                        ite_134 = ite_143;
+                                      }
+                                      ite_120 = ite_134;
+                                    }
+                                    ite_114 = ite_120;
+                                  }
+                                  ite_108 = ite_114;
+                                }
+                                ite_100 = ite_108;
+                              }
+                              ite_96 = ite_100;
+                            }
+                            ite_92 = ite_96;
+                          }
+                          ite_88 = ite_92;
+                        }
+                        ite_81 = ite_88;
+                      }
+                      ite_77 = ite_81;
+                    }
+                    ite_70 = ite_77;
+                  }
+                  ite_41 = ite_70;
+                }
+                ite_33 = ite_41;
+              }
+              ite_26 = ite_33;
+            }
+            ite_16 = ite_26;
+          }
+          ite_10 = ite_16;
+        }
+        ite_8 = ite_10;
+      }
+      ite_4 = ite_8;
+    }
+    return ite_4;
+  }
+
+  // `utBlank`
+  function f34_utBlank(b_0, b_len_lo_1, b_len_hi_31, from_lo_2, from_hi_32, to_lo_3, to_hi_33) {
+    let i_lo_4 = 0, i_hi_34 = 0, first_5 = 0, prev_lo_6 = 0, prev_hi_35 = 0, stop_8 = 0, call_lo_13 = 0, call_hi_38 = 0;
+    let call_14 = 0, call_15 = 0, t_16 = 0, ifc_cond_25 = 0, ifc_ncond_26 = 0, ifc_guard_27 = 0, lg_41 = 0, lg_42 = 0;
+    let lg_43 = 0, lg_44 = 0, lg_45 = 0, lg_46 = 0, lg_47 = 0, lg_48 = 0, lg_49 = 0, lg_50 = 0;
+    let lg_51 = 0, lg_52 = 0, lg_53 = 0, lg_54 = 0, lg_55 = 0, lg_56 = 0, lg_57 = 0, lg_58 = 0;
+    let lg_59 = 0, lg_60 = 0, lg_61 = 0, lg_62 = 0, lg_63 = 0;
+    i_lo_4 = from_lo_2;
+    i_hi_34 = from_hi_32;
+    first_5 = 1;
+    prev_lo_6 = 0;
+    prev_hi_35 = 0;
+    L0: {
+      L1: for (;;) {
+        lg_41 = +((i_hi_34 >>> 0) < (to_hi_33 >>> 0));
+        lg_42 = +(i_hi_34 === to_hi_33);
+        lg_43 = +((i_lo_4 >>> 0) < (to_lo_3 >>> 0));
+        lg_44 = lg_42 & lg_43;
+        lg_45 = lg_41 | lg_44;
+        stop_8 = lg_45 ^ 1;
+        if (stop_8 !== 0) break L0;
+        lg_46 = (to_lo_3 - i_lo_4) | 0;
+        lg_47 = +((to_lo_3 >>> 0) < (i_lo_4 >>> 0));
+        lg_48 = (to_hi_33 - i_hi_34) | 0;
+        lg_49 = (lg_48 - lg_47) | 0;
+        ifc_cond_25 = first_5;
+        ifc_ncond_26 = ifc_cond_25 ^ 1;
+        lg_50 = +((prev_hi_35 >>> 0) < (lg_49 >>> 0));
+        lg_51 = +(prev_hi_35 === lg_49);
+        lg_52 = +((prev_lo_6 >>> 0) <= (lg_46 >>> 0));
+        lg_53 = lg_51 & lg_52;
+        lg_54 = lg_50 | lg_53;
+        ifc_guard_27 = ifc_ncond_26 & lg_54;
+        if (ifc_guard_27 !== 0) {
+          throw new CleverTrap("loop measure did not decrease");
+        }
+        prev_lo_6 = lg_46;
+        prev_hi_35 = lg_49;
+        first_5 = 0;
+        call_lo_13 = f27_utLen(b_0, b_len_lo_1, b_len_hi_31, i_lo_4, i_hi_34);
+        call_hi_38 = R1;
+        call_14 = f28_utCp(b_0, b_len_lo_1, b_len_hi_31, i_lo_4, i_hi_34, call_lo_13, call_hi_38);
+        call_15 = f30_utIsSpace(call_14);
+        t_16 = call_15 ^ 1;
+        if (t_16 !== 0) {
+          return 0;
+        }
+        lg_55 = (i_lo_4 + call_lo_13) | 0;
+        lg_56 = +((lg_55 >>> 0) < (i_lo_4 >>> 0));
+        lg_57 = (i_hi_34 + call_hi_38) | 0;
+        lg_58 = (lg_57 + lg_56) | 0;
+        lg_59 = +((lg_58 >>> 0) < (i_hi_34 >>> 0));
+        lg_60 = +(lg_58 === i_hi_34);
+        lg_61 = +((lg_55 >>> 0) < (i_lo_4 >>> 0));
+        lg_62 = lg_60 & lg_61;
+        lg_63 = lg_59 | lg_62;
+        if (lg_63 !== 0) {
+          throw new CleverTrap("overflow");
+        }
+        i_lo_4 = lg_55;
+        i_hi_34 = lg_58;
+        continue L1;
+        break L1;
+      }
+    }
+    return 1;
+  }
+
+  // `utTrimStart`
+  function f35_utTrimStart(b_0, b_len_lo_1, b_len_hi_31, from_lo_2, from_hi_32, to_lo_3, to_hi_33) {
+    let i_lo_4 = 0, i_hi_34 = 0, first_5 = 0, prev_lo_6 = 0, prev_hi_35 = 0, stop_8 = 0, call_lo_13 = 0, call_hi_38 = 0;
+    let call_14 = 0, call_15 = 0, t_16 = 0, ifc_cond_25 = 0, ifc_ncond_26 = 0, ifc_guard_27 = 0, lg_41 = 0, lg_42 = 0;
+    let lg_43 = 0, lg_44 = 0, lg_45 = 0, lg_46 = 0, lg_47 = 0, lg_48 = 0, lg_49 = 0, lg_50 = 0;
+    let lg_51 = 0, lg_52 = 0, lg_53 = 0, lg_54 = 0, lg_55 = 0, lg_56 = 0, lg_57 = 0, lg_58 = 0;
+    let lg_59 = 0, lg_60 = 0, lg_61 = 0, lg_62 = 0, lg_63 = 0;
+    i_lo_4 = from_lo_2;
+    i_hi_34 = from_hi_32;
+    first_5 = 1;
+    prev_lo_6 = 0;
+    prev_hi_35 = 0;
+    L0: {
+      L1: for (;;) {
+        lg_41 = +((i_hi_34 >>> 0) < (to_hi_33 >>> 0));
+        lg_42 = +(i_hi_34 === to_hi_33);
+        lg_43 = +((i_lo_4 >>> 0) < (to_lo_3 >>> 0));
+        lg_44 = lg_42 & lg_43;
+        lg_45 = lg_41 | lg_44;
+        stop_8 = lg_45 ^ 1;
+        if (stop_8 !== 0) break L0;
+        lg_46 = (to_lo_3 - i_lo_4) | 0;
+        lg_47 = +((to_lo_3 >>> 0) < (i_lo_4 >>> 0));
+        lg_48 = (to_hi_33 - i_hi_34) | 0;
+        lg_49 = (lg_48 - lg_47) | 0;
+        ifc_cond_25 = first_5;
+        ifc_ncond_26 = ifc_cond_25 ^ 1;
+        lg_50 = +((prev_hi_35 >>> 0) < (lg_49 >>> 0));
+        lg_51 = +(prev_hi_35 === lg_49);
+        lg_52 = +((prev_lo_6 >>> 0) <= (lg_46 >>> 0));
+        lg_53 = lg_51 & lg_52;
+        lg_54 = lg_50 | lg_53;
+        ifc_guard_27 = ifc_ncond_26 & lg_54;
+        if (ifc_guard_27 !== 0) {
+          throw new CleverTrap("loop measure did not decrease");
+        }
+        prev_lo_6 = lg_46;
+        prev_hi_35 = lg_49;
+        first_5 = 0;
+        call_lo_13 = f27_utLen(b_0, b_len_lo_1, b_len_hi_31, i_lo_4, i_hi_34);
+        call_hi_38 = R1;
+        call_14 = f28_utCp(b_0, b_len_lo_1, b_len_hi_31, i_lo_4, i_hi_34, call_lo_13, call_hi_38);
+        call_15 = f30_utIsSpace(call_14);
+        t_16 = call_15 ^ 1;
+        if (t_16 !== 0) {
+          R1 = i_hi_34;
+          return i_lo_4;
+        }
+        lg_55 = (i_lo_4 + call_lo_13) | 0;
+        lg_56 = +((lg_55 >>> 0) < (i_lo_4 >>> 0));
+        lg_57 = (i_hi_34 + call_hi_38) | 0;
+        lg_58 = (lg_57 + lg_56) | 0;
+        lg_59 = +((lg_58 >>> 0) < (i_hi_34 >>> 0));
+        lg_60 = +(lg_58 === i_hi_34);
+        lg_61 = +((lg_55 >>> 0) < (i_lo_4 >>> 0));
+        lg_62 = lg_60 & lg_61;
+        lg_63 = lg_59 | lg_62;
+        if (lg_63 !== 0) {
+          throw new CleverTrap("overflow");
+        }
+        i_lo_4 = lg_55;
+        i_hi_34 = lg_58;
+        continue L1;
+        break L1;
+      }
+    }
+    R1 = to_hi_33;
+    return to_lo_3;
+  }
+
+  // `utTrimEnd`
+  function f36_utTrimEnd(b_0, b_len_lo_1, b_len_hi_39, from_lo_2, from_hi_40, to_lo_3, to_hi_41) {
+    let end_lo_4 = 0, end_hi_42 = 0, i_lo_5 = 0, i_hi_43 = 0, first_6 = 0, prev_lo_7 = 0, prev_hi_44 = 0, stop_9 = 0;
+    let call_lo_14 = 0, call_hi_47 = 0, call_15 = 0, call_16 = 0, t_17 = 0, ifc_cond_28 = 0, ifc_ncond_29 = 0, ifc_guard_30 = 0;
+    let ifc_guard_33 = 0, lg_52 = 0, lg_53 = 0, lg_54 = 0, lg_55 = 0, lg_56 = 0, lg_57 = 0, lg_58 = 0;
+    let lg_59 = 0, lg_60 = 0, lg_61 = 0, lg_62 = 0, lg_63 = 0, lg_64 = 0, lg_65 = 0, lg_66 = 0;
+    let lg_67 = 0, lg_68 = 0, lg_69 = 0, lg_70 = 0, lg_71 = 0, lg_72 = 0, lg_73 = 0, lg_74 = 0;
+    let lg_75 = 0, lg_76 = 0, lg_77 = 0, lg_78 = 0, lg_79 = 0, lg_80 = 0, lg_81 = 0, lg_82 = 0;
+    let lg_83 = 0;
+    end_lo_4 = from_lo_2;
+    end_hi_42 = from_hi_40;
+    i_lo_5 = from_lo_2;
+    i_hi_43 = from_hi_40;
+    first_6 = 1;
+    prev_lo_7 = 0;
+    prev_hi_44 = 0;
+    L0: {
+      L1: for (;;) {
+        lg_52 = +((i_hi_43 >>> 0) < (to_hi_41 >>> 0));
+        lg_53 = +(i_hi_43 === to_hi_41);
+        lg_54 = +((i_lo_5 >>> 0) < (to_lo_3 >>> 0));
+        lg_55 = lg_53 & lg_54;
+        lg_56 = lg_52 | lg_55;
+        stop_9 = lg_56 ^ 1;
+        if (stop_9 !== 0) break L0;
+        lg_57 = (to_lo_3 - i_lo_5) | 0;
+        lg_58 = +((to_lo_3 >>> 0) < (i_lo_5 >>> 0));
+        lg_59 = (to_hi_41 - i_hi_43) | 0;
+        lg_60 = (lg_59 - lg_58) | 0;
+        ifc_cond_28 = first_6;
+        ifc_ncond_29 = ifc_cond_28 ^ 1;
+        lg_61 = +((prev_hi_44 >>> 0) < (lg_60 >>> 0));
+        lg_62 = +(prev_hi_44 === lg_60);
+        lg_63 = +((prev_lo_7 >>> 0) <= (lg_57 >>> 0));
+        lg_64 = lg_62 & lg_63;
+        lg_65 = lg_61 | lg_64;
+        ifc_guard_30 = ifc_ncond_29 & lg_65;
+        if (ifc_guard_30 !== 0) {
+          throw new CleverTrap("loop measure did not decrease");
+        }
+        prev_lo_7 = lg_57;
+        prev_hi_44 = lg_60;
+        first_6 = 0;
+        call_lo_14 = f27_utLen(b_0, b_len_lo_1, b_len_hi_39, i_lo_5, i_hi_43);
+        call_hi_47 = R1;
+        call_15 = f28_utCp(b_0, b_len_lo_1, b_len_hi_39, i_lo_5, i_hi_43, call_lo_14, call_hi_47);
+        call_16 = f30_utIsSpace(call_15);
+        t_17 = call_16 ^ 1;
+        lg_66 = (i_lo_5 + call_lo_14) | 0;
+        lg_67 = +((lg_66 >>> 0) < (i_lo_5 >>> 0));
+        lg_68 = (i_hi_43 + call_hi_47) | 0;
+        lg_69 = (lg_68 + lg_67) | 0;
+        lg_70 = +((lg_69 >>> 0) < (i_hi_43 >>> 0));
+        lg_71 = +(lg_69 === i_hi_43);
+        lg_72 = +((lg_66 >>> 0) < (i_lo_5 >>> 0));
+        lg_73 = lg_71 & lg_72;
+        lg_74 = lg_70 | lg_73;
+        ifc_guard_33 = t_17 & lg_74;
+        if (ifc_guard_33 !== 0) {
+          throw new CleverTrap("overflow");
+        }
+        end_lo_4 = t_17 !== 0 ? lg_66 : end_lo_4;
+        end_hi_42 = t_17 !== 0 ? lg_69 : end_hi_42;
+        lg_75 = (i_lo_5 + call_lo_14) | 0;
+        lg_76 = +((lg_75 >>> 0) < (i_lo_5 >>> 0));
+        lg_77 = (i_hi_43 + call_hi_47) | 0;
+        lg_78 = (lg_77 + lg_76) | 0;
+        lg_79 = +((lg_78 >>> 0) < (i_hi_43 >>> 0));
+        lg_80 = +(lg_78 === i_hi_43);
+        lg_81 = +((lg_75 >>> 0) < (i_lo_5 >>> 0));
+        lg_82 = lg_80 & lg_81;
+        lg_83 = lg_79 | lg_82;
+        if (lg_83 !== 0) {
+          throw new CleverTrap("overflow");
+        }
+        i_lo_5 = lg_75;
+        i_hi_43 = lg_78;
+        continue L1;
+        break L1;
+      }
+    }
+    R1 = end_hi_42;
+    return end_lo_4;
+  }
+
+  // `trimText`, exported as "trimText"
+  function f37_trimText(b_0, b_len_lo_1, b_len_hi_27) {
+    let call_lo_2 = 0, call_hi_28 = 0, call_lo_3 = 0, call_hi_29 = 0, clv$empty_4 = 0, out_5 = 0, i_lo_6 = 0, i_hi_30 = 0;
+    let ld_9 = 0, hd_10 = 0, blen_lo_11 = 0, blen_hi_31 = 0, rc_lo_13 = 0, rc_hi_33 = 0, cap_lo_14 = 0, cap_hi_34 = 0;
+    let inplace_17 = 0, hd_18 = 0, hd_19 = 0, hd_20 = 0, lg_23 = 0, lg_35 = 0, lg_36 = 0, lg_37 = 0;
+    let lg_38 = 0, lg_39 = 0, lg_40 = 0, lg_41 = 0, lg_42 = 0, lg_43 = 0, lg_44 = 0, lg_45 = 0;
+    let lg_46 = 0, lg_47 = 0, lg_48 = 0, lg_49 = 0, lg_50 = 0, lg_51 = 0, lg_52 = 0, lg_53 = 0;
+    let lg_54 = 0, lg_55 = 0, lg_56 = 0, lg_57 = 0, lg_58 = 0, lg_59 = 0, lg_60 = 0;
+    const sp0 = SP;
+    clv$empty_4 = 16;
+    out_5 = alloca(8, 8);
+    call_lo_2 = f35_utTrimStart(b_0, b_len_lo_1, b_len_hi_27, 0, 0, b_len_lo_1, b_len_hi_27);
+    call_hi_28 = R1;
+    call_lo_3 = f36_utTrimEnd(b_0, b_len_lo_1, b_len_hi_27, call_lo_2, call_hi_28, b_len_lo_1, b_len_hi_27);
+    call_hi_29 = R1;
+    dv.setInt32((out_5 >>> 0), clv$empty_4, true);
+    dv.setUint32((out_5 >>> 0) + 4, 0, true);
+    i_lo_6 = call_lo_2;
+    i_hi_30 = call_hi_28;
+    L0: {
+      L1: for (;;) {
+        lg_35 = +((call_hi_29 >>> 0) < (i_hi_30 >>> 0));
+        lg_36 = +(call_hi_29 === i_hi_30);
+        lg_37 = +((call_lo_3 >>> 0) <= (i_lo_6 >>> 0));
+        lg_38 = lg_36 & lg_37;
+        lg_39 = lg_35 | lg_38;
+        if (lg_39 !== 0) break L0;
+        lg_40 = +((b_len_hi_27 >>> 0) < (i_hi_30 >>> 0));
+        lg_41 = +(b_len_hi_27 === i_hi_30);
+        lg_42 = +((b_len_lo_1 >>> 0) <= (i_lo_6 >>> 0));
+        lg_43 = lg_41 & lg_42;
+        lg_44 = lg_40 | lg_43;
+        if (lg_44 !== 0) {
+          throw new CleverTrap("index out of bounds");
+        }
+        lg_23 = i_lo_6;
+        ld_9 = dv.getUint8((b_0 >>> 0) + (lg_23 >>> 0));
+        hd_10 = dv.getInt32((out_5 >>> 0), true);
+        blen_lo_11 = dv.getInt32((hd_10 >>> 0) + 8, true);
+        blen_hi_31 = dv.getInt32((hd_10 >>> 0) + 12, true);
+        lg_45 = (blen_lo_11 + 1) | 0;
+        lg_46 = +((lg_45 >>> 0) < (blen_lo_11 >>> 0));
+        lg_47 = (blen_hi_31 + 0) | 0;
+        lg_48 = (lg_47 + lg_46) | 0;
+        rc_lo_13 = dv.getInt32((hd_10 >>> 0), true);
+        rc_hi_33 = dv.getInt32((hd_10 >>> 0) + 4, true);
+        cap_lo_14 = dv.getInt32((hd_10 >>> 0) + 16, true);
+        cap_hi_34 = dv.getInt32((hd_10 >>> 0) + 20, true);
+        lg_49 = +(rc_lo_13 === 1);
+        lg_50 = +(rc_hi_33 === 0);
+        lg_51 = lg_49 & lg_50;
+        lg_52 = +((lg_48 >>> 0) < (cap_hi_34 >>> 0));
+        lg_53 = +(lg_48 === cap_hi_34);
+        lg_54 = +((lg_45 >>> 0) <= (cap_lo_14 >>> 0));
+        lg_55 = lg_53 & lg_54;
+        lg_56 = lg_52 | lg_55;
+        inplace_17 = lg_51 & lg_56;
+        if (inplace_17 !== 0) {
+          hd_18 = hd_10;
+        } else {
+          hd_18 = f52_clv$buf$reserve(hd_10, lg_45, lg_48, 1, 0, 32, 0);
+        }
+        dv.setInt32((out_5 >>> 0), hd_18, true);
+        dv.setUint32((out_5 >>> 0) + 4, 0, true);
+        dv.setUint8((hd_18 >>> 0) + (blen_lo_11 >>> 0) + 32, ld_9);
+        dv.setInt32((hd_18 >>> 0) + 8, lg_45, true);
+        dv.setInt32((hd_18 >>> 0) + 12, lg_48, true);
+        lg_57 = (i_lo_6 + 1) | 0;
+        lg_58 = +((lg_57 >>> 0) < (i_lo_6 >>> 0));
+        lg_59 = (i_hi_30 + 0) | 0;
+        lg_60 = (lg_59 + lg_58) | 0;
+        i_lo_6 = lg_57;
+        i_hi_30 = lg_60;
+        continue L1;
+        break L1;
+      }
+    }
+    hd_19 = dv.getInt32((out_5 >>> 0), true);
+    dv.setInt32((out_5 >>> 0), clv$empty_4, true);
+    dv.setUint32((out_5 >>> 0) + 4, 0, true);
+    hd_20 = dv.getInt32((out_5 >>> 0), true);
+    f53_clv$buf$drop(hd_20);
+    SP = sp0;
+    return hd_19;
+    SP = sp0;
+  }
+
+  // `toLf`
+  function f38_toLf(b_0, b_len_lo_1, b_len_hi_79) {
+    let clv$empty_2 = 0, out_3 = 0, i_lo_4 = 0, i_hi_80 = 0, stop_8 = 0, snap_lo_13 = 0, ld_15 = 0, hd_17 = 0;
+    let blen_lo_18 = 0, blen_hi_85 = 0, rc_lo_20 = 0, rc_hi_87 = 0, cap_lo_21 = 0, cap_hi_88 = 0, inplace_24 = 0, hd_25 = 0;
+    let and_29 = 0, ld_33 = 0, ite_lo_35 = 0, ite_hi_91 = 0, snap_lo_38 = 0, ld_40 = 0, hd_41 = 0, blen_lo_42 = 0;
+    let blen_hi_94 = 0, rc_lo_44 = 0, rc_hi_96 = 0, cap_lo_45 = 0, cap_hi_97 = 0, inplace_48 = 0, hd_49 = 0, hd_58 = 0;
+    let hd_59 = 0, ifc_cond_62 = 0, lg_102 = 0, lg_103 = 0, lg_104 = 0, lg_105 = 0, lg_106 = 0, lg_107 = 0;
+    let lg_108 = 0, lg_109 = 0, lg_110 = 0, lg_111 = 0, lg_112 = 0, lg_113 = 0, lg_114 = 0, lg_115 = 0;
+    let lg_116 = 0, lg_117 = 0, lg_118 = 0, lg_119 = 0, lg_120 = 0, lg_121 = 0, lg_122 = 0, lg_123 = 0;
+    let lg_124 = 0, lg_125 = 0, lg_126 = 0, lg_127 = 0, lg_128 = 0, lg_129 = 0, lg_133 = 0, lg_134 = 0;
+    let lg_135 = 0, lg_136 = 0, lg_137 = 0, lg_138 = 0, lg_139 = 0, lg_140 = 0, lg_141 = 0, lg_142 = 0;
+    let lg_143 = 0, lg_144 = 0, lg_145 = 0, lg_146 = 0, lg_147 = 0, lg_148 = 0, lg_149 = 0, lg_150 = 0;
+    let lg_151 = 0, lg_152 = 0, lg_153 = 0;
+    const sp0 = SP;
+    clv$empty_2 = 16;
+    out_3 = alloca(8, 8);
+    dv.setInt32((out_3 >>> 0), clv$empty_2, true);
+    dv.setUint32((out_3 >>> 0) + 4, 0, true);
+    i_lo_4 = 0;
+    i_hi_80 = 0;
+    L0: {
+      L1: for (;;) {
+        lg_102 = +((i_hi_80 >>> 0) < (b_len_hi_79 >>> 0));
+        lg_103 = +(i_hi_80 === b_len_hi_79);
+        lg_104 = +((i_lo_4 >>> 0) < (b_len_lo_1 >>> 0));
+        lg_105 = lg_103 & lg_104;
+        lg_106 = lg_102 | lg_105;
+        stop_8 = lg_106 ^ 1;
+        if (stop_8 !== 0) break L0;
+        snap_lo_13 = i_lo_4;
+        ld_15 = dv.getUint8((b_0 >>> 0) + (snap_lo_13 >>> 0));
+        lg_107 = +(ld_15 === 13);
+        if (lg_107 !== 0) {
+          hd_17 = dv.getInt32((out_3 >>> 0), true);
+          blen_lo_18 = dv.getInt32((hd_17 >>> 0) + 8, true);
+          blen_hi_85 = dv.getInt32((hd_17 >>> 0) + 12, true);
+          lg_108 = (blen_lo_18 + 1) | 0;
+          lg_109 = +((lg_108 >>> 0) < (blen_lo_18 >>> 0));
+          lg_110 = (blen_hi_85 + 0) | 0;
+          lg_111 = (lg_110 + lg_109) | 0;
+          rc_lo_20 = dv.getInt32((hd_17 >>> 0), true);
+          rc_hi_87 = dv.getInt32((hd_17 >>> 0) + 4, true);
+          cap_lo_21 = dv.getInt32((hd_17 >>> 0) + 16, true);
+          cap_hi_88 = dv.getInt32((hd_17 >>> 0) + 20, true);
+          lg_112 = +(rc_lo_20 === 1);
+          lg_113 = +(rc_hi_87 === 0);
+          lg_114 = lg_112 & lg_113;
+          lg_115 = +((lg_111 >>> 0) < (cap_hi_88 >>> 0));
+          lg_116 = +(lg_111 === cap_hi_88);
+          lg_117 = +((lg_108 >>> 0) <= (cap_lo_21 >>> 0));
+          lg_118 = lg_116 & lg_117;
+          lg_119 = lg_115 | lg_118;
+          inplace_24 = lg_114 & lg_119;
+          if (inplace_24 !== 0) {
+            hd_25 = hd_17;
+          } else {
+            hd_25 = f52_clv$buf$reserve(hd_17, lg_108, lg_111, 1, 0, 32, 0);
+          }
+          dv.setInt32((out_3 >>> 0), hd_25, true);
+          dv.setUint32((out_3 >>> 0) + 4, 0, true);
+          dv.setUint8((hd_25 >>> 0) + (blen_lo_18 >>> 0) + 32, 10);
+          dv.setInt32((hd_25 >>> 0) + 8, lg_108, true);
+          dv.setInt32((hd_25 >>> 0) + 12, lg_111, true);
+          lg_120 = (i_lo_4 + 1) | 0;
+          lg_121 = +((lg_120 >>> 0) < (i_lo_4 >>> 0));
+          lg_122 = (i_hi_80 + 0) | 0;
+          lg_123 = (lg_122 + lg_121) | 0;
+          lg_124 = +((lg_123 >>> 0) < (b_len_hi_79 >>> 0));
+          lg_125 = +(lg_123 === b_len_hi_79);
+          lg_126 = +((lg_120 >>> 0) < (b_len_lo_1 >>> 0));
+          lg_127 = lg_125 & lg_126;
+          lg_128 = lg_124 | lg_127;
+          if (lg_128 !== 0) {
+            lg_129 = (i_lo_4 + 1) | 0;
+            ld_33 = dv.getUint8((b_0 >>> 0) + (lg_129 >>> 0));
+            lg_133 = +(ld_33 === 10);
+            and_29 = lg_133;
+          } else {
+            and_29 = 0;
+          }
+          ifc_cond_62 = and_29;
+          ite_lo_35 = ifc_cond_62 !== 0 ? 2 : 1;
+          ite_hi_91 = ifc_cond_62 !== 0 ? 0 : 0;
+          lg_134 = (i_lo_4 + ite_lo_35) | 0;
+          lg_135 = +((lg_134 >>> 0) < (i_lo_4 >>> 0));
+          lg_136 = (i_hi_80 + ite_hi_91) | 0;
+          lg_137 = (lg_136 + lg_135) | 0;
+          i_lo_4 = lg_134;
+          i_hi_80 = lg_137;
+        } else {
+          snap_lo_38 = i_lo_4;
+          ld_40 = dv.getUint8((b_0 >>> 0) + (snap_lo_38 >>> 0));
+          hd_41 = dv.getInt32((out_3 >>> 0), true);
+          blen_lo_42 = dv.getInt32((hd_41 >>> 0) + 8, true);
+          blen_hi_94 = dv.getInt32((hd_41 >>> 0) + 12, true);
+          lg_138 = (blen_lo_42 + 1) | 0;
+          lg_139 = +((lg_138 >>> 0) < (blen_lo_42 >>> 0));
+          lg_140 = (blen_hi_94 + 0) | 0;
+          lg_141 = (lg_140 + lg_139) | 0;
+          rc_lo_44 = dv.getInt32((hd_41 >>> 0), true);
+          rc_hi_96 = dv.getInt32((hd_41 >>> 0) + 4, true);
+          cap_lo_45 = dv.getInt32((hd_41 >>> 0) + 16, true);
+          cap_hi_97 = dv.getInt32((hd_41 >>> 0) + 20, true);
+          lg_142 = +(rc_lo_44 === 1);
+          lg_143 = +(rc_hi_96 === 0);
+          lg_144 = lg_142 & lg_143;
+          lg_145 = +((lg_141 >>> 0) < (cap_hi_97 >>> 0));
+          lg_146 = +(lg_141 === cap_hi_97);
+          lg_147 = +((lg_138 >>> 0) <= (cap_lo_45 >>> 0));
+          lg_148 = lg_146 & lg_147;
+          lg_149 = lg_145 | lg_148;
+          inplace_48 = lg_144 & lg_149;
+          if (inplace_48 !== 0) {
+            hd_49 = hd_41;
+          } else {
+            hd_49 = f52_clv$buf$reserve(hd_41, lg_138, lg_141, 1, 0, 32, 0);
+          }
+          dv.setInt32((out_3 >>> 0), hd_49, true);
+          dv.setUint32((out_3 >>> 0) + 4, 0, true);
+          dv.setUint8((hd_49 >>> 0) + (blen_lo_42 >>> 0) + 32, ld_40);
+          dv.setInt32((hd_49 >>> 0) + 8, lg_138, true);
+          dv.setInt32((hd_49 >>> 0) + 12, lg_141, true);
+          lg_150 = (i_lo_4 + 1) | 0;
+          lg_151 = +((lg_150 >>> 0) < (i_lo_4 >>> 0));
+          lg_152 = (i_hi_80 + 0) | 0;
+          lg_153 = (lg_152 + lg_151) | 0;
+          i_lo_4 = lg_150;
+          i_hi_80 = lg_153;
+        }
+        continue L1;
+        break L1;
+      }
+    }
+    hd_58 = dv.getInt32((out_3 >>> 0), true);
+    dv.setInt32((out_3 >>> 0), clv$empty_2, true);
+    dv.setUint32((out_3 >>> 0) + 4, 0, true);
+    hd_59 = dv.getInt32((out_3 >>> 0), true);
+    f53_clv$buf$drop(hd_59);
+    SP = sp0;
+    return hd_58;
+    SP = sp0;
+  }
+
+  // `lineEnd`
+  function f39_lineEnd(b_0, b_len_lo_1, b_len_hi_69, s_lo_2, s_hi_70, e_lo_3, e_hi_71) {
+    let end_lo_4 = 0, end_hi_72 = 0, first_5 = 0, prev_lo_6 = 0, prev_hi_73 = 0, and_8 = 0, ld_12 = 0, or_14 = 0;
+    let ld_18 = 0, or_20 = 0, and_24 = 0, ld_28 = 0, and_30 = 0, ld_34 = 0, stop_36 = 0, cur_lo_37 = 0;
+    let cur_hi_79 = 0, ld_42 = 0, ite_lo_44 = 0, ite_hi_81 = 0, ifc_cond_47 = 0, ifc_ncond_48 = 0, ifc_guard_49 = 0, lg_85 = 0;
+    let lg_86 = 0, lg_87 = 0, lg_88 = 0, lg_89 = 0, lg_90 = 0, lg_91 = 0, lg_92 = 0, lg_93 = 0;
+    let lg_94 = 0, lg_95 = 0, lg_96 = 0, lg_97 = 0, lg_98 = 0, lg_99 = 0, lg_100 = 0, lg_104 = 0;
+    let lg_105 = 0, lg_106 = 0, lg_107 = 0, lg_108 = 0, lg_109 = 0, lg_110 = 0, lg_111 = 0, lg_112 = 0;
+    let lg_113 = 0, lg_114 = 0, lg_118 = 0, lg_119 = 0, lg_123 = 0, lg_124 = 0, lg_125 = 0, lg_126 = 0;
+    let lg_127 = 0, lg_128 = 0, lg_129 = 0, lg_133 = 0, lg_134 = 0, lg_135 = 0, lg_136 = 0, lg_137 = 0;
+    let lg_138 = 0, lg_139 = 0, lg_140 = 0, lg_141 = 0, lg_142 = 0;
+    end_lo_4 = e_lo_3;
+    end_hi_72 = e_hi_71;
+    first_5 = 1;
+    prev_lo_6 = 0;
+    prev_hi_73 = 0;
+    L0: {
+      L1: for (;;) {
+        lg_85 = +((s_hi_70 >>> 0) < (end_hi_72 >>> 0));
+        lg_86 = +(s_hi_70 === end_hi_72);
+        lg_87 = +((s_lo_2 >>> 0) < (end_lo_4 >>> 0));
+        lg_88 = lg_86 & lg_87;
+        lg_89 = lg_85 | lg_88;
+        if (lg_89 !== 0) {
+          lg_90 = (end_lo_4 - 1) | 0;
+          lg_91 = +((end_lo_4 >>> 0) < 1);
+          lg_92 = (end_hi_72 - 0) | 0;
+          lg_93 = (lg_92 - lg_91) | 0;
+          lg_94 = +((b_len_hi_69 >>> 0) < (lg_93 >>> 0));
+          lg_95 = +(b_len_hi_69 === lg_93);
+          lg_96 = +((b_len_lo_1 >>> 0) <= (lg_90 >>> 0));
+          lg_97 = lg_95 & lg_96;
+          lg_98 = lg_94 | lg_97;
+          if (lg_98 !== 0) {
+            throw new CleverTrap("index out of bounds");
+          }
+          ld_12 = dv.getUint8((b_0 >>> 0) + (lg_90 >>> 0));
+          lg_99 = +(ld_12 === 32);
+          if (lg_99 !== 0) {
+            or_14 = 1;
+          } else {
+            lg_100 = (end_lo_4 - 1) | 0;
+            ld_18 = dv.getUint8((b_0 >>> 0) + (lg_100 >>> 0));
+            lg_104 = +(ld_18 === 9);
+            or_14 = lg_104;
+          }
+          if (or_14 !== 0) {
+            or_20 = 1;
+          } else {
+            lg_105 = (end_lo_4 - s_lo_2) | 0;
+            lg_106 = +((end_lo_4 >>> 0) < (s_lo_2 >>> 0));
+            lg_107 = (end_hi_72 - s_hi_70) | 0;
+            lg_108 = (lg_107 - lg_106) | 0;
+            lg_109 = +(0 < (lg_108 >>> 0));
+            lg_110 = +(0 === lg_108);
+            lg_111 = +(2 <= (lg_105 >>> 0));
+            lg_112 = lg_110 & lg_111;
+            lg_113 = lg_109 | lg_112;
+            if (lg_113 !== 0) {
+              lg_114 = (end_lo_4 - 2) | 0;
+              ld_28 = dv.getUint8((b_0 >>> 0) + (lg_114 >>> 0));
+              lg_118 = +(ld_28 === 194);
+              and_24 = lg_118;
+            } else {
+              and_24 = 0;
+            }
+            if (and_24 !== 0) {
+              lg_119 = (end_lo_4 - 1) | 0;
+              ld_34 = dv.getUint8((b_0 >>> 0) + (lg_119 >>> 0));
+              lg_123 = +(ld_34 === 160);
+              and_30 = lg_123;
+            } else {
+              and_30 = 0;
+            }
+            or_20 = and_30;
+          }
+          and_8 = or_20;
+        } else {
+          and_8 = 0;
+        }
+        stop_36 = and_8 ^ 1;
+        if (stop_36 !== 0) break L0;
+        cur_lo_37 = end_lo_4;
+        cur_hi_79 = end_hi_72;
+        ifc_cond_47 = first_5;
+        ifc_ncond_48 = ifc_cond_47 ^ 1;
+        lg_124 = +((prev_hi_73 >>> 0) < (cur_hi_79 >>> 0));
+        lg_125 = +(prev_hi_73 === cur_hi_79);
+        lg_126 = +((prev_lo_6 >>> 0) <= (cur_lo_37 >>> 0));
+        lg_127 = lg_125 & lg_126;
+        lg_128 = lg_124 | lg_127;
+        ifc_guard_49 = ifc_ncond_48 & lg_128;
+        if (ifc_guard_49 !== 0) {
+          throw new CleverTrap("loop measure did not decrease");
+        }
+        prev_lo_6 = cur_lo_37;
+        prev_hi_73 = cur_hi_79;
+        first_5 = 0;
+        lg_129 = (end_lo_4 - 1) | 0;
+        ld_42 = dv.getUint8((b_0 >>> 0) + (lg_129 >>> 0));
+        lg_133 = +(ld_42 === 160);
+        ite_lo_44 = lg_133 !== 0 ? 2 : 1;
+        ite_hi_81 = lg_133 !== 0 ? 0 : 0;
+        lg_134 = +((end_hi_72 >>> 0) < (ite_hi_81 >>> 0));
+        lg_135 = +(end_hi_72 === ite_hi_81);
+        lg_136 = +((end_lo_4 >>> 0) < (ite_lo_44 >>> 0));
+        lg_137 = lg_135 & lg_136;
+        lg_138 = lg_134 | lg_137;
+        if (lg_138 !== 0) {
+          throw new CleverTrap("overflow");
+        }
+        lg_139 = (end_lo_4 - ite_lo_44) | 0;
+        lg_140 = +((end_lo_4 >>> 0) < (ite_lo_44 >>> 0));
+        lg_141 = (end_hi_72 - ite_hi_81) | 0;
+        lg_142 = (lg_141 - lg_140) | 0;
+        end_lo_4 = lg_139;
+        end_hi_72 = lg_142;
+        continue L1;
+        break L1;
+      }
+    }
+    R1 = end_hi_72;
+    return end_lo_4;
+  }
+
+  // `lines`
+  function f40_lines(t_0, t_len_lo_1, t_len_hi_49) {
+    let clv$empty_2 = 0, out_3 = 0, s_lo_4 = 0, s_hi_50 = 0, i_lo_7 = 0, i_hi_52 = 0, or_10 = 0, ld_12 = 0;
+    let snap_lo_14 = 0, snap_hi_53 = 0, hd_15 = 0, blen_lo_16 = 0, blen_hi_54 = 0, rc_lo_18 = 0, rc_hi_56 = 0, cap_lo_19 = 0;
+    let cap_hi_57 = 0, inplace_22 = 0, hd_23 = 0, call_lo_24 = 0, call_hi_58 = 0, hd_25 = 0, blen_lo_26 = 0, blen_hi_59 = 0;
+    let rc_lo_28 = 0, rc_hi_61 = 0, cap_lo_29 = 0, cap_hi_62 = 0, inplace_32 = 0, hd_33 = 0, hd_35 = 0, hd_36 = 0;
+    let lg_41 = 0, lg_64 = 0, lg_65 = 0, lg_66 = 0, lg_67 = 0, lg_68 = 0, lg_69 = 0, lg_70 = 0;
+    let lg_71 = 0, lg_72 = 0, lg_73 = 0, lg_74 = 0, lg_75 = 0, lg_76 = 0, lg_77 = 0, lg_78 = 0;
+    let lg_79 = 0, lg_80 = 0, lg_81 = 0, lg_82 = 0, lg_83 = 0, lg_84 = 0, lg_85 = 0, lg_86 = 0;
+    let lg_87 = 0, lg_88 = 0, lg_89 = 0, lg_90 = 0, lg_91 = 0, lg_92 = 0, lg_93 = 0, lg_94 = 0;
+    let lg_95 = 0, lg_96 = 0, lg_97 = 0, lg_98 = 0, lg_99 = 0, lg_100 = 0, lg_101 = 0, lg_102 = 0;
+    let lg_103 = 0, lg_104 = 0, lg_105 = 0, lg_106 = 0, lg_107 = 0, lg_108 = 0, lg_109 = 0, lg_110 = 0;
+    let lg_111 = 0, lg_112 = 0, lg_113 = 0, lg_114 = 0, lg_115 = 0, lg_116 = 0, lg_117 = 0, lg_118 = 0;
+    const sp0 = SP;
+    clv$empty_2 = 16;
+    out_3 = alloca(8, 8);
+    dv.setInt32((out_3 >>> 0), clv$empty_2, true);
+    dv.setUint32((out_3 >>> 0) + 4, 0, true);
+    s_lo_4 = 0;
+    s_hi_50 = 0;
+    lg_64 = (t_len_lo_1 + 1) | 0;
+    lg_65 = +((lg_64 >>> 0) < (t_len_lo_1 >>> 0));
+    lg_66 = (t_len_hi_49 + 0) | 0;
+    lg_67 = (lg_66 + lg_65) | 0;
+    lg_68 = +((lg_67 >>> 0) < (t_len_hi_49 >>> 0));
+    lg_69 = +(lg_67 === t_len_hi_49);
+    lg_70 = +((lg_64 >>> 0) < (t_len_lo_1 >>> 0));
+    lg_71 = lg_69 & lg_70;
+    lg_72 = lg_68 | lg_71;
+    if (lg_72 !== 0) {
+      throw new CleverTrap("overflow");
+    }
+    i_lo_7 = 0;
+    i_hi_52 = 0;
+    L0: {
+      L1: for (;;) {
+        lg_73 = +((lg_67 >>> 0) < (i_hi_52 >>> 0));
+        lg_74 = +(lg_67 === i_hi_52);
+        lg_75 = +((lg_64 >>> 0) <= (i_lo_7 >>> 0));
+        lg_76 = lg_74 & lg_75;
+        lg_77 = lg_73 | lg_76;
+        if (lg_77 !== 0) break L0;
+        lg_78 = +(i_lo_7 === t_len_lo_1);
+        lg_79 = +(i_hi_52 === t_len_hi_49);
+        lg_80 = lg_78 & lg_79;
+        if (lg_80 !== 0) {
+          or_10 = 1;
+        } else {
+          lg_81 = +((t_len_hi_49 >>> 0) < (i_hi_52 >>> 0));
+          lg_82 = +(t_len_hi_49 === i_hi_52);
+          lg_83 = +((t_len_lo_1 >>> 0) <= (i_lo_7 >>> 0));
+          lg_84 = lg_82 & lg_83;
+          lg_85 = lg_81 | lg_84;
+          if (lg_85 !== 0) {
+            throw new CleverTrap("index out of bounds");
+          }
+          lg_41 = i_lo_7;
+          ld_12 = dv.getUint8((t_0 >>> 0) + (lg_41 >>> 0));
+          lg_86 = +(ld_12 === 10);
+          or_10 = lg_86;
+        }
+        if (or_10 !== 0) {
+          snap_lo_14 = s_lo_4;
+          snap_hi_53 = s_hi_50;
+          hd_15 = dv.getInt32((out_3 >>> 0), true);
+          blen_lo_16 = dv.getInt32((hd_15 >>> 0) + 8, true);
+          blen_hi_54 = dv.getInt32((hd_15 >>> 0) + 12, true);
+          lg_87 = (blen_lo_16 + 1) | 0;
+          lg_88 = +((lg_87 >>> 0) < (blen_lo_16 >>> 0));
+          lg_89 = (blen_hi_54 + 0) | 0;
+          lg_90 = (lg_89 + lg_88) | 0;
+          rc_lo_18 = dv.getInt32((hd_15 >>> 0), true);
+          rc_hi_56 = dv.getInt32((hd_15 >>> 0) + 4, true);
+          cap_lo_19 = dv.getInt32((hd_15 >>> 0) + 16, true);
+          cap_hi_57 = dv.getInt32((hd_15 >>> 0) + 20, true);
+          lg_91 = +(rc_lo_18 === 1);
+          lg_92 = +(rc_hi_56 === 0);
+          lg_93 = lg_91 & lg_92;
+          lg_94 = +((lg_90 >>> 0) < (cap_hi_57 >>> 0));
+          lg_95 = +(lg_90 === cap_hi_57);
+          lg_96 = +((lg_87 >>> 0) <= (cap_lo_19 >>> 0));
+          lg_97 = lg_95 & lg_96;
+          lg_98 = lg_94 | lg_97;
+          inplace_22 = lg_93 & lg_98;
+          if (inplace_22 !== 0) {
+            hd_23 = hd_15;
+          } else {
+            hd_23 = f52_clv$buf$reserve(hd_15, lg_87, lg_90, 8, 0, 4, 0);
+          }
+          dv.setInt32((out_3 >>> 0), hd_23, true);
+          dv.setUint32((out_3 >>> 0) + 4, 0, true);
+          dv.setInt32((hd_23 >>> 0) + (blen_lo_16 >>> 0) * 8 + 32, snap_lo_14, true);
+          dv.setInt32((hd_23 >>> 0) + (blen_lo_16 >>> 0) * 8 + 36, snap_hi_53, true);
+          dv.setInt32((hd_23 >>> 0) + 8, lg_87, true);
+          dv.setInt32((hd_23 >>> 0) + 12, lg_90, true);
+          call_lo_24 = f39_lineEnd(t_0, t_len_lo_1, t_len_hi_49, s_lo_4, s_hi_50, i_lo_7, i_hi_52);
+          call_hi_58 = R1;
+          hd_25 = dv.getInt32((out_3 >>> 0), true);
+          blen_lo_26 = dv.getInt32((hd_25 >>> 0) + 8, true);
+          blen_hi_59 = dv.getInt32((hd_25 >>> 0) + 12, true);
+          lg_99 = (blen_lo_26 + 1) | 0;
+          lg_100 = +((lg_99 >>> 0) < (blen_lo_26 >>> 0));
+          lg_101 = (blen_hi_59 + 0) | 0;
+          lg_102 = (lg_101 + lg_100) | 0;
+          rc_lo_28 = dv.getInt32((hd_25 >>> 0), true);
+          rc_hi_61 = dv.getInt32((hd_25 >>> 0) + 4, true);
+          cap_lo_29 = dv.getInt32((hd_25 >>> 0) + 16, true);
+          cap_hi_62 = dv.getInt32((hd_25 >>> 0) + 20, true);
+          lg_103 = +(rc_lo_28 === 1);
+          lg_104 = +(rc_hi_61 === 0);
+          lg_105 = lg_103 & lg_104;
+          lg_106 = +((lg_102 >>> 0) < (cap_hi_62 >>> 0));
+          lg_107 = +(lg_102 === cap_hi_62);
+          lg_108 = +((lg_99 >>> 0) <= (cap_lo_29 >>> 0));
+          lg_109 = lg_107 & lg_108;
+          lg_110 = lg_106 | lg_109;
+          inplace_32 = lg_105 & lg_110;
+          if (inplace_32 !== 0) {
+            hd_33 = hd_25;
+          } else {
+            hd_33 = f52_clv$buf$reserve(hd_25, lg_99, lg_102, 8, 0, 4, 0);
+          }
+          dv.setInt32((out_3 >>> 0), hd_33, true);
+          dv.setUint32((out_3 >>> 0) + 4, 0, true);
+          dv.setInt32((hd_33 >>> 0) + (blen_lo_26 >>> 0) * 8 + 32, call_lo_24, true);
+          dv.setInt32((hd_33 >>> 0) + (blen_lo_26 >>> 0) * 8 + 36, call_hi_58, true);
+          dv.setInt32((hd_33 >>> 0) + 8, lg_99, true);
+          dv.setInt32((hd_33 >>> 0) + 12, lg_102, true);
+          lg_111 = (i_lo_7 + 1) | 0;
+          lg_112 = +((lg_111 >>> 0) < (i_lo_7 >>> 0));
+          lg_113 = (i_hi_52 + 0) | 0;
+          lg_114 = (lg_113 + lg_112) | 0;
+          s_lo_4 = lg_111;
+          s_hi_50 = lg_114;
+        }
+        lg_115 = (i_lo_7 + 1) | 0;
+        lg_116 = +((lg_115 >>> 0) < (i_lo_7 >>> 0));
+        lg_117 = (i_hi_52 + 0) | 0;
+        lg_118 = (lg_117 + lg_116) | 0;
+        i_lo_7 = lg_115;
+        i_hi_52 = lg_118;
+        continue L1;
+        break L1;
+      }
+    }
+    hd_35 = dv.getInt32((out_3 >>> 0), true);
+    dv.setInt32((out_3 >>> 0), clv$empty_2, true);
+    dv.setUint32((out_3 >>> 0) + 4, 0, true);
+    hd_36 = dv.getInt32((out_3 >>> 0), true);
+    f53_clv$buf$drop(hd_36);
+    SP = sp0;
+    return hd_35;
+    SP = sp0;
+  }
+
+  // `captionFormat`, exported as "captionFormat"
+  function f41_captionFormat(text_0, text_len_lo_1, text_len_hi_204, fill_2, fill_len_lo_3, fill_len_hi_205) {
+    let call_4 = 0, t_5 = 0, hd_6 = 0, blen_lo_7 = 0, blen_hi_206 = 0, p_8 = 0, call_9 = 0, ls_10 = 0;
+    let hd_11 = 0, blen_lo_12 = 0, blen_hi_207 = 0, first_lo_14 = 0, first_hi_209 = 0, first_19 = 0, prev_lo_20 = 0, prev_hi_212 = 0;
+    let and_22 = 0, hd_23 = 0, blen_lo_24 = 0, blen_hi_213 = 0, p_26 = 0, hd_27 = 0, blen_lo_28 = 0, blen_hi_214 = 0;
+    let ld_lo_34 = 0, ld_hi_217 = 0, hd_35 = 0, blen_lo_36 = 0, blen_hi_218 = 0, ld_lo_44 = 0, ld_hi_222 = 0, call_45 = 0;
+    let stop_46 = 0, last_lo_53 = 0, last_hi_226 = 0, first_58 = 0, prev_lo_59 = 0, prev_hi_229 = 0, and_61 = 0, hd_62 = 0;
+    let blen_lo_63 = 0, blen_hi_230 = 0, p_65 = 0, hd_66 = 0, blen_lo_67 = 0, blen_hi_231 = 0, ld_lo_75 = 0, ld_hi_235 = 0;
+    let hd_76 = 0, blen_lo_77 = 0, blen_hi_236 = 0, ld_lo_85 = 0, ld_hi_240 = 0, call_86 = 0, stop_87 = 0, cur_lo_88 = 0;
+    let cur_hi_241 = 0, clv$empty_92 = 0, out_93 = 0, snap_lo_98 = 0, snap_hi_245 = 0, k_lo_99 = 0, k_hi_246 = 0, hd_102 = 0;
+    let blen_lo_103 = 0, blen_hi_247 = 0, rc_lo_105 = 0, rc_hi_249 = 0, cap_lo_106 = 0, cap_hi_250 = 0, inplace_109 = 0, hd_110 = 0;
+    let hd_111 = 0, blen_lo_112 = 0, blen_hi_251 = 0, ld_lo_118 = 0, ld_hi_254 = 0, hd_119 = 0, blen_lo_120 = 0, blen_hi_255 = 0;
+    let ld_lo_128 = 0, ld_hi_259 = 0, hd_129 = 0, blen_lo_130 = 0, blen_hi_260 = 0, p_132 = 0, call_133 = 0, hd_134 = 0;
+    let blen_lo_135 = 0, blen_hi_261 = 0, rc_lo_137 = 0, rc_hi_263 = 0, cap_lo_138 = 0, cap_hi_264 = 0, inplace_141 = 0, hd_142 = 0;
+    let p_144 = 0, i_lo_145 = 0, i_hi_265 = 0, hd_147 = 0, blen_lo_148 = 0, blen_hi_266 = 0, ld_151 = 0, hd_152 = 0;
+    let blen_lo_153 = 0, blen_hi_267 = 0, rc_lo_155 = 0, rc_hi_269 = 0, cap_lo_156 = 0, cap_hi_270 = 0, inplace_159 = 0, hd_160 = 0;
+    let hd_161 = 0, hd_162 = 0, hd_163 = 0, hd_164 = 0, ifc_cond_165 = 0, ifc_ncond_166 = 0, ifc_guard_167 = 0, ifc_cond_168 = 0;
+    let ifc_ncond_169 = 0, ifc_guard_170 = 0, lg_200 = 0, q_lo_272 = 0, q_hi_273 = 0, r_lo_274 = 0, r_hi_275 = 0, lg_276 = 0;
+    let lg_277 = 0, lg_278 = 0, lg_279 = 0, lg_280 = 0, lg_281 = 0, lg_282 = 0, lg_283 = 0, lg_285 = 0;
+    let lg_286 = 0, lg_287 = 0, lg_288 = 0, lg_289 = 0, lg_290 = 0, lg_291 = 0, lg_292 = 0, lg_293 = 0;
+    let lg_294 = 0, lg_296 = 0, lg_297 = 0, lg_298 = 0, lg_299 = 0, lg_300 = 0, lg_301 = 0, lg_302 = 0;
+    let lg_303 = 0, lg_304 = 0, lg_305 = 0, lg_306 = 0, lg_307 = 0, lg_308 = 0, lg_309 = 0, lg_310 = 0;
+    let lg_311 = 0, lg_312 = 0, lg_313 = 0, lg_314 = 0, lg_315 = 0, lg_316 = 0, lg_317 = 0, lg_318 = 0;
+    let lg_319 = 0, lg_320 = 0, lg_321 = 0, lg_322 = 0, lg_323 = 0, lg_324 = 0, lg_325 = 0, lg_326 = 0;
+    let lg_327 = 0, lg_332 = 0, lg_333 = 0, lg_334 = 0, lg_335 = 0, lg_336 = 0, lg_337 = 0, lg_339 = 0;
+    let lg_340 = 0, lg_341 = 0, lg_342 = 0, lg_344 = 0, lg_345 = 0, lg_346 = 0, lg_347 = 0, lg_348 = 0;
+    let lg_349 = 0, lg_350 = 0, lg_351 = 0, lg_353 = 0, lg_354 = 0, lg_355 = 0, lg_356 = 0, lg_357 = 0;
+    let lg_358 = 0, lg_359 = 0, lg_360 = 0, lg_361 = 0, lg_362 = 0, lg_363 = 0, lg_364 = 0, lg_365 = 0;
+    let lg_366 = 0, lg_368 = 0, lg_369 = 0, lg_370 = 0, lg_371 = 0, lg_372 = 0, lg_373 = 0, lg_374 = 0;
+    let lg_375 = 0, lg_376 = 0, lg_377 = 0, lg_378 = 0, lg_379 = 0, lg_380 = 0, lg_381 = 0, lg_382 = 0;
+    let lg_383 = 0, lg_384 = 0, lg_385 = 0, lg_386 = 0, lg_387 = 0, lg_388 = 0, lg_389 = 0, lg_390 = 0;
+    let lg_391 = 0, lg_392 = 0, lg_393 = 0, lg_394 = 0, lg_395 = 0, lg_396 = 0, lg_397 = 0, lg_398 = 0;
+    let lg_399 = 0, lg_400 = 0, lg_401 = 0, lg_402 = 0, lg_403 = 0, lg_404 = 0, lg_405 = 0, lg_406 = 0;
+    let lg_407 = 0, lg_408 = 0, lg_409 = 0, lg_410 = 0, lg_411 = 0, lg_412 = 0, lg_414 = 0, lg_415 = 0;
+    let lg_416 = 0, lg_417 = 0, lg_418 = 0, lg_419 = 0, lg_420 = 0, lg_421 = 0, lg_422 = 0, lg_423 = 0;
+    let lg_425 = 0, lg_426 = 0, lg_427 = 0, lg_428 = 0, lg_429 = 0, lg_430 = 0, lg_431 = 0, lg_432 = 0;
+    let lg_433 = 0, lg_434 = 0, lg_435 = 0, lg_436 = 0, lg_437 = 0, lg_438 = 0, lg_439 = 0, lg_440 = 0;
+    let lg_441 = 0, lg_442 = 0, lg_443 = 0, lg_444 = 0, lg_445 = 0, lg_446 = 0, lg_447 = 0, lg_448 = 0;
+    let lg_449 = 0, lg_450 = 0, lg_451 = 0, lg_452 = 0, lg_453 = 0, lg_454 = 0, lg_455 = 0, lg_456 = 0;
+    let lg_457 = 0, lg_458 = 0, lg_459 = 0, lg_460 = 0, lg_461 = 0, lg_462 = 0, lg_463 = 0, lg_464 = 0;
+    let lg_465 = 0, lg_466 = 0, lg_467 = 0, lg_468 = 0, lg_469 = 0, lg_470 = 0, lg_471 = 0, lg_472 = 0;
+    let lg_473 = 0, lg_474 = 0, lg_475 = 0, lg_476 = 0, lg_477 = 0, lg_478 = 0, lg_479 = 0, lg_480 = 0;
+    const sp0 = SP;
+    t_5 = alloca(8, 8);
+    ls_10 = alloca(8, 8);
+    clv$empty_92 = 16;
+    out_93 = alloca(8, 8);
+    call_4 = f38_toLf(text_0, text_len_lo_1, text_len_hi_204);
+    dv.setInt32((t_5 >>> 0), call_4, true);
+    dv.setUint32((t_5 >>> 0) + 4, 0, true);
+    hd_6 = dv.getInt32((t_5 >>> 0), true);
+    blen_lo_7 = dv.getInt32((hd_6 >>> 0) + 8, true);
+    blen_hi_206 = dv.getInt32((hd_6 >>> 0) + 12, true);
+    p_8 = ((hd_6 >>> 0) + 32) | 0;
+    call_9 = f40_lines(p_8, blen_lo_7, blen_hi_206);
+    dv.setInt32((ls_10 >>> 0), call_9, true);
+    dv.setUint32((ls_10 >>> 0) + 4, 0, true);
+    hd_11 = dv.getInt32((ls_10 >>> 0), true);
+    blen_lo_12 = dv.getInt32((hd_11 >>> 0) + 8, true);
+    blen_hi_207 = dv.getInt32((hd_11 >>> 0) + 12, true);
+    q_lo_272 = f63___clever_udivmod64(blen_lo_12, blen_hi_207, 2, 0);
+    q_hi_273 = R1;
+    r_lo_274 = R2;
+    r_hi_275 = R3;
+    first_lo_14 = 0;
+    first_hi_209 = 0;
+    first_19 = 1;
+    prev_lo_20 = 0;
+    prev_hi_212 = 0;
+    L0: {
+      L1: for (;;) {
+        lg_276 = +((first_hi_209 >>> 0) < (q_hi_273 >>> 0));
+        lg_277 = +(first_hi_209 === q_hi_273);
+        lg_278 = +((first_lo_14 >>> 0) < (q_lo_272 >>> 0));
+        lg_279 = lg_277 & lg_278;
+        lg_280 = lg_276 | lg_279;
+        if (lg_280 !== 0) {
+          hd_23 = dv.getInt32((t_5 >>> 0), true);
+          blen_lo_24 = dv.getInt32((hd_23 >>> 0) + 8, true);
+          blen_hi_213 = dv.getInt32((hd_23 >>> 0) + 12, true);
+          p_26 = ((hd_23 >>> 0) + 32) | 0;
+          hd_27 = dv.getInt32((ls_10 >>> 0), true);
+          blen_lo_28 = dv.getInt32((hd_27 >>> 0) + 8, true);
+          blen_hi_214 = dv.getInt32((hd_27 >>> 0) + 12, true);
+          lg_281 = Math.imul(2, first_lo_14);
+          lg_282 = Math.floor((2 * (first_lo_14 >>> 16) + Math.floor(2 * (first_lo_14 & 65535) / 65536)) / 65536) | 0;
+          lg_283 = Math.imul(2, first_hi_209);
+          lg_285 = (lg_282 + lg_283) | 0;
+          lg_286 = (lg_285 + 0) | 0;
+          lg_287 = +((blen_hi_214 >>> 0) < (lg_286 >>> 0));
+          lg_288 = +(blen_hi_214 === lg_286);
+          lg_289 = +((blen_lo_28 >>> 0) <= (lg_281 >>> 0));
+          lg_290 = lg_288 & lg_289;
+          lg_291 = lg_287 | lg_290;
+          if (lg_291 !== 0) {
+            throw new CleverTrap("index out of bounds");
+          }
+          ld_lo_34 = dv.getInt32((hd_27 >>> 0) + (lg_281 >>> 0) * 8 + 32, true);
+          ld_hi_217 = dv.getInt32((hd_27 >>> 0) + (lg_281 >>> 0) * 8 + 36, true);
+          hd_35 = dv.getInt32((ls_10 >>> 0), true);
+          blen_lo_36 = dv.getInt32((hd_35 >>> 0) + 8, true);
+          blen_hi_218 = dv.getInt32((hd_35 >>> 0) + 12, true);
+          lg_292 = Math.imul(2, first_lo_14);
+          lg_293 = Math.floor((2 * (first_lo_14 >>> 16) + Math.floor(2 * (first_lo_14 & 65535) / 65536)) / 65536) | 0;
+          lg_294 = Math.imul(2, first_hi_209);
+          lg_296 = (lg_293 + lg_294) | 0;
+          lg_297 = (lg_296 + 0) | 0;
+          lg_298 = (lg_292 + 1) | 0;
+          lg_299 = +((lg_298 >>> 0) < (lg_292 >>> 0));
+          lg_300 = (lg_297 + 0) | 0;
+          lg_301 = (lg_300 + lg_299) | 0;
+          lg_302 = +((blen_hi_218 >>> 0) < (lg_301 >>> 0));
+          lg_303 = +(blen_hi_218 === lg_301);
+          lg_304 = +((blen_lo_36 >>> 0) <= (lg_298 >>> 0));
+          lg_305 = lg_303 & lg_304;
+          lg_306 = lg_302 | lg_305;
+          if (lg_306 !== 0) {
+            throw new CleverTrap("index out of bounds");
+          }
+          ld_lo_44 = dv.getInt32((hd_35 >>> 0) + (lg_298 >>> 0) * 8 + 32, true);
+          ld_hi_222 = dv.getInt32((hd_35 >>> 0) + (lg_298 >>> 0) * 8 + 36, true);
+          call_45 = f34_utBlank(p_26, blen_lo_24, blen_hi_213, ld_lo_34, ld_hi_217, ld_lo_44, ld_hi_222);
+          and_22 = call_45;
+        } else {
+          and_22 = 0;
+        }
+        stop_46 = and_22 ^ 1;
+        if (stop_46 !== 0) break L0;
+        lg_307 = (q_lo_272 - first_lo_14) | 0;
+        lg_308 = +((q_lo_272 >>> 0) < (first_lo_14 >>> 0));
+        lg_309 = (q_hi_273 - first_hi_209) | 0;
+        lg_310 = (lg_309 - lg_308) | 0;
+        ifc_cond_165 = first_19;
+        ifc_ncond_166 = ifc_cond_165 ^ 1;
+        lg_311 = +((prev_hi_212 >>> 0) < (lg_310 >>> 0));
+        lg_312 = +(prev_hi_212 === lg_310);
+        lg_313 = +((prev_lo_20 >>> 0) <= (lg_307 >>> 0));
+        lg_314 = lg_312 & lg_313;
+        lg_315 = lg_311 | lg_314;
+        ifc_guard_167 = ifc_ncond_166 & lg_315;
+        if (ifc_guard_167 !== 0) {
+          throw new CleverTrap("loop measure did not decrease");
+        }
+        prev_lo_20 = lg_307;
+        prev_hi_212 = lg_310;
+        first_19 = 0;
+        lg_316 = (first_lo_14 + 1) | 0;
+        lg_317 = +((lg_316 >>> 0) < (first_lo_14 >>> 0));
+        lg_318 = (first_hi_209 + 0) | 0;
+        lg_319 = (lg_318 + lg_317) | 0;
+        first_lo_14 = lg_316;
+        first_hi_209 = lg_319;
+        continue L1;
+        break L1;
+      }
+    }
+    last_lo_53 = q_lo_272;
+    last_hi_226 = q_hi_273;
+    first_58 = 1;
+    prev_lo_59 = 0;
+    prev_hi_229 = 0;
+    L0: {
+      L1: for (;;) {
+        lg_320 = +((first_hi_209 >>> 0) < (last_hi_226 >>> 0));
+        lg_321 = +(first_hi_209 === last_hi_226);
+        lg_322 = +((first_lo_14 >>> 0) < (last_lo_53 >>> 0));
+        lg_323 = lg_321 & lg_322;
+        lg_324 = lg_320 | lg_323;
+        if (lg_324 !== 0) {
+          hd_62 = dv.getInt32((t_5 >>> 0), true);
+          blen_lo_63 = dv.getInt32((hd_62 >>> 0) + 8, true);
+          blen_hi_230 = dv.getInt32((hd_62 >>> 0) + 12, true);
+          p_65 = ((hd_62 >>> 0) + 32) | 0;
+          hd_66 = dv.getInt32((ls_10 >>> 0), true);
+          blen_lo_67 = dv.getInt32((hd_66 >>> 0) + 8, true);
+          blen_hi_231 = dv.getInt32((hd_66 >>> 0) + 12, true);
+          lg_325 = Math.floor((2 * (last_lo_53 >>> 16) + Math.floor(2 * (last_lo_53 & 65535) / 65536)) / 65536) | 0;
+          lg_326 = Math.imul(2, last_hi_226);
+          lg_327 = Math.floor((2 * (last_hi_226 >>> 16) + Math.floor(2 * (last_hi_226 & 65535) / 65536)) / 65536) | 0;
+          lg_332 = (lg_325 + lg_326) | 0;
+          lg_333 = +((lg_332 >>> 0) < (lg_325 >>> 0));
+          lg_334 = (lg_332 + 0) | 0;
+          lg_335 = +((lg_334 >>> 0) < (lg_332 >>> 0));
+          lg_336 = (lg_333 + lg_335) | 0;
+          lg_337 = (0 + lg_327) | 0;
+          lg_339 = (lg_337 + 0) | 0;
+          lg_340 = +((lg_339 >>> 0) < (lg_337 >>> 0));
+          lg_341 = (lg_339 + lg_336) | 0;
+          lg_342 = +((lg_341 >>> 0) < (lg_339 >>> 0));
+          lg_344 = (0 + lg_340) | 0;
+          lg_345 = (lg_344 + lg_342) | 0;
+          lg_346 = +(lg_341 !== 0);
+          lg_347 = +(lg_345 !== 0);
+          lg_348 = lg_346 | lg_347;
+          if (lg_348 !== 0) {
+            throw new CleverTrap("overflow");
+          }
+          lg_349 = Math.imul(2, last_lo_53);
+          lg_350 = Math.floor((2 * (last_lo_53 >>> 16) + Math.floor(2 * (last_lo_53 & 65535) / 65536)) / 65536) | 0;
+          lg_351 = Math.imul(2, last_hi_226);
+          lg_353 = (lg_350 + lg_351) | 0;
+          lg_354 = (lg_353 + 0) | 0;
+          lg_355 = (lg_349 - 2) | 0;
+          lg_356 = +((lg_349 >>> 0) < 2);
+          lg_357 = (lg_354 - 0) | 0;
+          lg_358 = (lg_357 - lg_356) | 0;
+          lg_359 = +((blen_hi_231 >>> 0) < (lg_358 >>> 0));
+          lg_360 = +(blen_hi_231 === lg_358);
+          lg_361 = +((blen_lo_67 >>> 0) <= (lg_355 >>> 0));
+          lg_362 = lg_360 & lg_361;
+          lg_363 = lg_359 | lg_362;
+          if (lg_363 !== 0) {
+            throw new CleverTrap("index out of bounds");
+          }
+          ld_lo_75 = dv.getInt32((hd_66 >>> 0) + (lg_355 >>> 0) * 8 + 32, true);
+          ld_hi_235 = dv.getInt32((hd_66 >>> 0) + (lg_355 >>> 0) * 8 + 36, true);
+          hd_76 = dv.getInt32((ls_10 >>> 0), true);
+          blen_lo_77 = dv.getInt32((hd_76 >>> 0) + 8, true);
+          blen_hi_236 = dv.getInt32((hd_76 >>> 0) + 12, true);
+          lg_364 = Math.imul(2, last_lo_53);
+          lg_365 = Math.floor((2 * (last_lo_53 >>> 16) + Math.floor(2 * (last_lo_53 & 65535) / 65536)) / 65536) | 0;
+          lg_366 = Math.imul(2, last_hi_226);
+          lg_368 = (lg_365 + lg_366) | 0;
+          lg_369 = (lg_368 + 0) | 0;
+          lg_370 = (lg_364 - 1) | 0;
+          lg_371 = +((lg_364 >>> 0) < 1);
+          lg_372 = (lg_369 - 0) | 0;
+          lg_373 = (lg_372 - lg_371) | 0;
+          lg_374 = +((blen_hi_236 >>> 0) < (lg_373 >>> 0));
+          lg_375 = +(blen_hi_236 === lg_373);
+          lg_376 = +((blen_lo_77 >>> 0) <= (lg_370 >>> 0));
+          lg_377 = lg_375 & lg_376;
+          lg_378 = lg_374 | lg_377;
+          if (lg_378 !== 0) {
+            throw new CleverTrap("index out of bounds");
+          }
+          ld_lo_85 = dv.getInt32((hd_76 >>> 0) + (lg_370 >>> 0) * 8 + 32, true);
+          ld_hi_240 = dv.getInt32((hd_76 >>> 0) + (lg_370 >>> 0) * 8 + 36, true);
+          call_86 = f34_utBlank(p_65, blen_lo_63, blen_hi_230, ld_lo_75, ld_hi_235, ld_lo_85, ld_hi_240);
+          and_61 = call_86;
+        } else {
+          and_61 = 0;
+        }
+        stop_87 = and_61 ^ 1;
+        if (stop_87 !== 0) break L0;
+        cur_lo_88 = last_lo_53;
+        cur_hi_241 = last_hi_226;
+        ifc_cond_168 = first_58;
+        ifc_ncond_169 = ifc_cond_168 ^ 1;
+        lg_379 = +((prev_hi_229 >>> 0) < (cur_hi_241 >>> 0));
+        lg_380 = +(prev_hi_229 === cur_hi_241);
+        lg_381 = +((prev_lo_59 >>> 0) <= (cur_lo_88 >>> 0));
+        lg_382 = lg_380 & lg_381;
+        lg_383 = lg_379 | lg_382;
+        ifc_guard_170 = ifc_ncond_169 & lg_383;
+        if (ifc_guard_170 !== 0) {
+          throw new CleverTrap("loop measure did not decrease");
+        }
+        prev_lo_59 = cur_lo_88;
+        prev_hi_229 = cur_hi_241;
+        first_58 = 0;
+        lg_384 = (last_lo_53 - 1) | 0;
+        lg_385 = +((last_lo_53 >>> 0) < 1);
+        lg_386 = (last_hi_226 - 0) | 0;
+        lg_387 = (lg_386 - lg_385) | 0;
+        last_lo_53 = lg_384;
+        last_hi_226 = lg_387;
+        continue L1;
+        break L1;
+      }
+    }
+    dv.setInt32((out_93 >>> 0), clv$empty_92, true);
+    dv.setUint32((out_93 >>> 0) + 4, 0, true);
+    snap_lo_98 = last_lo_53;
+    snap_hi_245 = last_hi_226;
+    k_lo_99 = first_lo_14;
+    k_hi_246 = first_hi_209;
+    L0: {
+      L1: for (;;) {
+        lg_388 = +((snap_hi_245 >>> 0) < (k_hi_246 >>> 0));
+        lg_389 = +(snap_hi_245 === k_hi_246);
+        lg_390 = +((snap_lo_98 >>> 0) <= (k_lo_99 >>> 0));
+        lg_391 = lg_389 & lg_390;
+        lg_392 = lg_388 | lg_391;
+        if (lg_392 !== 0) break L0;
+        lg_393 = +((first_hi_209 >>> 0) < (k_hi_246 >>> 0));
+        lg_394 = +(first_hi_209 === k_hi_246);
+        lg_395 = +((first_lo_14 >>> 0) < (k_lo_99 >>> 0));
+        lg_396 = lg_394 & lg_395;
+        lg_397 = lg_393 | lg_396;
+        if (lg_397 !== 0) {
+          hd_102 = dv.getInt32((out_93 >>> 0), true);
+          blen_lo_103 = dv.getInt32((hd_102 >>> 0) + 8, true);
+          blen_hi_247 = dv.getInt32((hd_102 >>> 0) + 12, true);
+          lg_398 = (blen_lo_103 + 1) | 0;
+          lg_399 = +((lg_398 >>> 0) < (blen_lo_103 >>> 0));
+          lg_400 = (blen_hi_247 + 0) | 0;
+          lg_401 = (lg_400 + lg_399) | 0;
+          rc_lo_105 = dv.getInt32((hd_102 >>> 0), true);
+          rc_hi_249 = dv.getInt32((hd_102 >>> 0) + 4, true);
+          cap_lo_106 = dv.getInt32((hd_102 >>> 0) + 16, true);
+          cap_hi_250 = dv.getInt32((hd_102 >>> 0) + 20, true);
+          lg_402 = +(rc_lo_105 === 1);
+          lg_403 = +(rc_hi_249 === 0);
+          lg_404 = lg_402 & lg_403;
+          lg_405 = +((lg_401 >>> 0) < (cap_hi_250 >>> 0));
+          lg_406 = +(lg_401 === cap_hi_250);
+          lg_407 = +((lg_398 >>> 0) <= (cap_lo_106 >>> 0));
+          lg_408 = lg_406 & lg_407;
+          lg_409 = lg_405 | lg_408;
+          inplace_109 = lg_404 & lg_409;
+          if (inplace_109 !== 0) {
+            hd_110 = hd_102;
+          } else {
+            hd_110 = f52_clv$buf$reserve(hd_102, lg_398, lg_401, 1, 0, 32, 0);
+          }
+          dv.setInt32((out_93 >>> 0), hd_110, true);
+          dv.setUint32((out_93 >>> 0) + 4, 0, true);
+          dv.setUint8((hd_110 >>> 0) + (blen_lo_103 >>> 0) + 32, 10);
+          dv.setInt32((hd_110 >>> 0) + 8, lg_398, true);
+          dv.setInt32((hd_110 >>> 0) + 12, lg_401, true);
+        }
+        hd_111 = dv.getInt32((ls_10 >>> 0), true);
+        blen_lo_112 = dv.getInt32((hd_111 >>> 0) + 8, true);
+        blen_hi_251 = dv.getInt32((hd_111 >>> 0) + 12, true);
+        lg_410 = Math.imul(2, k_lo_99);
+        lg_411 = Math.floor((2 * (k_lo_99 >>> 16) + Math.floor(2 * (k_lo_99 & 65535) / 65536)) / 65536) | 0;
+        lg_412 = Math.imul(2, k_hi_246);
+        lg_414 = (lg_411 + lg_412) | 0;
+        lg_415 = (lg_414 + 0) | 0;
+        lg_416 = +((blen_hi_251 >>> 0) < (lg_415 >>> 0));
+        lg_417 = +(blen_hi_251 === lg_415);
+        lg_418 = +((blen_lo_112 >>> 0) <= (lg_410 >>> 0));
+        lg_419 = lg_417 & lg_418;
+        lg_420 = lg_416 | lg_419;
+        if (lg_420 !== 0) {
+          throw new CleverTrap("index out of bounds");
+        }
+        ld_lo_118 = dv.getInt32((hd_111 >>> 0) + (lg_410 >>> 0) * 8 + 32, true);
+        ld_hi_254 = dv.getInt32((hd_111 >>> 0) + (lg_410 >>> 0) * 8 + 36, true);
+        hd_119 = dv.getInt32((ls_10 >>> 0), true);
+        blen_lo_120 = dv.getInt32((hd_119 >>> 0) + 8, true);
+        blen_hi_255 = dv.getInt32((hd_119 >>> 0) + 12, true);
+        lg_421 = Math.imul(2, k_lo_99);
+        lg_422 = Math.floor((2 * (k_lo_99 >>> 16) + Math.floor(2 * (k_lo_99 & 65535) / 65536)) / 65536) | 0;
+        lg_423 = Math.imul(2, k_hi_246);
+        lg_425 = (lg_422 + lg_423) | 0;
+        lg_426 = (lg_425 + 0) | 0;
+        lg_427 = (lg_421 + 1) | 0;
+        lg_428 = +((lg_427 >>> 0) < (lg_421 >>> 0));
+        lg_429 = (lg_426 + 0) | 0;
+        lg_430 = (lg_429 + lg_428) | 0;
+        lg_431 = +((blen_hi_255 >>> 0) < (lg_430 >>> 0));
+        lg_432 = +(blen_hi_255 === lg_430);
+        lg_433 = +((blen_lo_120 >>> 0) <= (lg_427 >>> 0));
+        lg_434 = lg_432 & lg_433;
+        lg_435 = lg_431 | lg_434;
+        if (lg_435 !== 0) {
+          throw new CleverTrap("index out of bounds");
+        }
+        ld_lo_128 = dv.getInt32((hd_119 >>> 0) + (lg_427 >>> 0) * 8 + 32, true);
+        ld_hi_259 = dv.getInt32((hd_119 >>> 0) + (lg_427 >>> 0) * 8 + 36, true);
+        hd_129 = dv.getInt32((t_5 >>> 0), true);
+        blen_lo_130 = dv.getInt32((hd_129 >>> 0) + 8, true);
+        blen_hi_260 = dv.getInt32((hd_129 >>> 0) + 12, true);
+        p_132 = ((hd_129 >>> 0) + 32) | 0;
+        call_133 = f34_utBlank(p_132, blen_lo_130, blen_hi_260, ld_lo_118, ld_hi_254, ld_lo_128, ld_hi_259);
+        if (call_133 !== 0) {
+          hd_134 = dv.getInt32((out_93 >>> 0), true);
+          blen_lo_135 = dv.getInt32((hd_134 >>> 0) + 8, true);
+          blen_hi_261 = dv.getInt32((hd_134 >>> 0) + 12, true);
+          lg_436 = (blen_lo_135 + fill_len_lo_3) | 0;
+          lg_437 = +((lg_436 >>> 0) < (blen_lo_135 >>> 0));
+          lg_438 = (blen_hi_261 + fill_len_hi_205) | 0;
+          lg_439 = (lg_438 + lg_437) | 0;
+          rc_lo_137 = dv.getInt32((hd_134 >>> 0), true);
+          rc_hi_263 = dv.getInt32((hd_134 >>> 0) + 4, true);
+          cap_lo_138 = dv.getInt32((hd_134 >>> 0) + 16, true);
+          cap_hi_264 = dv.getInt32((hd_134 >>> 0) + 20, true);
+          lg_440 = +(rc_lo_137 === 1);
+          lg_441 = +(rc_hi_263 === 0);
+          lg_442 = lg_440 & lg_441;
+          lg_443 = +((lg_439 >>> 0) < (cap_hi_264 >>> 0));
+          lg_444 = +(lg_439 === cap_hi_264);
+          lg_445 = +((lg_436 >>> 0) <= (cap_lo_138 >>> 0));
+          lg_446 = lg_444 & lg_445;
+          lg_447 = lg_443 | lg_446;
+          inplace_141 = lg_442 & lg_447;
+          if (inplace_141 !== 0) {
+            hd_142 = hd_134;
+          } else {
+            hd_142 = f52_clv$buf$reserve(hd_134, lg_436, lg_439, 1, 0, 32, 0);
+          }
+          dv.setInt32((out_93 >>> 0), hd_142, true);
+          dv.setUint32((out_93 >>> 0) + 4, 0, true);
+          lg_448 = +(fill_len_lo_3 !== 0);
+          lg_449 = +(fill_len_hi_205 !== 0);
+          lg_450 = lg_448 | lg_449;
+          if (lg_450 !== 0) {
+            p_144 = ((hd_142 >>> 0) + (blen_lo_135 >>> 0) + 32) | 0;
+            u8.copyWithin((p_144 >>> 0), (fill_2 >>> 0), (fill_2 >>> 0) + (fill_len_lo_3 >>> 0));
+            dv.setInt32((hd_142 >>> 0) + 8, lg_436, true);
+            dv.setInt32((hd_142 >>> 0) + 12, lg_439, true);
+          }
+        } else {
+          i_lo_145 = ld_lo_118;
+          i_hi_265 = ld_hi_254;
+          L2: {
+            L3: for (;;) {
+              lg_451 = +((ld_hi_259 >>> 0) < (i_hi_265 >>> 0));
+              lg_452 = +(ld_hi_259 === i_hi_265);
+              lg_453 = +((ld_lo_128 >>> 0) <= (i_lo_145 >>> 0));
+              lg_454 = lg_452 & lg_453;
+              lg_455 = lg_451 | lg_454;
+              if (lg_455 !== 0) break L2;
+              hd_147 = dv.getInt32((t_5 >>> 0), true);
+              blen_lo_148 = dv.getInt32((hd_147 >>> 0) + 8, true);
+              blen_hi_266 = dv.getInt32((hd_147 >>> 0) + 12, true);
+              lg_456 = +((blen_hi_266 >>> 0) < (i_hi_265 >>> 0));
+              lg_457 = +(blen_hi_266 === i_hi_265);
+              lg_458 = +((blen_lo_148 >>> 0) <= (i_lo_145 >>> 0));
+              lg_459 = lg_457 & lg_458;
+              lg_460 = lg_456 | lg_459;
+              if (lg_460 !== 0) {
+                throw new CleverTrap("index out of bounds");
+              }
+              lg_200 = i_lo_145;
+              ld_151 = dv.getUint8((hd_147 >>> 0) + (lg_200 >>> 0) + 32);
+              hd_152 = dv.getInt32((out_93 >>> 0), true);
+              blen_lo_153 = dv.getInt32((hd_152 >>> 0) + 8, true);
+              blen_hi_267 = dv.getInt32((hd_152 >>> 0) + 12, true);
+              lg_461 = (blen_lo_153 + 1) | 0;
+              lg_462 = +((lg_461 >>> 0) < (blen_lo_153 >>> 0));
+              lg_463 = (blen_hi_267 + 0) | 0;
+              lg_464 = (lg_463 + lg_462) | 0;
+              rc_lo_155 = dv.getInt32((hd_152 >>> 0), true);
+              rc_hi_269 = dv.getInt32((hd_152 >>> 0) + 4, true);
+              cap_lo_156 = dv.getInt32((hd_152 >>> 0) + 16, true);
+              cap_hi_270 = dv.getInt32((hd_152 >>> 0) + 20, true);
+              lg_465 = +(rc_lo_155 === 1);
+              lg_466 = +(rc_hi_269 === 0);
+              lg_467 = lg_465 & lg_466;
+              lg_468 = +((lg_464 >>> 0) < (cap_hi_270 >>> 0));
+              lg_469 = +(lg_464 === cap_hi_270);
+              lg_470 = +((lg_461 >>> 0) <= (cap_lo_156 >>> 0));
+              lg_471 = lg_469 & lg_470;
+              lg_472 = lg_468 | lg_471;
+              inplace_159 = lg_467 & lg_472;
+              if (inplace_159 !== 0) {
+                hd_160 = hd_152;
+              } else {
+                hd_160 = f52_clv$buf$reserve(hd_152, lg_461, lg_464, 1, 0, 32, 0);
+              }
+              dv.setInt32((out_93 >>> 0), hd_160, true);
+              dv.setUint32((out_93 >>> 0) + 4, 0, true);
+              dv.setUint8((hd_160 >>> 0) + (blen_lo_153 >>> 0) + 32, ld_151);
+              dv.setInt32((hd_160 >>> 0) + 8, lg_461, true);
+              dv.setInt32((hd_160 >>> 0) + 12, lg_464, true);
+              lg_473 = (i_lo_145 + 1) | 0;
+              lg_474 = +((lg_473 >>> 0) < (i_lo_145 >>> 0));
+              lg_475 = (i_hi_265 + 0) | 0;
+              lg_476 = (lg_475 + lg_474) | 0;
+              i_lo_145 = lg_473;
+              i_hi_265 = lg_476;
+              continue L3;
+              break L3;
+            }
+          }
+        }
+        lg_477 = (k_lo_99 + 1) | 0;
+        lg_478 = +((lg_477 >>> 0) < (k_lo_99 >>> 0));
+        lg_479 = (k_hi_246 + 0) | 0;
+        lg_480 = (lg_479 + lg_478) | 0;
+        k_lo_99 = lg_477;
+        k_hi_246 = lg_480;
+        continue L1;
+        break L1;
+      }
+    }
+    hd_161 = dv.getInt32((out_93 >>> 0), true);
+    dv.setInt32((out_93 >>> 0), clv$empty_92, true);
+    dv.setUint32((out_93 >>> 0) + 4, 0, true);
+    hd_162 = dv.getInt32((out_93 >>> 0), true);
+    f53_clv$buf$drop(hd_162);
+    hd_163 = dv.getInt32((ls_10 >>> 0), true);
+    f53_clv$buf$drop(hd_163);
+    hd_164 = dv.getInt32((t_5 >>> 0), true);
+    f53_clv$buf$drop(hd_164);
+    SP = sp0;
+    return hd_161;
+    SP = sp0;
+  }
+
+  // `isLineSep`
+  function f42_isLineSep(t_0, t_len_lo_1, t_len_hi_38, i_lo_2, i_hi_39) {
+    let and_6 = 0, ld_8 = 0, and_10 = 0, ld_14 = 0, and_16 = 0, ld_20 = 0, or_22 = 0, ld_26 = 0;
+    let lg_44 = 0, lg_45 = 0, lg_46 = 0, lg_47 = 0, lg_48 = 0, lg_49 = 0, lg_50 = 0, lg_51 = 0;
+    let lg_52 = 0, lg_53 = 0, lg_54 = 0, lg_55 = 0, lg_56 = 0, lg_57 = 0, lg_58 = 0, lg_59 = 0;
+    let lg_63 = 0, lg_64 = 0, lg_68 = 0, lg_69 = 0, lg_73 = 0;
+    lg_44 = (i_lo_2 + 2) | 0;
+    lg_45 = +((lg_44 >>> 0) < (i_lo_2 >>> 0));
+    lg_46 = (i_hi_39 + 0) | 0;
+    lg_47 = (lg_46 + lg_45) | 0;
+    lg_48 = +((lg_47 >>> 0) < (i_hi_39 >>> 0));
+    lg_49 = +(lg_47 === i_hi_39);
+    lg_50 = +((lg_44 >>> 0) < (i_lo_2 >>> 0));
+    lg_51 = lg_49 & lg_50;
+    lg_52 = lg_48 | lg_51;
+    if (lg_52 !== 0) {
+      throw new CleverTrap("overflow");
+    }
+    lg_53 = +((lg_47 >>> 0) < (t_len_hi_38 >>> 0));
+    lg_54 = +(lg_47 === t_len_hi_38);
+    lg_55 = +((lg_44 >>> 0) < (t_len_lo_1 >>> 0));
+    lg_56 = lg_54 & lg_55;
+    lg_57 = lg_53 | lg_56;
+    if (lg_57 !== 0) {
+      ld_8 = dv.getUint8((t_0 >>> 0) + (i_lo_2 >>> 0));
+      lg_58 = +(ld_8 === 226);
+      and_6 = lg_58;
+    } else {
+      and_6 = 0;
+    }
+    if (and_6 !== 0) {
+      lg_59 = (i_lo_2 + 1) | 0;
+      ld_14 = dv.getUint8((t_0 >>> 0) + (lg_59 >>> 0));
+      lg_63 = +(ld_14 === 128);
+      and_10 = lg_63;
+    } else {
+      and_10 = 0;
+    }
+    if (and_10 !== 0) {
+      lg_64 = (i_lo_2 + 2) | 0;
+      ld_20 = dv.getUint8((t_0 >>> 0) + (lg_64 >>> 0));
+      lg_68 = +(ld_20 === 168);
+      if (lg_68 !== 0) {
+        or_22 = 1;
+      } else {
+        lg_69 = (i_lo_2 + 2) | 0;
+        ld_26 = dv.getUint8((t_0 >>> 0) + (lg_69 >>> 0));
+        lg_73 = +(ld_26 === 169);
+        or_22 = lg_73;
+      }
+      and_16 = or_22;
+    } else {
+      and_16 = 0;
+    }
+    return and_16;
+  }
+
+  // `tidyStart`
+  function f43_tidyStart(text_0, text_len_lo_1, text_len_hi_127) {
+    let call_2 = 0, t_3 = 0, clv$empty_4 = 0, u_5 = 0, s_lo_6 = 0, s_hi_128 = 0, hd_9 = 0, blen_lo_10 = 0;
+    let blen_hi_130 = 0, i_lo_14 = 0, i_hi_132 = 0, hd_16 = 0, blen_lo_17 = 0, blen_hi_133 = 0, or_20 = 0, hd_21 = 0;
+    let blen_lo_22 = 0, blen_hi_134 = 0, ld_25 = 0, or_27 = 0, hd_28 = 0, blen_lo_29 = 0, blen_hi_135 = 0, p_31 = 0;
+    let call_32 = 0, e_lo_33 = 0, e_hi_136 = 0, first_34 = 0, prev_lo_35 = 0, prev_hi_137 = 0, and_37 = 0, hd_38 = 0;
+    let blen_lo_39 = 0, blen_hi_138 = 0, ld_44 = 0, or_46 = 0, hd_47 = 0, blen_lo_48 = 0, blen_hi_140 = 0, ld_53 = 0;
+    let stop_55 = 0, cur_lo_56 = 0, cur_hi_142 = 0, snap_lo_60 = 0, snap_hi_144 = 0, k_lo_61 = 0, k_hi_145 = 0, hd_63 = 0;
+    let blen_lo_64 = 0, blen_hi_146 = 0, ld_67 = 0, hd_68 = 0, blen_lo_69 = 0, blen_hi_147 = 0, rc_lo_71 = 0, rc_hi_149 = 0;
+    let cap_lo_72 = 0, cap_hi_150 = 0, inplace_75 = 0, hd_76 = 0, hd_77 = 0, blen_lo_78 = 0, blen_hi_151 = 0, hd_81 = 0;
+    let blen_lo_82 = 0, blen_hi_152 = 0, ld_85 = 0, hd_86 = 0, blen_lo_87 = 0, blen_hi_153 = 0, rc_lo_89 = 0, rc_hi_155 = 0;
+    let cap_lo_90 = 0, cap_hi_156 = 0, inplace_93 = 0, hd_94 = 0, hd_96 = 0, blen_lo_97 = 0, blen_hi_158 = 0, p_98 = 0;
+    let call_99 = 0, hd_100 = 0, hd_101 = 0, ifc_cond_102 = 0, ifc_ncond_103 = 0, ifc_guard_104 = 0, lg_109 = 0, lg_118 = 0;
+    let lg_123 = 0, lg_159 = 0, lg_160 = 0, lg_161 = 0, lg_162 = 0, lg_163 = 0, lg_164 = 0, lg_165 = 0;
+    let lg_166 = 0, lg_167 = 0, lg_168 = 0, lg_169 = 0, lg_170 = 0, lg_171 = 0, lg_172 = 0, lg_173 = 0;
+    let lg_174 = 0, lg_175 = 0, lg_176 = 0, lg_177 = 0, lg_178 = 0, lg_179 = 0, lg_180 = 0, lg_181 = 0;
+    let lg_182 = 0, lg_183 = 0, lg_184 = 0, lg_185 = 0, lg_186 = 0, lg_187 = 0, lg_191 = 0, lg_192 = 0;
+    let lg_196 = 0, lg_197 = 0, lg_198 = 0, lg_199 = 0, lg_200 = 0, lg_201 = 0, lg_202 = 0, lg_203 = 0;
+    let lg_204 = 0, lg_205 = 0, lg_206 = 0, lg_207 = 0, lg_208 = 0, lg_209 = 0, lg_210 = 0, lg_211 = 0;
+    let lg_212 = 0, lg_213 = 0, lg_214 = 0, lg_215 = 0, lg_216 = 0, lg_217 = 0, lg_218 = 0, lg_219 = 0;
+    let lg_220 = 0, lg_221 = 0, lg_222 = 0, lg_223 = 0, lg_224 = 0, lg_225 = 0, lg_226 = 0, lg_227 = 0;
+    let lg_228 = 0, lg_229 = 0, lg_230 = 0, lg_231 = 0, lg_232 = 0, lg_233 = 0, lg_234 = 0, lg_235 = 0;
+    let lg_236 = 0, lg_237 = 0, lg_238 = 0, lg_239 = 0, lg_240 = 0, lg_241 = 0, lg_242 = 0, lg_243 = 0;
+    let lg_244 = 0, lg_245 = 0, lg_246 = 0, lg_247 = 0, lg_248 = 0, lg_249 = 0, lg_250 = 0, lg_251 = 0;
+    const sp0 = SP;
+    t_3 = alloca(8, 8);
+    clv$empty_4 = 16;
+    u_5 = alloca(8, 8);
+    call_2 = f38_toLf(text_0, text_len_lo_1, text_len_hi_127);
+    dv.setInt32((t_3 >>> 0), call_2, true);
+    dv.setUint32((t_3 >>> 0) + 4, 0, true);
+    dv.setInt32((u_5 >>> 0), clv$empty_4, true);
+    dv.setUint32((u_5 >>> 0) + 4, 0, true);
+    s_lo_6 = 0;
+    s_hi_128 = 0;
+    hd_9 = dv.getInt32((t_3 >>> 0), true);
+    blen_lo_10 = dv.getInt32((hd_9 >>> 0) + 8, true);
+    blen_hi_130 = dv.getInt32((hd_9 >>> 0) + 12, true);
+    lg_159 = (blen_lo_10 + 1) | 0;
+    lg_160 = +((lg_159 >>> 0) < (blen_lo_10 >>> 0));
+    lg_161 = (blen_hi_130 + 0) | 0;
+    lg_162 = (lg_161 + lg_160) | 0;
+    lg_163 = +((lg_162 >>> 0) < (blen_hi_130 >>> 0));
+    lg_164 = +(lg_162 === blen_hi_130);
+    lg_165 = +((lg_159 >>> 0) < (blen_lo_10 >>> 0));
+    lg_166 = lg_164 & lg_165;
+    lg_167 = lg_163 | lg_166;
+    if (lg_167 !== 0) {
+      throw new CleverTrap("overflow");
+    }
+    i_lo_14 = 0;
+    i_hi_132 = 0;
+    L0: {
+      L1: for (;;) {
+        lg_168 = +((lg_162 >>> 0) < (i_hi_132 >>> 0));
+        lg_169 = +(lg_162 === i_hi_132);
+        lg_170 = +((lg_159 >>> 0) <= (i_lo_14 >>> 0));
+        lg_171 = lg_169 & lg_170;
+        lg_172 = lg_168 | lg_171;
+        if (lg_172 !== 0) break L0;
+        hd_16 = dv.getInt32((t_3 >>> 0), true);
+        blen_lo_17 = dv.getInt32((hd_16 >>> 0) + 8, true);
+        blen_hi_133 = dv.getInt32((hd_16 >>> 0) + 12, true);
+        lg_173 = +(i_lo_14 === blen_lo_17);
+        lg_174 = +(i_hi_132 === blen_hi_133);
+        lg_175 = lg_173 & lg_174;
+        if (lg_175 !== 0) {
+          or_20 = 1;
+        } else {
+          hd_21 = dv.getInt32((t_3 >>> 0), true);
+          blen_lo_22 = dv.getInt32((hd_21 >>> 0) + 8, true);
+          blen_hi_134 = dv.getInt32((hd_21 >>> 0) + 12, true);
+          lg_176 = +((blen_hi_134 >>> 0) < (i_hi_132 >>> 0));
+          lg_177 = +(blen_hi_134 === i_hi_132);
+          lg_178 = +((blen_lo_22 >>> 0) <= (i_lo_14 >>> 0));
+          lg_179 = lg_177 & lg_178;
+          lg_180 = lg_176 | lg_179;
+          if (lg_180 !== 0) {
+            throw new CleverTrap("index out of bounds");
+          }
+          lg_109 = i_lo_14;
+          ld_25 = dv.getUint8((hd_21 >>> 0) + (lg_109 >>> 0) + 32);
+          lg_181 = +(ld_25 === 10);
+          or_20 = lg_181;
+        }
+        if (or_20 !== 0) {
+          or_27 = 1;
+        } else {
+          hd_28 = dv.getInt32((t_3 >>> 0), true);
+          blen_lo_29 = dv.getInt32((hd_28 >>> 0) + 8, true);
+          blen_hi_135 = dv.getInt32((hd_28 >>> 0) + 12, true);
+          p_31 = ((hd_28 >>> 0) + 32) | 0;
+          call_32 = f42_isLineSep(p_31, blen_lo_29, blen_hi_135, i_lo_14, i_hi_132);
+          or_27 = call_32;
+        }
+        if (or_27 !== 0) {
+          e_lo_33 = i_lo_14;
+          e_hi_136 = i_hi_132;
+          first_34 = 1;
+          prev_lo_35 = 0;
+          prev_hi_137 = 0;
+          L2: {
+            L3: for (;;) {
+              lg_182 = +((s_hi_128 >>> 0) < (e_hi_136 >>> 0));
+              lg_183 = +(s_hi_128 === e_hi_136);
+              lg_184 = +((s_lo_6 >>> 0) < (e_lo_33 >>> 0));
+              lg_185 = lg_183 & lg_184;
+              lg_186 = lg_182 | lg_185;
+              if (lg_186 !== 0) {
+                hd_38 = dv.getInt32((t_3 >>> 0), true);
+                blen_lo_39 = dv.getInt32((hd_38 >>> 0) + 8, true);
+                blen_hi_138 = dv.getInt32((hd_38 >>> 0) + 12, true);
+                lg_187 = (e_lo_33 - 1) | 0;
+                ld_44 = dv.getUint8((hd_38 >>> 0) + (lg_187 >>> 0) + 32);
+                lg_191 = +(ld_44 === 32);
+                if (lg_191 !== 0) {
+                  or_46 = 1;
+                } else {
+                  hd_47 = dv.getInt32((t_3 >>> 0), true);
+                  blen_lo_48 = dv.getInt32((hd_47 >>> 0) + 8, true);
+                  blen_hi_140 = dv.getInt32((hd_47 >>> 0) + 12, true);
+                  lg_192 = (e_lo_33 - 1) | 0;
+                  ld_53 = dv.getUint8((hd_47 >>> 0) + (lg_192 >>> 0) + 32);
+                  lg_196 = +(ld_53 === 9);
+                  or_46 = lg_196;
+                }
+                and_37 = or_46;
+              } else {
+                and_37 = 0;
+              }
+              stop_55 = and_37 ^ 1;
+              if (stop_55 !== 0) break L2;
+              cur_lo_56 = e_lo_33;
+              cur_hi_142 = e_hi_136;
+              ifc_cond_102 = first_34;
+              ifc_ncond_103 = ifc_cond_102 ^ 1;
+              lg_197 = +((prev_hi_137 >>> 0) < (cur_hi_142 >>> 0));
+              lg_198 = +(prev_hi_137 === cur_hi_142);
+              lg_199 = +((prev_lo_35 >>> 0) <= (cur_lo_56 >>> 0));
+              lg_200 = lg_198 & lg_199;
+              lg_201 = lg_197 | lg_200;
+              ifc_guard_104 = ifc_ncond_103 & lg_201;
+              if (ifc_guard_104 !== 0) {
+                throw new CleverTrap("loop measure did not decrease");
+              }
+              prev_lo_35 = cur_lo_56;
+              prev_hi_137 = cur_hi_142;
+              first_34 = 0;
+              lg_202 = (e_lo_33 - 1) | 0;
+              lg_203 = +((e_lo_33 >>> 0) < 1);
+              lg_204 = (e_hi_136 - 0) | 0;
+              lg_205 = (lg_204 - lg_203) | 0;
+              e_lo_33 = lg_202;
+              e_hi_136 = lg_205;
+              continue L3;
+              break L3;
+            }
+          }
+          snap_lo_60 = e_lo_33;
+          snap_hi_144 = e_hi_136;
+          k_lo_61 = s_lo_6;
+          k_hi_145 = s_hi_128;
+          L2: {
+            L3: for (;;) {
+              lg_206 = +((snap_hi_144 >>> 0) < (k_hi_145 >>> 0));
+              lg_207 = +(snap_hi_144 === k_hi_145);
+              lg_208 = +((snap_lo_60 >>> 0) <= (k_lo_61 >>> 0));
+              lg_209 = lg_207 & lg_208;
+              lg_210 = lg_206 | lg_209;
+              if (lg_210 !== 0) break L2;
+              hd_63 = dv.getInt32((t_3 >>> 0), true);
+              blen_lo_64 = dv.getInt32((hd_63 >>> 0) + 8, true);
+              blen_hi_146 = dv.getInt32((hd_63 >>> 0) + 12, true);
+              lg_118 = k_lo_61;
+              ld_67 = dv.getUint8((hd_63 >>> 0) + (lg_118 >>> 0) + 32);
+              hd_68 = dv.getInt32((u_5 >>> 0), true);
+              blen_lo_69 = dv.getInt32((hd_68 >>> 0) + 8, true);
+              blen_hi_147 = dv.getInt32((hd_68 >>> 0) + 12, true);
+              lg_211 = (blen_lo_69 + 1) | 0;
+              lg_212 = +((lg_211 >>> 0) < (blen_lo_69 >>> 0));
+              lg_213 = (blen_hi_147 + 0) | 0;
+              lg_214 = (lg_213 + lg_212) | 0;
+              rc_lo_71 = dv.getInt32((hd_68 >>> 0), true);
+              rc_hi_149 = dv.getInt32((hd_68 >>> 0) + 4, true);
+              cap_lo_72 = dv.getInt32((hd_68 >>> 0) + 16, true);
+              cap_hi_150 = dv.getInt32((hd_68 >>> 0) + 20, true);
+              lg_215 = +(rc_lo_71 === 1);
+              lg_216 = +(rc_hi_149 === 0);
+              lg_217 = lg_215 & lg_216;
+              lg_218 = +((lg_214 >>> 0) < (cap_hi_150 >>> 0));
+              lg_219 = +(lg_214 === cap_hi_150);
+              lg_220 = +((lg_211 >>> 0) <= (cap_lo_72 >>> 0));
+              lg_221 = lg_219 & lg_220;
+              lg_222 = lg_218 | lg_221;
+              inplace_75 = lg_217 & lg_222;
+              if (inplace_75 !== 0) {
+                hd_76 = hd_68;
+              } else {
+                hd_76 = f52_clv$buf$reserve(hd_68, lg_211, lg_214, 1, 0, 32, 0);
+              }
+              dv.setInt32((u_5 >>> 0), hd_76, true);
+              dv.setUint32((u_5 >>> 0) + 4, 0, true);
+              dv.setUint8((hd_76 >>> 0) + (blen_lo_69 >>> 0) + 32, ld_67);
+              dv.setInt32((hd_76 >>> 0) + 8, lg_211, true);
+              dv.setInt32((hd_76 >>> 0) + 12, lg_214, true);
+              lg_223 = (k_lo_61 + 1) | 0;
+              lg_224 = +((lg_223 >>> 0) < (k_lo_61 >>> 0));
+              lg_225 = (k_hi_145 + 0) | 0;
+              lg_226 = (lg_225 + lg_224) | 0;
+              k_lo_61 = lg_223;
+              k_hi_145 = lg_226;
+              continue L3;
+              break L3;
+            }
+          }
+          hd_77 = dv.getInt32((t_3 >>> 0), true);
+          blen_lo_78 = dv.getInt32((hd_77 >>> 0) + 8, true);
+          blen_hi_151 = dv.getInt32((hd_77 >>> 0) + 12, true);
+          lg_227 = +((i_hi_132 >>> 0) < (blen_hi_151 >>> 0));
+          lg_228 = +(i_hi_132 === blen_hi_151);
+          lg_229 = +((i_lo_14 >>> 0) < (blen_lo_78 >>> 0));
+          lg_230 = lg_228 & lg_229;
+          lg_231 = lg_227 | lg_230;
+          if (lg_231 !== 0) {
+            hd_81 = dv.getInt32((t_3 >>> 0), true);
+            blen_lo_82 = dv.getInt32((hd_81 >>> 0) + 8, true);
+            blen_hi_152 = dv.getInt32((hd_81 >>> 0) + 12, true);
+            lg_123 = i_lo_14;
+            ld_85 = dv.getUint8((hd_81 >>> 0) + (lg_123 >>> 0) + 32);
+            hd_86 = dv.getInt32((u_5 >>> 0), true);
+            blen_lo_87 = dv.getInt32((hd_86 >>> 0) + 8, true);
+            blen_hi_153 = dv.getInt32((hd_86 >>> 0) + 12, true);
+            lg_232 = (blen_lo_87 + 1) | 0;
+            lg_233 = +((lg_232 >>> 0) < (blen_lo_87 >>> 0));
+            lg_234 = (blen_hi_153 + 0) | 0;
+            lg_235 = (lg_234 + lg_233) | 0;
+            rc_lo_89 = dv.getInt32((hd_86 >>> 0), true);
+            rc_hi_155 = dv.getInt32((hd_86 >>> 0) + 4, true);
+            cap_lo_90 = dv.getInt32((hd_86 >>> 0) + 16, true);
+            cap_hi_156 = dv.getInt32((hd_86 >>> 0) + 20, true);
+            lg_236 = +(rc_lo_89 === 1);
+            lg_237 = +(rc_hi_155 === 0);
+            lg_238 = lg_236 & lg_237;
+            lg_239 = +((lg_235 >>> 0) < (cap_hi_156 >>> 0));
+            lg_240 = +(lg_235 === cap_hi_156);
+            lg_241 = +((lg_232 >>> 0) <= (cap_lo_90 >>> 0));
+            lg_242 = lg_240 & lg_241;
+            lg_243 = lg_239 | lg_242;
+            inplace_93 = lg_238 & lg_243;
+            if (inplace_93 !== 0) {
+              hd_94 = hd_86;
+            } else {
+              hd_94 = f52_clv$buf$reserve(hd_86, lg_232, lg_235, 1, 0, 32, 0);
+            }
+            dv.setInt32((u_5 >>> 0), hd_94, true);
+            dv.setUint32((u_5 >>> 0) + 4, 0, true);
+            dv.setUint8((hd_94 >>> 0) + (blen_lo_87 >>> 0) + 32, ld_85);
+            dv.setInt32((hd_94 >>> 0) + 8, lg_232, true);
+            dv.setInt32((hd_94 >>> 0) + 12, lg_235, true);
+          }
+          lg_244 = (i_lo_14 + 1) | 0;
+          lg_245 = +((lg_244 >>> 0) < (i_lo_14 >>> 0));
+          lg_246 = (i_hi_132 + 0) | 0;
+          lg_247 = (lg_246 + lg_245) | 0;
+          s_lo_6 = lg_244;
+          s_hi_128 = lg_247;
+        }
+        lg_248 = (i_lo_14 + 1) | 0;
+        lg_249 = +((lg_248 >>> 0) < (i_lo_14 >>> 0));
+        lg_250 = (i_hi_132 + 0) | 0;
+        lg_251 = (lg_250 + lg_249) | 0;
+        i_lo_14 = lg_248;
+        i_hi_132 = lg_251;
+        continue L1;
+        break L1;
+      }
+    }
+    hd_96 = dv.getInt32((u_5 >>> 0), true);
+    blen_lo_97 = dv.getInt32((hd_96 >>> 0) + 8, true);
+    blen_hi_158 = dv.getInt32((hd_96 >>> 0) + 12, true);
+    p_98 = ((hd_96 >>> 0) + 32) | 0;
+    call_99 = f37_trimText(p_98, blen_lo_97, blen_hi_158);
+    hd_100 = dv.getInt32((u_5 >>> 0), true);
+    f53_clv$buf$drop(hd_100);
+    hd_101 = dv.getInt32((t_3 >>> 0), true);
+    f53_clv$buf$drop(hd_101);
+    SP = sp0;
+    return call_99;
+    SP = sp0;
+  }
+
+  // `flowInto`
+  function f44_flowInto(out_0, b_1, b_len_lo_2, b_len_hi_209, s_lo_3, s_hi_210, e_lo_4, e_hi_211, dehyphen_5) {
+    let i_lo_6 = 0, i_hi_212 = 0, first_7 = 0, prev_lo_8 = 0, prev_hi_213 = 0, stop_10 = 0, and_15 = 0, snap_lo_16 = 0;
+    let snap_hi_216 = 0, ld_18 = 0, and_20 = 0, and_24 = 0, ld_28 = 0, and_30 = 0, call_lo_35 = 0, call_hi_221 = 0;
+    let call_36 = 0, call_37 = 0, call_lo_40 = 0, call_hi_223 = 0, call_41 = 0, call_42 = 0, j_lo_43 = 0, j_hi_224 = 0;
+    let breaks_44 = 0, first_45 = 0, prev_lo_46 = 0, prev_hi_225 = 0, and_48 = 0, snap_lo_49 = 0, snap_hi_226 = 0, call_lo_50 = 0;
+    let call_hi_227 = 0, call_51 = 0, call_52 = 0, stop_53 = 0, snap_lo_58 = 0, snap_hi_230 = 0, ld_60 = 0, snap_lo_62 = 0;
+    let snap_hi_231 = 0, call_lo_63 = 0, call_hi_232 = 0, hd_66 = 0, blen_lo_67 = 0, blen_hi_234 = 0, rc_lo_69 = 0, rc_hi_236 = 0;
+    let cap_lo_70 = 0, cap_hi_237 = 0, inplace_73 = 0, hd_74 = 0, snap_lo_75 = 0, snap_hi_238 = 0, k_lo_76 = 0, k_hi_239 = 0;
+    let ld_79 = 0, hd_80 = 0, blen_lo_81 = 0, blen_hi_240 = 0, rc_lo_83 = 0, rc_hi_242 = 0, cap_lo_84 = 0, cap_hi_243 = 0;
+    let inplace_87 = 0, hd_88 = 0, k_1_lo_89 = 0, k_1_hi_244 = 0, ld_94 = 0, hd_95 = 0, blen_lo_96 = 0, blen_hi_246 = 0;
+    let rc_lo_98 = 0, rc_hi_248 = 0, cap_lo_99 = 0, cap_hi_249 = 0, inplace_102 = 0, hd_103 = 0, call_113 = 0, and_115 = 0;
+    let call_116 = 0, or_118 = 0, or_120 = 0, or_122 = 0, or_124 = 0, or_126 = 0, or_128 = 0, ifc_cond_130 = 0;
+    let ifc_ncond_131 = 0, ifc_guard_132 = 0, ifc_cond_133 = 0, ifc_guard_135 = 0, ifc_cond_138 = 0, ifc_cond_142 = 0, ifc_cond_146 = 0, ifc_cond_150 = 0;
+    let ifc_cond_154 = 0, ifc_cond_158 = 0, ifc_cond_162 = 0, ifc_ncond_163 = 0, ifc_guard_164 = 0, lg_197 = 0, lg_252 = 0, lg_253 = 0;
+    let lg_254 = 0, lg_255 = 0, lg_256 = 0, lg_257 = 0, lg_258 = 0, lg_259 = 0, lg_260 = 0, lg_261 = 0;
+    let lg_262 = 0, lg_263 = 0, lg_264 = 0, lg_265 = 0, lg_266 = 0, lg_267 = 0, lg_268 = 0, lg_269 = 0;
+    let lg_270 = 0, lg_271 = 0, lg_272 = 0, lg_273 = 0, lg_274 = 0, lg_275 = 0, lg_276 = 0, lg_277 = 0;
+    let lg_278 = 0, lg_279 = 0, lg_280 = 0, lg_281 = 0, lg_282 = 0, lg_283 = 0, lg_284 = 0, lg_285 = 0;
+    let lg_286 = 0, lg_287 = 0, lg_288 = 0, lg_289 = 0, lg_290 = 0, lg_291 = 0, lg_292 = 0, lg_293 = 0;
+    let lg_294 = 0, lg_295 = 0, lg_296 = 0, lg_297 = 0, lg_298 = 0, lg_299 = 0, lg_300 = 0, lg_301 = 0;
+    let lg_302 = 0, lg_303 = 0, lg_304 = 0, lg_305 = 0, lg_306 = 0, lg_307 = 0, lg_308 = 0, lg_309 = 0;
+    let lg_310 = 0, lg_311 = 0, lg_312 = 0, lg_313 = 0, lg_314 = 0, lg_315 = 0, lg_316 = 0, lg_317 = 0;
+    let lg_318 = 0, lg_319 = 0, lg_320 = 0, lg_321 = 0, lg_322 = 0, lg_323 = 0, lg_324 = 0, lg_325 = 0;
+    let lg_326 = 0, lg_327 = 0, lg_328 = 0, lg_329 = 0, lg_330 = 0, lg_331 = 0, lg_332 = 0, lg_333 = 0;
+    let lg_334 = 0, lg_335 = 0, lg_336 = 0, lg_337 = 0, lg_338 = 0, lg_339 = 0, lg_340 = 0, lg_341 = 0;
+    let lg_342 = 0, lg_343 = 0, lg_344 = 0, lg_345 = 0, lg_346 = 0, lg_347 = 0, lg_348 = 0, lg_349 = 0;
+    let lg_350 = 0, lg_351 = 0, lg_352 = 0, lg_353 = 0, lg_354 = 0, lg_355 = 0, lg_356 = 0, lg_357 = 0;
+    let lg_358 = 0, lg_359 = 0, lg_360 = 0, lg_361 = 0, lg_362 = 0, lg_363 = 0, lg_364 = 0, lg_365 = 0;
+    let lg_366 = 0, lg_367 = 0, lg_368 = 0, lg_369 = 0, lg_370 = 0, lg_371 = 0, lg_372 = 0, lg_373 = 0;
+    let lg_374 = 0, lg_375 = 0, lg_376 = 0, lg_377 = 0, lg_378 = 0, lg_379 = 0, lg_380 = 0, lg_381 = 0;
+    let lg_382 = 0, lg_383 = 0, lg_384 = 0, lg_385 = 0, lg_386 = 0, lg_387 = 0, lg_388 = 0, lg_389 = 0;
+    let lg_390 = 0, lg_391 = 0, lg_392 = 0, lg_393 = 0, lg_394 = 0, lg_395 = 0, lg_396 = 0, lg_397 = 0;
+    let lg_398 = 0, lg_399 = 0, lg_400 = 0, lg_401 = 0, lg_402 = 0, lg_403 = 0, lg_404 = 0, lg_405 = 0;
+    let lg_406 = 0, lg_407 = 0, lg_408 = 0, lg_409 = 0, lg_410 = 0, lg_411 = 0, lg_412 = 0, lg_413 = 0;
+    let lg_414 = 0, lg_415 = 0, lg_416 = 0, lg_417 = 0, lg_418 = 0, lg_419 = 0, lg_420 = 0, lg_421 = 0;
+    let lg_422 = 0, lg_423 = 0, lg_424 = 0, lg_425 = 0, lg_426 = 0;
+    i_lo_6 = s_lo_3;
+    i_hi_212 = s_hi_210;
+    first_7 = 1;
+    prev_lo_8 = 0;
+    prev_hi_213 = 0;
+    L0: {
+      L1: for (;;) {
+        lg_252 = +((i_hi_212 >>> 0) < (e_hi_211 >>> 0));
+        lg_253 = +(i_hi_212 === e_hi_211);
+        lg_254 = +((i_lo_6 >>> 0) < (e_lo_4 >>> 0));
+        lg_255 = lg_253 & lg_254;
+        lg_256 = lg_252 | lg_255;
+        stop_10 = lg_256 ^ 1;
+        if (stop_10 !== 0) break L0;
+        lg_257 = (e_lo_4 - i_lo_6) | 0;
+        lg_258 = +((e_lo_4 >>> 0) < (i_lo_6 >>> 0));
+        lg_259 = (e_hi_211 - i_hi_212) | 0;
+        lg_260 = (lg_259 - lg_258) | 0;
+        ifc_cond_130 = first_7;
+        ifc_ncond_131 = ifc_cond_130 ^ 1;
+        lg_261 = +((prev_hi_213 >>> 0) < (lg_260 >>> 0));
+        lg_262 = +(prev_hi_213 === lg_260);
+        lg_263 = +((prev_lo_8 >>> 0) <= (lg_257 >>> 0));
+        lg_264 = lg_262 & lg_263;
+        lg_265 = lg_261 | lg_264;
+        ifc_guard_132 = ifc_ncond_131 & lg_265;
+        if (ifc_guard_132 !== 0) {
+          throw new CleverTrap("loop measure did not decrease");
+        }
+        prev_lo_8 = lg_257;
+        prev_hi_213 = lg_260;
+        first_7 = 0;
+        if (dehyphen_5 !== 0) {
+          snap_lo_16 = i_lo_6;
+          snap_hi_216 = i_hi_212;
+          lg_266 = +((b_len_hi_209 >>> 0) < (snap_hi_216 >>> 0));
+          lg_267 = +(b_len_hi_209 === snap_hi_216);
+          lg_268 = +((b_len_lo_2 >>> 0) <= (snap_lo_16 >>> 0));
+          lg_269 = lg_267 & lg_268;
+          lg_270 = lg_266 | lg_269;
+          if (lg_270 !== 0) {
+            throw new CleverTrap("index out of bounds");
+          }
+          ld_18 = dv.getUint8((b_1 >>> 0) + (snap_lo_16 >>> 0));
+          lg_271 = +(ld_18 === 45);
+          and_15 = lg_271;
+        } else {
+          and_15 = 0;
+        }
+        ifc_cond_133 = and_15;
+        lg_272 = (i_lo_6 + 2) | 0;
+        lg_273 = +((lg_272 >>> 0) < (i_lo_6 >>> 0));
+        lg_274 = (i_hi_212 + 0) | 0;
+        lg_275 = (lg_274 + lg_273) | 0;
+        lg_276 = +((lg_275 >>> 0) < (i_hi_212 >>> 0));
+        lg_277 = +(lg_275 === i_hi_212);
+        lg_278 = +((lg_272 >>> 0) < (i_lo_6 >>> 0));
+        lg_279 = lg_277 & lg_278;
+        lg_280 = lg_276 | lg_279;
+        ifc_guard_135 = ifc_cond_133 & lg_280;
+        if (ifc_guard_135 !== 0) {
+          throw new CleverTrap("overflow");
+        }
+        lg_281 = +((lg_275 >>> 0) < (e_hi_211 >>> 0));
+        lg_282 = +(lg_275 === e_hi_211);
+        lg_283 = +((lg_272 >>> 0) < (e_lo_4 >>> 0));
+        lg_284 = lg_282 & lg_283;
+        lg_285 = lg_281 | lg_284;
+        and_20 = ifc_cond_133 !== 0 ? lg_285 : 0;
+        if (and_20 !== 0) {
+          lg_286 = (i_lo_6 + 1) | 0;
+          lg_287 = +((lg_286 >>> 0) < (i_lo_6 >>> 0));
+          lg_288 = (i_hi_212 + 0) | 0;
+          lg_289 = (lg_288 + lg_287) | 0;
+          lg_290 = +((b_len_hi_209 >>> 0) < (lg_289 >>> 0));
+          lg_291 = +(b_len_hi_209 === lg_289);
+          lg_292 = +((b_len_lo_2 >>> 0) <= (lg_286 >>> 0));
+          lg_293 = lg_291 & lg_292;
+          lg_294 = lg_290 | lg_293;
+          if (lg_294 !== 0) {
+            throw new CleverTrap("index out of bounds");
+          }
+          ld_28 = dv.getUint8((b_1 >>> 0) + (lg_286 >>> 0));
+          lg_295 = +(ld_28 === 10);
+          and_24 = lg_295;
+        } else {
+          and_24 = 0;
+        }
+        if (and_24 !== 0) {
+          lg_296 = (i_lo_6 + 2) | 0;
+          lg_297 = +((lg_296 >>> 0) < (i_lo_6 >>> 0));
+          lg_298 = (i_hi_212 + 0) | 0;
+          lg_299 = (lg_298 + lg_297) | 0;
+          lg_300 = (i_lo_6 + 2) | 0;
+          lg_301 = +((lg_300 >>> 0) < (i_lo_6 >>> 0));
+          lg_302 = (i_hi_212 + 0) | 0;
+          lg_303 = (lg_302 + lg_301) | 0;
+          call_lo_35 = f27_utLen(b_1, b_len_lo_2, b_len_hi_209, lg_300, lg_303);
+          call_hi_221 = R1;
+          call_36 = f28_utCp(b_1, b_len_lo_2, b_len_hi_209, lg_296, lg_299, call_lo_35, call_hi_221);
+          call_113 = f32_utUpper(call_36);
+          lg_304 = +(call_113 !== call_36);
+          if (lg_304 !== 0) {
+            call_116 = f33_utLower(call_36);
+            lg_305 = +(call_116 === call_36);
+            and_115 = lg_305;
+          } else {
+            and_115 = 0;
+          }
+          ifc_cond_138 = and_115;
+          lg_306 = +(call_36 === 181);
+          or_118 = ifc_cond_138 !== 0 ? 1 : lg_306;
+          ifc_cond_142 = or_118;
+          lg_307 = +(call_36 === 223);
+          or_120 = ifc_cond_142 !== 0 ? 1 : lg_307;
+          ifc_cond_146 = or_120;
+          lg_308 = +(call_36 === 312);
+          or_122 = ifc_cond_146 !== 0 ? 1 : lg_308;
+          ifc_cond_150 = or_122;
+          lg_309 = +(call_36 === 329);
+          or_124 = ifc_cond_150 !== 0 ? 1 : lg_309;
+          ifc_cond_154 = or_124;
+          lg_310 = +(call_36 === 383);
+          or_126 = ifc_cond_154 !== 0 ? 1 : lg_310;
+          ifc_cond_158 = or_126;
+          lg_311 = +(call_36 === 962);
+          or_128 = ifc_cond_158 !== 0 ? 1 : lg_311;
+          call_37 = or_128;
+          and_30 = call_37;
+        } else {
+          and_30 = 0;
+        }
+        if (and_30 !== 0) {
+          lg_312 = (i_lo_6 + 2) | 0;
+          lg_313 = +((lg_312 >>> 0) < (i_lo_6 >>> 0));
+          lg_314 = (i_hi_212 + 0) | 0;
+          lg_315 = (lg_314 + lg_313) | 0;
+          i_lo_6 = lg_312;
+          i_hi_212 = lg_315;
+        } else {
+          call_lo_40 = f27_utLen(b_1, b_len_lo_2, b_len_hi_209, i_lo_6, i_hi_212);
+          call_hi_223 = R1;
+          call_41 = f28_utCp(b_1, b_len_lo_2, b_len_hi_209, i_lo_6, i_hi_212, call_lo_40, call_hi_223);
+          call_42 = f30_utIsSpace(call_41);
+          if (call_42 !== 0) {
+            j_lo_43 = i_lo_6;
+            j_hi_224 = i_hi_212;
+            breaks_44 = 0;
+            first_45 = 1;
+            prev_lo_46 = 0;
+            prev_hi_225 = 0;
+            L2: {
+              L3: for (;;) {
+                lg_316 = +((j_hi_224 >>> 0) < (e_hi_211 >>> 0));
+                lg_317 = +(j_hi_224 === e_hi_211);
+                lg_318 = +((j_lo_43 >>> 0) < (e_lo_4 >>> 0));
+                lg_319 = lg_317 & lg_318;
+                lg_320 = lg_316 | lg_319;
+                if (lg_320 !== 0) {
+                  snap_lo_49 = j_lo_43;
+                  snap_hi_226 = j_hi_224;
+                  call_lo_50 = f27_utLen(b_1, b_len_lo_2, b_len_hi_209, j_lo_43, j_hi_224);
+                  call_hi_227 = R1;
+                  call_51 = f28_utCp(b_1, b_len_lo_2, b_len_hi_209, snap_lo_49, snap_hi_226, call_lo_50, call_hi_227);
+                  call_52 = f30_utIsSpace(call_51);
+                  and_48 = call_52;
+                } else {
+                  and_48 = 0;
+                }
+                stop_53 = and_48 ^ 1;
+                if (stop_53 !== 0) break L2;
+                lg_321 = (e_lo_4 - j_lo_43) | 0;
+                lg_322 = +((e_lo_4 >>> 0) < (j_lo_43 >>> 0));
+                lg_323 = (e_hi_211 - j_hi_224) | 0;
+                lg_324 = (lg_323 - lg_322) | 0;
+                ifc_cond_162 = first_45;
+                ifc_ncond_163 = ifc_cond_162 ^ 1;
+                lg_325 = +((prev_hi_225 >>> 0) < (lg_324 >>> 0));
+                lg_326 = +(prev_hi_225 === lg_324);
+                lg_327 = +((prev_lo_46 >>> 0) <= (lg_321 >>> 0));
+                lg_328 = lg_326 & lg_327;
+                lg_329 = lg_325 | lg_328;
+                ifc_guard_164 = ifc_ncond_163 & lg_329;
+                if (ifc_guard_164 !== 0) {
+                  throw new CleverTrap("loop measure did not decrease");
+                }
+                prev_lo_46 = lg_321;
+                prev_hi_225 = lg_324;
+                first_45 = 0;
+                snap_lo_58 = j_lo_43;
+                snap_hi_230 = j_hi_224;
+                lg_330 = +((b_len_hi_209 >>> 0) < (snap_hi_230 >>> 0));
+                lg_331 = +(b_len_hi_209 === snap_hi_230);
+                lg_332 = +((b_len_lo_2 >>> 0) <= (snap_lo_58 >>> 0));
+                lg_333 = lg_331 & lg_332;
+                lg_334 = lg_330 | lg_333;
+                if (lg_334 !== 0) {
+                  throw new CleverTrap("index out of bounds");
+                }
+                ld_60 = dv.getUint8((b_1 >>> 0) + (snap_lo_58 >>> 0));
+                lg_335 = +(ld_60 === 10);
+                breaks_44 = lg_335 !== 0 ? 1 : breaks_44;
+                snap_lo_62 = j_lo_43;
+                snap_hi_231 = j_hi_224;
+                call_lo_63 = f27_utLen(b_1, b_len_lo_2, b_len_hi_209, j_lo_43, j_hi_224);
+                call_hi_232 = R1;
+                lg_336 = (snap_lo_62 + call_lo_63) | 0;
+                lg_337 = +((lg_336 >>> 0) < (snap_lo_62 >>> 0));
+                lg_338 = (snap_hi_231 + call_hi_232) | 0;
+                lg_339 = (lg_338 + lg_337) | 0;
+                lg_340 = +((lg_339 >>> 0) < (snap_hi_231 >>> 0));
+                lg_341 = +(lg_339 === snap_hi_231);
+                lg_342 = +((lg_336 >>> 0) < (snap_lo_62 >>> 0));
+                lg_343 = lg_341 & lg_342;
+                lg_344 = lg_340 | lg_343;
+                if (lg_344 !== 0) {
+                  throw new CleverTrap("overflow");
+                }
+                j_lo_43 = lg_336;
+                j_hi_224 = lg_339;
+                continue L3;
+                break L3;
+              }
+            }
+            if (breaks_44 !== 0) {
+              hd_66 = dv.getInt32((out_0 >>> 0), true);
+              blen_lo_67 = dv.getInt32((hd_66 >>> 0) + 8, true);
+              blen_hi_234 = dv.getInt32((hd_66 >>> 0) + 12, true);
+              lg_345 = (blen_lo_67 + 1) | 0;
+              lg_346 = +((lg_345 >>> 0) < (blen_lo_67 >>> 0));
+              lg_347 = (blen_hi_234 + 0) | 0;
+              lg_348 = (lg_347 + lg_346) | 0;
+              rc_lo_69 = dv.getInt32((hd_66 >>> 0), true);
+              rc_hi_236 = dv.getInt32((hd_66 >>> 0) + 4, true);
+              cap_lo_70 = dv.getInt32((hd_66 >>> 0) + 16, true);
+              cap_hi_237 = dv.getInt32((hd_66 >>> 0) + 20, true);
+              lg_349 = +(rc_lo_69 === 1);
+              lg_350 = +(rc_hi_236 === 0);
+              lg_351 = lg_349 & lg_350;
+              lg_352 = +((lg_348 >>> 0) < (cap_hi_237 >>> 0));
+              lg_353 = +(lg_348 === cap_hi_237);
+              lg_354 = +((lg_345 >>> 0) <= (cap_lo_70 >>> 0));
+              lg_355 = lg_353 & lg_354;
+              lg_356 = lg_352 | lg_355;
+              inplace_73 = lg_351 & lg_356;
+              if (inplace_73 !== 0) {
+                hd_74 = hd_66;
+              } else {
+                hd_74 = f52_clv$buf$reserve(hd_66, lg_345, lg_348, 1, 0, 32, 0);
+              }
+              dv.setInt32((out_0 >>> 0), hd_74, true);
+              dv.setUint32((out_0 >>> 0) + 4, 0, true);
+              dv.setUint8((hd_74 >>> 0) + (blen_lo_67 >>> 0) + 32, 32);
+              dv.setInt32((hd_74 >>> 0) + 8, lg_345, true);
+              dv.setInt32((hd_74 >>> 0) + 12, lg_348, true);
+            } else {
+              snap_lo_75 = j_lo_43;
+              snap_hi_238 = j_hi_224;
+              k_lo_76 = i_lo_6;
+              k_hi_239 = i_hi_212;
+              L2: {
+                L3: for (;;) {
+                  lg_357 = +((snap_hi_238 >>> 0) < (k_hi_239 >>> 0));
+                  lg_358 = +(snap_hi_238 === k_hi_239);
+                  lg_359 = +((snap_lo_75 >>> 0) <= (k_lo_76 >>> 0));
+                  lg_360 = lg_358 & lg_359;
+                  lg_361 = lg_357 | lg_360;
+                  if (lg_361 !== 0) break L2;
+                  lg_362 = +((b_len_hi_209 >>> 0) < (k_hi_239 >>> 0));
+                  lg_363 = +(b_len_hi_209 === k_hi_239);
+                  lg_364 = +((b_len_lo_2 >>> 0) <= (k_lo_76 >>> 0));
+                  lg_365 = lg_363 & lg_364;
+                  lg_366 = lg_362 | lg_365;
+                  if (lg_366 !== 0) {
+                    throw new CleverTrap("index out of bounds");
+                  }
+                  lg_197 = k_lo_76;
+                  ld_79 = dv.getUint8((b_1 >>> 0) + (lg_197 >>> 0));
+                  hd_80 = dv.getInt32((out_0 >>> 0), true);
+                  blen_lo_81 = dv.getInt32((hd_80 >>> 0) + 8, true);
+                  blen_hi_240 = dv.getInt32((hd_80 >>> 0) + 12, true);
+                  lg_367 = (blen_lo_81 + 1) | 0;
+                  lg_368 = +((lg_367 >>> 0) < (blen_lo_81 >>> 0));
+                  lg_369 = (blen_hi_240 + 0) | 0;
+                  lg_370 = (lg_369 + lg_368) | 0;
+                  rc_lo_83 = dv.getInt32((hd_80 >>> 0), true);
+                  rc_hi_242 = dv.getInt32((hd_80 >>> 0) + 4, true);
+                  cap_lo_84 = dv.getInt32((hd_80 >>> 0) + 16, true);
+                  cap_hi_243 = dv.getInt32((hd_80 >>> 0) + 20, true);
+                  lg_371 = +(rc_lo_83 === 1);
+                  lg_372 = +(rc_hi_242 === 0);
+                  lg_373 = lg_371 & lg_372;
+                  lg_374 = +((lg_370 >>> 0) < (cap_hi_243 >>> 0));
+                  lg_375 = +(lg_370 === cap_hi_243);
+                  lg_376 = +((lg_367 >>> 0) <= (cap_lo_84 >>> 0));
+                  lg_377 = lg_375 & lg_376;
+                  lg_378 = lg_374 | lg_377;
+                  inplace_87 = lg_373 & lg_378;
+                  if (inplace_87 !== 0) {
+                    hd_88 = hd_80;
+                  } else {
+                    hd_88 = f52_clv$buf$reserve(hd_80, lg_367, lg_370, 1, 0, 32, 0);
+                  }
+                  dv.setInt32((out_0 >>> 0), hd_88, true);
+                  dv.setUint32((out_0 >>> 0) + 4, 0, true);
+                  dv.setUint8((hd_88 >>> 0) + (blen_lo_81 >>> 0) + 32, ld_79);
+                  dv.setInt32((hd_88 >>> 0) + 8, lg_367, true);
+                  dv.setInt32((hd_88 >>> 0) + 12, lg_370, true);
+                  lg_379 = (k_lo_76 + 1) | 0;
+                  lg_380 = +((lg_379 >>> 0) < (k_lo_76 >>> 0));
+                  lg_381 = (k_hi_239 + 0) | 0;
+                  lg_382 = (lg_381 + lg_380) | 0;
+                  k_lo_76 = lg_379;
+                  k_hi_239 = lg_382;
+                  continue L3;
+                  break L3;
+                }
+              }
+            }
+            i_lo_6 = j_lo_43;
+            i_hi_212 = j_hi_224;
+          } else {
+            k_1_lo_89 = 0;
+            k_1_hi_244 = 0;
+            L2: {
+              L3: for (;;) {
+                lg_383 = +((call_hi_223 >>> 0) < (k_1_hi_244 >>> 0));
+                lg_384 = +(call_hi_223 === k_1_hi_244);
+                lg_385 = +((call_lo_40 >>> 0) <= (k_1_lo_89 >>> 0));
+                lg_386 = lg_384 & lg_385;
+                lg_387 = lg_383 | lg_386;
+                if (lg_387 !== 0) break L2;
+                lg_388 = (i_lo_6 + k_1_lo_89) | 0;
+                lg_389 = +((lg_388 >>> 0) < (i_lo_6 >>> 0));
+                lg_390 = (i_hi_212 + k_1_hi_244) | 0;
+                lg_391 = (lg_390 + lg_389) | 0;
+                lg_392 = +((lg_391 >>> 0) < (i_hi_212 >>> 0));
+                lg_393 = +(lg_391 === i_hi_212);
+                lg_394 = +((lg_388 >>> 0) < (i_lo_6 >>> 0));
+                lg_395 = lg_393 & lg_394;
+                lg_396 = lg_392 | lg_395;
+                if (lg_396 !== 0) {
+                  throw new CleverTrap("overflow");
+                }
+                lg_397 = +((b_len_hi_209 >>> 0) < (lg_391 >>> 0));
+                lg_398 = +(b_len_hi_209 === lg_391);
+                lg_399 = +((b_len_lo_2 >>> 0) <= (lg_388 >>> 0));
+                lg_400 = lg_398 & lg_399;
+                lg_401 = lg_397 | lg_400;
+                if (lg_401 !== 0) {
+                  throw new CleverTrap("index out of bounds");
+                }
+                ld_94 = dv.getUint8((b_1 >>> 0) + (lg_388 >>> 0));
+                hd_95 = dv.getInt32((out_0 >>> 0), true);
+                blen_lo_96 = dv.getInt32((hd_95 >>> 0) + 8, true);
+                blen_hi_246 = dv.getInt32((hd_95 >>> 0) + 12, true);
+                lg_402 = (blen_lo_96 + 1) | 0;
+                lg_403 = +((lg_402 >>> 0) < (blen_lo_96 >>> 0));
+                lg_404 = (blen_hi_246 + 0) | 0;
+                lg_405 = (lg_404 + lg_403) | 0;
+                rc_lo_98 = dv.getInt32((hd_95 >>> 0), true);
+                rc_hi_248 = dv.getInt32((hd_95 >>> 0) + 4, true);
+                cap_lo_99 = dv.getInt32((hd_95 >>> 0) + 16, true);
+                cap_hi_249 = dv.getInt32((hd_95 >>> 0) + 20, true);
+                lg_406 = +(rc_lo_98 === 1);
+                lg_407 = +(rc_hi_248 === 0);
+                lg_408 = lg_406 & lg_407;
+                lg_409 = +((lg_405 >>> 0) < (cap_hi_249 >>> 0));
+                lg_410 = +(lg_405 === cap_hi_249);
+                lg_411 = +((lg_402 >>> 0) <= (cap_lo_99 >>> 0));
+                lg_412 = lg_410 & lg_411;
+                lg_413 = lg_409 | lg_412;
+                inplace_102 = lg_408 & lg_413;
+                if (inplace_102 !== 0) {
+                  hd_103 = hd_95;
+                } else {
+                  hd_103 = f52_clv$buf$reserve(hd_95, lg_402, lg_405, 1, 0, 32, 0);
+                }
+                dv.setInt32((out_0 >>> 0), hd_103, true);
+                dv.setUint32((out_0 >>> 0) + 4, 0, true);
+                dv.setUint8((hd_103 >>> 0) + (blen_lo_96 >>> 0) + 32, ld_94);
+                dv.setInt32((hd_103 >>> 0) + 8, lg_402, true);
+                dv.setInt32((hd_103 >>> 0) + 12, lg_405, true);
+                lg_414 = (k_1_lo_89 + 1) | 0;
+                lg_415 = +((lg_414 >>> 0) < (k_1_lo_89 >>> 0));
+                lg_416 = (k_1_hi_244 + 0) | 0;
+                lg_417 = (lg_416 + lg_415) | 0;
+                k_1_lo_89 = lg_414;
+                k_1_hi_244 = lg_417;
+                continue L3;
+                break L3;
+              }
+            }
+            lg_418 = (i_lo_6 + call_lo_40) | 0;
+            lg_419 = +((lg_418 >>> 0) < (i_lo_6 >>> 0));
+            lg_420 = (i_hi_212 + call_hi_223) | 0;
+            lg_421 = (lg_420 + lg_419) | 0;
+            lg_422 = +((lg_421 >>> 0) < (i_hi_212 >>> 0));
+            lg_423 = +(lg_421 === i_hi_212);
+            lg_424 = +((lg_418 >>> 0) < (i_lo_6 >>> 0));
+            lg_425 = lg_423 & lg_424;
+            lg_426 = lg_422 | lg_425;
+            if (lg_426 !== 0) {
+              throw new CleverTrap("overflow");
+            }
+            i_lo_6 = lg_418;
+            i_hi_212 = lg_421;
+          }
+        }
+        continue L1;
+        break L1;
+      }
+    }
+    return;
+  }
+
+  // `lineBreaks`, exported as "lineBreaks"
+  function f45_lineBreaks(text_0, text_len_lo_1, text_len_hi_350, mode_2) {
+    let call_3 = 0, t_4 = 0, clv$empty_5 = 0, out_6 = 0, hd_8 = 0, blen_lo_9 = 0, blen_hi_351 = 0, p_10 = 0;
+    let hd_11 = 0, blen_lo_12 = 0, blen_hi_352 = 0, hd_13 = 0, hd_14 = 0, hd_15 = 0, run_lo_17 = 0, run_hi_353 = 0;
+    let hd_20 = 0, blen_lo_21 = 0, blen_hi_355 = 0, i_lo_23 = 0, i_hi_356 = 0, hd_25 = 0, blen_lo_26 = 0, blen_hi_357 = 0;
+    let ld_29 = 0, hd_34 = 0, blen_lo_35 = 0, blen_hi_359 = 0, rc_lo_37 = 0, rc_hi_361 = 0, cap_lo_38 = 0, cap_hi_362 = 0;
+    let inplace_41 = 0, hd_42 = 0, hd_43 = 0, blen_lo_44 = 0, blen_hi_363 = 0, ld_47 = 0, hd_48 = 0, blen_lo_49 = 0;
+    let blen_hi_364 = 0, rc_lo_51 = 0, rc_hi_366 = 0, cap_lo_52 = 0, cap_hi_367 = 0, inplace_55 = 0, hd_56 = 0, hd_57 = 0;
+    let hd_58 = 0, hd_59 = 0, ps_lo_61 = 0, ps_hi_368 = 0, i_1_lo_62 = 0, i_1_hi_369 = 0, first_65 = 0, prev_lo_66 = 0;
+    let prev_hi_371 = 0, hd_67 = 0, blen_lo_68 = 0, blen_hi_372 = 0, stop_71 = 0, hd_73 = 0, blen_lo_74 = 0, blen_hi_374 = 0;
+    let hd_79 = 0, blen_lo_80 = 0, blen_hi_376 = 0, p_82 = 0, call_lo_83 = 0, call_hi_377 = 0, hd_84 = 0, blen_lo_85 = 0;
+    let blen_hi_378 = 0, p_87 = 0, call_88 = 0, call_89 = 0, j_lo_90 = 0, j_hi_379 = 0, hd_91 = 0, blen_lo_92 = 0;
+    let blen_hi_380 = 0, firstLf_lo_94 = 0, firstLf_hi_381 = 0, lastLf_lo_95 = 0, lastLf_hi_382 = 0, lfs_lo_96 = 0, lfs_hi_383 = 0, first_97 = 0;
+    let prev_lo_98 = 0, prev_hi_384 = 0, hd_99 = 0, blen_lo_100 = 0, blen_hi_385 = 0, and_103 = 0, hd_104 = 0, blen_lo_105 = 0;
+    let blen_hi_386 = 0, p_107 = 0, snap_lo_108 = 0, snap_hi_387 = 0, hd_109 = 0, blen_lo_110 = 0, blen_hi_388 = 0, p_112 = 0;
+    let call_lo_113 = 0, call_hi_389 = 0, call_114 = 0, call_115 = 0, stop_116 = 0, hd_118 = 0, blen_lo_119 = 0, blen_hi_391 = 0;
+    let hd_124 = 0, blen_lo_125 = 0, blen_hi_393 = 0, snap_lo_127 = 0, ld_129 = 0, snap_lo_134 = 0, snap_hi_396 = 0, hd_135 = 0;
+    let blen_lo_136 = 0, blen_hi_397 = 0, p_138 = 0, call_lo_139 = 0, call_hi_398 = 0, hd_143 = 0, blen_lo_144 = 0, blen_hi_400 = 0;
+    let p_146 = 0, hd_147 = 0, blen_lo_148 = 0, blen_hi_401 = 0, rc_lo_150 = 0, rc_hi_403 = 0, cap_lo_151 = 0, cap_hi_404 = 0;
+    let inplace_154 = 0, hd_155 = 0, hd_156 = 0, blen_lo_157 = 0, blen_hi_405 = 0, rc_lo_159 = 0, rc_hi_407 = 0, cap_lo_160 = 0;
+    let cap_hi_408 = 0, inplace_163 = 0, hd_164 = 0, hd_181 = 0, blen_lo_182 = 0, blen_hi_414 = 0, p_183 = 0, hd_184 = 0;
+    let blen_lo_185 = 0, blen_hi_415 = 0, hd_186 = 0, hd_187 = 0, hd_188 = 0, hd_189 = 0, blen_lo_190 = 0, blen_hi_416 = 0;
+    let p_191 = 0, call_192 = 0, ls_193 = 0, any_194 = 0, hd_199 = 0, blen_lo_200 = 0, blen_hi_419 = 0, k_lo_203 = 0;
+    let k_hi_421 = 0, hd_205 = 0, blen_lo_206 = 0, blen_hi_422 = 0, ld_lo_210 = 0, ld_hi_424 = 0, e_lo_211 = 0, e_hi_425 = 0;
+    let first_212 = 0, prev_lo_213 = 0, prev_hi_426 = 0, hd_214 = 0, blen_lo_215 = 0, blen_hi_427 = 0, and_218 = 0, hd_219 = 0;
+    let blen_lo_220 = 0, blen_hi_428 = 0, snap_lo_222 = 0, ld_224 = 0, stop_226 = 0, hd_228 = 0, blen_lo_229 = 0, blen_hi_431 = 0;
+    let hd_236 = 0, blen_lo_237 = 0, blen_hi_434 = 0, p_239 = 0, call_240 = 0, t_241 = 0, hd_242 = 0, blen_lo_243 = 0;
+    let blen_hi_435 = 0, rc_lo_245 = 0, rc_hi_437 = 0, cap_lo_246 = 0, cap_hi_438 = 0, inplace_249 = 0, hd_250 = 0, hd_251 = 0;
+    let blen_lo_252 = 0, blen_hi_439 = 0, rc_lo_254 = 0, rc_hi_441 = 0, cap_lo_255 = 0, cap_hi_442 = 0, inplace_258 = 0, hd_259 = 0;
+    let snap_lo_260 = 0, snap_hi_443 = 0, i2_lo_261 = 0, i2_hi_444 = 0, hd_263 = 0, blen_lo_264 = 0, blen_hi_445 = 0, ld_267 = 0;
+    let hd_268 = 0, blen_lo_269 = 0, blen_hi_446 = 0, rc_lo_271 = 0, rc_hi_448 = 0, cap_lo_272 = 0, cap_hi_449 = 0, inplace_275 = 0;
+    let hd_276 = 0, hd_277 = 0, hd_278 = 0, hd_279 = 0, hd_280 = 0, ifc_cond_281 = 0, ifc_ncond_282 = 0, ifc_guard_283 = 0;
+    let ifc_cond_284 = 0, ifc_ncond_285 = 0, ifc_guard_286 = 0, ifc_slot_lo_289 = 0, ifc_slot_hi_450 = 0, ifc_slot_lo_292 = 0, ifc_slot_hi_451 = 0, ifc_slot_lo_293 = 0;
+    let ifc_slot_hi_452 = 0, ifc_guard_294 = 0, ifc_cond_296 = 0, ifc_ncond_297 = 0, ifc_guard_298 = 0, lg_302 = 0, lg_309 = 0, lg_346 = 0;
+    let lg_454 = 0, lg_455 = 0, lg_456 = 0, lg_457 = 0, lg_458 = 0, lg_459 = 0, lg_460 = 0, lg_461 = 0;
+    let lg_462 = 0, lg_463 = 0, lg_464 = 0, lg_465 = 0, lg_466 = 0, lg_467 = 0, lg_468 = 0, lg_469 = 0;
+    let lg_470 = 0, lg_472 = 0, lg_473 = 0, lg_474 = 0, lg_475 = 0, lg_476 = 0, lg_477 = 0, lg_478 = 0;
+    let lg_479 = 0, lg_480 = 0, lg_481 = 0, lg_482 = 0, lg_483 = 0, lg_484 = 0, lg_485 = 0, lg_486 = 0;
+    let lg_487 = 0, lg_488 = 0, lg_489 = 0, lg_490 = 0, lg_491 = 0, lg_492 = 0, lg_493 = 0, lg_494 = 0;
+    let lg_495 = 0, lg_496 = 0, lg_497 = 0, lg_498 = 0, lg_499 = 0, lg_500 = 0, lg_501 = 0, lg_502 = 0;
+    let lg_503 = 0, lg_504 = 0, lg_505 = 0, lg_506 = 0, lg_507 = 0, lg_508 = 0, lg_509 = 0, lg_510 = 0;
+    let lg_511 = 0, lg_512 = 0, lg_513 = 0, lg_514 = 0, lg_515 = 0, lg_516 = 0, lg_517 = 0, lg_518 = 0;
+    let lg_519 = 0, lg_520 = 0, lg_521 = 0, lg_522 = 0, lg_523 = 0, lg_524 = 0, lg_525 = 0, lg_526 = 0;
+    let lg_527 = 0, lg_528 = 0, lg_529 = 0, lg_530 = 0, lg_531 = 0, lg_532 = 0, lg_533 = 0, lg_534 = 0;
+    let lg_535 = 0, lg_536 = 0, lg_537 = 0, lg_538 = 0, lg_539 = 0, lg_540 = 0, lg_541 = 0, lg_542 = 0;
+    let lg_543 = 0, lg_544 = 0, lg_545 = 0, lg_546 = 0, lg_547 = 0, lg_548 = 0, lg_549 = 0, lg_550 = 0;
+    let lg_551 = 0, lg_552 = 0, lg_553 = 0, lg_554 = 0, lg_555 = 0, lg_556 = 0, lg_557 = 0, lg_558 = 0;
+    let lg_559 = 0, lg_560 = 0, lg_561 = 0, lg_562 = 0, lg_563 = 0, lg_564 = 0, lg_565 = 0, lg_566 = 0;
+    let lg_567 = 0, lg_568 = 0, lg_569 = 0, lg_570 = 0, lg_571 = 0, lg_572 = 0, lg_573 = 0, lg_574 = 0;
+    let lg_575 = 0, lg_576 = 0, lg_577 = 0, lg_578 = 0, lg_579 = 0, lg_580 = 0, lg_581 = 0, lg_582 = 0;
+    let lg_583 = 0, lg_584 = 0, lg_585 = 0, lg_586 = 0, lg_587 = 0, lg_588 = 0, lg_589 = 0, lg_590 = 0;
+    let lg_591 = 0, lg_592 = 0, lg_593 = 0, lg_594 = 0, lg_595 = 0, lg_596 = 0, lg_597 = 0, lg_598 = 0;
+    let lg_599 = 0, lg_600 = 0, lg_601 = 0, q_lo_602 = 0, q_hi_603 = 0, r_lo_604 = 0, r_hi_605 = 0, lg_606 = 0;
+    let lg_607 = 0, lg_608 = 0, lg_609 = 0, lg_610 = 0, lg_611 = 0, lg_617 = 0, lg_618 = 0, lg_619 = 0;
+    let lg_620 = 0, lg_621 = 0, lg_622 = 0, lg_623 = 0, lg_624 = 0, lg_625 = 0, lg_626 = 0, lg_627 = 0;
+    let lg_628 = 0, lg_629 = 0, lg_630 = 0, lg_631 = 0, lg_632 = 0, lg_633 = 0, lg_634 = 0, lg_635 = 0;
+    let lg_636 = 0, lg_637 = 0, lg_638 = 0, lg_639 = 0, lg_640 = 0, lg_641 = 0, lg_642 = 0, lg_643 = 0;
+    let lg_644 = 0, lg_645 = 0, lg_646 = 0, lg_647 = 0, lg_648 = 0, lg_649 = 0, lg_650 = 0, lg_651 = 0;
+    let lg_652 = 0, lg_653 = 0, lg_654 = 0, lg_655 = 0, lg_656 = 0, lg_657 = 0, lg_658 = 0, lg_659 = 0;
+    let lg_660 = 0, lg_661 = 0, lg_662 = 0, lg_663 = 0, lg_664 = 0, lg_665 = 0, lg_666 = 0, lg_667 = 0;
+    let lg_668 = 0, lg_669 = 0, lg_670 = 0, lg_671 = 0, lg_672 = 0, lg_673 = 0, lg_674 = 0, lg_675 = 0;
+    let lg_676 = 0, lg_677 = 0, lg_678 = 0, lg_679 = 0, lg_680 = 0, lg_681 = 0, lg_682 = 0, lg_683 = 0;
+    let lg_684 = 0, lg_685 = 0, lg_686 = 0, lg_687 = 0, lg_688 = 0, lg_689 = 0;
+    const sp0 = SP;
+    t_4 = alloca(8, 8);
+    clv$empty_5 = 16;
+    out_6 = alloca(8, 8);
+    ls_193 = alloca(8, 8);
+    call_3 = f43_tidyStart(text_0, text_len_lo_1, text_len_hi_350);
+    dv.setInt32((t_4 >>> 0), call_3, true);
+    dv.setUint32((t_4 >>> 0) + 4, 0, true);
+    dv.setInt32((out_6 >>> 0), clv$empty_5, true);
+    dv.setUint32((out_6 >>> 0) + 4, 0, true);
+    lg_454 = +(mode_2 === 3);
+    if (lg_454 !== 0) {
+      hd_8 = dv.getInt32((t_4 >>> 0), true);
+      blen_lo_9 = dv.getInt32((hd_8 >>> 0) + 8, true);
+      blen_hi_351 = dv.getInt32((hd_8 >>> 0) + 12, true);
+      p_10 = ((hd_8 >>> 0) + 32) | 0;
+      hd_11 = dv.getInt32((t_4 >>> 0), true);
+      blen_lo_12 = dv.getInt32((hd_11 >>> 0) + 8, true);
+      blen_hi_352 = dv.getInt32((hd_11 >>> 0) + 12, true);
+      f44_flowInto(out_6, p_10, blen_lo_9, blen_hi_351, 0, 0, blen_lo_12, blen_hi_352, 0);
+      hd_13 = dv.getInt32((out_6 >>> 0), true);
+      dv.setInt32((out_6 >>> 0), clv$empty_5, true);
+      dv.setUint32((out_6 >>> 0) + 4, 0, true);
+      hd_14 = dv.getInt32((out_6 >>> 0), true);
+      f53_clv$buf$drop(hd_14);
+      hd_15 = dv.getInt32((t_4 >>> 0), true);
+      f53_clv$buf$drop(hd_15);
+      SP = sp0;
+      return hd_13;
+    }
+    lg_455 = +(mode_2 === 2);
+    if (lg_455 !== 0) {
+      run_lo_17 = 0;
+      run_hi_353 = 0;
+      hd_20 = dv.getInt32((t_4 >>> 0), true);
+      blen_lo_21 = dv.getInt32((hd_20 >>> 0) + 8, true);
+      blen_hi_355 = dv.getInt32((hd_20 >>> 0) + 12, true);
+      i_lo_23 = 0;
+      i_hi_356 = 0;
+      L0: {
+        L1: for (;;) {
+          lg_456 = +((blen_hi_355 >>> 0) < (i_hi_356 >>> 0));
+          lg_457 = +(blen_hi_355 === i_hi_356);
+          lg_458 = +((blen_lo_21 >>> 0) <= (i_lo_23 >>> 0));
+          lg_459 = lg_457 & lg_458;
+          lg_460 = lg_456 | lg_459;
+          if (lg_460 !== 0) break L0;
+          hd_25 = dv.getInt32((t_4 >>> 0), true);
+          blen_lo_26 = dv.getInt32((hd_25 >>> 0) + 8, true);
+          blen_hi_357 = dv.getInt32((hd_25 >>> 0) + 12, true);
+          lg_302 = i_lo_23;
+          ld_29 = dv.getUint8((hd_25 >>> 0) + (lg_302 >>> 0) + 32);
+          lg_461 = +(ld_29 === 10);
+          if (lg_461 !== 0) {
+            lg_462 = (run_lo_17 + 1) | 0;
+            lg_463 = +((lg_462 >>> 0) < (run_lo_17 >>> 0));
+            lg_464 = (run_hi_353 + 0) | 0;
+            lg_465 = (lg_464 + lg_463) | 0;
+            lg_466 = +((lg_465 >>> 0) < (run_hi_353 >>> 0));
+            lg_467 = +(lg_465 === run_hi_353);
+            lg_468 = +((lg_462 >>> 0) < (run_lo_17 >>> 0));
+            lg_469 = lg_467 & lg_468;
+            lg_470 = lg_466 | lg_469;
+            if (lg_470 !== 0) {
+              throw new CleverTrap("overflow");
+            }
+            run_lo_17 = lg_462;
+            run_hi_353 = lg_465;
+            lg_472 = +(lg_465 === 0);
+            lg_473 = +((lg_462 >>> 0) <= 2);
+            lg_474 = lg_472 & lg_473;
+            lg_475 = 0 | lg_474;
+            if (lg_475 !== 0) {
+              hd_34 = dv.getInt32((out_6 >>> 0), true);
+              blen_lo_35 = dv.getInt32((hd_34 >>> 0) + 8, true);
+              blen_hi_359 = dv.getInt32((hd_34 >>> 0) + 12, true);
+              lg_476 = (blen_lo_35 + 1) | 0;
+              lg_477 = +((lg_476 >>> 0) < (blen_lo_35 >>> 0));
+              lg_478 = (blen_hi_359 + 0) | 0;
+              lg_479 = (lg_478 + lg_477) | 0;
+              rc_lo_37 = dv.getInt32((hd_34 >>> 0), true);
+              rc_hi_361 = dv.getInt32((hd_34 >>> 0) + 4, true);
+              cap_lo_38 = dv.getInt32((hd_34 >>> 0) + 16, true);
+              cap_hi_362 = dv.getInt32((hd_34 >>> 0) + 20, true);
+              lg_480 = +(rc_lo_37 === 1);
+              lg_481 = +(rc_hi_361 === 0);
+              lg_482 = lg_480 & lg_481;
+              lg_483 = +((lg_479 >>> 0) < (cap_hi_362 >>> 0));
+              lg_484 = +(lg_479 === cap_hi_362);
+              lg_485 = +((lg_476 >>> 0) <= (cap_lo_38 >>> 0));
+              lg_486 = lg_484 & lg_485;
+              lg_487 = lg_483 | lg_486;
+              inplace_41 = lg_482 & lg_487;
+              if (inplace_41 !== 0) {
+                hd_42 = hd_34;
+              } else {
+                hd_42 = f52_clv$buf$reserve(hd_34, lg_476, lg_479, 1, 0, 32, 0);
+              }
+              dv.setInt32((out_6 >>> 0), hd_42, true);
+              dv.setUint32((out_6 >>> 0) + 4, 0, true);
+              dv.setUint8((hd_42 >>> 0) + (blen_lo_35 >>> 0) + 32, 10);
+              dv.setInt32((hd_42 >>> 0) + 8, lg_476, true);
+              dv.setInt32((hd_42 >>> 0) + 12, lg_479, true);
+            }
+          } else {
+            run_lo_17 = 0;
+            run_hi_353 = 0;
+            hd_43 = dv.getInt32((t_4 >>> 0), true);
+            blen_lo_44 = dv.getInt32((hd_43 >>> 0) + 8, true);
+            blen_hi_363 = dv.getInt32((hd_43 >>> 0) + 12, true);
+            lg_309 = i_lo_23;
+            ld_47 = dv.getUint8((hd_43 >>> 0) + (lg_309 >>> 0) + 32);
+            hd_48 = dv.getInt32((out_6 >>> 0), true);
+            blen_lo_49 = dv.getInt32((hd_48 >>> 0) + 8, true);
+            blen_hi_364 = dv.getInt32((hd_48 >>> 0) + 12, true);
+            lg_488 = (blen_lo_49 + 1) | 0;
+            lg_489 = +((lg_488 >>> 0) < (blen_lo_49 >>> 0));
+            lg_490 = (blen_hi_364 + 0) | 0;
+            lg_491 = (lg_490 + lg_489) | 0;
+            rc_lo_51 = dv.getInt32((hd_48 >>> 0), true);
+            rc_hi_366 = dv.getInt32((hd_48 >>> 0) + 4, true);
+            cap_lo_52 = dv.getInt32((hd_48 >>> 0) + 16, true);
+            cap_hi_367 = dv.getInt32((hd_48 >>> 0) + 20, true);
+            lg_492 = +(rc_lo_51 === 1);
+            lg_493 = +(rc_hi_366 === 0);
+            lg_494 = lg_492 & lg_493;
+            lg_495 = +((lg_491 >>> 0) < (cap_hi_367 >>> 0));
+            lg_496 = +(lg_491 === cap_hi_367);
+            lg_497 = +((lg_488 >>> 0) <= (cap_lo_52 >>> 0));
+            lg_498 = lg_496 & lg_497;
+            lg_499 = lg_495 | lg_498;
+            inplace_55 = lg_494 & lg_499;
+            if (inplace_55 !== 0) {
+              hd_56 = hd_48;
+            } else {
+              hd_56 = f52_clv$buf$reserve(hd_48, lg_488, lg_491, 1, 0, 32, 0);
+            }
+            dv.setInt32((out_6 >>> 0), hd_56, true);
+            dv.setUint32((out_6 >>> 0) + 4, 0, true);
+            dv.setUint8((hd_56 >>> 0) + (blen_lo_49 >>> 0) + 32, ld_47);
+            dv.setInt32((hd_56 >>> 0) + 8, lg_488, true);
+            dv.setInt32((hd_56 >>> 0) + 12, lg_491, true);
+          }
+          lg_500 = (i_lo_23 + 1) | 0;
+          lg_501 = +((lg_500 >>> 0) < (i_lo_23 >>> 0));
+          lg_502 = (i_hi_356 + 0) | 0;
+          lg_503 = (lg_502 + lg_501) | 0;
+          i_lo_23 = lg_500;
+          i_hi_356 = lg_503;
+          continue L1;
+          break L1;
+        }
+      }
+      hd_57 = dv.getInt32((out_6 >>> 0), true);
+      dv.setInt32((out_6 >>> 0), clv$empty_5, true);
+      dv.setUint32((out_6 >>> 0) + 4, 0, true);
+      hd_58 = dv.getInt32((out_6 >>> 0), true);
+      f53_clv$buf$drop(hd_58);
+      hd_59 = dv.getInt32((t_4 >>> 0), true);
+      f53_clv$buf$drop(hd_59);
+      SP = sp0;
+      return hd_57;
+    }
+    lg_504 = +(mode_2 === 1);
+    if (lg_504 !== 0) {
+      ps_lo_61 = 0;
+      ps_hi_368 = 0;
+      i_1_lo_62 = 0;
+      i_1_hi_369 = 0;
+      first_65 = 1;
+      prev_lo_66 = 0;
+      prev_hi_371 = 0;
+      L0: {
+        L1: for (;;) {
+          hd_67 = dv.getInt32((t_4 >>> 0), true);
+          blen_lo_68 = dv.getInt32((hd_67 >>> 0) + 8, true);
+          blen_hi_372 = dv.getInt32((hd_67 >>> 0) + 12, true);
+          lg_505 = +((i_1_hi_369 >>> 0) < (blen_hi_372 >>> 0));
+          lg_506 = +(i_1_hi_369 === blen_hi_372);
+          lg_507 = +((i_1_lo_62 >>> 0) < (blen_lo_68 >>> 0));
+          lg_508 = lg_506 & lg_507;
+          lg_509 = lg_505 | lg_508;
+          stop_71 = lg_509 ^ 1;
+          if (stop_71 !== 0) break L0;
+          hd_73 = dv.getInt32((t_4 >>> 0), true);
+          blen_lo_74 = dv.getInt32((hd_73 >>> 0) + 8, true);
+          blen_hi_374 = dv.getInt32((hd_73 >>> 0) + 12, true);
+          lg_510 = (blen_lo_74 - i_1_lo_62) | 0;
+          lg_511 = +((blen_lo_74 >>> 0) < (i_1_lo_62 >>> 0));
+          lg_512 = (blen_hi_374 - i_1_hi_369) | 0;
+          lg_513 = (lg_512 - lg_511) | 0;
+          ifc_cond_281 = first_65;
+          ifc_ncond_282 = ifc_cond_281 ^ 1;
+          lg_514 = +((prev_hi_371 >>> 0) < (lg_513 >>> 0));
+          lg_515 = +(prev_hi_371 === lg_513);
+          lg_516 = +((prev_lo_66 >>> 0) <= (lg_510 >>> 0));
+          lg_517 = lg_515 & lg_516;
+          lg_518 = lg_514 | lg_517;
+          ifc_guard_283 = ifc_ncond_282 & lg_518;
+          if (ifc_guard_283 !== 0) {
+            throw new CleverTrap("loop measure did not decrease");
+          }
+          prev_lo_66 = lg_510;
+          prev_hi_371 = lg_513;
+          first_65 = 0;
+          hd_79 = dv.getInt32((t_4 >>> 0), true);
+          blen_lo_80 = dv.getInt32((hd_79 >>> 0) + 8, true);
+          blen_hi_376 = dv.getInt32((hd_79 >>> 0) + 12, true);
+          p_82 = ((hd_79 >>> 0) + 32) | 0;
+          call_lo_83 = f27_utLen(p_82, blen_lo_80, blen_hi_376, i_1_lo_62, i_1_hi_369);
+          call_hi_377 = R1;
+          hd_84 = dv.getInt32((t_4 >>> 0), true);
+          blen_lo_85 = dv.getInt32((hd_84 >>> 0) + 8, true);
+          blen_hi_378 = dv.getInt32((hd_84 >>> 0) + 12, true);
+          p_87 = ((hd_84 >>> 0) + 32) | 0;
+          call_88 = f28_utCp(p_87, blen_lo_85, blen_hi_378, i_1_lo_62, i_1_hi_369, call_lo_83, call_hi_377);
+          call_89 = f30_utIsSpace(call_88);
+          if (call_89 !== 0) {
+            j_lo_90 = i_1_lo_62;
+            j_hi_379 = i_1_hi_369;
+            hd_91 = dv.getInt32((t_4 >>> 0), true);
+            blen_lo_92 = dv.getInt32((hd_91 >>> 0) + 8, true);
+            blen_hi_380 = dv.getInt32((hd_91 >>> 0) + 12, true);
+            firstLf_lo_94 = blen_lo_92;
+            firstLf_hi_381 = blen_hi_380;
+            lastLf_lo_95 = 0;
+            lastLf_hi_382 = 0;
+            lfs_lo_96 = 0;
+            lfs_hi_383 = 0;
+            first_97 = 1;
+            prev_lo_98 = 0;
+            prev_hi_384 = 0;
+            L2: {
+              L3: for (;;) {
+                hd_99 = dv.getInt32((t_4 >>> 0), true);
+                blen_lo_100 = dv.getInt32((hd_99 >>> 0) + 8, true);
+                blen_hi_385 = dv.getInt32((hd_99 >>> 0) + 12, true);
+                lg_519 = +((j_hi_379 >>> 0) < (blen_hi_385 >>> 0));
+                lg_520 = +(j_hi_379 === blen_hi_385);
+                lg_521 = +((j_lo_90 >>> 0) < (blen_lo_100 >>> 0));
+                lg_522 = lg_520 & lg_521;
+                lg_523 = lg_519 | lg_522;
+                if (lg_523 !== 0) {
+                  hd_104 = dv.getInt32((t_4 >>> 0), true);
+                  blen_lo_105 = dv.getInt32((hd_104 >>> 0) + 8, true);
+                  blen_hi_386 = dv.getInt32((hd_104 >>> 0) + 12, true);
+                  p_107 = ((hd_104 >>> 0) + 32) | 0;
+                  snap_lo_108 = j_lo_90;
+                  snap_hi_387 = j_hi_379;
+                  hd_109 = dv.getInt32((t_4 >>> 0), true);
+                  blen_lo_110 = dv.getInt32((hd_109 >>> 0) + 8, true);
+                  blen_hi_388 = dv.getInt32((hd_109 >>> 0) + 12, true);
+                  p_112 = ((hd_109 >>> 0) + 32) | 0;
+                  call_lo_113 = f27_utLen(p_112, blen_lo_110, blen_hi_388, j_lo_90, j_hi_379);
+                  call_hi_389 = R1;
+                  call_114 = f28_utCp(p_107, blen_lo_105, blen_hi_386, snap_lo_108, snap_hi_387, call_lo_113, call_hi_389);
+                  call_115 = f30_utIsSpace(call_114);
+                  and_103 = call_115;
+                } else {
+                  and_103 = 0;
+                }
+                stop_116 = and_103 ^ 1;
+                if (stop_116 !== 0) break L2;
+                hd_118 = dv.getInt32((t_4 >>> 0), true);
+                blen_lo_119 = dv.getInt32((hd_118 >>> 0) + 8, true);
+                blen_hi_391 = dv.getInt32((hd_118 >>> 0) + 12, true);
+                lg_524 = (blen_lo_119 - j_lo_90) | 0;
+                lg_525 = +((blen_lo_119 >>> 0) < (j_lo_90 >>> 0));
+                lg_526 = (blen_hi_391 - j_hi_379) | 0;
+                lg_527 = (lg_526 - lg_525) | 0;
+                ifc_cond_284 = first_97;
+                ifc_ncond_285 = ifc_cond_284 ^ 1;
+                lg_528 = +((prev_hi_384 >>> 0) < (lg_527 >>> 0));
+                lg_529 = +(prev_hi_384 === lg_527);
+                lg_530 = +((prev_lo_98 >>> 0) <= (lg_524 >>> 0));
+                lg_531 = lg_529 & lg_530;
+                lg_532 = lg_528 | lg_531;
+                ifc_guard_286 = ifc_ncond_285 & lg_532;
+                if (ifc_guard_286 !== 0) {
+                  throw new CleverTrap("loop measure did not decrease");
+                }
+                prev_lo_98 = lg_524;
+                prev_hi_384 = lg_527;
+                first_97 = 0;
+                hd_124 = dv.getInt32((t_4 >>> 0), true);
+                blen_lo_125 = dv.getInt32((hd_124 >>> 0) + 8, true);
+                blen_hi_393 = dv.getInt32((hd_124 >>> 0) + 12, true);
+                snap_lo_127 = j_lo_90;
+                ld_129 = dv.getUint8((hd_124 >>> 0) + (snap_lo_127 >>> 0) + 32);
+                lg_533 = +(ld_129 === 10);
+                lg_534 = +(lfs_lo_96 === 0);
+                lg_535 = +(lfs_hi_383 === 0);
+                lg_536 = lg_534 & lg_535;
+                ifc_slot_lo_289 = j_lo_90;
+                ifc_slot_hi_450 = j_hi_379;
+                ifc_slot_lo_292 = lg_536 !== 0 ? ifc_slot_lo_289 : firstLf_lo_94;
+                ifc_slot_hi_451 = lg_536 !== 0 ? ifc_slot_hi_450 : firstLf_hi_381;
+                ifc_slot_lo_293 = j_lo_90;
+                ifc_slot_hi_452 = j_hi_379;
+                lg_537 = (lfs_lo_96 + 1) | 0;
+                lg_538 = +((lg_537 >>> 0) < (lfs_lo_96 >>> 0));
+                lg_539 = (lfs_hi_383 + 0) | 0;
+                lg_540 = (lg_539 + lg_538) | 0;
+                lg_541 = +((lg_540 >>> 0) < (lfs_hi_383 >>> 0));
+                lg_542 = +(lg_540 === lfs_hi_383);
+                lg_543 = +((lg_537 >>> 0) < (lfs_lo_96 >>> 0));
+                lg_544 = lg_542 & lg_543;
+                lg_545 = lg_541 | lg_544;
+                ifc_guard_294 = lg_533 & lg_545;
+                if (ifc_guard_294 !== 0) {
+                  throw new CleverTrap("overflow");
+                }
+                firstLf_lo_94 = lg_533 !== 0 ? ifc_slot_lo_292 : firstLf_lo_94;
+                firstLf_hi_381 = lg_533 !== 0 ? ifc_slot_hi_451 : firstLf_hi_381;
+                lastLf_lo_95 = lg_533 !== 0 ? ifc_slot_lo_293 : lastLf_lo_95;
+                lastLf_hi_382 = lg_533 !== 0 ? ifc_slot_hi_452 : lastLf_hi_382;
+                lfs_lo_96 = lg_533 !== 0 ? lg_537 : lfs_lo_96;
+                lfs_hi_383 = lg_533 !== 0 ? lg_540 : lfs_hi_383;
+                snap_lo_134 = j_lo_90;
+                snap_hi_396 = j_hi_379;
+                hd_135 = dv.getInt32((t_4 >>> 0), true);
+                blen_lo_136 = dv.getInt32((hd_135 >>> 0) + 8, true);
+                blen_hi_397 = dv.getInt32((hd_135 >>> 0) + 12, true);
+                p_138 = ((hd_135 >>> 0) + 32) | 0;
+                call_lo_139 = f27_utLen(p_138, blen_lo_136, blen_hi_397, j_lo_90, j_hi_379);
+                call_hi_398 = R1;
+                lg_546 = (snap_lo_134 + call_lo_139) | 0;
+                lg_547 = +((lg_546 >>> 0) < (snap_lo_134 >>> 0));
+                lg_548 = (snap_hi_396 + call_hi_398) | 0;
+                lg_549 = (lg_548 + lg_547) | 0;
+                lg_550 = +((lg_549 >>> 0) < (snap_hi_396 >>> 0));
+                lg_551 = +(lg_549 === snap_hi_396);
+                lg_552 = +((lg_546 >>> 0) < (snap_lo_134 >>> 0));
+                lg_553 = lg_551 & lg_552;
+                lg_554 = lg_550 | lg_553;
+                if (lg_554 !== 0) {
+                  throw new CleverTrap("overflow");
+                }
+                j_lo_90 = lg_546;
+                j_hi_379 = lg_549;
+                continue L3;
+                break L3;
+              }
+            }
+            lg_555 = +(0 < (lfs_hi_383 >>> 0));
+            lg_556 = +(0 === lfs_hi_383);
+            lg_557 = +(2 <= (lfs_lo_96 >>> 0));
+            lg_558 = lg_556 & lg_557;
+            lg_559 = lg_555 | lg_558;
+            if (lg_559 !== 0) {
+              hd_143 = dv.getInt32((t_4 >>> 0), true);
+              blen_lo_144 = dv.getInt32((hd_143 >>> 0) + 8, true);
+              blen_hi_400 = dv.getInt32((hd_143 >>> 0) + 12, true);
+              p_146 = ((hd_143 >>> 0) + 32) | 0;
+              f44_flowInto(out_6, p_146, blen_lo_144, blen_hi_400, ps_lo_61, ps_hi_368, firstLf_lo_94, firstLf_hi_381, 1);
+              hd_147 = dv.getInt32((out_6 >>> 0), true);
+              blen_lo_148 = dv.getInt32((hd_147 >>> 0) + 8, true);
+              blen_hi_401 = dv.getInt32((hd_147 >>> 0) + 12, true);
+              lg_560 = (blen_lo_148 + 1) | 0;
+              lg_561 = +((lg_560 >>> 0) < (blen_lo_148 >>> 0));
+              lg_562 = (blen_hi_401 + 0) | 0;
+              lg_563 = (lg_562 + lg_561) | 0;
+              rc_lo_150 = dv.getInt32((hd_147 >>> 0), true);
+              rc_hi_403 = dv.getInt32((hd_147 >>> 0) + 4, true);
+              cap_lo_151 = dv.getInt32((hd_147 >>> 0) + 16, true);
+              cap_hi_404 = dv.getInt32((hd_147 >>> 0) + 20, true);
+              lg_564 = +(rc_lo_150 === 1);
+              lg_565 = +(rc_hi_403 === 0);
+              lg_566 = lg_564 & lg_565;
+              lg_567 = +((lg_563 >>> 0) < (cap_hi_404 >>> 0));
+              lg_568 = +(lg_563 === cap_hi_404);
+              lg_569 = +((lg_560 >>> 0) <= (cap_lo_151 >>> 0));
+              lg_570 = lg_568 & lg_569;
+              lg_571 = lg_567 | lg_570;
+              inplace_154 = lg_566 & lg_571;
+              if (inplace_154 !== 0) {
+                hd_155 = hd_147;
+              } else {
+                hd_155 = f52_clv$buf$reserve(hd_147, lg_560, lg_563, 1, 0, 32, 0);
+              }
+              dv.setInt32((out_6 >>> 0), hd_155, true);
+              dv.setUint32((out_6 >>> 0) + 4, 0, true);
+              dv.setUint8((hd_155 >>> 0) + (blen_lo_148 >>> 0) + 32, 10);
+              dv.setInt32((hd_155 >>> 0) + 8, lg_560, true);
+              dv.setInt32((hd_155 >>> 0) + 12, lg_563, true);
+              hd_156 = dv.getInt32((out_6 >>> 0), true);
+              blen_lo_157 = dv.getInt32((hd_156 >>> 0) + 8, true);
+              blen_hi_405 = dv.getInt32((hd_156 >>> 0) + 12, true);
+              lg_572 = (blen_lo_157 + 1) | 0;
+              lg_573 = +((lg_572 >>> 0) < (blen_lo_157 >>> 0));
+              lg_574 = (blen_hi_405 + 0) | 0;
+              lg_575 = (lg_574 + lg_573) | 0;
+              rc_lo_159 = dv.getInt32((hd_156 >>> 0), true);
+              rc_hi_407 = dv.getInt32((hd_156 >>> 0) + 4, true);
+              cap_lo_160 = dv.getInt32((hd_156 >>> 0) + 16, true);
+              cap_hi_408 = dv.getInt32((hd_156 >>> 0) + 20, true);
+              lg_576 = +(rc_lo_159 === 1);
+              lg_577 = +(rc_hi_407 === 0);
+              lg_578 = lg_576 & lg_577;
+              lg_579 = +((lg_575 >>> 0) < (cap_hi_408 >>> 0));
+              lg_580 = +(lg_575 === cap_hi_408);
+              lg_581 = +((lg_572 >>> 0) <= (cap_lo_160 >>> 0));
+              lg_582 = lg_580 & lg_581;
+              lg_583 = lg_579 | lg_582;
+              inplace_163 = lg_578 & lg_583;
+              if (inplace_163 !== 0) {
+                hd_164 = hd_156;
+              } else {
+                hd_164 = f52_clv$buf$reserve(hd_156, lg_572, lg_575, 1, 0, 32, 0);
+              }
+              dv.setInt32((out_6 >>> 0), hd_164, true);
+              dv.setUint32((out_6 >>> 0) + 4, 0, true);
+              dv.setUint8((hd_164 >>> 0) + (blen_lo_157 >>> 0) + 32, 10);
+              dv.setInt32((hd_164 >>> 0) + 8, lg_572, true);
+              dv.setInt32((hd_164 >>> 0) + 12, lg_575, true);
+              lg_584 = (lastLf_lo_95 + 1) | 0;
+              lg_585 = +((lg_584 >>> 0) < (lastLf_lo_95 >>> 0));
+              lg_586 = (lastLf_hi_382 + 0) | 0;
+              lg_587 = (lg_586 + lg_585) | 0;
+              lg_588 = +((lg_587 >>> 0) < (lastLf_hi_382 >>> 0));
+              lg_589 = +(lg_587 === lastLf_hi_382);
+              lg_590 = +((lg_584 >>> 0) < (lastLf_lo_95 >>> 0));
+              lg_591 = lg_589 & lg_590;
+              lg_592 = lg_588 | lg_591;
+              if (lg_592 !== 0) {
+                throw new CleverTrap("overflow");
+              }
+              ps_lo_61 = lg_584;
+              ps_hi_368 = lg_587;
+            }
+            i_1_lo_62 = j_lo_90;
+            i_1_hi_369 = j_hi_379;
+          } else {
+            lg_593 = (i_1_lo_62 + call_lo_83) | 0;
+            lg_594 = +((lg_593 >>> 0) < (i_1_lo_62 >>> 0));
+            lg_595 = (i_1_hi_369 + call_hi_377) | 0;
+            lg_596 = (lg_595 + lg_594) | 0;
+            lg_597 = +((lg_596 >>> 0) < (i_1_hi_369 >>> 0));
+            lg_598 = +(lg_596 === i_1_hi_369);
+            lg_599 = +((lg_593 >>> 0) < (i_1_lo_62 >>> 0));
+            lg_600 = lg_598 & lg_599;
+            lg_601 = lg_597 | lg_600;
+            if (lg_601 !== 0) {
+              throw new CleverTrap("overflow");
+            }
+            i_1_lo_62 = lg_593;
+            i_1_hi_369 = lg_596;
+          }
+          continue L1;
+          break L1;
+        }
+      }
+      hd_181 = dv.getInt32((t_4 >>> 0), true);
+      blen_lo_182 = dv.getInt32((hd_181 >>> 0) + 8, true);
+      blen_hi_414 = dv.getInt32((hd_181 >>> 0) + 12, true);
+      p_183 = ((hd_181 >>> 0) + 32) | 0;
+      hd_184 = dv.getInt32((t_4 >>> 0), true);
+      blen_lo_185 = dv.getInt32((hd_184 >>> 0) + 8, true);
+      blen_hi_415 = dv.getInt32((hd_184 >>> 0) + 12, true);
+      f44_flowInto(out_6, p_183, blen_lo_182, blen_hi_414, ps_lo_61, ps_hi_368, blen_lo_185, blen_hi_415, 1);
+      hd_186 = dv.getInt32((out_6 >>> 0), true);
+      dv.setInt32((out_6 >>> 0), clv$empty_5, true);
+      dv.setUint32((out_6 >>> 0) + 4, 0, true);
+      hd_187 = dv.getInt32((out_6 >>> 0), true);
+      f53_clv$buf$drop(hd_187);
+      hd_188 = dv.getInt32((t_4 >>> 0), true);
+      f53_clv$buf$drop(hd_188);
+      SP = sp0;
+      return hd_186;
+    }
+    hd_189 = dv.getInt32((t_4 >>> 0), true);
+    blen_lo_190 = dv.getInt32((hd_189 >>> 0) + 8, true);
+    blen_hi_416 = dv.getInt32((hd_189 >>> 0) + 12, true);
+    p_191 = ((hd_189 >>> 0) + 32) | 0;
+    call_192 = f40_lines(p_191, blen_lo_190, blen_hi_416);
+    dv.setInt32((ls_193 >>> 0), call_192, true);
+    dv.setUint32((ls_193 >>> 0) + 4, 0, true);
+    any_194 = 0;
+    hd_199 = dv.getInt32((ls_193 >>> 0), true);
+    blen_lo_200 = dv.getInt32((hd_199 >>> 0) + 8, true);
+    blen_hi_419 = dv.getInt32((hd_199 >>> 0) + 12, true);
+    q_lo_602 = f63___clever_udivmod64(blen_lo_200, blen_hi_419, 2, 0);
+    q_hi_603 = R1;
+    r_lo_604 = R2;
+    r_hi_605 = R3;
+    k_lo_203 = 0;
+    k_hi_421 = 0;
+    L0: {
+      L1: for (;;) {
+        lg_606 = +((q_hi_603 >>> 0) < (k_hi_421 >>> 0));
+        lg_607 = +(q_hi_603 === k_hi_421);
+        lg_608 = +((q_lo_602 >>> 0) <= (k_lo_203 >>> 0));
+        lg_609 = lg_607 & lg_608;
+        lg_610 = lg_606 | lg_609;
+        if (lg_610 !== 0) break L0;
+        hd_205 = dv.getInt32((ls_193 >>> 0), true);
+        blen_lo_206 = dv.getInt32((hd_205 >>> 0) + 8, true);
+        blen_hi_422 = dv.getInt32((hd_205 >>> 0) + 12, true);
+        lg_611 = Math.imul(2, k_lo_203);
+        ld_lo_210 = dv.getInt32((hd_205 >>> 0) + (lg_611 >>> 0) * 8 + 32, true);
+        ld_hi_424 = dv.getInt32((hd_205 >>> 0) + (lg_611 >>> 0) * 8 + 36, true);
+        e_lo_211 = ld_lo_210;
+        e_hi_425 = ld_hi_424;
+        first_212 = 1;
+        prev_lo_213 = 0;
+        prev_hi_426 = 0;
+        L2: {
+          L3: for (;;) {
+            hd_214 = dv.getInt32((t_4 >>> 0), true);
+            blen_lo_215 = dv.getInt32((hd_214 >>> 0) + 8, true);
+            blen_hi_427 = dv.getInt32((hd_214 >>> 0) + 12, true);
+            lg_617 = +((e_hi_425 >>> 0) < (blen_hi_427 >>> 0));
+            lg_618 = +(e_hi_425 === blen_hi_427);
+            lg_619 = +((e_lo_211 >>> 0) < (blen_lo_215 >>> 0));
+            lg_620 = lg_618 & lg_619;
+            lg_621 = lg_617 | lg_620;
+            if (lg_621 !== 0) {
+              hd_219 = dv.getInt32((t_4 >>> 0), true);
+              blen_lo_220 = dv.getInt32((hd_219 >>> 0) + 8, true);
+              blen_hi_428 = dv.getInt32((hd_219 >>> 0) + 12, true);
+              snap_lo_222 = e_lo_211;
+              ld_224 = dv.getUint8((hd_219 >>> 0) + (snap_lo_222 >>> 0) + 32);
+              lg_622 = +(ld_224 !== 10);
+              and_218 = lg_622;
+            } else {
+              and_218 = 0;
+            }
+            stop_226 = and_218 ^ 1;
+            if (stop_226 !== 0) break L2;
+            hd_228 = dv.getInt32((t_4 >>> 0), true);
+            blen_lo_229 = dv.getInt32((hd_228 >>> 0) + 8, true);
+            blen_hi_431 = dv.getInt32((hd_228 >>> 0) + 12, true);
+            lg_623 = (blen_lo_229 - e_lo_211) | 0;
+            lg_624 = +((blen_lo_229 >>> 0) < (e_lo_211 >>> 0));
+            lg_625 = (blen_hi_431 - e_hi_425) | 0;
+            lg_626 = (lg_625 - lg_624) | 0;
+            ifc_cond_296 = first_212;
+            ifc_ncond_297 = ifc_cond_296 ^ 1;
+            lg_627 = +((prev_hi_426 >>> 0) < (lg_626 >>> 0));
+            lg_628 = +(prev_hi_426 === lg_626);
+            lg_629 = +((prev_lo_213 >>> 0) <= (lg_623 >>> 0));
+            lg_630 = lg_628 & lg_629;
+            lg_631 = lg_627 | lg_630;
+            ifc_guard_298 = ifc_ncond_297 & lg_631;
+            if (ifc_guard_298 !== 0) {
+              throw new CleverTrap("loop measure did not decrease");
+            }
+            prev_lo_213 = lg_623;
+            prev_hi_426 = lg_626;
+            first_212 = 0;
+            lg_632 = (e_lo_211 + 1) | 0;
+            lg_633 = +((lg_632 >>> 0) < (e_lo_211 >>> 0));
+            lg_634 = (e_hi_425 + 0) | 0;
+            lg_635 = (lg_634 + lg_633) | 0;
+            e_lo_211 = lg_632;
+            e_hi_425 = lg_635;
+            continue L3;
+            break L3;
+          }
+        }
+        hd_236 = dv.getInt32((t_4 >>> 0), true);
+        blen_lo_237 = dv.getInt32((hd_236 >>> 0) + 8, true);
+        blen_hi_434 = dv.getInt32((hd_236 >>> 0) + 12, true);
+        p_239 = ((hd_236 >>> 0) + 32) | 0;
+        call_240 = f34_utBlank(p_239, blen_lo_237, blen_hi_434, ld_lo_210, ld_hi_424, e_lo_211, e_hi_425);
+        t_241 = call_240 ^ 1;
+        if (t_241 !== 0) {
+          if (any_194 !== 0) {
+            hd_242 = dv.getInt32((out_6 >>> 0), true);
+            blen_lo_243 = dv.getInt32((hd_242 >>> 0) + 8, true);
+            blen_hi_435 = dv.getInt32((hd_242 >>> 0) + 12, true);
+            lg_636 = (blen_lo_243 + 1) | 0;
+            lg_637 = +((lg_636 >>> 0) < (blen_lo_243 >>> 0));
+            lg_638 = (blen_hi_435 + 0) | 0;
+            lg_639 = (lg_638 + lg_637) | 0;
+            rc_lo_245 = dv.getInt32((hd_242 >>> 0), true);
+            rc_hi_437 = dv.getInt32((hd_242 >>> 0) + 4, true);
+            cap_lo_246 = dv.getInt32((hd_242 >>> 0) + 16, true);
+            cap_hi_438 = dv.getInt32((hd_242 >>> 0) + 20, true);
+            lg_640 = +(rc_lo_245 === 1);
+            lg_641 = +(rc_hi_437 === 0);
+            lg_642 = lg_640 & lg_641;
+            lg_643 = +((lg_639 >>> 0) < (cap_hi_438 >>> 0));
+            lg_644 = +(lg_639 === cap_hi_438);
+            lg_645 = +((lg_636 >>> 0) <= (cap_lo_246 >>> 0));
+            lg_646 = lg_644 & lg_645;
+            lg_647 = lg_643 | lg_646;
+            inplace_249 = lg_642 & lg_647;
+            if (inplace_249 !== 0) {
+              hd_250 = hd_242;
+            } else {
+              hd_250 = f52_clv$buf$reserve(hd_242, lg_636, lg_639, 1, 0, 32, 0);
+            }
+            dv.setInt32((out_6 >>> 0), hd_250, true);
+            dv.setUint32((out_6 >>> 0) + 4, 0, true);
+            dv.setUint8((hd_250 >>> 0) + (blen_lo_243 >>> 0) + 32, 10);
+            dv.setInt32((hd_250 >>> 0) + 8, lg_636, true);
+            dv.setInt32((hd_250 >>> 0) + 12, lg_639, true);
+            hd_251 = dv.getInt32((out_6 >>> 0), true);
+            blen_lo_252 = dv.getInt32((hd_251 >>> 0) + 8, true);
+            blen_hi_439 = dv.getInt32((hd_251 >>> 0) + 12, true);
+            lg_648 = (blen_lo_252 + 1) | 0;
+            lg_649 = +((lg_648 >>> 0) < (blen_lo_252 >>> 0));
+            lg_650 = (blen_hi_439 + 0) | 0;
+            lg_651 = (lg_650 + lg_649) | 0;
+            rc_lo_254 = dv.getInt32((hd_251 >>> 0), true);
+            rc_hi_441 = dv.getInt32((hd_251 >>> 0) + 4, true);
+            cap_lo_255 = dv.getInt32((hd_251 >>> 0) + 16, true);
+            cap_hi_442 = dv.getInt32((hd_251 >>> 0) + 20, true);
+            lg_652 = +(rc_lo_254 === 1);
+            lg_653 = +(rc_hi_441 === 0);
+            lg_654 = lg_652 & lg_653;
+            lg_655 = +((lg_651 >>> 0) < (cap_hi_442 >>> 0));
+            lg_656 = +(lg_651 === cap_hi_442);
+            lg_657 = +((lg_648 >>> 0) <= (cap_lo_255 >>> 0));
+            lg_658 = lg_656 & lg_657;
+            lg_659 = lg_655 | lg_658;
+            inplace_258 = lg_654 & lg_659;
+            if (inplace_258 !== 0) {
+              hd_259 = hd_251;
+            } else {
+              hd_259 = f52_clv$buf$reserve(hd_251, lg_648, lg_651, 1, 0, 32, 0);
+            }
+            dv.setInt32((out_6 >>> 0), hd_259, true);
+            dv.setUint32((out_6 >>> 0) + 4, 0, true);
+            dv.setUint8((hd_259 >>> 0) + (blen_lo_252 >>> 0) + 32, 10);
+            dv.setInt32((hd_259 >>> 0) + 8, lg_648, true);
+            dv.setInt32((hd_259 >>> 0) + 12, lg_651, true);
+          }
+          snap_lo_260 = e_lo_211;
+          snap_hi_443 = e_hi_425;
+          i2_lo_261 = ld_lo_210;
+          i2_hi_444 = ld_hi_424;
+          L2: {
+            L3: for (;;) {
+              lg_660 = +((snap_hi_443 >>> 0) < (i2_hi_444 >>> 0));
+              lg_661 = +(snap_hi_443 === i2_hi_444);
+              lg_662 = +((snap_lo_260 >>> 0) <= (i2_lo_261 >>> 0));
+              lg_663 = lg_661 & lg_662;
+              lg_664 = lg_660 | lg_663;
+              if (lg_664 !== 0) break L2;
+              hd_263 = dv.getInt32((t_4 >>> 0), true);
+              blen_lo_264 = dv.getInt32((hd_263 >>> 0) + 8, true);
+              blen_hi_445 = dv.getInt32((hd_263 >>> 0) + 12, true);
+              lg_665 = +((blen_hi_445 >>> 0) < (i2_hi_444 >>> 0));
+              lg_666 = +(blen_hi_445 === i2_hi_444);
+              lg_667 = +((blen_lo_264 >>> 0) <= (i2_lo_261 >>> 0));
+              lg_668 = lg_666 & lg_667;
+              lg_669 = lg_665 | lg_668;
+              if (lg_669 !== 0) {
+                throw new CleverTrap("index out of bounds");
+              }
+              lg_346 = i2_lo_261;
+              ld_267 = dv.getUint8((hd_263 >>> 0) + (lg_346 >>> 0) + 32);
+              hd_268 = dv.getInt32((out_6 >>> 0), true);
+              blen_lo_269 = dv.getInt32((hd_268 >>> 0) + 8, true);
+              blen_hi_446 = dv.getInt32((hd_268 >>> 0) + 12, true);
+              lg_670 = (blen_lo_269 + 1) | 0;
+              lg_671 = +((lg_670 >>> 0) < (blen_lo_269 >>> 0));
+              lg_672 = (blen_hi_446 + 0) | 0;
+              lg_673 = (lg_672 + lg_671) | 0;
+              rc_lo_271 = dv.getInt32((hd_268 >>> 0), true);
+              rc_hi_448 = dv.getInt32((hd_268 >>> 0) + 4, true);
+              cap_lo_272 = dv.getInt32((hd_268 >>> 0) + 16, true);
+              cap_hi_449 = dv.getInt32((hd_268 >>> 0) + 20, true);
+              lg_674 = +(rc_lo_271 === 1);
+              lg_675 = +(rc_hi_448 === 0);
+              lg_676 = lg_674 & lg_675;
+              lg_677 = +((lg_673 >>> 0) < (cap_hi_449 >>> 0));
+              lg_678 = +(lg_673 === cap_hi_449);
+              lg_679 = +((lg_670 >>> 0) <= (cap_lo_272 >>> 0));
+              lg_680 = lg_678 & lg_679;
+              lg_681 = lg_677 | lg_680;
+              inplace_275 = lg_676 & lg_681;
+              if (inplace_275 !== 0) {
+                hd_276 = hd_268;
+              } else {
+                hd_276 = f52_clv$buf$reserve(hd_268, lg_670, lg_673, 1, 0, 32, 0);
+              }
+              dv.setInt32((out_6 >>> 0), hd_276, true);
+              dv.setUint32((out_6 >>> 0) + 4, 0, true);
+              dv.setUint8((hd_276 >>> 0) + (blen_lo_269 >>> 0) + 32, ld_267);
+              dv.setInt32((hd_276 >>> 0) + 8, lg_670, true);
+              dv.setInt32((hd_276 >>> 0) + 12, lg_673, true);
+              lg_682 = (i2_lo_261 + 1) | 0;
+              lg_683 = +((lg_682 >>> 0) < (i2_lo_261 >>> 0));
+              lg_684 = (i2_hi_444 + 0) | 0;
+              lg_685 = (lg_684 + lg_683) | 0;
+              i2_lo_261 = lg_682;
+              i2_hi_444 = lg_685;
+              continue L3;
+              break L3;
+            }
+          }
+          any_194 = 1;
+        }
+        lg_686 = (k_lo_203 + 1) | 0;
+        lg_687 = +((lg_686 >>> 0) < (k_lo_203 >>> 0));
+        lg_688 = (k_hi_421 + 0) | 0;
+        lg_689 = (lg_688 + lg_687) | 0;
+        k_lo_203 = lg_686;
+        k_hi_421 = lg_689;
+        continue L1;
+        break L1;
+      }
+    }
+    hd_277 = dv.getInt32((out_6 >>> 0), true);
+    dv.setInt32((out_6 >>> 0), clv$empty_5, true);
+    dv.setUint32((out_6 >>> 0) + 4, 0, true);
+    hd_278 = dv.getInt32((ls_193 >>> 0), true);
+    f53_clv$buf$drop(hd_278);
+    hd_279 = dv.getInt32((out_6 >>> 0), true);
+    f53_clv$buf$drop(hd_279);
+    hd_280 = dv.getInt32((t_4 >>> 0), true);
+    f53_clv$buf$drop(hd_280);
+    SP = sp0;
+    return hd_277;
+    SP = sp0;
+  }
+
+  // `lowerAll`
+  function f46_lowerAll(b_0, b_len_lo_1, b_len_hi_32) {
+    let clv$empty_2 = 0, out_3 = 0, i_lo_4 = 0, i_hi_33 = 0, first_5 = 0, prev_lo_6 = 0, prev_hi_34 = 0, stop_8 = 0;
+    let call_lo_13 = 0, call_hi_37 = 0, call_14 = 0, call_15 = 0, hd_24 = 0, hd_25 = 0, ifc_cond_26 = 0, ifc_ncond_27 = 0;
+    let ifc_guard_28 = 0, lg_40 = 0, lg_41 = 0, lg_42 = 0, lg_43 = 0, lg_44 = 0, lg_45 = 0, lg_46 = 0;
+    let lg_47 = 0, lg_48 = 0, lg_49 = 0, lg_50 = 0, lg_51 = 0, lg_52 = 0, lg_53 = 0, lg_54 = 0;
+    let lg_55 = 0, lg_56 = 0, lg_57 = 0, lg_58 = 0, lg_59 = 0, lg_60 = 0, lg_61 = 0, lg_62 = 0;
+    const sp0 = SP;
+    clv$empty_2 = 16;
+    out_3 = alloca(8, 8);
+    dv.setInt32((out_3 >>> 0), clv$empty_2, true);
+    dv.setUint32((out_3 >>> 0) + 4, 0, true);
+    i_lo_4 = 0;
+    i_hi_33 = 0;
+    first_5 = 1;
+    prev_lo_6 = 0;
+    prev_hi_34 = 0;
+    L0: {
+      L1: for (;;) {
+        lg_40 = +((i_hi_33 >>> 0) < (b_len_hi_32 >>> 0));
+        lg_41 = +(i_hi_33 === b_len_hi_32);
+        lg_42 = +((i_lo_4 >>> 0) < (b_len_lo_1 >>> 0));
+        lg_43 = lg_41 & lg_42;
+        lg_44 = lg_40 | lg_43;
+        stop_8 = lg_44 ^ 1;
+        if (stop_8 !== 0) break L0;
+        lg_45 = (b_len_lo_1 - i_lo_4) | 0;
+        lg_46 = +((b_len_lo_1 >>> 0) < (i_lo_4 >>> 0));
+        lg_47 = (b_len_hi_32 - i_hi_33) | 0;
+        lg_48 = (lg_47 - lg_46) | 0;
+        ifc_cond_26 = first_5;
+        ifc_ncond_27 = ifc_cond_26 ^ 1;
+        lg_49 = +((prev_hi_34 >>> 0) < (lg_48 >>> 0));
+        lg_50 = +(prev_hi_34 === lg_48);
+        lg_51 = +((prev_lo_6 >>> 0) <= (lg_45 >>> 0));
+        lg_52 = lg_50 & lg_51;
+        lg_53 = lg_49 | lg_52;
+        ifc_guard_28 = ifc_ncond_27 & lg_53;
+        if (ifc_guard_28 !== 0) {
+          throw new CleverTrap("loop measure did not decrease");
+        }
+        prev_lo_6 = lg_45;
+        prev_hi_34 = lg_48;
+        first_5 = 0;
+        call_lo_13 = f27_utLen(b_0, b_len_lo_1, b_len_hi_32, i_lo_4, i_hi_33);
+        call_hi_37 = R1;
+        call_14 = f28_utCp(b_0, b_len_lo_1, b_len_hi_32, i_lo_4, i_hi_33, call_lo_13, call_hi_37);
+        call_15 = f33_utLower(call_14);
+        f29_utPut(out_3, call_15);
+        lg_54 = (i_lo_4 + call_lo_13) | 0;
+        lg_55 = +((lg_54 >>> 0) < (i_lo_4 >>> 0));
+        lg_56 = (i_hi_33 + call_hi_37) | 0;
+        lg_57 = (lg_56 + lg_55) | 0;
+        lg_58 = +((lg_57 >>> 0) < (i_hi_33 >>> 0));
+        lg_59 = +(lg_57 === i_hi_33);
+        lg_60 = +((lg_54 >>> 0) < (i_lo_4 >>> 0));
+        lg_61 = lg_59 & lg_60;
+        lg_62 = lg_58 | lg_61;
+        if (lg_62 !== 0) {
+          throw new CleverTrap("overflow");
+        }
+        i_lo_4 = lg_54;
+        i_hi_33 = lg_57;
+        continue L1;
+        break L1;
+      }
+    }
+    hd_24 = dv.getInt32((out_3 >>> 0), true);
+    dv.setInt32((out_3 >>> 0), clv$empty_2, true);
+    dv.setUint32((out_3 >>> 0) + 4, 0, true);
+    hd_25 = dv.getInt32((out_3 >>> 0), true);
+    f53_clv$buf$drop(hd_25);
+    SP = sp0;
+    return hd_24;
+    SP = sp0;
+  }
+
+  // `camelOf`
+  function f47_camelOf(b_0, b_len_lo_1, b_len_hi_58, s_lo_2, s_hi_59, e_lo_3, e_hi_60) {
+    let clv$empty_4 = 0, out_5 = 0, startOfWord_6 = 0, i_lo_7 = 0, i_hi_61 = 0, first_8 = 0, prev_lo_9 = 0, prev_hi_62 = 0;
+    let stop_11 = 0, call_lo_16 = 0, call_hi_65 = 0, call_17 = 0, call_18 = 0, call_19 = 0, k_lo_20 = 0, k_hi_66 = 0;
+    let ld_25 = 0, hd_26 = 0, blen_lo_27 = 0, blen_hi_68 = 0, rc_lo_29 = 0, rc_hi_70 = 0, cap_lo_30 = 0, cap_hi_71 = 0;
+    let inplace_33 = 0, hd_34 = 0, hd_43 = 0, hd_44 = 0, ifc_cond_45 = 0, ifc_ncond_46 = 0, ifc_guard_47 = 0, lg_74 = 0;
+    let lg_75 = 0, lg_76 = 0, lg_77 = 0, lg_78 = 0, lg_79 = 0, lg_80 = 0, lg_81 = 0, lg_82 = 0;
+    let lg_83 = 0, lg_84 = 0, lg_85 = 0, lg_86 = 0, lg_87 = 0, lg_88 = 0, lg_89 = 0, lg_90 = 0;
+    let lg_91 = 0, lg_92 = 0, lg_93 = 0, lg_94 = 0, lg_95 = 0, lg_96 = 0, lg_97 = 0, lg_98 = 0;
+    let lg_99 = 0, lg_100 = 0, lg_101 = 0, lg_102 = 0, lg_103 = 0, lg_104 = 0, lg_105 = 0, lg_106 = 0;
+    let lg_107 = 0, lg_108 = 0, lg_109 = 0, lg_110 = 0, lg_111 = 0, lg_112 = 0, lg_113 = 0, lg_114 = 0;
+    let lg_115 = 0, lg_116 = 0, lg_117 = 0, lg_118 = 0, lg_119 = 0, lg_120 = 0, lg_121 = 0, lg_122 = 0;
+    let lg_123 = 0, lg_124 = 0, lg_125 = 0, lg_126 = 0, lg_127 = 0, lg_128 = 0, lg_129 = 0, lg_130 = 0;
+    let lg_131 = 0;
+    const sp0 = SP;
+    clv$empty_4 = 16;
+    out_5 = alloca(8, 8);
+    dv.setInt32((out_5 >>> 0), clv$empty_4, true);
+    dv.setUint32((out_5 >>> 0) + 4, 0, true);
+    startOfWord_6 = 1;
+    i_lo_7 = s_lo_2;
+    i_hi_61 = s_hi_59;
+    first_8 = 1;
+    prev_lo_9 = 0;
+    prev_hi_62 = 0;
+    L0: {
+      L1: for (;;) {
+        lg_74 = +((i_hi_61 >>> 0) < (e_hi_60 >>> 0));
+        lg_75 = +(i_hi_61 === e_hi_60);
+        lg_76 = +((i_lo_7 >>> 0) < (e_lo_3 >>> 0));
+        lg_77 = lg_75 & lg_76;
+        lg_78 = lg_74 | lg_77;
+        stop_11 = lg_78 ^ 1;
+        if (stop_11 !== 0) break L0;
+        lg_79 = (e_lo_3 - i_lo_7) | 0;
+        lg_80 = +((e_lo_3 >>> 0) < (i_lo_7 >>> 0));
+        lg_81 = (e_hi_60 - i_hi_61) | 0;
+        lg_82 = (lg_81 - lg_80) | 0;
+        ifc_cond_45 = first_8;
+        ifc_ncond_46 = ifc_cond_45 ^ 1;
+        lg_83 = +((prev_hi_62 >>> 0) < (lg_82 >>> 0));
+        lg_84 = +(prev_hi_62 === lg_82);
+        lg_85 = +((prev_lo_9 >>> 0) <= (lg_79 >>> 0));
+        lg_86 = lg_84 & lg_85;
+        lg_87 = lg_83 | lg_86;
+        ifc_guard_47 = ifc_ncond_46 & lg_87;
+        if (ifc_guard_47 !== 0) {
+          throw new CleverTrap("loop measure did not decrease");
+        }
+        prev_lo_9 = lg_79;
+        prev_hi_62 = lg_82;
+        first_8 = 0;
+        call_lo_16 = f27_utLen(b_0, b_len_lo_1, b_len_hi_58, i_lo_7, i_hi_61);
+        call_hi_65 = R1;
+        call_17 = f28_utCp(b_0, b_len_lo_1, b_len_hi_58, i_lo_7, i_hi_61, call_lo_16, call_hi_65);
+        call_18 = f31_utIsSep(call_17);
+        if (call_18 !== 0) {
+          startOfWord_6 = 1;
+        } else {
+          if (startOfWord_6 !== 0) {
+            call_19 = f32_utUpper(call_17);
+            f29_utPut(out_5, call_19);
+          } else {
+            k_lo_20 = 0;
+            k_hi_66 = 0;
+            L2: {
+              L3: for (;;) {
+                lg_88 = +((call_hi_65 >>> 0) < (k_hi_66 >>> 0));
+                lg_89 = +(call_hi_65 === k_hi_66);
+                lg_90 = +((call_lo_16 >>> 0) <= (k_lo_20 >>> 0));
+                lg_91 = lg_89 & lg_90;
+                lg_92 = lg_88 | lg_91;
+                if (lg_92 !== 0) break L2;
+                lg_93 = (i_lo_7 + k_lo_20) | 0;
+                lg_94 = +((lg_93 >>> 0) < (i_lo_7 >>> 0));
+                lg_95 = (i_hi_61 + k_hi_66) | 0;
+                lg_96 = (lg_95 + lg_94) | 0;
+                lg_97 = +((lg_96 >>> 0) < (i_hi_61 >>> 0));
+                lg_98 = +(lg_96 === i_hi_61);
+                lg_99 = +((lg_93 >>> 0) < (i_lo_7 >>> 0));
+                lg_100 = lg_98 & lg_99;
+                lg_101 = lg_97 | lg_100;
+                if (lg_101 !== 0) {
+                  throw new CleverTrap("overflow");
+                }
+                lg_102 = +((b_len_hi_58 >>> 0) < (lg_96 >>> 0));
+                lg_103 = +(b_len_hi_58 === lg_96);
+                lg_104 = +((b_len_lo_1 >>> 0) <= (lg_93 >>> 0));
+                lg_105 = lg_103 & lg_104;
+                lg_106 = lg_102 | lg_105;
+                if (lg_106 !== 0) {
+                  throw new CleverTrap("index out of bounds");
+                }
+                ld_25 = dv.getUint8((b_0 >>> 0) + (lg_93 >>> 0));
+                hd_26 = dv.getInt32((out_5 >>> 0), true);
+                blen_lo_27 = dv.getInt32((hd_26 >>> 0) + 8, true);
+                blen_hi_68 = dv.getInt32((hd_26 >>> 0) + 12, true);
+                lg_107 = (blen_lo_27 + 1) | 0;
+                lg_108 = +((lg_107 >>> 0) < (blen_lo_27 >>> 0));
+                lg_109 = (blen_hi_68 + 0) | 0;
+                lg_110 = (lg_109 + lg_108) | 0;
+                rc_lo_29 = dv.getInt32((hd_26 >>> 0), true);
+                rc_hi_70 = dv.getInt32((hd_26 >>> 0) + 4, true);
+                cap_lo_30 = dv.getInt32((hd_26 >>> 0) + 16, true);
+                cap_hi_71 = dv.getInt32((hd_26 >>> 0) + 20, true);
+                lg_111 = +(rc_lo_29 === 1);
+                lg_112 = +(rc_hi_70 === 0);
+                lg_113 = lg_111 & lg_112;
+                lg_114 = +((lg_110 >>> 0) < (cap_hi_71 >>> 0));
+                lg_115 = +(lg_110 === cap_hi_71);
+                lg_116 = +((lg_107 >>> 0) <= (cap_lo_30 >>> 0));
+                lg_117 = lg_115 & lg_116;
+                lg_118 = lg_114 | lg_117;
+                inplace_33 = lg_113 & lg_118;
+                if (inplace_33 !== 0) {
+                  hd_34 = hd_26;
+                } else {
+                  hd_34 = f52_clv$buf$reserve(hd_26, lg_107, lg_110, 1, 0, 32, 0);
+                }
+                dv.setInt32((out_5 >>> 0), hd_34, true);
+                dv.setUint32((out_5 >>> 0) + 4, 0, true);
+                dv.setUint8((hd_34 >>> 0) + (blen_lo_27 >>> 0) + 32, ld_25);
+                dv.setInt32((hd_34 >>> 0) + 8, lg_107, true);
+                dv.setInt32((hd_34 >>> 0) + 12, lg_110, true);
+                lg_119 = (k_lo_20 + 1) | 0;
+                lg_120 = +((lg_119 >>> 0) < (k_lo_20 >>> 0));
+                lg_121 = (k_hi_66 + 0) | 0;
+                lg_122 = (lg_121 + lg_120) | 0;
+                k_lo_20 = lg_119;
+                k_hi_66 = lg_122;
+                continue L3;
+                break L3;
+              }
+            }
+          }
+          startOfWord_6 = 0;
+        }
+        lg_123 = (i_lo_7 + call_lo_16) | 0;
+        lg_124 = +((lg_123 >>> 0) < (i_lo_7 >>> 0));
+        lg_125 = (i_hi_61 + call_hi_65) | 0;
+        lg_126 = (lg_125 + lg_124) | 0;
+        lg_127 = +((lg_126 >>> 0) < (i_hi_61 >>> 0));
+        lg_128 = +(lg_126 === i_hi_61);
+        lg_129 = +((lg_123 >>> 0) < (i_lo_7 >>> 0));
+        lg_130 = lg_128 & lg_129;
+        lg_131 = lg_127 | lg_130;
+        if (lg_131 !== 0) {
+          throw new CleverTrap("overflow");
+        }
+        i_lo_7 = lg_123;
+        i_hi_61 = lg_126;
+        continue L1;
+        break L1;
+      }
+    }
+    hd_43 = dv.getInt32((out_5 >>> 0), true);
+    dv.setInt32((out_5 >>> 0), clv$empty_4, true);
+    dv.setUint32((out_5 >>> 0) + 4, 0, true);
+    hd_44 = dv.getInt32((out_5 >>> 0), true);
+    f53_clv$buf$drop(hd_44);
+    SP = sp0;
+    return hd_43;
+    SP = sp0;
+  }
+
+  // `sameB`
+  function f48_sameB(a_0, a_len_lo_1, a_len_hi_17, b_2, b_len_lo_3, b_len_hi_18) {
+    let k_lo_5 = 0, k_hi_19 = 0, ld_8 = 0, ld_10 = 0, lg_14 = 0, lg_15 = 0, lg_20 = 0, lg_21 = 0;
+    let lg_22 = 0, lg_23 = 0, lg_24 = 0, lg_25 = 0, lg_26 = 0, lg_27 = 0, lg_28 = 0, lg_29 = 0;
+    let lg_30 = 0, lg_31 = 0, lg_32 = 0;
+    lg_20 = +(a_len_lo_1 !== b_len_lo_3);
+    lg_21 = +(a_len_hi_17 !== b_len_hi_18);
+    lg_22 = lg_20 | lg_21;
+    if (lg_22 !== 0) {
+      return 0;
+    }
+    k_lo_5 = 0;
+    k_hi_19 = 0;
+    L0: {
+      L1: for (;;) {
+        lg_23 = +((a_len_hi_17 >>> 0) < (k_hi_19 >>> 0));
+        lg_24 = +(a_len_hi_17 === k_hi_19);
+        lg_25 = +((a_len_lo_1 >>> 0) <= (k_lo_5 >>> 0));
+        lg_26 = lg_24 & lg_25;
+        lg_27 = lg_23 | lg_26;
+        if (lg_27 !== 0) break L0;
+        lg_14 = k_lo_5;
+        ld_8 = dv.getUint8((a_0 >>> 0) + (lg_14 >>> 0));
+        lg_15 = k_lo_5;
+        ld_10 = dv.getUint8((b_2 >>> 0) + (lg_15 >>> 0));
+        lg_28 = +(ld_8 !== ld_10);
+        if (lg_28 !== 0) {
+          return 0;
+        }
+        lg_29 = (k_lo_5 + 1) | 0;
+        lg_30 = +((lg_29 >>> 0) < (k_lo_5 >>> 0));
+        lg_31 = (k_hi_19 + 0) | 0;
+        lg_32 = (lg_31 + lg_30) | 0;
+        k_lo_5 = lg_29;
+        k_hi_19 = lg_32;
+        continue L1;
+        break L1;
+      }
+    }
+    return 1;
+  }
+
+  // `hashtags`, exported as "hashtags"
+  function f49_hashtags(text_0, text_len_lo_1, text_len_hi_243, lower_2, oneLine_3) {
+    let breaks_4 = 0, i_lo_5 = 0, i_hi_244 = 0, ld_8 = 0, call_9 = 0, clv$empty_10 = 0, seen_11 = 0, out_12 = 0;
+    let s_lo_13 = 0, s_hi_245 = 0, i_1_lo_14 = 0, i_1_hi_246 = 0, first_15 = 0, prev_lo_16 = 0, prev_hi_247 = 0, stop_18 = 0;
+    let ite_lo_26 = 0, ite_hi_251 = 0, call_lo_27 = 0, call_hi_252 = 0, or_29 = 0, ite_30 = 0, snap_lo_31 = 0, snap_hi_253 = 0;
+    let ld_33 = 0, call_34 = 0, call_35 = 0, call_36 = 0, call_37 = 0, tag0_38 = 0, hd_39 = 0, blen_lo_40 = 0;
+    let blen_hi_254 = 0, hd_42 = 0, blen_lo_43 = 0, blen_hi_255 = 0, p_44 = 0, call_45 = 0, key_46 = 0, dup_47 = 0;
+    let hd_52 = 0, blen_lo_53 = 0, blen_hi_258 = 0, k_lo_55 = 0, k_hi_259 = 0, hd_57 = 0, blen_lo_58 = 0, blen_hi_260 = 0;
+    let hd_61 = 0, blen_lo_62 = 0, blen_hi_261 = 0, p_63 = 0, hd_64 = 0, blen_lo_65 = 0, blen_hi_262 = 0, p_67 = 0;
+    let call_68 = 0, t_69 = 0, hd_70 = 0, blen_lo_71 = 0, blen_hi_263 = 0, ite_73 = 0, hd_74 = 0, blen_lo_75 = 0;
+    let blen_hi_264 = 0, rc_lo_77 = 0, rc_hi_266 = 0, cap_lo_78 = 0, cap_hi_267 = 0, inplace_81 = 0, hd_82 = 0, hd_83 = 0;
+    let blen_lo_84 = 0, blen_hi_268 = 0, rc_lo_86 = 0, rc_hi_270 = 0, cap_lo_87 = 0, cap_hi_271 = 0, inplace_90 = 0, hd_91 = 0;
+    let hd_92 = 0, blen_lo_93 = 0, blen_hi_272 = 0, p_94 = 0, hd_95 = 0, blen_lo_96 = 0, blen_hi_273 = 0, rc_lo_98 = 0;
+    let rc_hi_275 = 0, cap_lo_99 = 0, cap_hi_276 = 0, inplace_102 = 0, hd_103 = 0, p_105 = 0, hd_106 = 0, blen_lo_107 = 0;
+    let blen_hi_277 = 0, p_108 = 0, hd_109 = 0, blen_lo_110 = 0, blen_hi_278 = 0, rc_lo_112 = 0, rc_hi_280 = 0, cap_lo_113 = 0;
+    let cap_hi_281 = 0, inplace_116 = 0, hd_117 = 0, p_119 = 0, hd_120 = 0, hd_121 = 0, blen_lo_122 = 0, blen_hi_282 = 0;
+    let rc_lo_124 = 0, rc_hi_284 = 0, cap_lo_125 = 0, cap_hi_285 = 0, inplace_128 = 0, hd_129 = 0, blen_lo_131 = 0, blen_hi_286 = 0;
+    let hd_132 = 0, hd_135 = 0, hd_147 = 0, hd_148 = 0, or_151 = 0, or_153 = 0, or_155 = 0, or_159 = 0;
+    let or_161 = 0, or_163 = 0, ifc_cond_169 = 0, ifc_cond_173 = 0, ifc_cond_180 = 0, ifc_ncond_181 = 0, ifc_guard_182 = 0, ifc_cond_187 = 0;
+    let ifc_cond_191 = 0, lg_203 = 0, lg_221 = 0, lg_291 = 0, lg_292 = 0, lg_293 = 0, lg_294 = 0, lg_295 = 0;
+    let lg_296 = 0, lg_297 = 0, lg_298 = 0, lg_299 = 0, lg_300 = 0, lg_301 = 0, lg_302 = 0, lg_303 = 0;
+    let lg_304 = 0, lg_305 = 0, lg_306 = 0, lg_307 = 0, lg_308 = 0, lg_309 = 0, lg_310 = 0, lg_311 = 0;
+    let lg_312 = 0, lg_313 = 0, lg_314 = 0, lg_315 = 0, lg_316 = 0, lg_317 = 0, lg_318 = 0, lg_319 = 0;
+    let lg_320 = 0, lg_321 = 0, lg_322 = 0, lg_323 = 0, lg_324 = 0, lg_325 = 0, lg_326 = 0, lg_327 = 0;
+    let lg_328 = 0, lg_329 = 0, lg_330 = 0, lg_331 = 0, lg_332 = 0, lg_333 = 0, lg_334 = 0, lg_335 = 0;
+    let lg_336 = 0, lg_337 = 0, lg_338 = 0, lg_339 = 0, lg_340 = 0, lg_341 = 0, lg_342 = 0, lg_343 = 0;
+    let lg_344 = 0, lg_345 = 0, lg_346 = 0, lg_347 = 0, lg_348 = 0, lg_349 = 0, lg_350 = 0, lg_351 = 0;
+    let lg_352 = 0, lg_353 = 0, lg_354 = 0, lg_355 = 0, lg_356 = 0, lg_357 = 0, lg_358 = 0, lg_359 = 0;
+    let lg_360 = 0, lg_361 = 0, lg_362 = 0, lg_363 = 0, lg_364 = 0, lg_365 = 0, lg_366 = 0, lg_367 = 0;
+    let lg_368 = 0, lg_369 = 0, lg_370 = 0, lg_371 = 0, lg_372 = 0, lg_373 = 0, lg_374 = 0, lg_375 = 0;
+    let lg_376 = 0, lg_377 = 0, lg_378 = 0, lg_379 = 0, lg_380 = 0, lg_381 = 0, lg_382 = 0, lg_383 = 0;
+    let lg_384 = 0, lg_385 = 0, lg_386 = 0, lg_387 = 0, lg_388 = 0, lg_389 = 0, lg_390 = 0, lg_391 = 0;
+    let lg_392 = 0, lg_393 = 0, lg_394 = 0, lg_395 = 0, lg_396 = 0, lg_397 = 0, lg_398 = 0, lg_399 = 0;
+    let lg_400 = 0, lg_401 = 0, lg_402 = 0, lg_403 = 0, lg_404 = 0, lg_405 = 0, lg_406 = 0, lg_407 = 0;
+    let lg_408 = 0, lg_409 = 0, lg_410 = 0, lg_411 = 0, lg_412 = 0, lg_413 = 0, lg_414 = 0, lg_415 = 0;
+    let lg_416 = 0, lg_417 = 0, lg_418 = 0, lg_419 = 0, lg_420 = 0, lg_421 = 0, lg_422 = 0, lg_423 = 0;
+    let lg_424 = 0, lg_425 = 0, lg_426 = 0, lg_427 = 0, lg_428 = 0, lg_429 = 0, lg_430 = 0, lg_431 = 0;
+    let lg_432 = 0, lg_433 = 0, lg_434 = 0, lg_435 = 0, lg_436 = 0, lg_437 = 0, lg_438 = 0, lg_439 = 0;
+    let lg_440 = 0, lg_441 = 0, lg_442 = 0, lg_443 = 0, lg_444 = 0, lg_445 = 0, lg_446 = 0, lg_447 = 0;
+    let lg_448 = 0, lg_449 = 0;
+    const sp0 = SP;
+    clv$empty_10 = 16;
+    seen_11 = alloca(8, 8);
+    out_12 = alloca(8, 8);
+    tag0_38 = alloca(8, 8);
+    key_46 = alloca(8, 8);
+    breaks_4 = 0;
+    i_lo_5 = 0;
+    i_hi_244 = 0;
+    L0: {
+      L1: for (;;) {
+        lg_291 = +((text_len_hi_243 >>> 0) < (i_hi_244 >>> 0));
+        lg_292 = +(text_len_hi_243 === i_hi_244);
+        lg_293 = +((text_len_lo_1 >>> 0) <= (i_lo_5 >>> 0));
+        lg_294 = lg_292 & lg_293;
+        lg_295 = lg_291 | lg_294;
+        if (lg_295 !== 0) break L0;
+        lg_203 = i_lo_5;
+        ld_8 = dv.getUint8((text_0 >>> 0) + (lg_203 >>> 0));
+        lg_296 = +(ld_8 === 44);
+        lg_297 = +(ld_8 === 10);
+        or_151 = lg_296 !== 0 ? 1 : lg_297;
+        ifc_cond_169 = or_151;
+        lg_298 = +(ld_8 === 35);
+        or_153 = ifc_cond_169 !== 0 ? 1 : lg_298;
+        ifc_cond_173 = or_153;
+        lg_299 = +(ld_8 === 59);
+        or_155 = ifc_cond_173 !== 0 ? 1 : lg_299;
+        call_9 = or_155;
+        breaks_4 = call_9 !== 0 ? 1 : breaks_4;
+        lg_300 = (i_lo_5 + 1) | 0;
+        lg_301 = +((lg_300 >>> 0) < (i_lo_5 >>> 0));
+        lg_302 = (i_hi_244 + 0) | 0;
+        lg_303 = (lg_302 + lg_301) | 0;
+        i_lo_5 = lg_300;
+        i_hi_244 = lg_303;
+        continue L1;
+        break L1;
+      }
+    }
+    dv.setInt32((seen_11 >>> 0), clv$empty_10, true);
+    dv.setUint32((seen_11 >>> 0) + 4, 0, true);
+    dv.setInt32((out_12 >>> 0), clv$empty_10, true);
+    dv.setUint32((out_12 >>> 0) + 4, 0, true);
+    s_lo_13 = 0;
+    s_hi_245 = 0;
+    i_1_lo_14 = 0;
+    i_1_hi_246 = 0;
+    first_15 = 1;
+    prev_lo_16 = 0;
+    prev_hi_247 = 0;
+    L0: {
+      L1: for (;;) {
+        lg_304 = +((i_1_hi_246 >>> 0) < (text_len_hi_243 >>> 0));
+        lg_305 = +(i_1_hi_246 === text_len_hi_243);
+        lg_306 = +((i_1_lo_14 >>> 0) <= (text_len_lo_1 >>> 0));
+        lg_307 = lg_305 & lg_306;
+        lg_308 = lg_304 | lg_307;
+        stop_18 = lg_308 ^ 1;
+        if (stop_18 !== 0) break L0;
+        lg_309 = (text_len_lo_1 + 1) | 0;
+        lg_310 = +((lg_309 >>> 0) < (text_len_lo_1 >>> 0));
+        lg_311 = (text_len_hi_243 + 0) | 0;
+        lg_312 = (lg_311 + lg_310) | 0;
+        lg_313 = +((lg_312 >>> 0) < (text_len_hi_243 >>> 0));
+        lg_314 = +(lg_312 === text_len_hi_243);
+        lg_315 = +((lg_309 >>> 0) < (text_len_lo_1 >>> 0));
+        lg_316 = lg_314 & lg_315;
+        lg_317 = lg_313 | lg_316;
+        if (lg_317 !== 0) {
+          throw new CleverTrap("overflow");
+        }
+        lg_318 = (lg_309 - i_1_lo_14) | 0;
+        lg_319 = +((lg_309 >>> 0) < (i_1_lo_14 >>> 0));
+        lg_320 = (lg_312 - i_1_hi_246) | 0;
+        lg_321 = (lg_320 - lg_319) | 0;
+        ifc_cond_180 = first_15;
+        ifc_ncond_181 = ifc_cond_180 ^ 1;
+        lg_322 = +((prev_hi_247 >>> 0) < (lg_321 >>> 0));
+        lg_323 = +(prev_hi_247 === lg_321);
+        lg_324 = +((prev_lo_16 >>> 0) <= (lg_318 >>> 0));
+        lg_325 = lg_323 & lg_324;
+        lg_326 = lg_322 | lg_325;
+        ifc_guard_182 = ifc_ncond_181 & lg_326;
+        if (ifc_guard_182 !== 0) {
+          throw new CleverTrap("loop measure did not decrease");
+        }
+        prev_lo_16 = lg_318;
+        prev_hi_247 = lg_321;
+        first_15 = 0;
+        lg_327 = +((i_1_hi_246 >>> 0) < (text_len_hi_243 >>> 0));
+        lg_328 = +(i_1_hi_246 === text_len_hi_243);
+        lg_329 = +((i_1_lo_14 >>> 0) < (text_len_lo_1 >>> 0));
+        lg_330 = lg_328 & lg_329;
+        lg_331 = lg_327 | lg_330;
+        if (lg_331 !== 0) {
+          call_lo_27 = f27_utLen(text_0, text_len_lo_1, text_len_hi_243, i_1_lo_14, i_1_hi_246);
+          call_hi_252 = R1;
+          ite_lo_26 = call_lo_27;
+          ite_hi_251 = call_hi_252;
+        } else {
+          ite_lo_26 = 1;
+          ite_hi_251 = 0;
+        }
+        lg_332 = +(i_1_lo_14 === text_len_lo_1);
+        lg_333 = +(i_1_hi_246 === text_len_hi_243);
+        lg_334 = lg_332 & lg_333;
+        if (lg_334 !== 0) {
+          or_29 = 1;
+        } else {
+          if (breaks_4 !== 0) {
+            snap_lo_31 = i_1_lo_14;
+            snap_hi_253 = i_1_hi_246;
+            lg_335 = +((text_len_hi_243 >>> 0) < (snap_hi_253 >>> 0));
+            lg_336 = +(text_len_hi_243 === snap_hi_253);
+            lg_337 = +((text_len_lo_1 >>> 0) <= (snap_lo_31 >>> 0));
+            lg_338 = lg_336 & lg_337;
+            lg_339 = lg_335 | lg_338;
+            if (lg_339 !== 0) {
+              throw new CleverTrap("index out of bounds");
+            }
+            ld_33 = dv.getUint8((text_0 >>> 0) + (snap_lo_31 >>> 0));
+            lg_340 = +(ld_33 === 44);
+            lg_341 = +(ld_33 === 10);
+            or_159 = lg_340 !== 0 ? 1 : lg_341;
+            ifc_cond_187 = or_159;
+            lg_342 = +(ld_33 === 35);
+            or_161 = ifc_cond_187 !== 0 ? 1 : lg_342;
+            ifc_cond_191 = or_161;
+            lg_343 = +(ld_33 === 59);
+            or_163 = ifc_cond_191 !== 0 ? 1 : lg_343;
+            call_34 = or_163;
+            ite_30 = call_34;
+          } else {
+            call_35 = f28_utCp(text_0, text_len_lo_1, text_len_hi_243, i_1_lo_14, i_1_hi_246, ite_lo_26, ite_hi_251);
+            call_36 = f30_utIsSpace(call_35);
+            ite_30 = call_36;
+          }
+          or_29 = ite_30;
+        }
+        if (or_29 !== 0) {
+          call_37 = f47_camelOf(text_0, text_len_lo_1, text_len_hi_243, s_lo_13, s_hi_245, i_1_lo_14, i_1_hi_246);
+          dv.setInt32((tag0_38 >>> 0), call_37, true);
+          dv.setUint32((tag0_38 >>> 0) + 4, 0, true);
+          hd_39 = dv.getInt32((tag0_38 >>> 0), true);
+          blen_lo_40 = dv.getInt32((hd_39 >>> 0) + 8, true);
+          blen_hi_254 = dv.getInt32((hd_39 >>> 0) + 12, true);
+          lg_344 = +(0 < (blen_hi_254 >>> 0));
+          lg_345 = +(0 === blen_hi_254);
+          lg_346 = +(0 < (blen_lo_40 >>> 0));
+          lg_347 = lg_345 & lg_346;
+          lg_348 = lg_344 | lg_347;
+          if (lg_348 !== 0) {
+            hd_42 = dv.getInt32((tag0_38 >>> 0), true);
+            blen_lo_43 = dv.getInt32((hd_42 >>> 0) + 8, true);
+            blen_hi_255 = dv.getInt32((hd_42 >>> 0) + 12, true);
+            p_44 = ((hd_42 >>> 0) + 32) | 0;
+            call_45 = f46_lowerAll(p_44, blen_lo_43, blen_hi_255);
+            dv.setInt32((key_46 >>> 0), call_45, true);
+            dv.setUint32((key_46 >>> 0) + 4, 0, true);
+            dup_47 = 0;
+            hd_52 = dv.getInt32((seen_11 >>> 0), true);
+            blen_lo_53 = dv.getInt32((hd_52 >>> 0) + 8, true);
+            blen_hi_258 = dv.getInt32((hd_52 >>> 0) + 12, true);
+            k_lo_55 = 0;
+            k_hi_259 = 0;
+            L2: {
+              L3: for (;;) {
+                lg_349 = +((blen_hi_258 >>> 0) < (k_hi_259 >>> 0));
+                lg_350 = +(blen_hi_258 === k_hi_259);
+                lg_351 = +((blen_lo_53 >>> 0) <= (k_lo_55 >>> 0));
+                lg_352 = lg_350 & lg_351;
+                lg_353 = lg_349 | lg_352;
+                if (lg_353 !== 0) break L2;
+                hd_57 = dv.getInt32((seen_11 >>> 0), true);
+                blen_lo_58 = dv.getInt32((hd_57 >>> 0) + 8, true);
+                blen_hi_260 = dv.getInt32((hd_57 >>> 0) + 12, true);
+                lg_221 = k_lo_55;
+                hd_61 = dv.getInt32((hd_57 >>> 0) + (lg_221 >>> 0) * 8 + 32, true);
+                blen_lo_62 = dv.getInt32((hd_61 >>> 0) + 8, true);
+                blen_hi_261 = dv.getInt32((hd_61 >>> 0) + 12, true);
+                p_63 = ((hd_61 >>> 0) + 32) | 0;
+                hd_64 = dv.getInt32((key_46 >>> 0), true);
+                blen_lo_65 = dv.getInt32((hd_64 >>> 0) + 8, true);
+                blen_hi_262 = dv.getInt32((hd_64 >>> 0) + 12, true);
+                p_67 = ((hd_64 >>> 0) + 32) | 0;
+                call_68 = f48_sameB(p_63, blen_lo_62, blen_hi_261, p_67, blen_lo_65, blen_hi_262);
+                dup_47 = call_68 !== 0 ? 1 : dup_47;
+                lg_354 = (k_lo_55 + 1) | 0;
+                lg_355 = +((lg_354 >>> 0) < (k_lo_55 >>> 0));
+                lg_356 = (k_hi_259 + 0) | 0;
+                lg_357 = (lg_356 + lg_355) | 0;
+                k_lo_55 = lg_354;
+                k_hi_259 = lg_357;
+                continue L3;
+                break L3;
+              }
+            }
+            t_69 = dup_47 ^ 1;
+            if (t_69 !== 0) {
+              hd_70 = dv.getInt32((out_12 >>> 0), true);
+              blen_lo_71 = dv.getInt32((hd_70 >>> 0) + 8, true);
+              blen_hi_263 = dv.getInt32((hd_70 >>> 0) + 12, true);
+              lg_358 = +(0 < (blen_hi_263 >>> 0));
+              lg_359 = +(0 === blen_hi_263);
+              lg_360 = +(0 < (blen_lo_71 >>> 0));
+              lg_361 = lg_359 & lg_360;
+              lg_362 = lg_358 | lg_361;
+              if (lg_362 !== 0) {
+                ite_73 = oneLine_3 !== 0 ? 32 : 10;
+                hd_74 = dv.getInt32((out_12 >>> 0), true);
+                blen_lo_75 = dv.getInt32((hd_74 >>> 0) + 8, true);
+                blen_hi_264 = dv.getInt32((hd_74 >>> 0) + 12, true);
+                lg_363 = (blen_lo_75 + 1) | 0;
+                lg_364 = +((lg_363 >>> 0) < (blen_lo_75 >>> 0));
+                lg_365 = (blen_hi_264 + 0) | 0;
+                lg_366 = (lg_365 + lg_364) | 0;
+                rc_lo_77 = dv.getInt32((hd_74 >>> 0), true);
+                rc_hi_266 = dv.getInt32((hd_74 >>> 0) + 4, true);
+                cap_lo_78 = dv.getInt32((hd_74 >>> 0) + 16, true);
+                cap_hi_267 = dv.getInt32((hd_74 >>> 0) + 20, true);
+                lg_367 = +(rc_lo_77 === 1);
+                lg_368 = +(rc_hi_266 === 0);
+                lg_369 = lg_367 & lg_368;
+                lg_370 = +((lg_366 >>> 0) < (cap_hi_267 >>> 0));
+                lg_371 = +(lg_366 === cap_hi_267);
+                lg_372 = +((lg_363 >>> 0) <= (cap_lo_78 >>> 0));
+                lg_373 = lg_371 & lg_372;
+                lg_374 = lg_370 | lg_373;
+                inplace_81 = lg_369 & lg_374;
+                if (inplace_81 !== 0) {
+                  hd_82 = hd_74;
+                } else {
+                  hd_82 = f52_clv$buf$reserve(hd_74, lg_363, lg_366, 1, 0, 32, 0);
+                }
+                dv.setInt32((out_12 >>> 0), hd_82, true);
+                dv.setUint32((out_12 >>> 0) + 4, 0, true);
+                dv.setUint8((hd_82 >>> 0) + (blen_lo_75 >>> 0) + 32, ite_73);
+                dv.setInt32((hd_82 >>> 0) + 8, lg_363, true);
+                dv.setInt32((hd_82 >>> 0) + 12, lg_366, true);
+              }
+              hd_83 = dv.getInt32((out_12 >>> 0), true);
+              blen_lo_84 = dv.getInt32((hd_83 >>> 0) + 8, true);
+              blen_hi_268 = dv.getInt32((hd_83 >>> 0) + 12, true);
+              lg_375 = (blen_lo_84 + 1) | 0;
+              lg_376 = +((lg_375 >>> 0) < (blen_lo_84 >>> 0));
+              lg_377 = (blen_hi_268 + 0) | 0;
+              lg_378 = (lg_377 + lg_376) | 0;
+              rc_lo_86 = dv.getInt32((hd_83 >>> 0), true);
+              rc_hi_270 = dv.getInt32((hd_83 >>> 0) + 4, true);
+              cap_lo_87 = dv.getInt32((hd_83 >>> 0) + 16, true);
+              cap_hi_271 = dv.getInt32((hd_83 >>> 0) + 20, true);
+              lg_379 = +(rc_lo_86 === 1);
+              lg_380 = +(rc_hi_270 === 0);
+              lg_381 = lg_379 & lg_380;
+              lg_382 = +((lg_378 >>> 0) < (cap_hi_271 >>> 0));
+              lg_383 = +(lg_378 === cap_hi_271);
+              lg_384 = +((lg_375 >>> 0) <= (cap_lo_87 >>> 0));
+              lg_385 = lg_383 & lg_384;
+              lg_386 = lg_382 | lg_385;
+              inplace_90 = lg_381 & lg_386;
+              if (inplace_90 !== 0) {
+                hd_91 = hd_83;
+              } else {
+                hd_91 = f52_clv$buf$reserve(hd_83, lg_375, lg_378, 1, 0, 32, 0);
+              }
+              dv.setInt32((out_12 >>> 0), hd_91, true);
+              dv.setUint32((out_12 >>> 0) + 4, 0, true);
+              dv.setUint8((hd_91 >>> 0) + (blen_lo_84 >>> 0) + 32, 35);
+              dv.setInt32((hd_91 >>> 0) + 8, lg_375, true);
+              dv.setInt32((hd_91 >>> 0) + 12, lg_378, true);
+              if (lower_2 !== 0) {
+                hd_92 = dv.getInt32((key_46 >>> 0), true);
+                blen_lo_93 = dv.getInt32((hd_92 >>> 0) + 8, true);
+                blen_hi_272 = dv.getInt32((hd_92 >>> 0) + 12, true);
+                p_94 = ((hd_92 >>> 0) + 32) | 0;
+                hd_95 = dv.getInt32((out_12 >>> 0), true);
+                blen_lo_96 = dv.getInt32((hd_95 >>> 0) + 8, true);
+                blen_hi_273 = dv.getInt32((hd_95 >>> 0) + 12, true);
+                lg_387 = (blen_lo_96 + blen_lo_93) | 0;
+                lg_388 = +((lg_387 >>> 0) < (blen_lo_96 >>> 0));
+                lg_389 = (blen_hi_273 + blen_hi_272) | 0;
+                lg_390 = (lg_389 + lg_388) | 0;
+                rc_lo_98 = dv.getInt32((hd_95 >>> 0), true);
+                rc_hi_275 = dv.getInt32((hd_95 >>> 0) + 4, true);
+                cap_lo_99 = dv.getInt32((hd_95 >>> 0) + 16, true);
+                cap_hi_276 = dv.getInt32((hd_95 >>> 0) + 20, true);
+                lg_391 = +(rc_lo_98 === 1);
+                lg_392 = +(rc_hi_275 === 0);
+                lg_393 = lg_391 & lg_392;
+                lg_394 = +((lg_390 >>> 0) < (cap_hi_276 >>> 0));
+                lg_395 = +(lg_390 === cap_hi_276);
+                lg_396 = +((lg_387 >>> 0) <= (cap_lo_99 >>> 0));
+                lg_397 = lg_395 & lg_396;
+                lg_398 = lg_394 | lg_397;
+                inplace_102 = lg_393 & lg_398;
+                if (inplace_102 !== 0) {
+                  hd_103 = hd_95;
+                } else {
+                  hd_103 = f52_clv$buf$reserve(hd_95, lg_387, lg_390, 1, 0, 32, 0);
+                }
+                dv.setInt32((out_12 >>> 0), hd_103, true);
+                dv.setUint32((out_12 >>> 0) + 4, 0, true);
+                lg_399 = +(blen_lo_93 !== 0);
+                lg_400 = +(blen_hi_272 !== 0);
+                lg_401 = lg_399 | lg_400;
+                if (lg_401 !== 0) {
+                  p_105 = ((hd_103 >>> 0) + (blen_lo_96 >>> 0) + 32) | 0;
+                  u8.copyWithin((p_105 >>> 0), (p_94 >>> 0), (p_94 >>> 0) + (blen_lo_93 >>> 0));
+                  dv.setInt32((hd_103 >>> 0) + 8, lg_387, true);
+                  dv.setInt32((hd_103 >>> 0) + 12, lg_390, true);
+                }
+              } else {
+                hd_106 = dv.getInt32((tag0_38 >>> 0), true);
+                blen_lo_107 = dv.getInt32((hd_106 >>> 0) + 8, true);
+                blen_hi_277 = dv.getInt32((hd_106 >>> 0) + 12, true);
+                p_108 = ((hd_106 >>> 0) + 32) | 0;
+                hd_109 = dv.getInt32((out_12 >>> 0), true);
+                blen_lo_110 = dv.getInt32((hd_109 >>> 0) + 8, true);
+                blen_hi_278 = dv.getInt32((hd_109 >>> 0) + 12, true);
+                lg_402 = (blen_lo_110 + blen_lo_107) | 0;
+                lg_403 = +((lg_402 >>> 0) < (blen_lo_110 >>> 0));
+                lg_404 = (blen_hi_278 + blen_hi_277) | 0;
+                lg_405 = (lg_404 + lg_403) | 0;
+                rc_lo_112 = dv.getInt32((hd_109 >>> 0), true);
+                rc_hi_280 = dv.getInt32((hd_109 >>> 0) + 4, true);
+                cap_lo_113 = dv.getInt32((hd_109 >>> 0) + 16, true);
+                cap_hi_281 = dv.getInt32((hd_109 >>> 0) + 20, true);
+                lg_406 = +(rc_lo_112 === 1);
+                lg_407 = +(rc_hi_280 === 0);
+                lg_408 = lg_406 & lg_407;
+                lg_409 = +((lg_405 >>> 0) < (cap_hi_281 >>> 0));
+                lg_410 = +(lg_405 === cap_hi_281);
+                lg_411 = +((lg_402 >>> 0) <= (cap_lo_113 >>> 0));
+                lg_412 = lg_410 & lg_411;
+                lg_413 = lg_409 | lg_412;
+                inplace_116 = lg_408 & lg_413;
+                if (inplace_116 !== 0) {
+                  hd_117 = hd_109;
+                } else {
+                  hd_117 = f52_clv$buf$reserve(hd_109, lg_402, lg_405, 1, 0, 32, 0);
+                }
+                dv.setInt32((out_12 >>> 0), hd_117, true);
+                dv.setUint32((out_12 >>> 0) + 4, 0, true);
+                lg_414 = +(blen_lo_107 !== 0);
+                lg_415 = +(blen_hi_277 !== 0);
+                lg_416 = lg_414 | lg_415;
+                if (lg_416 !== 0) {
+                  p_119 = ((hd_117 >>> 0) + (blen_lo_110 >>> 0) + 32) | 0;
+                  u8.copyWithin((p_119 >>> 0), (p_108 >>> 0), (p_108 >>> 0) + (blen_lo_107 >>> 0));
+                  dv.setInt32((hd_117 >>> 0) + 8, lg_402, true);
+                  dv.setInt32((hd_117 >>> 0) + 12, lg_405, true);
+                }
+              }
+              hd_120 = dv.getInt32((key_46 >>> 0), true);
+              dv.setInt32((key_46 >>> 0), clv$empty_10, true);
+              dv.setUint32((key_46 >>> 0) + 4, 0, true);
+              hd_121 = dv.getInt32((seen_11 >>> 0), true);
+              blen_lo_122 = dv.getInt32((hd_121 >>> 0) + 8, true);
+              blen_hi_282 = dv.getInt32((hd_121 >>> 0) + 12, true);
+              lg_417 = (blen_lo_122 + 1) | 0;
+              lg_418 = +((lg_417 >>> 0) < (blen_lo_122 >>> 0));
+              lg_419 = (blen_hi_282 + 0) | 0;
+              lg_420 = (lg_419 + lg_418) | 0;
+              rc_lo_124 = dv.getInt32((hd_121 >>> 0), true);
+              rc_hi_284 = dv.getInt32((hd_121 >>> 0) + 4, true);
+              cap_lo_125 = dv.getInt32((hd_121 >>> 0) + 16, true);
+              cap_hi_285 = dv.getInt32((hd_121 >>> 0) + 20, true);
+              lg_421 = +(rc_lo_124 === 1);
+              lg_422 = +(rc_hi_284 === 0);
+              lg_423 = lg_421 & lg_422;
+              lg_424 = +((lg_420 >>> 0) < (cap_hi_285 >>> 0));
+              lg_425 = +(lg_420 === cap_hi_285);
+              lg_426 = +((lg_417 >>> 0) <= (cap_lo_125 >>> 0));
+              lg_427 = lg_425 & lg_426;
+              lg_428 = lg_424 | lg_427;
+              inplace_128 = lg_423 & lg_428;
+              if (inplace_128 !== 0) {
+                hd_129 = hd_121;
+              } else {
+                hd_129 = f52_clv$buf$reserve(hd_121, lg_417, lg_420, 8, 0, 4, 0);
+                lg_429 = +(rc_lo_124 !== 1);
+                lg_430 = +(rc_hi_284 !== 0);
+                lg_431 = lg_429 | lg_430;
+                blen_lo_131 = dv.getInt32((hd_129 >>> 0) + 8, true);
+                blen_hi_286 = dv.getInt32((hd_129 >>> 0) + 12, true);
+                if (lg_431 !== 0) {
+                  f61_clv$eshare$0(hd_129, 0, 0, blen_lo_131, blen_hi_286);
+                }
+              }
+              dv.setInt32((seen_11 >>> 0), hd_129, true);
+              dv.setUint32((seen_11 >>> 0) + 4, 0, true);
+              dv.setInt32((hd_129 >>> 0) + (blen_lo_122 >>> 0) * 8 + 32, hd_120, true);
+              dv.setUint32((hd_129 >>> 0) + (blen_lo_122 >>> 0) * 8 + 32 + 4, 0, true);
+              dv.setInt32((hd_129 >>> 0) + 8, lg_417, true);
+              dv.setInt32((hd_129 >>> 0) + 12, lg_420, true);
+            }
+            hd_132 = dv.getInt32((key_46 >>> 0), true);
+            f53_clv$buf$drop(hd_132);
+          }
+          lg_432 = (i_1_lo_14 + ite_lo_26) | 0;
+          lg_433 = +((lg_432 >>> 0) < (i_1_lo_14 >>> 0));
+          lg_434 = (i_1_hi_246 + ite_hi_251) | 0;
+          lg_435 = (lg_434 + lg_433) | 0;
+          lg_436 = +((lg_435 >>> 0) < (i_1_hi_246 >>> 0));
+          lg_437 = +(lg_435 === i_1_hi_246);
+          lg_438 = +((lg_432 >>> 0) < (i_1_lo_14 >>> 0));
+          lg_439 = lg_437 & lg_438;
+          lg_440 = lg_436 | lg_439;
+          if (lg_440 !== 0) {
+            throw new CleverTrap("overflow");
+          }
+          s_lo_13 = lg_432;
+          s_hi_245 = lg_435;
+          hd_135 = dv.getInt32((tag0_38 >>> 0), true);
+          f53_clv$buf$drop(hd_135);
+        }
+        lg_441 = (i_1_lo_14 + ite_lo_26) | 0;
+        lg_442 = +((lg_441 >>> 0) < (i_1_lo_14 >>> 0));
+        lg_443 = (i_1_hi_246 + ite_hi_251) | 0;
+        lg_444 = (lg_443 + lg_442) | 0;
+        lg_445 = +((lg_444 >>> 0) < (i_1_hi_246 >>> 0));
+        lg_446 = +(lg_444 === i_1_hi_246);
+        lg_447 = +((lg_441 >>> 0) < (i_1_lo_14 >>> 0));
+        lg_448 = lg_446 & lg_447;
+        lg_449 = lg_445 | lg_448;
+        if (lg_449 !== 0) {
+          throw new CleverTrap("overflow");
+        }
+        i_1_lo_14 = lg_441;
+        i_1_hi_246 = lg_444;
+        continue L1;
+        break L1;
+      }
+    }
+    hd_147 = dv.getInt32((out_12 >>> 0), true);
+    dv.setInt32((out_12 >>> 0), clv$empty_10, true);
+    dv.setUint32((out_12 >>> 0) + 4, 0, true);
+    hd_148 = dv.getInt32((out_12 >>> 0), true);
+    f53_clv$buf$drop(hd_148);
+    f60_clv$hdrop$0(seen_11);
+    SP = sp0;
+    return hd_147;
+    SP = sp0;
+  }
+
   // `clv$buf$alloc`
-  function f26_clv$buf$alloc(cap_lo_0, cap_hi_13, len_lo_1, len_hi_14, esz_lo_2, esz_hi_15) {
+  function f50_clv$buf$alloc(cap_lo_0, cap_hi_13, len_lo_1, len_hi_14, esz_lo_2, esz_hi_15) {
     let empty_4 = 0, blk_8 = 0, lg_18 = 0, lg_19 = 0, lg_20 = 0, lg_21 = 0, lg_22 = 0, lg_24 = 0;
     let lg_25 = 0, lg_26 = 0, lg_27 = 0, lg_28 = 0, lg_29 = 0, lg_30 = 0, lg_31 = 0, lg_32 = 0;
     let lg_33 = 0, lg_34 = 0, lg_35 = 0, lg_36 = 0, lg_37 = 0, lg_38 = 0, lg_39 = 0, lg_40 = 0;
@@ -4187,7 +9389,7 @@ export function instantiate(imports = {}) {
   }
 
   // `clv$buf$allocu`
-  function f27_clv$buf$allocu(cap_lo_0, cap_hi_11, len_lo_1, len_hi_12, esz_lo_2, esz_hi_13) {
+  function f51_clv$buf$allocu(cap_lo_0, cap_hi_11, len_lo_1, len_hi_12, esz_lo_2, esz_hi_13) {
     let empty_4 = 0, blk_8 = 0, lg_16 = 0, lg_17 = 0, lg_18 = 0, lg_19 = 0, lg_20 = 0, lg_22 = 0;
     let lg_23 = 0, lg_24 = 0, lg_25 = 0, lg_26 = 0, lg_27 = 0, lg_28 = 0, lg_29 = 0, lg_30 = 0;
     let lg_31 = 0, lg_32 = 0, lg_33 = 0, lg_34 = 0, lg_35 = 0;
@@ -4230,7 +9432,7 @@ export function instantiate(imports = {}) {
   }
 
   // `clv$buf$reserve`
-  function f28_clv$buf$reserve(h_0, need_lo_1, need_hi_36, esz_lo_2, esz_hi_37, mincap_lo_3, mincap_hi_38) {
+  function f52_clv$buf$reserve(h_0, need_lo_1, need_hi_36, esz_lo_2, esz_hi_37, mincap_lo_3, mincap_hi_38) {
     let rc_lo_4 = 0, rc_hi_39 = 0, len_lo_5 = 0, len_hi_40 = 0, cap_lo_6 = 0, cap_hi_41 = 0, t_9 = 0, t_12 = 0;
     let newcap_lo_13 = 0, newcap_hi_42 = 0, a_lo_16 = 0, a_hi_44 = 0, rb_22 = 0, nb_23 = 0, ifc_slot_lo_27 = 0, ifc_slot_hi_48 = 0;
     let lg_49 = 0, lg_50 = 0, lg_51 = 0, lg_52 = 0, lg_53 = 0, lg_54 = 0, lg_55 = 0, lg_56 = 0;
@@ -4320,15 +9522,15 @@ export function instantiate(imports = {}) {
       dv.setInt32((rb_22 >>> 0) + 20, newcap_hi_42, true);
       return rb_22;
     }
-    nb_23 = f27_clv$buf$allocu(newcap_lo_13, newcap_hi_42, len_lo_5, len_hi_40, esz_lo_2, esz_hi_37);
+    nb_23 = f51_clv$buf$allocu(newcap_lo_13, newcap_hi_42, len_lo_5, len_hi_40, esz_lo_2, esz_hi_37);
     lg_108 = Math.imul(len_lo_5, esz_lo_2);
     u8.copyWithin((nb_23 >>> 0) + 32, (h_0 >>> 0) + 32, (h_0 >>> 0) + 32 + (lg_108 >>> 0));
-    f29_clv$buf$drop(h_0);
+    f53_clv$buf$drop(h_0);
     return nb_23;
   }
 
   // `clv$buf$drop`
-  function f29_clv$buf$drop(h_0) {
+  function f53_clv$buf$drop(h_0) {
     let rc_lo_1 = 0, rc_hi_7 = 0, lg_9 = 0, lg_10 = 0, lg_12 = 0, lg_13 = 0, lg_14 = 0, lg_15 = 0;
     let lg_16 = 0, lg_17 = 0, lg_18 = 0, lg_19 = 0, lg_20 = 0;
     rc_lo_1 = dv.getInt32((h_0 >>> 0), true);
@@ -4355,22 +9557,43 @@ export function instantiate(imports = {}) {
     }
   }
 
+  // `clv$buf$share`
+  function f54_clv$buf$share(h_0) {
+    let rc_lo_1 = 0, rc_hi_5 = 0, lg_7 = 0, lg_8 = 0, lg_10 = 0, lg_11 = 0, lg_12 = 0, lg_13 = 0;
+    let lg_14 = 0, lg_15 = 0;
+    rc_lo_1 = dv.getInt32((h_0 >>> 0), true);
+    rc_hi_5 = dv.getInt32((h_0 >>> 0) + 4, true);
+    lg_7 = +(0x40000000 < (rc_hi_5 >>> 0));
+    lg_8 = +(0x40000000 === rc_hi_5);
+    lg_10 = lg_8 & 1;
+    lg_11 = lg_7 | lg_10;
+    if (lg_11 !== 0) {
+    } else {
+      lg_12 = (rc_lo_1 + 1) | 0;
+      lg_13 = +((lg_12 >>> 0) < (rc_lo_1 >>> 0));
+      lg_14 = (rc_hi_5 + 0) | 0;
+      lg_15 = (lg_14 + lg_13) | 0;
+      dv.setInt32((h_0 >>> 0), lg_12, true);
+      dv.setInt32((h_0 >>> 0) + 4, lg_15, true);
+    }
+  }
+
   // `clv$abi$bytes_new`, exported as "clv_bytes_new"
-  function f30_clv$abi$bytes_new(len_lo_0, len_hi_2) {
+  function f55_clv$abi$bytes_new(len_lo_0, len_hi_2) {
     let p_1 = 0;
-    p_1 = f26_clv$buf$alloc(len_lo_0, len_hi_2, len_lo_0, len_hi_2, 1, 0);
+    p_1 = f50_clv$buf$alloc(len_lo_0, len_hi_2, len_lo_0, len_hi_2, 1, 0);
     return p_1;
   }
 
   // `clv$abi$bytes_data`, exported as "clv_bytes_data"
-  function f31_clv$abi$bytes_data(p_0) {
+  function f56_clv$abi$bytes_data(p_0) {
     let d_1 = 0;
     d_1 = ((p_0 >>> 0) + 32) | 0;
     return d_1;
   }
 
   // `clv$abi$bytes_len`, exported as "clv_bytes_len"
-  function f32_clv$abi$bytes_len(p_0) {
+  function f57_clv$abi$bytes_len(p_0) {
     let len_lo_1 = 0, len_hi_2 = 0;
     len_lo_1 = dv.getInt32((p_0 >>> 0) + 8, true);
     len_hi_2 = dv.getInt32((p_0 >>> 0) + 12, true);
@@ -4379,12 +9602,145 @@ export function instantiate(imports = {}) {
   }
 
   // `clv$abi$drop`, exported as "clv_drop"
-  function f33_clv$abi$drop(p_0) {
-    f29_clv$buf$drop(p_0);
+  function f58_clv$abi$drop(p_0) {
+    f53_clv$buf$drop(p_0);
+  }
+
+  // `clv$hrel$0`
+  function f59_clv$hrel$0(a_0, wl_1) {
+    let p_2 = 0, rc_lo_3 = 0, rc_hi_16 = 0, len_lo_6 = 0, len_hi_17 = 0, k_lo_7 = 0, k_hi_18 = 0, e_9 = 0;
+    let p_10 = 0, lg_15 = 0, lg_20 = 0, lg_21 = 0, lg_23 = 0, lg_24 = 0, lg_25 = 0, lg_26 = 0;
+    let lg_27 = 0, lg_28 = 0, lg_29 = 0, lg_30 = 0, lg_31 = 0, lg_32 = 0, lg_33 = 0, lg_34 = 0;
+    let lg_35 = 0, lg_36 = 0, lg_37 = 0, lg_38 = 0, lg_39 = 0, lg_40 = 0;
+    p_2 = dv.getInt32((a_0 >>> 0), true);
+    rc_lo_3 = dv.getInt32((p_2 >>> 0), true);
+    rc_hi_16 = dv.getInt32((p_2 >>> 0) + 4, true);
+    lg_20 = +(0x40000000 < (rc_hi_16 >>> 0));
+    lg_21 = +(0x40000000 === rc_hi_16);
+    lg_23 = lg_21 & 1;
+    lg_24 = lg_20 | lg_23;
+    if (lg_24 !== 0) {
+      return;
+    }
+    lg_25 = +(rc_lo_3 === 1);
+    lg_26 = +(rc_hi_16 === 0);
+    lg_27 = lg_25 & lg_26;
+    if (lg_27 !== 0) {
+      len_lo_6 = dv.getInt32((p_2 >>> 0) + 8, true);
+      len_hi_17 = dv.getInt32((p_2 >>> 0) + 12, true);
+      k_lo_7 = 0;
+      k_hi_18 = 0;
+      L0: {
+        L1: for (;;) {
+          lg_28 = +((len_hi_17 >>> 0) < (k_hi_18 >>> 0));
+          lg_29 = +(len_hi_17 === k_hi_18);
+          lg_30 = +((len_lo_6 >>> 0) <= (k_lo_7 >>> 0));
+          lg_31 = lg_29 & lg_30;
+          lg_32 = lg_28 | lg_31;
+          if (lg_32 !== 0) break L0;
+          lg_15 = k_lo_7;
+          e_9 = ((p_2 >>> 0) + (lg_15 >>> 0) * 8 + 32) | 0;
+          p_10 = dv.getInt32((e_9 >>> 0), true);
+          f53_clv$buf$drop(p_10);
+          lg_33 = (k_lo_7 + 1) | 0;
+          lg_34 = +((lg_33 >>> 0) < (k_lo_7 >>> 0));
+          lg_35 = (k_hi_18 + 0) | 0;
+          lg_36 = (lg_35 + lg_34) | 0;
+          k_lo_7 = lg_33;
+          k_hi_18 = lg_36;
+          continue L1;
+          break L1;
+        }
+      }
+      hfree((p_2 >>> 0));
+    } else {
+      lg_37 = (rc_lo_3 - 1) | 0;
+      lg_38 = +((rc_lo_3 >>> 0) < 1);
+      lg_39 = (rc_hi_16 - 0) | 0;
+      lg_40 = (lg_39 - lg_38) | 0;
+      dv.setInt32((p_2 >>> 0), lg_37, true);
+      dv.setInt32((p_2 >>> 0) + 4, lg_40, true);
+    }
+  }
+
+  // `clv$hdrop$0`
+  function f60_clv$hdrop$0(a_0) {
+    let wl_1 = 0;
+    const sp0 = SP;
+    wl_1 = alloca(16, 16);
+    f59_clv$hrel$0(a_0, wl_1);
+    f62_clv$cells$drain(wl_1);
+    SP = sp0;
+  }
+
+  // `clv$eshare$0`
+  function f61_clv$eshare$0(h_0, from_lo_1, from_hi_9, to_lo_2, to_hi_10) {
+    let k_lo_3 = 0, k_hi_11 = 0, e_5 = 0, p_6 = 0, lg_8 = 0, lg_12 = 0, lg_13 = 0, lg_14 = 0;
+    let lg_15 = 0, lg_16 = 0, lg_17 = 0, lg_18 = 0, lg_19 = 0, lg_20 = 0;
+    k_lo_3 = from_lo_1;
+    k_hi_11 = from_hi_9;
+    L0: {
+      L1: for (;;) {
+        lg_12 = +((to_hi_10 >>> 0) < (k_hi_11 >>> 0));
+        lg_13 = +(to_hi_10 === k_hi_11);
+        lg_14 = +((to_lo_2 >>> 0) <= (k_lo_3 >>> 0));
+        lg_15 = lg_13 & lg_14;
+        lg_16 = lg_12 | lg_15;
+        if (lg_16 !== 0) break L0;
+        lg_8 = k_lo_3;
+        e_5 = ((h_0 >>> 0) + (lg_8 >>> 0) * 8 + 32) | 0;
+        p_6 = dv.getInt32((e_5 >>> 0), true);
+        f54_clv$buf$share(p_6);
+        lg_17 = (k_lo_3 + 1) | 0;
+        lg_18 = +((lg_17 >>> 0) < (k_lo_3 >>> 0));
+        lg_19 = (k_hi_11 + 0) | 0;
+        lg_20 = (lg_19 + lg_18) | 0;
+        k_lo_3 = lg_17;
+        k_hi_11 = lg_20;
+        continue L1;
+        break L1;
+      }
+    }
+  }
+
+  // `clv$cells$drain`
+  function f62_clv$cells$drain(wl_0) {
+    let n_lo_1 = 0, n_hi_11 = 0, p_3 = 0, p_6 = 0, id_lo_7 = 0, id_hi_13 = 0, lg_14 = 0, lg_15 = 0;
+    let lg_16 = 0, lg_17 = 0, lg_18 = 0, lg_19 = 0, lg_20 = 0, lg_21 = 0, lg_22 = 0, lg_23 = 0;
+    L0: {
+      L1: for (;;) {
+        n_lo_1 = dv.getInt32((wl_0 >>> 0) + 8, true);
+        n_hi_11 = dv.getInt32((wl_0 >>> 0) + 12, true);
+        lg_14 = +(n_lo_1 === 0);
+        lg_15 = +(n_hi_11 === 0);
+        lg_16 = lg_14 & lg_15;
+        if (lg_16 !== 0) break L0;
+        p_3 = dv.getInt32((wl_0 >>> 0), true);
+        lg_17 = (n_lo_1 - 1) | 0;
+        lg_18 = +((n_lo_1 >>> 0) < 1);
+        lg_19 = (n_hi_11 - 0) | 0;
+        lg_20 = (lg_19 - lg_18) | 0;
+        dv.setInt32((wl_0 >>> 0) + 8, lg_17, true);
+        dv.setInt32((wl_0 >>> 0) + 12, lg_20, true);
+        lg_21 = +(lg_17 !== 0);
+        lg_22 = +(lg_20 !== 0);
+        lg_23 = lg_21 | lg_22;
+        if (lg_23 !== 0) {
+          p_6 = dv.getInt32((p_3 >>> 0) + 24, true);
+          dv.setInt32((wl_0 >>> 0), p_6, true);
+          dv.setUint32((wl_0 >>> 0) + 4, 0, true);
+        }
+        id_lo_7 = dv.getInt32((p_3 >>> 0) + 16, true);
+        id_hi_13 = dv.getInt32((p_3 >>> 0) + 20, true);
+        hfree((p_3 >>> 0));
+        continue L1;
+        break L1;
+      }
+    }
   }
 
   // `__clever_udivmod64`
-  function f34___clever_udivmod64(alo_0, ahi_1, blo_2, bhi_3) {
+  function f63___clever_udivmod64(alo_0, ahi_1, blo_2, bhi_3) {
     let lg_4 = 0, lg_5 = 0, lg_6 = 0, lg_7 = 0, lg_8 = 0, lg_9 = 0, x_lo_10 = 0, x_hi_11 = 0;
     let q_lo_12 = 0, q_hi_13 = 0, r_lo_14 = 0, r_hi_15 = 0, i_16 = 0, lg_17 = 0, lg_18 = 0, lg_19 = 0;
     let lg_20 = 0, lg_21 = 0, lg_22 = 0, lg_23 = 0, lg_24 = 0, lg_25 = 0, lg_26 = 0, lg_27 = 0;
@@ -4461,10 +9817,18 @@ export function instantiate(imports = {}) {
     "urlCount": (a0, a1, a2) => [f13_urlCount(a0 | 0, a1 | 0, a2 | 0) >>> 0, R1 >>> 0],
     "thread": (a0, a1, a2, a3) => f21_thread(a0 | 0, a1 | 0, a2 | 0, a3 | 0) >>> 0,
     "cropBox": (a0, a1, a2, a3) => [f25_cropBox(a0 | 0, a1 | 0, a2 | 0, a3 | 0) >>> 0, R1 >>> 0],
-    "clv_bytes_new": (a0, a1) => f30_clv$abi$bytes_new(a0 | 0, a1 | 0) >>> 0,
-    "clv_bytes_data": (a0) => f31_clv$abi$bytes_data(a0 | 0) >>> 0,
-    "clv_bytes_len": (a0) => [f32_clv$abi$bytes_len(a0 | 0) >>> 0, R1 >>> 0],
-    "clv_drop": (a0) => f33_clv$abi$drop(a0 | 0),
+    "utIsSpace": (a0) => f30_utIsSpace(a0 | 0) >>> 0,
+    "utIsSep": (a0) => f31_utIsSep(a0 | 0) >>> 0,
+    "utUpper": (a0) => f32_utUpper(a0 | 0) >>> 0,
+    "utLower": (a0) => f33_utLower(a0 | 0) >>> 0,
+    "trimText": (a0, a1, a2) => f37_trimText(a0 | 0, a1 | 0, a2 | 0) >>> 0,
+    "captionFormat": (a0, a1, a2, a3, a4, a5) => f41_captionFormat(a0 | 0, a1 | 0, a2 | 0, a3 | 0, a4 | 0, a5 | 0) >>> 0,
+    "lineBreaks": (a0, a1, a2, a3) => f45_lineBreaks(a0 | 0, a1 | 0, a2 | 0, a3 | 0) >>> 0,
+    "hashtags": (a0, a1, a2, a3, a4) => f49_hashtags(a0 | 0, a1 | 0, a2 | 0, a3 | 0, a4 | 0) >>> 0,
+    "clv_bytes_new": (a0, a1) => f55_clv$abi$bytes_new(a0 | 0, a1 | 0) >>> 0,
+    "clv_bytes_data": (a0) => f56_clv$abi$bytes_data(a0 | 0) >>> 0,
+    "clv_bytes_len": (a0) => [f57_clv$abi$bytes_len(a0 | 0) >>> 0, R1 >>> 0],
+    "clv_drop": (a0) => f58_clv$abi$drop(a0 | 0),
     __heap_base: { value: 1049792 },
     memory,
   };
@@ -4518,6 +9882,80 @@ export function instantiate(imports = {}) {
       r = clvRes(exports["cropBox"](...clvArg(sw0_0, 32), ...clvArg(sh0_1, 32), ...clvArg(tw0_2, 32), ...clvArg(th0_3, 32)), 64, false);
       return r;
     },
+    "utIsSpace"(cp_0) {
+      let r;
+      r = clvRes(exports["utIsSpace"](...clvArg(cp_0, 32)), 1, false);
+      return r;
+    },
+    "utIsSep"(cp_0) {
+      let r;
+      r = clvRes(exports["utIsSep"](...clvArg(cp_0, 32)), 1, false);
+      return r;
+    },
+    "utUpper"(cp_0) {
+      let r;
+      r = clvRes(exports["utUpper"](...clvArg(cp_0, 32)), 32, false);
+      return r;
+    },
+    "utLower"(cp_0) {
+      let r;
+      r = clvRes(exports["utLower"](...clvArg(cp_0, 32)), 32, false);
+      return r;
+    },
+    "trimText"(b_0) {
+      const p0 = hostBytes(b_0);
+      let r;
+      try {
+        const h = exports["trimText"](p0, b_0.length, 0);
+        const n = clvRes(exports.clv_bytes_len(h), 64, false);
+        r = new Uint8Array(memory.buffer, exports.clv_bytes_data(h), Number(n)).slice();
+        exports.clv_drop(h);
+      } finally {
+        blockFree(p0);
+      }
+      return r;
+    },
+    "captionFormat"(text_0, fill_1) {
+      const p0 = hostBytes(text_0);
+      const p1 = hostBytes(fill_1);
+      let r;
+      try {
+        const h = exports["captionFormat"](p0, text_0.length, 0, p1, fill_1.length, 0);
+        const n = clvRes(exports.clv_bytes_len(h), 64, false);
+        r = new Uint8Array(memory.buffer, exports.clv_bytes_data(h), Number(n)).slice();
+        exports.clv_drop(h);
+      } finally {
+        blockFree(p0);
+        blockFree(p1);
+      }
+      return r;
+    },
+    "lineBreaks"(text_0, mode_1) {
+      const p0 = hostBytes(text_0);
+      let r;
+      try {
+        const h = exports["lineBreaks"](p0, text_0.length, 0, ...clvArg(mode_1, 32));
+        const n = clvRes(exports.clv_bytes_len(h), 64, false);
+        r = new Uint8Array(memory.buffer, exports.clv_bytes_data(h), Number(n)).slice();
+        exports.clv_drop(h);
+      } finally {
+        blockFree(p0);
+      }
+      return r;
+    },
+    "hashtags"(text_0, lower_1, oneLine_2) {
+      const p0 = hostBytes(text_0);
+      let r;
+      try {
+        const h = exports["hashtags"](p0, text_0.length, 0, ...clvArg(lower_1, 1), ...clvArg(oneLine_2, 1));
+        const n = clvRes(exports.clv_bytes_len(h), 64, false);
+        r = new Uint8Array(memory.buffer, exports.clv_bytes_data(h), Number(n)).slice();
+        exports.clv_drop(h);
+      } finally {
+        blockFree(p0);
+      }
+      return r;
+    },
   };
   return { exports, memory, api };
 }
@@ -4528,6 +9966,14 @@ const clvSigs = {
   "urlCount": [[["b", "bytes"]], "u64"],
   "thread": [[["b", "bytes"], ["limit", "u32"]], "bytes"],
   "cropBox": [[["sw0", "u32"], ["sh0", "u32"], ["tw0", "u32"], ["th0", "u32"]], "u64"],
+  "utIsSpace": [[["cp", "u32"]], "bool"],
+  "utIsSep": [[["cp", "u32"]], "bool"],
+  "utUpper": [[["cp", "u32"]], "u32"],
+  "utLower": [[["cp", "u32"]], "u32"],
+  "trimText": [[["b", "bytes"]], "bytes"],
+  "captionFormat": [[["text", "bytes"], ["fill", "bytes"]], "bytes"],
+  "lineBreaks": [[["text", "bytes"], ["mode", "u32"]], "bytes"],
+  "hashtags": [[["text", "bytes"], ["lower", "bool"], ["oneLine", "bool"]], "bytes"],
 };
 if (typeof process === "object" && (import.meta.main ??
     (import.meta.filename !== undefined && import.meta.filename === process.argv?.[1]))) {

@@ -1,0 +1,6 @@
+[registry]
+name = "@gauthamzz/calc_money"
+version = "0.1.0"
+description = "Exact bill splitting, tips and percentages in whole pennies, rounded once, halves up; laws: rounding is nearest, monotone and shift-exact and shares differ by at most a penny and add up exactly for 3 and 4 people, the extra pennies go to the first people (9 proven by bv); shares add up for any group and tip + bill == total (tested)."
+license = "MIT"
+keywords = ["money", "pennies", "cents", "split bill", "tip", "percent", "rounding", "laws"]

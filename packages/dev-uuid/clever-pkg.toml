@@ -1,0 +1,6 @@
+[registry]
+name = "@gauthamzz/dev_uuid"
+version = "0.1.0"
+description = "UUID v4/v7 layout and text; laws: version nibble and variant bits proven (bv), v7 time bytes exact and ordered, text round trip"
+license = "MIT"
+keywords = ["uuid", "guid", "uuidv7", "rfc9562"]

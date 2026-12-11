@@ -1,0 +1,6 @@
+[registry]
+name = "@gauthamzz/util_punycode"
+version = "0.1.0"
+description = "RFC 3492 Punycode decoder and encoder for IDN labels; laws: round trip on many scripts, invalid labels come back unchanged, real-address vectors, digit mapping proven (bv)"
+license = "MIT"
+keywords = ["punycode", "idn", "rfc3492", "domain", "unicode"]

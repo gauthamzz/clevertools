@@ -1,0 +1,6 @@
+[registry]
+name = "@gauthamzz/dev_regex_escape"
+version = "0.1.0"
+description = "Escape text for JavaScript regular expressions; laws: every metachar escaped (bv-proven set), injective (unescape round trip)"
+license = "MIT"
+keywords = ["regex", "regexp", "escape"]

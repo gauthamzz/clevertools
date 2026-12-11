@@ -1,0 +1,6 @@
+[registry]
+name = "@gauthamzz/dev_chmod"
+version = "0.1.0"
+description = "Unix permission modes as octal and rwx letters; laws: round trip proven (bv) for all 4096 modes, each letter is its bit, canonical spelling"
+license = "MIT"
+keywords = ["chmod", "unix", "permissions", "octal", "rwx"]

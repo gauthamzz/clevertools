@@ -1,0 +1,6 @@
+[registry]
+name = "@gauthamzz/data_jsonstr"
+version = "0.1.0"
+description = "Escape text for a JSON string exactly like JSON.stringify, check it, and read it back (surrogate pairs, \\u escapes); laws: escape/unescape round trip, escaped text is valid with no raw control bytes (tested), every byte's escape is safe and decodes back (proven by bv)."
+license = "MIT"
+keywords = ["json", "escape", "unescape", "string", "stringify", "parse", "laws"]

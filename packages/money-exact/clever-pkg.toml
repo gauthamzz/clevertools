@@ -1,0 +1,6 @@
+[registry]
+name = "@gauthamzz/money_exact"
+version = "0.1.0"
+description = "Exact money maths in whole pence/cents (half-up, one rounding): discounts, margin/markup, break-even, ratios, simple interest, pay; laws for bounds, inverses, conservation and monotonicity (4 proven by bv, the rest tested)."
+license = "MIT"
+keywords = ["money", "currency", "cents", "rounding", "discount", "margin", "markup", "break-even", "interest", "laws"]

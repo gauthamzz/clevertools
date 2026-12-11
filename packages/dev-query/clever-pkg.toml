@@ -1,0 +1,6 @@
+[registry]
+name = "@gauthamzz/dev_query"
+version = "0.1.0"
+description = "application/x-www-form-urlencoded query strings like URLSearchParams; laws: encode/decode round trip, safe output, append keeps pairs"
+license = "MIT"
+keywords = ["url", "query", "urlsearchparams", "percent-encoding", "form"]

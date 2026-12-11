@@ -340,3 +340,1162 @@ fun clampEnds(a: U16, b: U16, w1: U16, w2: U16): Bool {
   absI(clampAt(minPx, maxPx, minW, maxW, minW) - minPx.toI64() * 100i64) <= slack
     && absI(clampAt(minPx, maxPx, minW, maxW, maxW) - maxPx.toI64() * 100i64) <= slack
 }
+
+// ══ CSS makers and size calculators ═════════════════════════════
+// These used to be hand-written JavaScript in app/jobs/design.js. The numbers are fixed point:
+//   sizes in 1/1000 px ("milli px"), opacity in 1/1000 (1000 = solid), print sizes in 1/100 inch.
+// Every number is written by cssNumText and can be read back by cssNumRead (the laws use that to check
+// that the CSS text says exactly the numbers that were chosen).
+
+// pkg:design-cssnum begin
+// Signed fixed-point numbers written as short decimal text (as CSS wants them), read back, and rounded exactly.
+// A value v with d decimals (d from 0 to 6) stands for v / 10^d:
+//   cssNumText(-1500, 3) == b"-1.5"      cssNumRead(b"-1.5", 3) == -1500
+// Rounding is always to the nearest, halves away from zero (what JavaScript's toFixed does for exact values).
+
+/// What cssNumRead gives for text that is not a plain number, or is too big: the smallest I64.
+export fun cssNumBad(): I64 = -9223372036854775807i64 - 1i64
+/// The biggest size, in units, that cssNumRead accepts (10^15 - 1).
+export fun cssNumLimit(): U64 = 999999999999999u64
+
+fun cnPow10(d: U32): U64 = when (d) {
+  0u32 -> 1u64
+  1u32 -> 10u64
+  2u32 -> 100u64
+  3u32 -> 1000u64
+  4u32 -> 10000u64
+  5u32 -> 100000u64
+  else -> 1000000u64
+}
+fun cnDec(d: U32): U32 = if (d > 6u32) 6u32 else d
+fun cnMag(v: I64): U64 = if (v < 0i64) (~v.truncU64()) +% 1u64 else v.truncU64()
+fun cnSigned(neg: Bool, m: U64): I64 = if (neg) 0i64 - m.checkedI64() else m.checkedI64()
+fun cnIsDigit(c: U8): Bool = c >= 48u8 && c <= 57u8
+
+/// n / q to the nearest whole number, halves up. 0 when q is 0.
+export fun cnRoundDiv(n: U64, q: U64): U64 =
+  if (q == 0u64) 0u64 else n / q + (if (n % q >= q - q / 2u64) 1u64 else 0u64)
+
+/// a × m / q to the nearest whole number, halves away from zero (the sign follows a). 0 when q is 0.
+/// Traps if |a| × m does not fit in 64 bits.
+export fun cnScale(a: I64, m: U64, q: U64): I64 = cnSigned(a < 0i64, cnRoundDiv(cnMag(a) * m, q))
+
+/// v / 10^d as short text: no trailing zeros, no lone dot, never "-0". d above 6 counts as 6.
+export fun cssNumText(v: I64, d: U32): Bytes {
+  val dd = cnDec(d)
+  val p = cnPow10(dd)
+  val m = cnMag(v)
+  var out = Bytes()
+  if (v < 0i64) { out.push(45u8) }
+  var rev = Bytes()
+  var x = m / p
+  rev.push(48u8 + (x % 10u64).truncU8())
+  x = x / 10u64
+  while (x > 0u64) decreases (x) { rev.push(48u8 + (x % 10u64).truncU8()); x = x / 10u64 }
+  for (i in 0u64 until rev.len) { out.push(rev[rev.len - 1u64 - i]) }
+  var f = m % p
+  if (f != 0u64) {
+    out.push(46u8)
+    var q = p
+    for (k in 0u32 until dd) {
+      if (f != 0u64) {
+        q = q / 10u64
+        out.push(48u8 + (f / q).truncU8())
+        f = f % q
+      }
+    }
+  }
+  out
+}
+
+/// Reads "-1.5", "+2", ".25" or "3." as a number with d decimals; extra decimals are rounded (halves away from zero).
+/// Gives cssNumBad() for anything else: no digit, two dots, any other character, or a size of 10^15 units or more.
+export fun cssNumRead(t: &Bytes, d: U32): I64 {
+  val dd = cnDec(d)
+  var start = 0u64
+  var neg = false
+  if (t.len > 0u64 && (t[0u64] == 45u8 || t[0u64] == 43u8)) { neg = t[0u64] == 45u8; start = 1u64 }
+  var v = 0u64
+  var digits = 0u64
+  var dot = false
+  var after = 0u32
+  var up = false
+  var tail = false
+  for (j in start until t.len) {
+    val c = t[j]
+    if (c == 46u8) {
+      if (dot) { return cssNumBad() }
+      dot = true
+    } else if (cnIsDigit(c)) {
+      digits = digits + 1u64
+      val dg = (c - 48u8).toU64()
+      if (!dot || after < dd) {
+        v = v * 10u64 + dg
+        if (v > cssNumLimit()) { return cssNumBad() }
+        if (dot) { after = after + 1u32 }
+      } else if (!tail) {
+        up = dg >= 5u64
+        tail = true
+      }
+    } else {
+      return cssNumBad()
+    }
+  }
+  if (digits == 0u64) { return cssNumBad() }
+  for (k in after until dd) {
+    v = v * 10u64
+    if (v > cssNumLimit()) { return cssNumBad() }
+  }
+  if (up) { v = v + 1u64 }
+  if (v > cssNumLimit()) { return cssNumBad() }
+  cnSigned(neg, v)
+}
+
+// ── Laws: rounding (proven for every input of the given width) ──
+// The rounded answer is the nearest whole number: never more than half a step away.
+law cn_round_nearest(n: U16, q: U8): q == 0u8 ||
+  (2u64 * cnRoundDiv(n.toU64(), q.toU64()) * q.toU64() <= 2u64 * n.toU64() + q.toU64() &&
+   2u64 * n.toU64() < 2u64 * cnRoundDiv(n.toU64(), q.toU64()) * q.toU64() + q.toU64())
+  proof by bv(timeout = 300)
+// A bigger number never rounds to a smaller answer.
+law cn_round_monotone(n: U16, m: U16, q: U8): n > m || cnRoundDiv(n.toU64(), q.toU64()) <= cnRoundDiv(m.toU64(), q.toU64())
+  proof by bv(timeout = 300)
+// Exact divisions are left alone.
+law cn_round_exact(k: U8, q: U8): q == 0u8 || cnRoundDiv(k.toU64() * q.toU64(), q.toU64()) == k.toU64()
+  proof by bv(timeout = 300)
+// Rounding a negative number gives exactly minus the positive answer (halves go away from zero both ways).
+// (Tested: the bv prover does not take signed numbers.)
+law cn_scale_symmetric(a: I32, m: U16, q: U16): cnScale(0i64 - a.toI64(), m.toU64(), q.toU64()) == 0i64 - cnScale(a.toI64(), m.toU64(), q.toU64())
+// Scaling by more never gives a smaller answer (tested; it follows from cn_round_monotone).
+law cn_round_monotone_m(a: U16, m1: U8, m2: U8, q: U8): m1 > m2 ||
+  cnRoundDiv(a.toU64() * m1.toU64(), q.toU64()) <= cnRoundDiv(a.toU64() * m2.toU64(), q.toU64())
+law cn_scale_monotone_m(a: I32, m1: U16, m2: U16, q: U16): a < 0i32 || m1 > m2 ||
+  cnScale(a.toI64(), m1.toU64(), q.toU64()) <= cnScale(a.toI64(), m2.toU64(), q.toU64())
+
+// ── Laws: text (checked on random numbers by clever test) ──
+fun cnSmall(v: I64, k: U8): I64 = when (k % 3u8) {
+  0u8 -> v % 1000000000000000i64
+  1u8 -> v % 1000000i64
+  else -> v % 1000i64
+}
+// Any number up to 10^15 units is written and read back as exactly the same number, at every number of decimals.
+law cn_round_trip(v: I64, d: U8): cssNumRead(cssNumText(cnSmall(v, d), (d % 7u8).toU32()), (d % 7u8).toU32()) == cnSmall(v, d)
+// The text is short: no trailing zero after the dot, never a lone dot, never "-0".
+law cn_text_short(v: I64, d: U8): cnShort(cssNumText(cnSmall(v, d), (d % 7u8).toU32()))
+fun cnShort(t: Bytes): Bool {
+  if (t.len == 0u64) { return false }
+  var dot = false
+  for (i in 0u64 until t.len) { if (t[i] == 46u8) { dot = true } }
+  val last = t[t.len - 1u64]
+  !(dot && last == 48u8) && last != 46u8 && !(t.len >= 2u64 && t[0u64] == 45u8 && t[1u64] == 48u8 && !dot)
+}
+// Reading with one decimal fewer rounds to the nearest, halves away from zero, exactly as cnScale does.
+law cn_read_rounds(v: I64, d: U8):
+  cssNumRead(cssNumText(cnSmall(v, d), (d % 6u8).toU32() + 1u32), (d % 6u8).toU32()) == cnScale(cnSmall(v, d), 1u64, 10u64)
+// Exactly the plain numbers are read: a number with any one character put in somewhere is accepted
+// if and only if it is still digits, at most one dot, and a sign only at the front.
+law cn_read_only_numbers(v: I64, d: U8, junk: U8, pos: U8): cnJunkOk(cnWithJunk(cssNumText(cnSmall(v, 2u8), (d % 7u8).toU32()), junk, pos), (d % 7u8).toU32())
+fun cnWithJunk(t: Bytes, junk: U8, pos: U8): Bytes {
+  val at = pos.toU64() % (t.len + 1u64)
+  var o = Bytes()
+  for (i in 0u64 until t.len) { if (i == at) { o.push(junk) }; o.push(t[i]) }
+  if (at == t.len) { o.push(junk) }
+  o
+}
+fun cnJunkOk(t: Bytes, d: U32): Bool = (cssNumRead(t, d) != cssNumBad()) == cnPlain(t)
+fun cnPlain(t: Bytes): Bool {
+  var dots = 0u64
+  var digits = 0u64
+  for (i in 0u64 until t.len) {
+    val c = t[i]
+    if (c == 46u8) { dots = dots + 1u64 }
+    else if (cnIsDigit(c)) { digits = digits + 1u64 }
+    else if (!(i == 0u64 && (c == 45u8 || c == 43u8))) { return false }
+  }
+  dots <= 1u64 && digits >= 1u64
+}
+// Every plain number text is read (nothing good is refused), and a few fixed examples.
+law cn_read_examples(): cssNumRead(b"-1.5", 3u32) == -1500i64 && cssNumRead(b".25", 2u32) == 25i64 && cssNumRead(b"3.", 0u32) == 3i64 &&
+  cssNumRead(b"+2", 1u32) == 20i64 && cssNumRead(b"1.25", 1u32) == 13i64 && cssNumRead(b"-1.25", 1u32) == -13i64 &&
+  cssNumRead(b"1.2.3", 1u32) == cssNumBad() && cssNumRead(b"-", 1u32) == cssNumBad() && cssNumRead(b"1e3", 0u32) == cssNumBad() &&
+  cssNumText(0i64, 3u32) == b"0" && cssNumText(-50i64, 3u32) == b"-0.05" && cssNumText(1234500i64, 4u32) == b"123.45" &&
+  cssNumRead(b"", 3u32) == cssNumBad() && cssNumRead(b"+", 0u32) == cssNumBad() && cssNumRead(b".", 0u32) == cssNumBad() &&
+  cnRoundDiv(7u64, 0u64) == 0u64 && cnRoundDiv(0u64, 0u64) == 0u64 && cnScale(-7i64, 3u64, 0u64) == 0i64 &&
+  cnRoundDiv(18446744073709551615u64, 2u64) == 9223372036854775808u64
+// pkg:design-cssnum end
+
+// ── Small text helpers for CSS ──
+fun numPx(v: I64): Bytes { var o = cssNumText(v, 3u32); o.append(b"px"); o }   // v in 1/1000 px
+fun intText(v: I64): Bytes = cssNumText(v, 0u32)
+fun u8Text(v: U8): Bytes = cssNumText(v.toI64(), 0u32)
+fun clampI(v: I64, lo: I64, hi: I64): I64 = if (v < lo) lo else if (v > hi) hi else v
+fun clampA(a: U32): U32 = if (a > 1000u32) 1000u32 else a
+/// "rgb(r g b)" when solid, else "rgb(r g b / 25%)": a is the opacity in 1/1000 (1000 or more = solid).
+export fun rgbText(r: U8, g: U8, b: U8, a: U32): Bytes {
+  var o = b"rgb("
+  o.append(u8Text(r)); o.push(32u8); o.append(u8Text(g)); o.push(32u8); o.append(u8Text(b))
+  if (a < 1000u32) { o.append(b" / "); o.append(cssNumText(a.toI64(), 1u32)); o.push(37u8) }
+  o.push(41u8)
+  o
+}
+
+// ── Box shadow (design-shadow) ──
+// One layer of a "layered" shadow: v × k / 16, rounded to 1/10 px.
+fun layerPx(v: I64, k: U64): Bytes { var o = cssNumText(cnScale(v, k, 1600u64), 1u32); o.append(b"px"); o }
+/// The CSS box-shadow value. x, y, blur, spread in 1/1000 px; alpha is the strength in 1/1000 (0..1000);
+/// style 0 = one shadow, 1 = five soft layers (1/16, 2/16, 4/16, 8/16 and all of each size), 2 = pressed in (inset).
+export fun boxShadow(x: I64, y: I64, blur: I64, spread: I64, r: U8, g: U8, b: U8, alpha: U32, style: U8): Bytes {
+  val a = clampA(alpha)
+  var out = Bytes()
+  if (style == 1u8) {
+    // each layer is a little see-through: the strength ÷ 2.2, to 1/1000
+    val la = cnRoundDiv(a.toU64() * 5u64, 11u64).truncU32()
+    for (i in 0u64 until 5u64) {
+      val k = 1u64 << i
+      if (i > 0u64) { out.append(b",\n    ") }
+      out.append(layerPx(x, k)); out.push(32u8); out.append(layerPx(y, k)); out.push(32u8)
+      out.append(layerPx(blur, k)); out.push(32u8); out.append(layerPx(spread, k)); out.push(32u8)
+      out.append(rgbText(r, g, b, la))
+    }
+  } else {
+    if (style == 2u8) { out.append(b"inset ") }
+    out.append(numPx(x)); out.push(32u8); out.append(numPx(y)); out.push(32u8)
+    out.append(numPx(blur)); out.push(32u8); out.append(numPx(spread)); out.push(32u8)
+    out.append(rgbText(r, g, b, a))
+  }
+  out
+}
+
+// ── Text shadow (design-text-shadow) ──
+/// The CSS text-shadow value. x, y, blur in 1/1000 px; alpha in 1/1000.
+/// style 0 = one shadow, 1 = glow (blur and twice the blur), 2 = outline (8 copies, blur ÷ 4 px away, at least 1 px).
+export fun textShadow(x: I64, y: I64, blur: I64, r: U8, g: U8, b: U8, alpha: U32, style: U8): Bytes {
+  val c = rgbText(r, g, b, clampA(alpha))
+  var out = Bytes()
+  if (style == 1u8) {
+    out.append(b"0 0 "); out.append(numPx(blur)); out.push(32u8); out.append(c)
+    out.append(b", 0 0 "); out.append(numPx(blur * 2i64)); out.push(32u8); out.append(c)
+  } else if (style == 2u8) {
+    val w0 = cnScale(blur, 1u64, 4000u64)
+    val w = if (w0 < 1i64) 1i64 else w0
+    for (i in 0u64 until 8u64) {
+      val p = when (i) { 0u64 -> w; 1u64 -> 0i64 - w; 2u64 -> 0i64; 3u64 -> 0i64; 4u64 -> w; 5u64 -> 0i64 - w; 6u64 -> w; else -> 0i64 - w }
+      val q = when (i) { 0u64 -> 0i64; 1u64 -> 0i64; 2u64 -> w; 3u64 -> 0i64 - w; 4u64 -> w; 5u64 -> 0i64 - w; 6u64 -> 0i64 - w; else -> w }
+      if (i > 0u64) { out.append(b", ") }
+      out.append(intText(p)); out.append(b"px "); out.append(intText(q)); out.append(b"px 0 "); out.append(c)
+    }
+  } else {
+    out.append(numPx(x)); out.push(32u8); out.append(numPx(y)); out.push(32u8); out.append(numPx(blur)); out.push(32u8); out.append(c)
+  }
+  out
+}
+
+// ── Border radius (design-radius) ──
+// A corner in whole px (or whole % of the box: a third of the slider), never below 0.
+fun cornerOf(v: I64, pct: Bool): I64 { val c = cnScale(v, 1u64, if (pct) 3000u64 else 1000u64); if (c < 0i64) 0i64 else c }
+/// The CSS border-radius value for the four corners (top left, top right, bottom right, bottom left; in 1/1000 of the slider).
+/// pct: measure in % (the slider ÷ 3) instead of px. full: always write all four, else one number when they are all the same.
+export fun radiusCss(tl: I64, tr: I64, br: I64, bl: I64, pct: Bool, full: Bool): Bytes {
+  val u = if (pct) b"%" else b"px"
+  val a = cornerOf(tl, pct); val b = cornerOf(tr, pct); val c = cornerOf(br, pct); val d = cornerOf(bl, pct)
+  var o = intText(a); o.append(u)
+  if (full || !(a == b && b == c && c == d)) {
+    o.push(32u8); o.append(intText(b)); o.append(u)
+    o.push(32u8); o.append(intText(c)); o.append(u)
+    o.push(32u8); o.append(intText(d)); o.append(u)
+  }
+  o
+}
+
+// ── Frosted glass (design-glass) ──
+/// The CSS for a frosted glass panel, one declaration a line. blur and radius in 1/1000 px; alpha in 1/1000;
+/// edge adds a thin border 0.15 more solid than the glass.
+export fun glassCss(blur: I64, alpha: U32, r: U8, g: U8, b: U8, radius: I64, edge: Bool): Bytes {
+  val a = clampA(alpha)
+  var o = b"background: "
+  o.append(rgbText(r, g, b, a)); o.append(b";\n")
+  o.append(b"backdrop-filter: blur("); o.append(numPx(blur)); o.append(b") saturate(160%);\n")
+  o.append(b"-webkit-backdrop-filter: blur("); o.append(numPx(blur)); o.append(b") saturate(160%);\n")
+  o.append(b"border-radius: "); o.append(numPx(radius)); o.append(b";\n")
+  if (edge) { o.append(b"border: 1px solid "); o.append(rgbText(r, g, b, clampA(a + 150u32))); o.append(b";\n") }
+  o.append(b"box-shadow: 0 8px 32px rgb(0 0 0 / 15%);")
+  o
+}
+
+// ── Neo-brutalism card (design-brutal) ──
+/// CSS for a bold outlined card. Sizes in 1/1000 px. part 0 = the card's style, 1 = the button's style,
+/// 2 = the whole stylesheet (card, button, and the button pressed in by half the shadow).
+export fun brutalCss(cr: U8, cg: U8, cb: U8, ar: U8, ag: U8, ab: U8, border: I64, offset: I64, radius: I64, part: U8): Bytes {
+  val half = cnScale(offset, 1u64, 2000u64)
+  val hp = intText(half)
+  var card = b"background: "
+  card.append(hexOf(cr, cg, cb)); card.append(b"; border: "); card.append(numPx(border)); card.append(b" solid #000; border-radius: ")
+  card.append(numPx(radius)); card.append(b"; box-shadow: "); card.append(numPx(offset)); card.push(32u8); card.append(numPx(offset)); card.append(b" 0 #000;")
+  var btn = b"background: "
+  btn.append(hexOf(ar, ag, ab)); btn.append(b"; color: #000; font-weight: 800; border: "); btn.append(numPx(border)); btn.append(b" solid #000; border-radius: ")
+  btn.append(numPx(radius)); btn.append(b"; box-shadow: "); btn.append(hp); btn.append(b"px "); btn.append(hp); btn.append(b"px 0 #000; padding: 0.6em 1.2em;")
+  if (part == 0u8) { return card }
+  if (part == 1u8) { return btn }
+  var o = b".card {\n  "
+  o.append(lineBreaks(card)); o.append(b"\n  padding: 1.5rem;\n}\n.card button {\n  ")
+  o.append(lineBreaks(btn)); o.append(b"\n}\n.card button:active {\n  transform: translate(")
+  o.append(hp); o.append(b"px, "); o.append(hp); o.append(b"px);\n  box-shadow: none;\n}")
+  o
+}
+// "a; b; c;" → "a;\n  b;\n  c;" (each declaration on its own indented line)
+fun lineBreaks(t: Bytes): Bytes {
+  var o = Bytes()
+  var i = 0u64
+  while (i < t.len) decreases (t.len - i) {
+    if (t[i] == 59u8 && i + 1u64 < t.len && t[i + 1u64] == 32u8) { o.append(b";\n  "); i = i + 2u64 }
+    else { o.push(t[i]); i = i + 1u64 }
+  }
+  o
+}
+
+// ── CSS grain (design-css-noise) ──
+/// The grain size slider (in 1/1000; 20..150, bigger = bigger grains) as the SVG baseFrequency in 1/100 (0.2..1.5).
+export fun noiseFreq(freq: U32): U64 {
+  val f = if (freq < 20000u32) 20000u64 else if (freq > 150000u32) 150000u64 else freq.toU64()
+  cnRoundDiv(170000u64 - f, 1000u64)
+}
+/// The SVG noise picture. freq: grain size slider in 1/1000; oct: detail 1..6; alpha: strength in 1/1000 of a percent (0..100%).
+export fun noiseSvg(freq: U32, oct: U32, alpha: I64): Bytes {
+  val o2 = if (oct < 1u32) 1u32 else if (oct > 6u32) 6u32 else oct
+  var o = b"<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"300\" height=\"300\"><filter id=\"n\"><feTurbulence type=\"fractalNoise\" baseFrequency=\""
+  o.append(cssNumText(noiseFreq(freq).checkedI64(), 2u32))
+  o.append(b"\" numOctaves=\""); o.append(intText(o2.toI64()))
+  o.append(b"\" stitchTiles=\"stitch\"/><feColorMatrix type=\"saturate\" values=\"0\"/></filter><rect width=\"100%\" height=\"100%\" filter=\"url(#n)\" opacity=\"")
+  o.append(cssNumText(clampI(alpha, 0i64, 100000i64), 5u32))
+  o.append(b"\"/></svg>")
+  o
+}
+
+// ── CSS patterns (design-css-pattern) ──
+fun p5(v: I64): Bytes { var o = cssNumText(v, 5u32); o.append(b"px"); o }   // v in 1/100000 px
+/// A CSS background pattern. kind: 0 stripes, 1 diagonal stripes, 2 checks, 3 dots, 4 graph paper, 5 zigzag, else ripples.
+/// a = pattern colour, b = background colour, size = the tile in 1/1000 px (below 0 counts as 0).
+export fun cssPattern(kind: U8, ar: U8, ag: U8, ab: U8, br: U8, bg: U8, bb: U8, size: I64): Bytes {
+  val s = clampI(size, 0i64, 1000000000i64) * 100i64   // 1/100000 px, so halves and quarters are exact
+  val h = s / 2i64
+  val q = s / 4i64
+  val a = hexOf(ar, ag, ab)
+  val b = hexOf(br, bg, bb)
+  var o = Bytes()
+  if (kind == 0u8 || kind == 1u8) {
+    o.append(b"background: repeating-linear-gradient("); o.append(if (kind == 0u8) b"90deg" else b"45deg"); o.append(b", ")
+    o.append(a); o.append(b" 0 "); o.append(p5(h)); o.append(b", "); o.append(b); o.push(32u8); o.append(p5(h)); o.push(32u8); o.append(p5(s)); o.append(b");")
+  } else if (kind == 2u8) {
+    o.append(b"background: repeating-conic-gradient("); o.append(a); o.append(b" 0 25%, "); o.append(b); o.append(b" 0 50%) 0 0 / ")
+    o.append(p5(s)); o.push(32u8); o.append(p5(s)); o.append(b";")
+  } else if (kind == 3u8) {
+    o.append(b"background-color: "); o.append(b); o.append(b";\nbackground-image: radial-gradient(circle, "); o.append(a)
+    o.append(b" 22%, transparent 24%);\nbackground-size: "); o.append(p5(s)); o.push(32u8); o.append(p5(s)); o.append(b";")
+  } else if (kind == 4u8) {
+    o.append(b"background-color: "); o.append(b); o.append(b";\nbackground-image: linear-gradient("); o.append(a)
+    o.append(b" 2px, transparent 2px), linear-gradient(90deg, "); o.append(a); o.append(b" 2px, transparent 2px);\nbackground-size: ")
+    o.append(p5(s)); o.push(32u8); o.append(p5(s)); o.append(b";")
+  } else if (kind == 5u8) {
+    o.append(b"background-color: "); o.append(b); o.append(b";\nbackground-image: linear-gradient(135deg, "); o.append(a)
+    o.append(b" 25%, transparent 25%), linear-gradient(225deg, "); o.append(a); o.append(b" 25%, transparent 25%), linear-gradient(45deg, ")
+    o.append(a); o.append(b" 25%, transparent 25%), linear-gradient(315deg, "); o.append(a); o.append(b" 25%, "); o.append(b)
+    o.append(b" 25%);\nbackground-position: "); o.append(p5(h)); o.append(b" 0, "); o.append(p5(h)); o.append(b" 0, 0 0, 0 0;\nbackground-size: ")
+    o.append(p5(s)); o.push(32u8); o.append(p5(s)); o.append(b";")
+  } else {
+    o.append(b"background: repeating-radial-gradient(circle, "); o.append(a); o.append(b" 0 "); o.append(p5(q)); o.append(b", ")
+    o.append(b); o.push(32u8); o.append(p5(q)); o.push(32u8); o.append(p5(h)); o.append(b");")
+  }
+  o
+}
+
+// ── Spacing scale (design-spacing) ──
+// How: 0 evenly, 1 common steps, 2 doubling, 3 natural (Fibonacci), anything else 1-2-3-4. Steps in halves of the base.
+fun spHalves(how: U8, i: U32): U64 = when (how) {
+  0u8 -> when (i) { 0u32 -> 2u64; 1u32 -> 4u64; 2u32 -> 6u64; 3u32 -> 8u64; 4u32 -> 10u64; 5u32 -> 12u64; 6u32 -> 14u64; 7u32 -> 16u64; 8u32 -> 20u64; 9u32 -> 24u64; else -> 0u64 }
+  1u8 -> when (i) { 0u32 -> 1u64; 1u32 -> 2u64; 2u32 -> 3u64; 3u32 -> 4u64; 4u32 -> 6u64; 5u32 -> 8u64; 6u32 -> 12u64; 7u32 -> 16u64; 8u32 -> 24u64; 9u32 -> 32u64; else -> 0u64 }
+  2u8 -> when (i) { 0u32 -> 1u64; 1u32 -> 2u64; 2u32 -> 4u64; 3u32 -> 8u64; 4u32 -> 16u64; 5u32 -> 32u64; 6u32 -> 64u64; else -> 0u64 }
+  3u8 -> when (i) { 0u32 -> 2u64; 1u32 -> 4u64; 2u32 -> 6u64; 3u32 -> 10u64; 4u32 -> 16u64; 5u32 -> 26u64; 6u32 -> 42u64; else -> 0u64 }
+  else -> when (i) { 0u32 -> 2u64; 1u32 -> 4u64; 2u32 -> 6u64; 3u32 -> 8u64; else -> 0u64 }
+}
+/// How many steps the scale has.
+export fun spacingCount(how: U8): U32 = when (how) { 0u8 -> 10u32; 1u8 -> 10u32; 2u8 -> 7u32; 3u8 -> 7u32; else -> 4u32 }
+/// Step i of the scale in 1/1000 px, for a smallest step of base (1/1000 px). 0 past the end.
+export fun spacingPx(base: U64, how: U8, i: U32): U64 = cnRoundDiv(base * spHalves(how, i), 2u64)
+/// Step i of the scale in rem at a 16 px root, in 1/10000 rem.
+export fun spacingRem(base: U64, how: U8, i: U32): U64 = cnRoundDiv(spacingPx(base, how, i) * 10000u64, 16000u64)
+/// px (1/1000 px) as rem at a root size (1/1000 px), to 4 decimals, as text ("1.5").
+export fun remText(px: I64, root: U64): Bytes = cssNumText(cnScale(px, 10000u64, if (root == 0u64) 16000u64 else root), 4u32)
+fun spName(i: U32): Bytes = when (i) { 0u32 -> b"3xs"; 1u32 -> b"2xs"; 2u32 -> b"xs"; 3u32 -> b"s"; 4u32 -> b"m"; 5u32 -> b"l"; 6u32 -> b"xl"; 7u32 -> b"2xl"; 8u32 -> b"3xl"; else -> b"4xl" }
+/// The scale as CSS custom properties in rem (root 16 px), with the px size in a comment.
+export fun spacingCss(base: U64, how: U8): Bytes {
+  var o = b":root {\n"
+  for (i in 0u32 until spacingCount(how)) {
+    val px = spacingPx(base, how, i).checkedI64()
+    o.append(b"  --space-"); o.append(spName(i)); o.append(b": "); o.append(cssNumText(spacingRem(base, how, i).checkedI64(), 4u32)); o.append(b"rem; /* ")
+    o.append(numPx(px)); o.append(b" */\n")
+  }
+  o.append(b"}")
+  o
+}
+
+// ── px ↔ rem, em, pt and % (design-px-rem) ──
+fun isSpace(c: U8): Bool = c == 32u8 || (c >= 9u8 && c <= 13u8)
+fun lowerA(c: U8): U8 = if (c >= 65u8 && c <= 90u8) c + 32u8 else c
+fun endsWith(t: &Bytes, e: Bytes): Bool {
+  if (t.len < e.len) { return false }
+  for (i in 0u64 until e.len) { if (t[t.len - e.len + i] != e[i]) { return false } }
+  true
+}
+fun cut(t: &Bytes, a: U64, b: U64): Bytes { var o = Bytes(); for (i in a until b) { o.push(t[i]) }; o }
+/// The unit of a size like "24px": 0 px (also no unit), 1 rem, 2 em, 3 pt, 4 %; 255 when it is not a size,
+/// 254 when it is a size bigger than a million.
+/// Spaces round the text and between the number and the unit are fine; capitals are fine.
+export fun sizeUnit(t: &Bytes): U8 {
+  val n = sizeSplit(t)
+  if (n >= 254u64 && n <= 255u64) n.truncU8() else (n & 7u64).truncU8()
+}
+/// The number of a size like "1.5rem" in millionths, or cssNumBad() when it is not a size.
+export fun sizeNumber(t: &Bytes): I64 {
+  val n = sizeSplit(t)
+  if (n >= 254u64 && n <= 255u64) { return cssNumBad() }
+  val num = sizeLower(t)
+  cssNumRead(cut(num, 0u64, n >> 8u64), 6u32)
+}
+fun sizeLower(t: &Bytes): Bytes {
+  var a = 0u64
+  var b = t.len
+  while (a < b && isSpace(t[a])) decreases (b - a) { a = a + 1u64 }
+  while (b > a && isSpace(t[b - 1u64])) decreases (b) { b = b - 1u64 }
+  var o = Bytes()
+  for (i in a until b) { o.push(lowerA(t[i])) }
+  o
+}
+// (length of the number part) << 8 | unit, or 255 when the text is not "number unit".
+fun sizeSplit(t: &Bytes): U64 {
+  val s = sizeLower(t)
+  var unit = 0u64
+  var cutAt = s.len
+  if (endsWith(s, b"rem")) { unit = 1u64; cutAt = s.len - 3u64 }
+  else if (endsWith(s, b"em")) { unit = 2u64; cutAt = s.len - 2u64 }
+  else if (endsWith(s, b"px")) { unit = 0u64; cutAt = s.len - 2u64 }
+  else if (endsWith(s, b"pt")) { unit = 3u64; cutAt = s.len - 2u64 }
+  else if (endsWith(s, b"%")) { unit = 4u64; cutAt = s.len - 1u64 }
+  while (cutAt > 0u64 && isSpace(s[cutAt - 1u64])) decreases (cutAt) { cutAt = cutAt - 1u64 }
+  if (cutAt == 0u64) { return 255u64 }
+  // a minus sign only at the front, then digits and dots: no "+", no spaces inside
+  for (i in 0u64 until cutAt) {
+    val c = s[i]
+    if (!(cnIsDigit(c) || c == 46u8 || (c == 45u8 && i == 0u64))) { return 255u64 }
+  }
+  val v = cssNumRead(cut(s, 0u64, cutAt), 6u32)
+  if (v == cssNumBad()) { return 255u64 }
+  if (cnMag(v) > 1000000000000u64) { return 254u64 }   // up to a million (px, rem, pt or %)
+  (cutAt << 8u64) | unit
+}
+fun rootOf(root: U64): U64 = if (root == 0u64) 16000u64 else if (root > 1000000u64) 1000000u64 else root
+// Each answer is worked out from the typed number in one step, so it is rounded only once.
+/// A size in px (1/1000 px), from n (millionths of the unit, up to ±10^12) and the unit, at a root font size in 1/1000 px.
+export fun sizeToPx(n: I64, unit: U8, root: U64): I64 {
+  val r = rootOf(root)
+  when (unit) { 0u8 -> cnScale(n, 1u64, 1000u64); 3u8 -> cnScale(n, 4u64, 3000u64); 4u8 -> cnScale(n, r, 100000000u64); else -> cnScale(n, r, 1000000u64) }
+}
+/// The same size in rem (1/10000 rem). This is also the size as a percent of the root in 1/100 %.
+export fun sizeToRem(n: I64, unit: U8, root: U64): I64 {
+  val r = rootOf(root)
+  when (unit) { 0u8 -> cnScale(n, 10u64, r); 3u8 -> cnScale(n, 40u64, 3u64 * r); 4u8 -> cnScale(n, 1u64, 10000u64); else -> cnScale(n, 1u64, 100u64) }
+}
+/// The same size in points (1/1000 pt; 1 pt = 4/3 px).
+export fun sizeToPt(n: I64, unit: U8, root: U64): I64 {
+  val r = rootOf(root)
+  when (unit) { 0u8 -> cnScale(n, 3u64, 4000u64); 3u8 -> cnScale(n, 1u64, 1000u64); 4u8 -> cnScale(n, 3u64 * r, 400000000u64); else -> cnScale(n, 3u64 * r, 4000000u64) }
+}
+/// Everything the px-rem tool shows for a typed size, one per line: unit, px, rem, pt, percent of root.
+/// Empty when the text is not a size, "too big" when it is over a million. root in 1/1000 px (0 = 16 px).
+export fun pxRem(t: &Bytes, root: U64): Bytes {
+  val u = sizeUnit(t)
+  if (u == 255u8) { return Bytes() }
+  if (u == 254u8) { return b"too big" }
+  val n = sizeNumber(t)
+  var o = when (u) { 0u8 -> b"px"; 1u8 -> b"rem"; 2u8 -> b"em"; 3u8 -> b"pt"; else -> b"%" }
+  o.push(10u8); o.append(cssNumText(sizeToPx(n, u, root), 3u32))
+  o.push(10u8); o.append(cssNumText(sizeToRem(n, u, root), 4u32))
+  o.push(10u8); o.append(cssNumText(sizeToPt(n, u, root), 3u32))
+  o.push(10u8); o.append(cssNumText(sizeToRem(n, u, root), 2u32))
+  o
+}
+
+// ── Screen units (design-viewport) ──
+// One unit, in 1/100 px: vw = width/100, vh = height/100, vmin, vmax; px = 1 px. Units: 0 vw, 1 vh, 2 vmin, 3 vmax, else px.
+fun vpSide(v: U32): U64 = if (v < 1u32) 1u64 else if (v > 100000u32) 100000u64 else v.toU64()
+fun vpUnit(u: U8, w: U32, h: U32): U64 {
+  val a = vpSide(w); val b = vpSide(h)
+  when (u) { 0u8 -> a; 1u8 -> b; 2u8 -> if (a < b) a else b; 3u8 -> if (a > b) a else b; else -> 100u64 }
+}
+/// n (in millionths of a unit) of one screen unit in another, to d decimals (at most 3), as text, rounded once
+/// (halves away from zero). Screen sizes in whole px (1..100000). Empty when n is more than 100,000 units.
+export fun vpConvert(n: I64, from: U8, to: U8, w: U32, h: U32, d: U32): Bytes {
+  if (cnMag(n) > 100000000000u64) { return Bytes() }
+  val dd = if (d > 3u32) 3u32 else d
+  cssNumText(cnScale(n, vpUnit(from, w, h) * cnPow10(dd), 1000000u64 * vpUnit(to, w, h)), dd)
+}
+
+// ── Grid (design-grid) ──
+/// Snap a size (1/1000 px) to a grid of g whole px: which 0 = the grid line at or below, 1 = at or above, 2 = the nearest
+/// (the lower one when it is exactly half way).
+export fun gridSnap(v: I64, g: U32, which: U8): I64 {
+  val gm = (if (g == 0u32) 1u32 else g).toU64() * 1000u64
+  val m = cnMag(v)
+  // below zero the grid line "below" is minus the one above the size without its sign
+  val lo = if (v < 0i64) 0i64 - snapU(m, gm, true).checkedI64() else snapU(m, gm, false).checkedI64()
+  val hi = if (v < 0i64) 0i64 - snapU(m, gm, false).checkedI64() else snapU(m, gm, true).checkedI64()
+  if (which == 0u8) lo else if (which == 1u8) hi else if (v - lo <= hi - v) lo else hi
+}
+// The grid line at or below v (up = false) or at or above it (up = true), for v at or above zero.
+fun snapU(v: U64, gm: U64, up: Bool): U64 = if (up && v % gm != 0u64) v - v % gm + gm else v - v % gm
+fun gridInside(width: I64, n: U32, gap: I64): I64 = width - gap * (n.toI64() - 1i64)
+/// Width (1/100 px) of the first k columns together with the k-1 gaps between them, for a page width and gap in 1/100 px.
+/// The columns share the room exactly: column widths are whole 1/100 px and all of them plus all the gaps make the page width.
+export fun gridSpan(width: I64, n: U32, gap: I64, k: U32): I64 {
+  val nn = if (n == 0u32) 1u32 else n
+  val kk = if (k > nn) nn else k
+  if (kk == 0u32) { return 0i64 }
+  cnScale(gridInside(width, nn, gap), kk.toU64(), nn.toU64()) + gap * (kk.toI64() - 1i64)
+}
+/// Width of column i (from 0) in 1/100 px. Columns differ by at most 1/100 px.
+export fun gridCol(width: I64, n: U32, gap: I64, i: U32): I64 {
+  val nn = if (n == 0u32) 1u32 else n
+  cnScale(gridInside(width, nn, gap), (i + 1u32).toU64(), nn.toU64()) - cnScale(gridInside(width, nn, gap), i.toU64(), nn.toU64())
+}
+/// Is every column a whole number of grid steps (g px)? Only when the room left after the gaps divides exactly.
+export fun gridOnGrid(width: I64, n: U32, gap: I64, g: U32): Bool {
+  val nn = (if (n == 0u32) 1u32 else n).toI64()
+  val gg = (if (g == 0u32) 1u32 else g).toI64()
+  val t = gridInside(width, nn.truncU32(), gap)
+  t > 0i64 && t % (nn * gg * 100i64) == 0i64
+}
+/// A page width in whole px, close to this one, where every column is a whole number of grid steps
+/// (when the gap is a whole number of px). width and gap in 1/100 px.
+export fun gridSuggest(width: I64, n: U32, gap: I64, g: U32): I64 {
+  val nn = if (n == 0u32) 1u32 else n
+  val gg = (if (g == 0u32) 1u32 else g).toU64()
+  val steps = cnScale(gridInside(width, nn, gap), 1u64, nn.toU64() * gg * 100u64)
+  cnScale(steps * nn.toI64() * gg.checkedI64() * 100i64 + gap * (nn.toI64() - 1i64), 1u64, 100u64)
+}
+
+// ── Print size (design-dpi) ──
+/// Pixels printed at dpi dots per inch, in 1/100 inch.
+export fun dpiInches(px: U64, dpi: U32): U64 = cnRoundDiv(px * 100u64, (if (dpi == 0u32) 1u32 else dpi).toU64())
+/// Pixels printed at dpi, in 1/10 cm (1 inch = 2.54 cm exactly).
+export fun dpiCm(px: U64, dpi: U32): U64 = cnRoundDiv(px * 254u64, (if (dpi == 0u32) 1u32 else dpi).toU64() * 10u64)
+/// Pixels needed to print a side of paper (1/100 inch) at dpi: the fewest whole pixels that are enough
+/// (rounded up, so a picture with exactly this many pixels is always "sharp enough").
+export fun dpiNeed(paper: U64, dpi: U32): U64 = (paper * dpi.toU64() + 99u64) / 100u64
+/// Is a picture w × h px sharp enough for paper a × b (1/100 inch) at dpi? Either way round.
+export fun dpiFits(w: U64, h: U64, a: U64, b: U64, dpi: U32): Bool {
+  val big = if (w > h) w else h
+  val small = if (w > h) h else w
+  val pb = if (a > b) a else b
+  val ps = if (a > b) b else a
+  big * 100u64 >= pb * dpi.toU64() && small * 100u64 >= ps * dpi.toU64()
+}
+/// Megapixels in 1/10.
+export fun megapixels(w: U64, h: U64): U64 = cnRoundDiv(w * h, 100000u64)
+
+// ══ Laws for the CSS makers and calculators ══════════════════════
+// A small CSS number reader, only for the laws: the k-th number in a CSS text (not inside a name like
+// "--space-2xs", "-webkit" or "w3", and not a "#hex" colour), read with d decimals.
+fun isAlnum(c: U8): Bool = cnIsDigit(c) || (c >= 97u8 && c <= 122u8) || (c >= 65u8 && c <= 90u8)
+fun numStart(t: &Bytes, i: U64): Bool {
+  val c = t[i]
+  val prevOk = i == 0u64 || !(isAlnum(t[i - 1u64]) || t[i - 1u64] == 35u8 || t[i - 1u64] == 45u8 || t[i - 1u64] == 95u8 || t[i - 1u64] == 46u8)
+  prevOk && (cnIsDigit(c) || (c == 46u8 && dAt(t, i + 1u64)) || (c == 45u8 && (dAt(t, i + 1u64) || (i + 2u64 < t.len && t[i + 1u64] == 46u8 && dAt(t, i + 2u64)))))
+}
+fun dAt(t: &Bytes, j: U64): Bool = j < t.len && cnIsDigit(t[j])
+fun numEnd(t: &Bytes, i: U64): U64 {
+  var j = i + 1u64
+  while (j < t.len && (cnIsDigit(t[j]) || t[j] == 46u8)) decreases (t.len - j) { j = j + 1u64 }
+  j
+}
+fun numAt(t: &Bytes, k: U64, d: U32): I64 {
+  var seen = 0u64
+  var i = 0u64
+  while (i < t.len) decreases (t.len - i) {
+    if (numStart(t, i)) {
+      val e = numEnd(t, i)
+      if (seen == k) { return cssNumRead(cut(t, i, e), d) }
+      seen = seen + 1u64
+      i = e
+    } else { i = i + 1u64 }
+  }
+  cssNumBad()
+}
+fun numCount(t: &Bytes): U64 {
+  var seen = 0u64
+  var i = 0u64
+  while (i < t.len) decreases (t.len - i) {
+    if (numStart(t, i)) { seen = seen + 1u64; i = numEnd(t, i) } else { i = i + 1u64 }
+  }
+  seen
+}
+fun absI64(x: I64): I64 = if (x < 0i64) 0i64 - x else x
+// Random sizes in 1/1000 px: whole px (often) or any thousandth.
+fun mpx(v: I16, k: U8): I64 = if (k % 2u8 == 0u8) v.toI64() * 1000i64 else v.toI64() * 7i64
+law reader_examples(): numAt(b"--space-2xs: 0.125rem; /* 2px */", 0u64, 3u32) == 125i64 && numCount(b"#ff00aa -webkit-x w3 -0.5px .5") == 2u64 &&
+  numAt(b"rgb(1 2 3 / 4.5%)", 3u64, 1u32) == 45i64
+
+// ── design-shadow ──
+// The CSS says exactly the sizes, colour and strength that were chosen (read back from the text).
+law shadow_says_inputs(x: I16, y: I16, bl: I16, sp: I16, r: U8, g: U8, b: U8, a: U16, st: U8): shadowSays(x, y, bl, sp, r, g, b, a, st)
+fun shadowSays(x: I16, y: I16, bl: I16, sp: I16, r: U8, g: U8, b: U8, a: U16, st: U8): Bool {
+  val alpha = (a % 1200u16).toU32()
+  val style = if (st % 2u8 == 0u8) 0u8 else 2u8
+  val t = boxShadow(mpx(x, st), mpx(y, st), mpx(bl, st), mpx(sp, st), r, g, b, alpha, style)
+  numAt(t, 0u64, 3u32) == mpx(x, st) && numAt(t, 1u64, 3u32) == mpx(y, st) && numAt(t, 2u64, 3u32) == mpx(bl, st) &&
+    numAt(t, 3u64, 3u32) == mpx(sp, st) && numAt(t, 4u64, 0u32) == r.toI64() && numAt(t, 5u64, 0u32) == g.toI64() &&
+    numAt(t, 6u64, 0u32) == b.toI64() &&
+    (if (alpha >= 1000u32) numCount(t) == 7u64 else numCount(t) == 8u64 && numAt(t, 7u64, 1u32) == alpha.toI64())
+}
+// Layered: five layers, each at least as big as the one before, the last one the full shadow (to 1/10 px),
+// and each layer fainter than the chosen strength (strength ÷ 2.2).
+law shadow_layers(x: I16, y: I16, bl: I16, sp: I16, a: U16, k: U8): shadowLayers(x, y, bl, sp, a, k)
+fun shadowLayers(x: I16, y: I16, bl: I16, sp: I16, a: U16, k: U8): Bool {
+  val alpha = (a % 1001u16).toU32()
+  val t = boxShadow(mpx(x, k), mpx(y, k), mpx(bl, k), mpx(sp, k), 10u8, 20u8, 30u8, alpha, 1u8)
+  if (numCount(t) != 40u64) { return false }
+  for (i in 0u64 until 4u64) {
+    if (numAt(t, 32u64 + i, 1u32) != cnScale(mpx(if (i == 0u64) x else if (i == 1u64) y else if (i == 2u64) bl else sp, k), 1u64, 100u64)) { return false }
+  }
+  for (l in 0u64 until 4u64) {
+    for (i in 0u64 until 4u64) {
+      if (absI64(numAt(t, l * 8u64 + i, 1u32)) > absI64(numAt(t, (l + 1u64) * 8u64 + i, 1u32))) { return false }
+    }
+  }
+  for (l in 0u64 until 5u64) {
+    if (numAt(t, l * 8u64 + 4u64, 0u32) != 10i64 || numAt(t, l * 8u64 + 5u64, 0u32) != 20i64 || numAt(t, l * 8u64 + 6u64, 0u32) != 30i64) { return false }
+    val la = numAt(t, l * 8u64 + 7u64, 1u32)
+    if (la < 0i64 || la > alpha.toI64() || absI64(la * 22i64 - alpha.toI64() * 10i64) > 11i64) { return false }
+  }
+  true
+}
+
+// ── design-text-shadow ──
+law text_shadow_says_inputs(x: I16, y: I16, bl: I16, a: U16, st: U8): textShadowSays(x, y, bl, a, st)
+fun textShadowSays(x: I16, y: I16, bl: I16, a: U16, st: U8): Bool {
+  val alpha = (a % 1000u16).toU32()
+  val t0 = textShadow(mpx(x, st), mpx(y, st), mpx(bl, st), 1u8, 2u8, 3u8, alpha, 0u8)
+  val t1 = textShadow(mpx(x, st), mpx(y, st), mpx(bl, st), 1u8, 2u8, 3u8, alpha, 1u8)
+  // one shadow: across, down, blur; glow: the blur, then twice the blur, both centred
+  numAt(t0, 0u64, 3u32) == mpx(x, st) && numAt(t0, 1u64, 3u32) == mpx(y, st) && numAt(t0, 2u64, 3u32) == mpx(bl, st) &&
+    numAt(t0, 6u64, 1u32) == alpha.toI64() &&
+    numAt(t1, 0u64, 3u32) == 0i64 && numAt(t1, 1u64, 3u32) == 0i64 && numAt(t1, 2u64, 3u32) == mpx(bl, st) &&
+    numAt(t1, 7u64, 3u32) == 0i64 && numAt(t1, 8u64, 3u32) == 0i64 && numAt(t1, 9u64, 3u32) == 2i64 * mpx(bl, st)
+}
+// Outline: eight copies, one in each direction (the offsets cancel out, none sits in the middle), all the same
+// whole number of px away, at least 1 px, and a quarter of the blur (rounded).
+law text_outline_ring(bl: I16, k: U8): outlineRing(bl, k)
+fun outlineRing(bl: I16, k: U8): Bool {
+  val t = textShadow(0i64, 0i64, mpx(bl, k), 0u8, 0u8, 0u8, 1000u32, 2u8)
+  if (numCount(t) != 8u64 * 6u64) { return false }
+  val w = absI64(numAt(t, 0u64, 0u32))
+  val want = cnScale(mpx(bl, k), 1u64, 4000u64)
+  if (w != (if (want < 1i64) 1i64 else want)) { return false }
+  var sp = 0i64
+  var sq = 0i64
+  for (i in 0u64 until 8u64) {
+    val p = numAt(t, i * 6u64, 0u32)
+    val q = numAt(t, i * 6u64 + 1u64, 0u32)
+    if (!(p == w || p == 0i64 || p == 0i64 - w) || !(q == w || q == 0i64 || q == 0i64 - w) || (p == 0i64 && q == 0i64)) { return false }
+    if (numAt(t, i * 6u64 + 2u64, 0u32) != 0i64) { return false }
+    for (j in 0u64 until i) { if (numAt(t, j * 6u64, 0u32) == p && numAt(t, j * 6u64 + 1u64, 0u32) == q) { return false } }
+    sp = sp + p
+    sq = sq + q
+  }
+  sp == 0i64 && sq == 0i64
+}
+
+// ── design-radius ──
+// The short form is used only when all four corners are the same, and then says the same as the long form;
+// every corner is the slider rounded to the nearest whole px (or a third of it, in %), and 0 for a slider below 0.
+law radius_short_means_same(a: I16, b: I16, c: I16, d: I16, pct: Bool, k: U8): radiusOk(a, b, c, d, pct, k)
+fun radiusOk(a0: I16, b0: I16, c0: I16, d0: I16, pct: Bool, k: U8): Bool {
+  val a = mpx(a0, k); val b = if (k % 3u8 == 0u8) a else mpx(b0, k)
+  val c = mpx(c0, k); val d = mpx(d0, k)
+  val full = radiusCss(a, b, c, d, pct, true)
+  val short = radiusCss(a, b, c, d, pct, false)
+  if (numCount(full) != 4u64) { return false }
+  for (i in 0u64 until 4u64) {
+    val v = numAt(full, i, 0u32)
+    val sl = if (i == 0u64) a else if (i == 1u64) b else if (i == 2u64) c else d
+    // the nearest whole px (or whole %: a third of the slider), and 0 for a slider below 0
+    val q = if (pct) 3000i64 else 1000i64
+    if (if (sl < 0i64) v != 0i64 else 2i64 * absI64(v * q - sl) > q) { return false }
+  }
+  val same = numAt(full, 0u64, 0u32) == numAt(full, 1u64, 0u32) && numAt(full, 1u64, 0u32) == numAt(full, 2u64, 0u32) && numAt(full, 2u64, 0u32) == numAt(full, 3u64, 0u32)
+  if (same) numCount(short) == 1u64 && numAt(short, 0u64, 0u32) == numAt(full, 0u64, 0u32) else short == full
+}
+
+// ── design-glass ──
+// The glass is exactly as see-through as chosen; the edge is 0.15 more solid (never more than solid);
+// both blur lines say the same blur; the corner is the chosen one.
+law glass_says_inputs(bl: I16, a: U16, rad: I16, k: U8, edge: Bool): glassOk(bl, a, rad, k, edge)
+fun glassOk(bl: I16, a0: U16, rad: I16, k: U8, edge: Bool): Bool {
+  val a = (a0 % 999u16).toU32()
+  val t = glassCss(mpx(bl, k), a, 7u8, 8u8, 9u8, mpx(rad, k), edge)
+  numAt(t, 0u64, 0u32) == 7i64 && numAt(t, 1u64, 0u32) == 8i64 && numAt(t, 2u64, 0u32) == 9i64 &&
+    (!edge || (numAt(t, 10u64, 0u32) == 7i64 && numAt(t, 11u64, 0u32) == 8i64 && numAt(t, 12u64, 0u32) == 9i64)) &&
+    numAt(t, 3u64, 1u32) == a.toI64() && numAt(t, 4u64, 3u32) == mpx(bl, k) && numAt(t, 6u64, 3u32) == mpx(bl, k) &&
+    numAt(t, 8u64, 3u32) == mpx(rad, k) &&
+    (if (!edge) numCount(t) == 16u64 else {
+      val e = if (a + 150u32 >= 1000u32) 1000i64 else numAt(t, 13u64, 1u32)
+      numCount(t) == (if (a + 150u32 >= 1000u32) 20u64 else 21u64) &&
+        numAt(t, 9u64, 3u32) == 1000i64 && e == (if (a + 150u32 >= 1000u32) 1000i64 else (a + 150u32).toI64()) && e > a.toI64()
+    })
+}
+
+// ── design-brutal ──
+// The card's lines, corners and shadow are the chosen sizes; the button's shadow is half the card's (to the nearest px),
+// and pressing the button moves it by exactly its shadow.
+law brutal_says_inputs(bw: I16, off: I16, rad: I16, k: U8): brutalOk(bw, off, rad, k)
+fun brutalOk(bw0: I16, off0: I16, rad0: I16, k: U8): Bool {
+  val bw = mpx(bw0, k); val off = mpx(off0, k); val rad = mpx(rad0, k)
+  val card = brutalCss(1u8, 2u8, 3u8, 4u8, 5u8, 6u8, bw, off, rad, 0u8)
+  val btn = brutalCss(1u8, 2u8, 3u8, 4u8, 5u8, 6u8, bw, off, rad, 1u8)
+  val all = brutalCss(1u8, 2u8, 3u8, 4u8, 5u8, 6u8, bw, off, rad, 2u8)
+  val half = numAt(btn, 3u64, 0u32)
+  numCount(card) == 5u64 && numAt(card, 0u64, 3u32) == bw && numAt(card, 1u64, 3u32) == rad && numAt(card, 2u64, 3u32) == off &&
+    numAt(card, 3u64, 3u32) == off && numAt(btn, 4u64, 0u32) == half && absI64(half * 2000i64 - off) <= 1000i64 &&
+    numCount(btn) == 8u64 && numCount(all) == 5u64 + 1u64 + 8u64 + 2u64 && numAt(all, 14u64, 0u32) == half && numAt(all, 15u64, 0u32) == half
+}
+
+// ── design-css-noise ──
+// Bigger grain never means a finer pattern: the frequency only goes down as the slider goes up. Proven for every slider value.
+law noise_monotone(a: U32, b: U32): a > b || noiseFreq(a) >= noiseFreq(b)
+  proof by bv(timeout = 300)
+// The frequency is always between 0.2 and 1.5, whatever the slider says. Proven for every value.
+law noise_freq_range(a: U32): noiseFreq(a) >= 20u64 && noiseFreq(a) <= 150u64
+  proof by bv(timeout = 300)
+// The frequency is the old formula 1.7 − slider ÷ 100, to the nearest 0.01, for every slider value in 20..150
+// (outside that the slider counts as 20 or 150). Proven for every value.
+law noise_freq_formula(a: U32): 2u64 * (if (noiseFreq(a) * 1000u64 > 170000u64 - noiseClamp(a)) noiseFreq(a) * 1000u64 - (170000u64 - noiseClamp(a))
+  else (170000u64 - noiseClamp(a)) - noiseFreq(a) * 1000u64) <= 1000u64
+  proof by bv(timeout = 300)
+fun noiseClamp(a: U32): U64 = if (a < 20000u32) 20000u64 else if (a > 150000u32) 150000u64 else a.toU64()
+// The picture says that frequency, the chosen detail (kept to 1..6), and an opacity that is the strength (kept to 0..1).
+law noise_svg_says(f: U32, oct: U8, al: I32): noiseOk(f, oct, al)
+fun noiseOk(f: U32, oct: U8, al: I32): Bool {
+  val t = noiseSvg(f, oct.toU32(), al.toI64())
+  val o = numAt(t, 4u64, 0u32)
+  val op = numAt(t, 8u64, 5u32)
+  numCount(t) == 9u64 && numAt(t, 3u64, 2u32) == noiseFreq(f).checkedI64() && o >= 1i64 && o <= 6i64 &&
+    o == (if (oct < 1u8) 1i64 else if (oct > 6u8) 6i64 else oct.toI64()) &&
+    op == (if (al < 0i32) 0i64 else if (al > 100000i32) 100000i64 else al.toI64())
+}
+
+// ── design-css-pattern ──
+// Every pattern repeats at exactly the chosen size, and stripes and ripples split it exactly in halves (and quarters).
+law pattern_tiles_exactly(kind: U8, s: U16, k: U8): patternOk(kind % 8u8, s, k)
+fun patternOk(kind: U8, s0: U16, k: U8): Bool {
+  val s = if (k % 2u8 == 0u8) s0.toI64() * 1000i64 else s0.toI64() * 3i64
+  val t = cssPattern(kind, 1u8, 2u8, 3u8, 4u8, 5u8, 6u8, s)
+  val n = numCount(t)
+  val s5 = s * 100i64
+  if (kind == 0u8 || kind == 1u8) {
+    n == 5u64 && numAt(t, 1u64, 5u32) == 0i64 && numAt(t, 2u64, 5u32) == numAt(t, 3u64, 5u32) &&
+      numAt(t, 2u64, 5u32) + numAt(t, 3u64, 5u32) == s5 && numAt(t, 4u64, 5u32) == s5
+  } else if (kind >= 2u8 && kind <= 5u8) {
+    numAt(t, n - 2u64, 5u32) == s5 && numAt(t, n - 1u64, 5u32) == s5 &&
+      (kind != 5u8 || numAt(t, n - 8u64, 5u32) * 2i64 == s5)
+  } else {
+    n == 4u64 && numAt(t, 1u64, 5u32) == numAt(t, 2u64, 5u32) && numAt(t, 1u64, 5u32) * 4i64 == s5 && numAt(t, 3u64, 5u32) * 2i64 == s5
+  }
+}
+
+// A size below 0 counts as 0, and a size over a million px counts as a million px (whatever the pattern).
+law pattern_size_limits(kind: U8, neg: I32, big: U32): patternLimits(kind % 8u8, neg, big)
+fun patternLimits(kind: U8, neg: I32, big: U32): Bool {
+  val zero = cssPattern(kind, 1u8, 2u8, 3u8, 4u8, 5u8, 6u8, 0i64)
+  val top = cssPattern(kind, 1u8, 2u8, 3u8, 4u8, 5u8, 6u8, 1000000000i64)
+  cssPattern(kind, 1u8, 2u8, 3u8, 4u8, 5u8, 6u8, 0i64 - absI64(neg.toI64()) - 1i64) == zero &&
+    cssPattern(kind, 1u8, 2u8, 3u8, 4u8, 5u8, 6u8, 1000000001i64 + big.toI64()) == top &&
+    patternOk(kind, 0u16, 0u8) && numAt(top, numCount(top) - 1u64, 5u32) == (if (kind >= 6u8) 50000000000i64 else 100000000000i64) &&
+    top != cssPattern(kind, 1u8, 2u8, 3u8, 4u8, 5u8, 6u8, 999999000i64)
+}
+
+// ── design-spacing ──
+// Every scale goes up at every step (never the same size twice). Proven for every kind of scale.
+law spacing_increasing(how: U8, i: U8): i.toU32() + 1u32 >= spacingCount(how) || spHalves(how, i.toU32()) < spHalves(how, i.toU32() + 1u32)
+  proof by bv
+// Every scale has the smallest step you chose in it, exactly, and nothing smaller than half of it.
+// Checked for every kind of scale and every base from 1 to 1000 px (in steps of 1/2 px) by working them all out.
+law spacing_has_base(base: U16, how: U8): spHasBase(base.toU64() * 2u64, how)
+law spacing_has_base_all(): spHasBaseAll()
+  proof by decide
+fun spHasBaseAll(): Bool {
+  for (hw in 0u32 until 6u32) { val how = hw.truncU8()
+    for (b in 1u64 until 2001u64) { if (!spHasBase(b * 500u64, how)) { return false } }
+  }
+  true
+}
+fun spHasBase(base: U64, how: U8): Bool {
+  var has = false
+  var low = true
+  for (i in 0u32 until 10u32) {
+    if (i < spacingCount(how)) {
+      if (spacingPx(base, how, i) == base) { has = true }
+      if (spacingPx(base, how, i) * 2u64 < base) { low = false }
+    }
+  }
+  has && low
+}
+// For any even base in whole px (4, 6, 8, 10 …), every rem in the scale is exact: rem × 16 is the px, with no rounding.
+// Checked for every even base up to 510 px, every kind of scale and every step by working them all out.
+law spacing_rem_exact(b: U8, how: U8, i: U8): remExact(b.toU64() * 2000u64, how, i.toU32())
+fun remExact(base: U64, how: U8, i: U32): Bool = spacingRem(base, how, i) * 16u64 * 100u64 == spacingPx(base, how, i) * 1000u64
+law spacing_rem_exact_all(): remExactAll()
+  proof by decide
+fun remExactAll(): Bool {
+  for (hw in 0u32 until 6u32) { val how = hw.truncU8()
+    for (b in 0u64 until 256u64) {
+      for (i in 0u32 until 11u32) { if (!remExact(b * 2000u64, how, i)) { return false } }
+    }
+  }
+  true
+}
+// The CSS text says, for each step, a rem that is exactly its px ÷ 16 (for an even number of px as the base, like 4, 6, 8, 10).
+law spacing_css_consistent(b: U8, how: U8): spacingCssOk((b % 40u8).toU64() * 2000u64 + 2000u64, how % 5u8)
+fun spacingCssOk(base: U64, how: U8): Bool {
+  val t = spacingCss(base, how)
+  if (numCount(t) != 2u64 * spacingCount(how).toU64()) { return false }
+  for (i in 0u64 until spacingCount(how).toU64()) {
+    val rem = numAt(t, 2u64 * i, 4u32)
+    val px = numAt(t, 2u64 * i + 1u64, 3u32)
+    if (px != spacingPx(base, how, i.truncU32()).checkedI64() || rem * 16i64 != px * 10i64) { return false }
+  }
+  true
+}
+
+// ── design-px-rem ──
+// px → pt → px comes back to within 1/1000 px. The proof is about the two roundings (px × 3/4 to 1/1000 pt, then
+// pt × 4/3 to 1/1000 px), for every size up to 65 px in 1/1000 px steps; pt_arith_is_code checks on random sizes that
+// sizeToPt and sizeToPx do exactly those roundings, and pt_px_round_trip tests the real functions, below zero too.
+law pt_px_round_trip_proven(n: U16): ptTripU(n.toU64())
+  proof by bv(timeout = 300)
+fun ptTripU(n: U64): Bool {
+  val back = cnRoundDiv(cnRoundDiv(n * 3000u64, 4000u64) * 4000u64, 3000u64)
+  (if (back > n) back - n else n - back) <= 1u64
+}
+law pt_arith_is_code(n: U32, r: U16): sizeToPt(n.toI64() * 1000i64, 0u8, r.toU64()).checkedU64() == cnRoundDiv(n.toU64() * 3000u64, 4000u64) &&
+  sizeToPx(n.toI64() * 1000i64, 3u8, r.toU64()).checkedU64() == cnRoundDiv(n.toU64() * 4000u64, 3000u64)
+law pt_px_round_trip(n: I32): absI64(sizeToPx(sizeToPt(n.toI64() * 1000i64, 0u8, 16000u64) * 1000i64, 3u8, 16000u64) - n.toI64()) <= 1i64
+// px → rem → px comes back within the rounding of 4 decimals of a rem (half of 1/10000 of the root size), at any root size.
+law px_rem_round_trip(n: I32, root: U32): remTrip(n.toI64(), (root % 1000000u32).toU64() + 1u64)
+fun remTrip(pxM: I64, root: U64): Bool {
+  val rem = sizeToRem(pxM * 1000i64, 0u8, root)
+  val back = sizeToPx(rem * 100i64, 1u8, root)
+  absI64(back - pxM) * 20000i64 <= root.checkedI64() + 10000i64
+}
+// The same, all the way through the text a person types and reads: "24px" → the rem line → typed back in as rem → the px line.
+law px_rem_text_round_trip(p: I16, r: U8): remTextTrip(p, r)
+fun remTextTrip(p: I16, r: U8): Bool {
+  val root = r.toU64() * 1000u64 + 1000u64
+  var t = cssNumText(p.toI64() * 125i64, 3u32)
+  t.append(b"px")
+  val out = pxRem(t, root)
+  val rem = numAt(out, 1u64, 4u32)
+  var back = cssNumText(rem, 4u32)
+  back.append(b" REM ")
+  val px2 = numAt(pxRem(back, root), 0u64, 3u32)
+  numAt(out, 0u64, 3u32) == p.toI64() * 125i64 && absI64(px2 - p.toI64() * 125i64) * 20000i64 <= root.checkedI64() + 10000i64
+}
+// Anything that is not "a number and px/rem/em/pt/%" is refused: checked on real sizes with any one character put in
+// somewhere (random bytes alone are almost never a size, so a law on them would test nothing).
+law px_rem_refuses_junk(p: I16, u: U8, junk: U8, pos: U8): pxRem(cnWithJunk(sizeText(p, u, false), junk, pos), 16000u64).len == 0u64 ||
+  sizeLooksRight(sizeLower(cnWithJunk(sizeText(p, u, false), junk, pos)))
+law px_rem_case_and_spaces(p: I16, u: U8): pxRem(sizeText(p, u, false), 16000u64) == pxRem(sizeText(p, u, true), 16000u64) &&
+  pxRem(sizeText(p, u, false), 16000u64).len > 0u64
+fun sizeText(p: I16, u: U8, loud: Bool): Bytes {
+  var t = if (loud) b"  " else Bytes()
+  t.append(cssNumText(p.toI64() * 37i64, 4u32))
+  if (loud) { t.push(32u8) }
+  t.append(when (u % 5u8) { 0u8 -> if (loud) b"PX" else b"px"; 1u8 -> if (loud) b"Rem" else b"rem"; 2u8 -> if (loud) b"EM" else b"em"; 3u8 -> if (loud) b"pT" else b"pt"; else -> b"%" })
+  if (loud) { t.append(b"\t") }
+  t
+}
+fun sizeLooksRight(s: Bytes): Bool {
+  var dots = 0u64
+  var digits = 0u64
+  for (i in 0u64 until s.len) {
+    val c = s[i]
+    if (c == 46u8) { dots = dots + 1u64 }
+    else if (cnIsDigit(c)) { digits = digits + 1u64 }
+    else if (c == 45u8) { if (i != 0u64) { return false } }
+    else if (!(isSpace(c) || c == 112u8 || c == 120u8 || c == 114u8 || c == 101u8 || c == 109u8 || c == 116u8 || c == 37u8)) { return false }
+  }
+  dots <= 1u64 && digits >= 1u64
+}
+// The lines are in the promised order (unit, px, rem, pt, percent of the root), and the percent of the root is
+// the rem × 100, for every unit and root size. (The tool shows the rem line for em too: em = rem inside a root-size parent.)
+law px_rem_lines(p: I16, u: U8, r: U8): pxRemLines(sizeText(p, u, (r % 2u8) == 0u8), u % 5u8, r.toU64() * 250u64 + 1000u64)
+fun pxRemLines(t: Bytes, u: U8, root: U64): Bool {
+  val o = pxRem(t, root)
+  val n = sizeNumber(t)
+  var unit = Bytes()
+  var i = 0u64
+  while (i < o.len && o[i] != 10u8) decreases (o.len - i) { unit.push(o[i]); i = i + 1u64 }
+  unit == (when (u) { 0u8 -> b"px"; 1u8 -> b"rem"; 2u8 -> b"em"; 3u8 -> b"pt"; else -> b"%" }) && numCount(o) == 4u64 &&
+    numAt(o, 0u64, 3u32) == sizeToPx(n, u, root) && numAt(o, 1u64, 4u32) == sizeToRem(n, u, root) &&
+    numAt(o, 2u64, 3u32) == sizeToPt(n, u, root) && numAt(o, 1u64, 4u32) == numAt(o, 3u64, 2u32)
+}
+
+// ── design-viewport ──
+// A screen size in one unit, turned into px and back, comes back to within the rounding.
+law viewport_round_trip(n: I32, u: U8, w: U16, h: U16): vpTrip(n, u % 4u8, w, h)
+fun vpTrip(n: I32, u: U8, w0: U16, h0: U16): Bool {
+  val w = w0.toU32() + 1u32
+  val h = h0.toU32() + 1u32
+  val nn = (n % 100000i32).toI64()   // in 1/1000 of a unit: up to ±100 units, so the px stay under 100,000
+  val px = numAt(vpConvert(nn * 1000i64, u, 4u8, w, h, 3u32), 0u64, 3u32)
+  val back = numAt(vpConvert(px * 1000i64, 4u8, u, w, h, 3u32), 0u64, 3u32)
+  // 1/1000 px of rounding is worth 100/side of a unit; plus 1/1000 for the last rounding
+  absI64(back - nn) * vpUnit(u, w, h).checkedI64() <= 50000i64 + vpUnit(u, w, h).checkedI64()
+}
+// Converting to the same unit changes nothing, and in px vmin is never more than vw or vh, and vmax never less.
+law viewport_same_and_order(n: I32, w: U16, h: U16): vpOrder(n, w, h)
+fun vpOrder(n0: I32, w0: U16, h0: U16): Bool {
+  val n = (if (n0 < 0i32) 0i32 - (n0 % 1000000000i32) else n0 % 1000000000i32).toI64()   // millionths: up to 1000 units
+  val w = w0.toU32() + 1u32
+  val h = h0.toU32() + 1u32
+  val vw = numAt(vpConvert(n, 0u8, 4u8, w, h, 2u32), 0u64, 2u32)
+  val vh = numAt(vpConvert(n, 1u8, 4u8, w, h, 2u32), 0u64, 2u32)
+  val vmin = numAt(vpConvert(n, 2u8, 4u8, w, h, 2u32), 0u64, 2u32)
+  val vmax = numAt(vpConvert(n, 3u8, 4u8, w, h, 2u32), 0u64, 2u32)
+  numAt(vpConvert(n, 0u8, 0u8, w, h, 3u32), 0u64, 3u32) == cnScale(n, 1u64, 1000u64) && vmin <= vw && vmin <= vh && vmax >= vw && vmax >= vh
+}
+
+// ── design-grid ──
+// The columns and the gaps add up to exactly the page width, to 1/100 px; no two columns differ by more than 1/100 px;
+// and every "spans k columns" width is exactly the first k columns plus the gaps between them.
+law grid_adds_up(w: U32, n: U8, gap: U16): gridAddsUp((w % 2000000u32).toI64() + 100i64, (n % 48u8).toU32() + 1u32, (gap % 20000u16).toI64())
+fun gridAddsUp(w: I64, n: U32, gap: I64): Bool {
+  var sum = 0i64
+  var lo = gridCol(w, n, gap, 0u32)
+  var hi = lo
+  for (i in 0u32 until n) {
+    val c = gridCol(w, n, gap, i)
+    if (c < lo) { lo = c }
+    if (c > hi) { hi = c }
+    sum = sum + c
+    if (gridSpan(w, n, gap, i + 1u32) != sum + gap * i.toI64()) { return false }
+  }
+  sum + gap * (n.toI64() - 1i64) == w && hi - lo <= 1i64 && gridSpan(w, n, gap, n) == w
+}
+// Snapping: the grid line below is at or below the size, the one above at or above, they are one grid step apart
+// (or both the size itself), and both are on the grid. Proven for every size from 0 to 4 million px (1/1000 px steps).
+law grid_snap_lines(v: U32, eight: Bool): snapOkU(v.toU64(), if (eight) 8000u64 else 4000u64)
+  proof by bv(timeout = 300)
+fun snapOkU(v: U64, gm: U64): Bool {
+  val lo = snapU(v, gm, false)
+  val hi = snapU(v, gm, true)
+  lo <= v && v <= hi && (hi - lo == gm || (hi == v && lo == v)) && lo % gm == 0u64 && hi % gm == 0u64 &&
+    ((v % gm == 0u64) == (hi == lo))
+}
+// The same for every size, below zero too, and "nearest" is the closer of the two (the lower one when half way).
+law grid_snap(v: I32, eight: Bool): gridSnapOk(v.toI64(), if (eight) 8u32 else 4u32)
+fun gridSnapOk(v: I64, g: U32): Bool {
+  val gm = g.toI64() * 1000i64
+  val lo = gridSnap(v, g, 0u8)
+  val hi = gridSnap(v, g, 1u8)
+  val near = gridSnap(v, g, 2u8)
+  lo <= v && v <= hi && (hi - lo == gm || (hi == v && lo == v)) && lo % gm == 0i64 && hi % gm == 0i64 &&
+    ((v % gm == 0i64) == (hi == lo)) && (near == lo || near == hi) && absI64(near - v) * 2i64 <= gm &&
+    (2i64 * (v - lo) != gm || near == lo) && gridSnap(v, 0u32, 2u8) == gridSnap(v, 1u32, 2u8) && gridSnap(v, 0u32, 1u8) == gridSnap(v, 1u32, 1u8)
+}
+// The suggested page width really works: with it, every column is a whole number of grid steps.
+law grid_suggest_works(w: U32, n: U8, gap: U8, eight: Bool): gridSuggestOk((w % 1000000u32).toI64() * 100i64 + 100i64, (n % 48u8).toU32() + 1u32, gap.toI64() * 100i64, if (eight) 8u32 else 4u32)
+fun gridSuggestOk(w: I64, n: U32, gap: I64, g: U32): Bool {
+  val s = gridSuggest(w, n, gap, g) * 100i64
+  val cols = s - gap * (n.toI64() - 1i64)
+  cols <= 0i64 || (gridOnGrid(s, n, gap, g) && gridCol(s, n, gap, 0u32) % (g.toI64() * 100i64) == 0i64)
+}
+
+// ── design-dpi ──
+// Pixels → inches (to 1/100) → pixels needed comes back to within the rounding (half of 1/100 inch at that dpi,
+// plus up to one pixel, because the pixels needed are rounded up).
+// Tested on random pictures and dpi (the prover timed out on the division by the dpi).
+law dpi_round_trip(px: U16, dpi: U8): dpi == 0u8 || dpiTrip(px.toU64(), dpi.toU32())
+law dpi_round_trip_big(px: U32, dpi: U16): dpi == 0u16 || dpiTrip(px.toU64(), dpi.toU32())
+fun dpiTrip(px: U64, dpi: U32): Bool {
+  val back = dpiNeed(dpiInches(px, dpi), dpi)
+  val diff = if (back > px) back - px else px - back
+  diff * 200u64 <= dpi.toU64() + 200u64 && back + (dpi.toU64() + 199u64) / 200u64 >= px
+}
+// "Sharp enough" never turns into "will look soft" for a bigger picture (proven for every size),
+// and does not care which way round the picture or the paper is (tested).
+law dpi_fits_monotone(w: U16, h: U16, w2: U16, h2: U16, a: U16, b: U16, dpi: U16): w > w2 || h > h2 ||
+  !dpiFits(w.toU64(), h.toU64(), a.toU64(), b.toU64(), dpi.toU32()) || dpiFits(w2.toU64(), h2.toU64(), a.toU64(), b.toU64(), dpi.toU32())
+  proof by bv(timeout = 300)
+law dpi_fits_turn(w: U16, h: U16, a: U16, b: U16, dpi: U16): dpiFits(w.toU64(), h.toU64(), a.toU64(), b.toU64(), dpi.toU32()) == dpiFits(h.toU64(), w.toU64(), a.toU64(), b.toU64(), dpi.toU32()) &&
+  dpiFits(w.toU64(), h.toU64(), a.toU64(), b.toU64(), dpi.toU32()) == dpiFits(w.toU64(), h.toU64(), b.toU64(), a.toU64(), dpi.toU32())
+// The pixels needed are exactly enough: that many pixels cover the paper at that dpi, and one fewer does not.
+// Proven for every paper side up to 655 inches and every dpi up to 255 (the prover times out on wider dpi);
+// tested on random sizes at full width by dpi_need_least_wide.
+law dpi_need_least(paper: U16, dpi: U8): dpiNeedLeast(paper.toU64(), dpi.toU32())
+  proof by bv(timeout = 300)
+law dpi_need_least_wide(paper: U32, dpi: U32): dpiNeedLeast(paper.toU64(), dpi)
+fun dpiNeedLeast(paper: U64, dpi: U32): Bool {
+  val n = dpiNeed(paper, dpi)
+  n * 100u64 >= paper * dpi.toU64() && (n == 0u64 || (n - 1u64) * 100u64 < paper * dpi.toU64())
+}
+// The cm and the inches say the same size (1 inch = 2.54 cm), to within their rounding.
+law dpi_cm_matches_inches(px: U32, dpi: U16): dpi == 0u16 || cmInchOk(px.toU64(), dpi.toU32())
+fun cmInchOk(px: U64, dpi: U32): Bool {
+  val a = dpiCm(px, dpi) * 1000u64          // 1/10000 cm... (cm/10 × 1000 = 1/10000 cm)
+  val b = dpiInches(px, dpi) * 254u64       // 1/100 inch × 254 = 1/10000 cm
+  (if (a > b) a - b else b - a) <= 500u64 + 127u64
+}
+
+// Fixed examples: the exact CSS text (these also catch a changed space, comma or bracket).
+law css_examples(): rgbText(47u8, 86u8, 166u8, 1000u32) == b"rgb(47 86 166)" &&
+  rgbText(0u8, 0u8, 0u8, 114u32) == b"rgb(0 0 0 / 11.4%)" &&
+  boxShadow(0i64, 12000i64, 32000i64, -6000i64, 0u8, 0u8, 0u8, 250u32, 0u8) == b"0px 12px 32px -6px rgb(0 0 0 / 25%)" &&
+  boxShadow(3000i64, 12000i64, 32000i64, -6000i64, 0u8, 0u8, 0u8, 250u32, 1u8) == b"0.2px 0.8px 2px -0.4px rgb(0 0 0 / 11.4%),\n    0.4px 1.5px 4px -0.8px rgb(0 0 0 / 11.4%),\n    0.8px 3px 8px -1.5px rgb(0 0 0 / 11.4%),\n    1.5px 6px 16px -3px rgb(0 0 0 / 11.4%),\n    3px 12px 32px -6px rgb(0 0 0 / 11.4%)" &&
+  boxShadow(-2500i64, 4000i64, 0i64, 1000i64, 255u8, 0u8, 9u8, 1000u32, 2u8) == b"inset -2.5px 4px 0px 1px rgb(255 0 9)" &&
+  textShadow(2000i64, 3000i64, 6000i64, 0u8, 0u8, 0u8, 400u32, 0u8) == b"2px 3px 6px rgb(0 0 0 / 40%)" &&
+  textShadow(2000i64, 3000i64, 6000i64, 255u8, 200u8, 0u8, 1000u32, 1u8) == b"0 0 6px rgb(255 200 0), 0 0 12px rgb(255 200 0)" &&
+  textShadow(0i64, 0i64, 6000i64, 0u8, 0u8, 0u8, 400u32, 2u8) == b"2px 0px 0 rgb(0 0 0 / 40%), -2px 0px 0 rgb(0 0 0 / 40%), 0px 2px 0 rgb(0 0 0 / 40%), 0px -2px 0 rgb(0 0 0 / 40%), 2px 2px 0 rgb(0 0 0 / 40%), -2px -2px 0 rgb(0 0 0 / 40%), 2px -2px 0 rgb(0 0 0 / 40%), -2px 2px 0 rgb(0 0 0 / 40%)" &&
+  radiusCss(24000i64, 24000i64, 24000i64, 24000i64, false, false) == b"24px" &&
+  radiusCss(24000i64, 24000i64, 20000i64, 150000i64, true, false) == b"8% 8% 7% 50%" &&
+  glassCss(12000i64, 200u32, 255u8, 255u8, 255u8, 16000i64, true) == b"background: rgb(255 255 255 / 20%);\nbackdrop-filter: blur(12px) saturate(160%);\n-webkit-backdrop-filter: blur(12px) saturate(160%);\nborder-radius: 16px;\nborder: 1px solid rgb(255 255 255 / 35%);\nbox-shadow: 0 8px 32px rgb(0 0 0 / 15%);" &&
+  brutalCss(255u8, 222u8, 89u8, 255u8, 92u8, 138u8, 3000i64, 7000i64, 8000i64, 2u8) == b".card {\n  background: #ffde59;\n  border: 3px solid #000;\n  border-radius: 8px;\n  box-shadow: 7px 7px 0 #000;\n  padding: 1.5rem;\n}\n.card button {\n  background: #ff5c8a;\n  color: #000;\n  font-weight: 800;\n  border: 3px solid #000;\n  border-radius: 8px;\n  box-shadow: 4px 4px 0 #000;\n  padding: 0.6em 1.2em;\n}\n.card button:active {\n  transform: translate(4px, 4px);\n  box-shadow: none;\n}" &&
+  noiseSvg(80000u32, 3u32, 50000i64) == b"<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"300\" height=\"300\"><filter id=\"n\"><feTurbulence type=\"fractalNoise\" baseFrequency=\"0.9\" numOctaves=\"3\" stitchTiles=\"stitch\"/><feColorMatrix type=\"saturate\" values=\"0\"/></filter><rect width=\"100%\" height=\"100%\" filter=\"url(#n)\" opacity=\"0.5\"/></svg>" &&
+  cssPattern(0u8, 47u8, 86u8, 166u8, 238u8, 242u8, 251u8, 34000i64) == b"background: repeating-linear-gradient(90deg, #2f56a6 0 17px, #eef2fb 17px 34px);" &&
+  cssPattern(1u8, 47u8, 86u8, 166u8, 238u8, 242u8, 251u8, 34000i64) == b"background: repeating-linear-gradient(45deg, #2f56a6 0 17px, #eef2fb 17px 34px);" &&
+  cssPattern(2u8, 47u8, 86u8, 166u8, 238u8, 242u8, 251u8, 34000i64) == b"background: repeating-conic-gradient(#2f56a6 0 25%, #eef2fb 0 50%) 0 0 / 34px 34px;" &&
+  cssPattern(3u8, 47u8, 86u8, 166u8, 238u8, 242u8, 251u8, 34000i64) == b"background-color: #eef2fb;\nbackground-image: radial-gradient(circle, #2f56a6 22%, transparent 24%);\nbackground-size: 34px 34px;" &&
+  cssPattern(4u8, 47u8, 86u8, 166u8, 238u8, 242u8, 251u8, 34000i64) == b"background-color: #eef2fb;\nbackground-image: linear-gradient(#2f56a6 2px, transparent 2px), linear-gradient(90deg, #2f56a6 2px, transparent 2px);\nbackground-size: 34px 34px;" &&
+  cssPattern(5u8, 47u8, 86u8, 166u8, 238u8, 242u8, 251u8, 34000i64) == b"background-color: #eef2fb;\nbackground-image: linear-gradient(135deg, #2f56a6 25%, transparent 25%), linear-gradient(225deg, #2f56a6 25%, transparent 25%), linear-gradient(45deg, #2f56a6 25%, transparent 25%), linear-gradient(315deg, #2f56a6 25%, #eef2fb 25%);\nbackground-position: 17px 0, 17px 0, 0 0, 0 0;\nbackground-size: 34px 34px;" &&
+  cssPattern(6u8, 47u8, 86u8, 166u8, 238u8, 242u8, 251u8, 34000i64) == b"background: repeating-radial-gradient(circle, #2f56a6 0 8.5px, #eef2fb 8.5px 17px);" &&
+  spacingCss(8000u64, 1u8) == b":root {\n  --space-3xs: 0.25rem; /* 4px */\n  --space-2xs: 0.5rem; /* 8px */\n  --space-xs: 0.75rem; /* 12px */\n  --space-s: 1rem; /* 16px */\n  --space-m: 1.5rem; /* 24px */\n  --space-l: 2rem; /* 32px */\n  --space-xl: 3rem; /* 48px */\n  --space-2xl: 4rem; /* 64px */\n  --space-3xl: 6rem; /* 96px */\n  --space-4xl: 8rem; /* 128px */\n}" &&
+  pxRem(b" 1.5REM ", 16000u64) == b"rem\n24\n1.5\n18\n150" &&
+  pxRem(b"12 pt", 16000u64) == b"pt\n16\n1\n12\n100" &&
+  pxRem(b"-50%", 18000u64) == b"%\n-9\n-0.5\n-6.75\n-50" &&
+  pxRem(b"24", 0u64) == b"px\n24\n1.5\n18\n150" &&
+  pxRem(b"2000000px", 16000u64) == b"too big" &&
+  vpConvert(50000000i64, 0u8, 4u8, 1440u32, 900u32, 2u32) == b"720" &&
+  vpConvert(720000000i64, 4u8, 3u8, 1440u32, 900u32, 3u32) == b"50" &&
+  vpConvert(-3750000i64, 2u8, 4u8, 820u32, 1180u32, 1u32) == b"-30.8" &&
+  vpConvert(62500i64, 3u8, 4u8, 1440u32, 667u32, 2u32) == b"0.9" && vpConvert(62500i64, 3u8, 1u8, 1440u32, 667u32, 3u32) == b"0.135" &&
+  vpConvert(5000i64, 1u8, 4u8, 375u32, 900u32, 2u32) == b"0.05"
+// The five scales are the ones the tool's menu promises (in px for a base of 8): evenly 8, 16, 24 … 96;
+// common steps 4, 8, 12, 16, 24 … 128; doubling 4, 8, 16 … 256; natural 8, 16, 24, 40, 64, 104, 168; else 8, 16, 24, 32.
+law spacing_scales(): spScaleIs(0u8, b"8 16 24 32 40 48 56 64 80 96") && spScaleIs(1u8, b"4 8 12 16 24 32 48 64 96 128") &&
+  spScaleIs(2u8, b"4 8 16 32 64 128 256") && spScaleIs(3u8, b"8 16 24 40 64 104 168") && spScaleIs(9u8, b"8 16 24 32")
+fun spScaleIs(how: U8, want: Bytes): Bool {
+  var t = Bytes()
+  for (i in 0u32 until spacingCount(how)) {
+    if (i > 0u32) { t.push(32u8) }
+    t.append(cssNumText(spacingPx(8000u64, how, i).checkedI64(), 3u32))
+  }
+  t == want && spacingPx(8000u64, how, spacingCount(how)) == 0u64
+}
+// Whatever unit is typed, the px, rem and pt answers describe the same size (1 pt = 4/3 px, rem = px ÷ root),
+// to within their rounding; and the answer in the typed unit is the typed number itself (to its decimals).
+law size_units_agree(n: I32, u: U8, r: U8): sizeUnitsAgree(n.toI64() * 1000i64, u % 5u8, r.toU64() * 1000u64 + 1000u64)
+fun sizeUnitsAgree(n: I64, u: U8, root: U64): Bool {
+  val px = sizeToPx(n, u, root)
+  val rem = sizeToRem(n, u, root)
+  val pt = sizeToPt(n, u, root)
+  val r = root.checkedI64()
+  absI64(pt * 4i64 - px * 3i64) <= 3i64 && 2i64 * absI64(rem * r - px * 10000i64) <= r + 10000i64 &&
+    (u != 0u8 || px * 1000i64 == n) && (u != 3u8 || pt * 1000i64 == n) &&
+    ((u != 1u8 && u != 2u8) || rem * 100i64 == n) && (u != 4u8 || absI64(rem * 10000i64 - n) <= 5000i64)
+}
+// The px → rem table: each rem is the nearest 1/10000 rem to px ÷ root, the same text the tool shows when that px size
+// is typed in, and a root of 0 means 16 px.
+law rem_text_means(p: I32, r: U16): remTextOk((p % 1000000000i32).toI64(), r.toU64() * 10u64 + 1u64)
+fun remTextOk(p: I64, root: U64): Bool {
+  val t = remText(p, root)
+  val rem = cssNumRead(t, 4u32)
+  var typed = cssNumText(p, 3u32)
+  typed.append(b"px")
+  val o = pxRem(typed, root)
+  2i64 * absI64(rem * root.checkedI64() - p * 10000i64) <= root.checkedI64() && numAt(o, 1u64, 4u32) == rem &&
+    remText(p, 0u64) == remText(p, 16000u64) && (rem == 0i64 || (rem < 0i64) == (p < 0i64))
+}
+// Unit by unit, a fixed set of sizes give the same answers as the old calculator did.
+law size_examples(): pxRem(b"3pt", 16000u64) == b"pt\n4\n0.25\n3\n25" && pxRem(b"150%", 16000u64) == b"%\n24\n1.5\n18\n150" &&
+  pxRem(b"2em", 10000u64) == b"em\n20\n2\n15\n200" && pxRem(b"-12px", 16000u64) == b"px\n-12\n-0.75\n-9\n-75" &&
+  pxRem(b"1.5 rem", 0u64) == b"rem\n24\n1.5\n18\n150" &&
+  pxRem(b"", 16000u64).len == 0u64 && pxRem(b"  ", 16000u64).len == 0u64 && pxRem(b"px", 16000u64).len == 0u64 && pxRem(b" rem", 16000u64).len == 0u64
+// Screen units: a size in vw is the same number of hundredths of the width in px, and so on for vh, vmin, vmax.
+law viewport_units_mean(n: I16, w: U16, h: U16): vpMeans(n.toI64() * 1000000i64, w.toU32() + 1u32, h.toU32() + 1u32)
+fun vpMeans(n: I64, w: U32, h: U32): Bool {
+  val lo = if (w < h) w else h
+  val hi = if (w < h) h else w
+  val k = n / 1000000i64
+  numAt(vpConvert(n, 0u8, 4u8, w, h, 2u32), 0u64, 2u32) == k * w.toI64() &&
+    numAt(vpConvert(n, 1u8, 4u8, w, h, 2u32), 0u64, 2u32) == k * h.toI64() &&
+    numAt(vpConvert(n, 2u8, 4u8, w, h, 2u32), 0u64, 2u32) == k * lo.toI64() &&
+    numAt(vpConvert(n, 3u8, 4u8, w, h, 2u32), 0u64, 2u32) == k * hi.toI64() &&
+    numAt(vpConvert(n, 4u8, 4u8, w, h, 3u32), 0u64, 3u32) == k * 1000i64
+}
+// Any amount, to any number of decimals: the px shown is the nearest 1/1000 px to amount × side ÷ 100 (1vw is 1% of the
+// width, 1vh 1% of the height, vmin/vmax of the smaller/bigger side), and a px amount shown in a unit is the nearest
+// 1/1000 of amount ÷ (side ÷ 100). Checked against the definition, not the formula in vpConvert.
+law viewport_exact(n: I32, u: U8, w: U16, h: U16): vpExact(n.toI64(), u % 4u8, w.toU32() + 1u32, h.toU32() + 1u32)
+fun vpExact(n: I64, u: U8, w: U32, h: U32): Bool {
+  val side = (if (u == 0u8) w else if (u == 1u8) h else if (u == 2u8) (if (w < h) w else h) else (if (w < h) h else w)).toI64()
+  val px = numAt(vpConvert(n, u, 4u8, w, h, 3u32), 0u64, 3u32)      // 1/1000 px; exact: n × side / 10^5
+  val un = numAt(vpConvert(n, 4u8, u, w, h, 3u32), 0u64, 3u32)      // 1/1000 unit; exact: n / (10 × side)
+  2i64 * absI64(px * 100000i64 - n * side) <= 100000i64 && 2i64 * absI64(un * 10i64 * side - n) <= 10i64 * side &&
+    (px == 0i64 || (px < 0i64) == (n < 0i64)) && (un == 0i64 || (un < 0i64) == (n < 0i64))
+}
+// "On the grid" is said exactly when every column is a whole number of grid steps; and the suggested page width is
+// the nearest one that works (within half a step per column of the page width you typed).
+law grid_on_grid_exact(w: U32, n: U8, gap: U8, eight: Bool): gridOnGridExact((w % 1000000u32).toI64() + 100i64, (n % 48u8).toU32() + 1u32, gap.toI64() * 100i64, if (eight) 8u32 else 4u32)
+fun gridOnGridExact(w: I64, n: U32, gap: I64, g: U32): Bool {
+  var all = w - gap * (n.toI64() - 1i64) > 0i64
+  for (i in 0u32 until n) { if (gridCol(w, n, gap, i) % (g.toI64() * 100i64) != 0i64) { all = false } }
+  val s = gridSuggest(w, n, gap, g) * 100i64
+  gridOnGrid(w, n, gap, g) == all && 2i64 * absI64(s - w) <= n.toI64() * g.toI64() * 100i64 + 100i64
+}
+// Odd inputs have a fixed, documented meaning (the app never sends them, but a caller might):
+// 0 columns counts as 1, spanning 0 columns is 0 wide and spanning more than all is the whole page; a 0 px grid or 0 dpi
+// counts as 1; a screen of 0 px counts as 1 px; more than 3 decimals counts as 3; an amount over 100,000 units is refused.
+law odd_inputs(w: U32, gap: U16, n: U8, px: U32, a: I32): oddOk(w.toI64(), gap.toI64(), (n % 48u8).toU32() + 1u32, px.toU64(), a.toI64())
+fun oddOk(w: I64, gap: I64, n: U32, px: U64, a: I64): Bool {
+  gridSpan(w, 0u32, gap, 1u32) == w && gridCol(w, 0u32, gap, 0u32) == w && gridSpan(w, n, gap, 0u32) == 0i64 &&
+    gridSpan(w, n, gap, n + 3u32) == w && gridOnGrid(w, 0u32, gap, 8u32) == gridOnGrid(w, 1u32, gap, 8u32) &&
+    gridSuggest(w, n, gap, 0u32) == gridSuggest(w, n, gap, 1u32) && gridSuggest(w, 0u32, gap, 8u32) == gridSuggest(w, 1u32, gap, 8u32) && gridOnGrid(w, n, gap, 0u32) == gridOnGrid(w, n, gap, 1u32) &&
+    dpiInches(px, 0u32) == dpiInches(px, 1u32) && dpiCm(px, 0u32) == dpiCm(px, 1u32) &&
+    vpConvert(a, 0u8, 4u8, 0u32, 0u32, 5u32) == vpConvert(a, 0u8, 4u8, 1u32, 1u32, 3u32) &&
+    vpConvert(100000000001i64, 4u8, 4u8, 9u32, 9u32, 2u32).len == 0u64 && vpConvert(-100000000001i64, 0u8, 4u8, 9u32, 9u32, 2u32).len == 0u64 &&
+    vpConvert(100000000000i64, 4u8, 4u8, 9u32, 9u32, 0u32) == b"100000" &&
+    pxRem(b"1000000px", 5000000u64) == pxRem(b"1000000px", 1000000u64) && pxRem(b"1000000px", 1000001u64) == pxRem(b"1000000px", 1000000u64) &&
+    pxRem(b"1000000px", 1000000u64) != pxRem(b"1000000px", 999999u64)
+}
+// Fixed grid examples: a 1200 px page, 12 columns, 24 px gaps gives 78 px columns (on a 2 px grid, not on an 8 px one);
+// when the gaps fill the whole page nothing is "on the grid".
+law grid_examples(): !gridOnGrid(120000i64, 12u32, 2400i64, 8u32) && gridOnGrid(120000i64, 12u32, 2400i64, 2u32) &&
+  gridCol(120000i64, 12u32, 2400i64, 5u32) == 7800i64 && !gridOnGrid(26400i64, 12u32, 2400i64, 8u32) &&
+  gridSuggest(120000i64, 12u32, 2400i64, 8u32) == 1224i64 && gridSnap(45000i64, 8u32, 2u8) == 48000i64 && gridSnap(-45000i64, 8u32, 0u8) == -48000i64
+// "Sharp enough" says exactly what the table says: it is sharp exactly when the long side of the picture has at least the
+// pixels needed for the long side of the paper, and the short side for the short side (either way round).
+// Proven for every picture up to 65535 px a side.
+law dpi_fits_exact(w: U16, h: U16, a: U16, b: U16, dpi: U16): dpiFitsExact(w.toU64(), h.toU64(), a.toU64(), b.toU64(), dpi.toU32())
+  proof by bv(timeout = 300)
+fun dpiFitsExact(w: U64, h: U64, a: U64, b: U64, dpi: U32): Bool {
+  val big = if (w > h) w else h
+  val small = if (w > h) h else w
+  val nb = dpiNeed(if (a > b) a else b, dpi)
+  val ns = dpiNeed(if (a > b) b else a, dpi)
+  dpiFits(w, h, a, b, dpi) == (big >= nb && small >= ns)
+}
+// Megapixels are the nearest 1/10 of a million pixels.
+law megapixels_nearest(w: U32, h: U16): 2u64 * (if (megapixels(w.toU64(), h.toU64()) * 100000u64 > w.toU64() * h.toU64())
+  megapixels(w.toU64(), h.toU64()) * 100000u64 - w.toU64() * h.toU64() else w.toU64() * h.toU64() - megapixels(w.toU64(), h.toU64()) * 100000u64) <= 100000u64
+law dpi_examples(): dpiFits(4032u64, 3024u64, 1169u64, 827u64, 300u32) && dpiFits(3024u64, 4032u64, 827u64, 1169u64, 300u32) &&
+  !dpiFits(3000u64, 3000u64, 1169u64, 827u64, 300u32) && dpiFits(3508u64, 2481u64, 1169u64, 827u64, 300u32) &&
+  !dpiFits(3506u64, 2481u64, 827u64, 1169u64, 300u32) && dpiNeed(1169u64, 300u32) == 3507u64 && dpiCm(4032u64, 300u32) == 341u64 &&
+  dpiNeed(827u64, 72u32) == 596u64 && dpiFits(842u64, 596u64, 1169u64, 827u64, 72u32) && !dpiFits(842u64, 595u64, 1169u64, 827u64, 72u32) &&
+  dpiInches(4032u64, 300u32) == 1344u64 && dpiInches(2481u64, 200u32) == 1241u64 && megapixels(4032u64, 3024u64) == 122u64

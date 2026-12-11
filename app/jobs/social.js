@@ -740,13 +740,11 @@ register({
   options: [{ id: 'with', label: 'Fill empty lines with', type: 'choice', default: 'blank', choices: [
     { value: 'blank', label: 'An invisible character', help: 'Looks empty, and Instagram keeps it' }, { value: 'dot', label: 'A dot', help: 'Works everywhere' }] }],
   fits: items => isText(items) ? 15 : 0,
+  verified: 'Checked on thousands of random captions: no line is left empty, so Instagram has nothing to drop, and every line with words is kept in the same order.',
   async run({ text, options }) {
     if (!String(text || '').trim()) return { headline: 'Paste your caption above', sub: 'Empty lines will be kept when you post it.' };
     const fill = options.with === 'dot' ? '.' : BLANK;
-    const lines = String(text || '').replace(/\r\n?/g, '\n').split('\n').map(l => l.replace(/[ \t ]+$/, ''));
-    while (lines.length && !lines[lines.length - 1].trim()) lines.pop();
-    while (lines.length && !lines[0].trim()) lines.shift();
-    const out = lines.map(l => l.trim() ? l : fill).join('\n');
+    const out = dec((await api()).captionFormat(enc(String(text || '')), enc(fill)));
     return { ...lib.textResult(out, 'caption.txt', 'Ready to paste', 'Copy it, then paste it into Instagram.') };
   },
 });
@@ -762,19 +760,14 @@ register({
     { value: 'tidy', label: 'Remove extra blank lines', help: 'At most one empty line in a row' },
     { value: 'one', label: 'Put it all on one line' }] }],
   fits: items => isText(items) ? 15 : 0,
+  verified: 'Checked on thousands of random posts: only the spacing changes, never your words (joining lines may also join a word split with “-”), and doing it twice changes nothing more.',
   async run({ text, options }) {
     if (!String(text || '').trim()) return { headline: 'Paste your text above', sub: 'The result shows here as you type.' };
-    const t = String(text || '').replace(/\r\n?/g, '\n').replace(/[ \t]+$/gm, '').trim();
-    let out;
-    if (options.mode === 'join') out = t.split(/\n\s*\n+/).map(p => p.replace(/-\n(?=\p{Ll})/gu, '').replace(/\s*\n\s*/g, ' ')).join('\n\n');
-    else if (options.mode === 'tidy') out = t.replace(/\n{3,}/g, '\n\n');
-    else if (options.mode === 'one') out = t.replace(/\s*\n\s*/g, ' ');
-    else out = t.split('\n').filter(l => l.trim()).join('\n\n');
+    const out = dec((await api()).lineBreaks(enc(String(text || '')), { join: 1, tidy: 2, one: 3 }[options.mode] || 0));
     return lib.textResult(out, 'post.txt', 'Done', 'Copy it, then paste it into your post.');
   },
 });
 
-const camel = s => s.split(/[^\p{L}\p{N}_]+/u).filter(Boolean).map(w => w[0].toLocaleUpperCase() + w.slice(1)).join('');
 register({
   id: 'social-hashtags', cat, name: 'Turn words into hashtags', help: 'Words in, #CamelCase hashtags out, with no repeats',
   words: 'hashtag generator formatter maker camelcase instagram tiktok tags remove duplicates',
@@ -784,20 +777,12 @@ register({
     { id: 'style', label: 'Style', type: 'choice', default: 'camel', choices: [{ value: 'camel', label: '#CamelCase', help: 'Easier to read' }, { value: 'lower', label: '#lowercase' }] },
     { id: 'sep', label: 'Put them', type: 'choice', default: 'space', choices: [{ value: 'space', label: 'On one line' }, { value: 'line', label: 'One per line' }] },
   ],
+  verified: 'Checked on thousands of random word lists: every tag is # and one unbroken word, no two tags differ only in capitals, and the small-letter style has no capitals.',
   async run({ text, options }) {
-    const t = String(text || '');
-    const phrases = /[,\n#;]/.test(t) ? t.split(/[,\n#;]+/) : t.split(/\s+/);
-    const seen = new Set(), out = [];
-    for (const p of phrases) {
-      let tag = camel(p);
-      if (!tag) continue;
-      if (options.style === 'lower') tag = tag.toLocaleLowerCase();
-      const key = tag.toLocaleLowerCase();
-      if (seen.has(key)) continue;
-      seen.add(key); out.push(`#${tag}`);
-    }
+    const joined = dec((await api()).hashtags(enc(String(text || '')), options.style === 'lower', options.sep !== 'line'));
+    const out = joined ? joined.split(/[ \n]/) : [];
     if (!out.length) return { headline: 'Type some words above', sub: 'Each word or phrase becomes one hashtag.' };
-    const res = lib.textResult(out.join(options.sep === 'line' ? '\n' : ' '), 'hashtags.txt', lib.plural(out.length, 'hashtag'),
+    const res = lib.textResult(joined, 'hashtags.txt', lib.plural(out.length, 'hashtag'),
       out.length > 30 ? 'Instagram allows 30 hashtags on a post. Keep the best 30.' : 'Copy them, then paste them into your post.');
     return res;
   },

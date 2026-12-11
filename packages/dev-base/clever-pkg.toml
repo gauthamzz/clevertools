@@ -1,0 +1,6 @@
+[registry]
+name = "@gauthamzz/dev_base"
+version = "0.1.0"
+description = "Convert numbers of any size between bases 2-36; laws: round trip for every pair of bases, agrees with 64-bit positional notation, canonical output, digit mapping proven (bv)"
+license = "MIT"
+keywords = ["base", "radix", "bigint", "hex", "binary", "number"]

@@ -1,0 +1,9 @@
+{ "version": 1, "lean": "4.34.0", "source": "src/calc-numlist.clvr", "source_sha256": "sha256:f3c6d2aae6dcb2c2dbea239d7d3fe038ff790e8d56a386d601b75e3bf8f527c7",
+  "laws": [
+    { "name": "numlist_plain_lists", "kind": "law", "key": "sha256:0103d01276932c580605c6b81e53e3c69db6c281d233692215f7aba5c91b30ac", "status": "unproven" },
+    { "name": "numlist_output_plain", "kind": "law", "key": "sha256:5828248f7b8013eea6005c42d7c5e8ae7a51db6252541fdb6852fba58aa987b0", "status": "unproven" },
+    { "name": "numlist_errors_quote_input", "kind": "law", "key": "sha256:d7967a58c5d98d8676c44e037be5d303f01fbb89a42f6af887db42fd84f77a0e", "status": "unproven" },
+    { "name": "numlist_idempotent", "kind": "law", "key": "sha256:5dbc218090df934249771bfad1f30a1916c625bf5a0d6c73baf446685f74f87e", "status": "unproven" },
+    { "name": "numlist_normal_idempotent", "kind": "law", "key": "sha256:0019fc0b31ce568d7588d371d3d0d1ba3c4ce92cced8d65612bdc2bbe2aaca20", "status": "unproven" },
+    { "name": "numlist_known", "kind": "law", "key": "sha256:bbe21c1efae548dd72f39b895ceaf3318ac732e21fb169e0777374bce565c669", "status": "unproven" },
+    { "name": "numlist_spaces_known", "kind": "law", "key": "sha256:d0e1743e5443c273900078012f42bd51074a6d5aaf10bcdd05a0a03987b897fc", "status": "unproven" } ] }

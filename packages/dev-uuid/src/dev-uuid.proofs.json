@@ -1,0 +1,14 @@
+{ "version": 1, "lean": "4.34.0", "source": "packages/dev-uuid/src/dev-uuid.clvr", "source_sha256": "sha256:acb34730e96d32e1a78841026160fde4ae998d8ee1c99ca12fa6a6acddf9c9df",
+  "laws": [
+    { "name": "uu_version_nibble", "kind": "law", "key": "sha256:04f06661df55b702f6100c0ef944aeeccaf1e895fc6d1ca75df17613ae6be91e", "status": "proven (clever kernel)", "message": "bv" },
+    { "name": "uu_variant_bits", "kind": "law", "key": "sha256:a1e7ed165e7f6842de56e93a62a2b5960cf367abb98ba2922f78d151ef678ada", "status": "proven (clever kernel)", "message": "bv" },
+    { "name": "uu_time_bytes", "kind": "law", "key": "sha256:b11c4b0a9de04bff679672200a9ccd6dfee3415dea519ee4691b101bdd2afea3", "status": "proven (clever kernel)", "message": "bv" },
+    { "name": "uu_time_order", "kind": "law", "key": "sha256:6e64fae8ba6a454420e54a6cbf08013a1652d9be05380f18c4d7fda66ebe0074", "status": "proven (clever kernel)", "message": "bv" },
+    { "name": "uu_text_shape", "kind": "law", "key": "sha256:118535869e6bee26cd18e57a2b70032f6ad58b68d0ad5bfd6130a78f0a5af547", "status": "unproven" },
+    { "name": "uu_text_roundtrip", "kind": "law", "key": "sha256:0d8474b957ffaff853dfad5534927173dbe8618a6755947e8697d2498b1ac680", "status": "unproven" },
+    { "name": "uu_v7_layout", "kind": "law", "key": "sha256:0bef5231f53e9cd3fa49bda2fad89f353c20742b618ad99dc8f5208ca02419fb", "status": "unproven" },
+    { "name": "uu_v4_keeps_random", "kind": "law", "key": "sha256:a5f1659cd94a465d2e3b42817ec8600f84966370dc6e94e5e47be92b2d9f83e4", "status": "unproven" },
+    { "name": "uu_styles", "kind": "law", "key": "sha256:7fc7f338a8957a30662998d64637f04e792f0dc5dcfa01dbe02eeceffa7b4cc2", "status": "unproven" },
+    { "name": "uu_upper_is_capitals", "kind": "law", "key": "sha256:38a5151f96656509cd3754019bbee57b13d852b533d3f80aecf99ef15bdb9645", "status": "unproven" },
+    { "name": "uu_short_random", "kind": "law", "key": "sha256:415639ac9ee17bffbb79093e85aaee3284bf507c2b9ddb4f4155901543ad277d", "status": "unproven" },
+    { "name": "uu_v7_sorts_by_time", "kind": "law", "key": "sha256:b5232e7f6ead3c4a3f711da6bdf0076c1ff4b38471444f1109799d56d21d674c", "status": "unproven" } ] }

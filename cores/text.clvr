@@ -14,6 +14,8 @@
 //   · text-message (SMS) length: GSM-7 septets or UTF-16 units, and parts
 //   · Myers diff over sequences of line or word ids
 
+// pkg:text-lines begin
+// (The package text-lines starts here: UTF-8 and capital letters. Its line tools are at the end of the file.)
 // ── UTF-8 ────────────────────────────────────────────────────
 const BAD: U32 = 0xFFFFFFFFu32
 
@@ -147,6 +149,7 @@ law times_divide_kept(c: U32): (c != 0xD7u32 && c != 0xF7u32) || (toLo(c) == c &
 // On plain English letters it is the old rule: add or take away 32.
 law ascii_rule(c: U32): c >= 128u32 || (toLo(c) == (if (c >= 65u32 && c <= 90u32) c + 32u32 else c))
   proof by bv
+// pkg:text-lines end
 
 // Letters, digits and the scripts that make up words (not spaces, punctuation, symbols or emoji).
 fun isWordCp(c: U32): Bool {
@@ -1596,3 +1599,2971 @@ fun lcs(a: &Bytes, b: &Bytes): U64 {
   }
   row[m]
 }
+
+// pkg:text-lines begin
+// ══ Lines ═══════════════════════════════════════════════════════
+// A text is its lines: split at every "\n", joined back with "\n". n line breaks are n + 1 lines, and
+// an empty text is one empty line, so splitting and joining always give back the same text.
+// (The app turns "\r\n" and "\r" into "\n" first.)
+
+// The spaces JavaScript's trim() takes off (its \s), so lines are trimmed the way they always were.
+fun isLineSpace(c: U32): Bool =
+  c == 32u32 || (c >= 9u32 && c <= 13u32) || c == 0xA0u32 || c == 0x1680u32
+  || (c >= 0x2000u32 && c <= 0x200Au32) || c == 0x2028u32 || c == 0x2029u32
+  || c == 0x202Fu32 || c == 0x205Fu32 || c == 0x3000u32 || c == 0xFEFFu32
+
+// For comparing lines without caring about capitals: small letters, and the Greek final ς as σ.
+fun foldCp(c: U32): U32 = if (c == 0x3C2u32) 0x3C3u32 else toLo(c)
+// Folding twice is folding once; a capital and its small letter fold the same; nothing changes size.
+law fold_idempotent(c: U32): foldCp(foldCp(c)) == foldCp(c)
+  proof by bv
+law fold_ignores_case(c: U32): foldCp(toUp(c)) == foldCp(c) && foldCp(toLo(c)) == foldCp(c)
+  proof by bv
+law fold_keeps_utf8_length(c: U32): utf8Len(foldCp(c)) == utf8Len(c)
+  proof by bv
+// Only letters fold: a space, digit or sign is never turned into something else.
+law fold_keeps_uncased(c: U32): isCased(c) || c == 0x3C2u32 || foldCp(c) == c
+  proof by bv
+law space_never_folds(c: U32): !isLineSpace(c) || foldCp(c) == c
+  proof by bv
+
+// Where each line starts: 0, and the byte after every "\n".
+fun lineStarts(t: &Bytes): Buf<U64> {
+  var s = Buf<U64>()
+  s.push(0u64)
+  for (i in 0u64 until t.len) { if (t[i] == 10u8) { s.push(i + 1u64) } }
+  s
+}
+// Line k is the bytes from s[k] up to lineEndAt(t, s, k) (its "\n" is not part of it).
+fun lineEndAt(t: &Bytes, s: &Buf<U64>, k: U64): U64 = if (k + 1u64 < s.len) s[k + 1u64] - 1u64 else t.len
+fun copyRange(out: &mut Buf<U8>, t: &Bytes, a: U64, b: U64) { for (i in a until b) { out.push(t[i]) } }
+
+/// How many lines: the line breaks, plus one.
+export fun lineTotal(t: &Bytes): U64 {
+  var n = 1u64
+  for (i in 0u64 until t.len) { if (t[i] == 10u8) { n = n + 1u64 } }
+  n
+}
+
+// The part of t[a..b) left after taking spaces off the front and/or the back. A line of only spaces is empty.
+fun trimRange(t: &Bytes, a: U64, b: U64, front: Bool, back: Bool): (U64, U64) {
+  var first = b
+  var last = a
+  var seen = false
+  var i = a
+  while (i < b) decreases (b - i) {
+    val (cp, k) = dec(t, i)
+    if (cp == BAD || !isLineSpace(cp)) {
+      if (!seen) { first = i; seen = true }
+      last = i + k
+    }
+    i = i + k
+  }
+  if (!seen) { return (a, a) }
+  (if (front) first else a, if (back) last else b)
+}
+fun isBlankRange(t: &Bytes, a: U64, b: U64): Bool { val (x, y) = trimRange(t, a, b, true, true); x == y }
+
+/// Take the spaces off each line. where 0: both ends, 1: the start only, 2: the end only.
+export fun trimLines(t: &Bytes, where: U32): Bytes {
+  val s = lineStarts(t)
+  var out = Bytes()
+  for (k in 0u64 until s.len) {
+    if (k > 0u64) { out.push(10u8) }
+    val (a, b) = trimRange(t, s[k], lineEndAt(t, s, k), where != 2u32, where != 1u32)
+    copyRange(out, t, a, b)
+  }
+  out
+}
+
+/// Leave out every line that is empty or only spaces.
+export fun dropBlankLines(t: &Bytes): Bytes {
+  val s = lineStarts(t)
+  var out = Bytes()
+  var kept = 0u64
+  for (k in 0u64 until s.len) {
+    val a = s[k]
+    val b = lineEndAt(t, s, k)
+    if (!isBlankRange(t, a, b)) {
+      if (kept > 0u64) { out.push(10u8) }
+      copyRange(out, t, a, b)
+      kept = kept + 1u64
+    }
+  }
+  out
+}
+
+/// Keep one empty line between paragraphs: spaces at the ends of lines go, runs of empty lines
+/// become one, and empty lines at the start and the end go.
+export fun squeezeBlankLines(t: &Bytes): Bytes {
+  val s = lineStarts(t)
+  var out = Bytes()
+  var any = false
+  var gap = false
+  for (k in 0u64 until s.len) {
+    val (a, b) = trimRange(t, s[k], lineEndAt(t, s, k), false, true)
+    if (a == b) { if (any) { gap = true } }
+    else {
+      if (any) { out.push(10u8); if (gap) { out.push(10u8) } }
+      gap = false
+      copyRange(out, t, a, b)
+      any = true
+    }
+  }
+  out
+}
+
+// ── Repeated lines ──
+const LN_ICASE: U32 = 1u32 // capital and small letters count as the same
+const LN_TRIM: U32 = 2u32  // spaces at the ends of a line do not count
+const LN_BLANK: U32 = 4u32 // keep empty lines (else they are left out)
+
+// What a line is compared by.
+fun lineKey(t: &Bytes, a: U64, b: U64, flags: U32): Bytes {
+  var x = a
+  var y = b
+  if ((flags & LN_TRIM) != 0u32) { val (p, q) = trimRange(t, a, b, true, true); x = p; y = q }
+  var key = Bytes()
+  var i = x
+  while (i < y) decreases (y - i) {
+    val (cp, n) = dec(t, i)
+    if (cp == BAD) { key.push(t[i]) } else { put(key, if ((flags & LN_ICASE) != 0u32) foldCp(cp) else cp) }
+    i = i + n
+  }
+  key
+}
+
+fun dedupeWork(t: &Bytes, flags: U32): (Bytes, U64) {
+  val s = lineStarts(t)
+  var seen = Map<Bytes, U64>()
+  var out = Bytes()
+  var kept = 0u64
+  var gone = 0u64
+  for (k in 0u64 until s.len) {
+    val a = s[k]
+    val b = lineEndAt(t, s, k)
+    var keep = false
+    if (isBlankRange(t, a, b)) { keep = (flags & LN_BLANK) != 0u32 }
+    else {
+      val key = lineKey(t, a, b, flags)
+      if (seen.contains(key)) { gone = gone + 1u64 } else { seen.set(key, k); keep = true }
+    }
+    if (keep) {
+      if (kept > 0u64) { out.push(10u8) }
+      copyRange(out, t, a, b)
+      kept = kept + 1u64
+    }
+  }
+  (out, gone)
+}
+
+/// Remove repeated lines: the first of each line is kept, in its place. flags: LN_ICASE, LN_TRIM, LN_BLANK.
+export fun dedupeLines(t: &Bytes, flags: U32): Bytes { val (o, g) = dedupeWork(t, flags); o }
+/// How many repeated lines dedupeLines takes out.
+export fun dedupeRemoved(t: &Bytes, flags: U32): U64 { val (o, g) = dedupeWork(t, flags); g }
+
+// The specification, the slow way: a line with text is kept when no earlier line with text has the same key.
+fun dedupePlain(t: &Bytes, flags: U32): Bytes {
+  val s = lineStarts(t)
+  var out = Bytes()
+  var kept = 0u64
+  for (k in 0u64 until s.len) {
+    val a = s[k]
+    val b = lineEndAt(t, s, k)
+    var keep = (flags & LN_BLANK) != 0u32
+    if (!isBlankRange(t, a, b)) {
+      keep = true
+      val key = lineKey(t, a, b, flags)
+      for (j in 0u64 until k) {
+        val c = s[j]
+        val d = lineEndAt(t, s, j)
+        if (!isBlankRange(t, c, d) && lineKey(t, c, d, flags) == key) { keep = false }
+      }
+    }
+    if (keep) {
+      if (kept > 0u64) { out.push(10u8) }
+      copyRange(out, t, a, b)
+      kept = kept + 1u64
+    }
+  }
+  out
+}
+
+/// The lines in the opposite order: the last line first.
+export fun reverseLines(t: &Bytes): Bytes {
+  val s = lineStarts(t)
+  var out = Bytes()
+  var k = s.len
+  while (k > 0u64) decreases (k) {
+    k = k - 1u64
+    copyRange(out, t, s[k], lineEndAt(t, s, k))
+    if (k > 0u64) { out.push(10u8) }
+  }
+  out
+}
+
+// ── Line numbers ──
+// v in decimal, with "-" in front when it is below 0.
+fun putInt(out: &mut Buf<U8>, v: I64) {
+  var m = 0u64
+  if (v < 0i64) { out.push(45u8); m = (0i64 - (v + 1i64)).truncU64() + 1u64 } else { m = v.truncU64() }
+  var d = Bytes()
+  if (m == 0u64) { d.push(48u8) }
+  while (m > 0u64) decreases (m) { d.push((48u64 + m % 10u64).truncU8()); m = m / 10u64 }
+  var j = d.len
+  while (j > 0u64) decreases (j) { j = j - 1u64; out.push(d[j]) }
+}
+fun startsWithAt(t: &Bytes, a: U64, b: U64, p: &Bytes): Bool {
+  if (p.len > b - a) { return false }
+  for (i in 0u64 until p.len) { if (t[a + i] != p[i]) { return false } }
+  true
+}
+
+/// Put start, start + 1, … and then sep in front of each line. skip = 1: lines that are empty or only
+/// spaces get no number (and do not use one up).
+export fun numberLines(t: &Bytes, start: I64, sep: &Bytes, skip: U32): Bytes {
+  val s = lineStarts(t)
+  var out = Bytes()
+  var n = start
+  for (k in 0u64 until s.len) {
+    if (k > 0u64) { out.push(10u8) }
+    val a = s[k]
+    val b = lineEndAt(t, s, k)
+    if (!(skip == 1u32 && isBlankRange(t, a, b))) {
+      putInt(out, n)
+      copyRange(out, sep, 0u64, sep.len)
+      n = n +% 1i64
+    }
+    copyRange(out, t, a, b)
+  }
+  out
+}
+
+/// Take off the numbers that numberLines put in front (with the same start, sep and skip).
+export fun unnumberLines(t: &Bytes, start: I64, sep: &Bytes, skip: U32): Bytes {
+  val s = lineStarts(t)
+  var out = Bytes()
+  var n = start
+  for (k in 0u64 until s.len) {
+    if (k > 0u64) { out.push(10u8) }
+    val a = s[k]
+    val b = lineEndAt(t, s, k)
+    var from = a
+    if (!(skip == 1u32 && isBlankRange(t, a, b))) {
+      var p = Bytes()
+      putInt(p, n)
+      copyRange(p, sep, 0u64, sep.len)
+      if (startsWithAt(t, a, b, p)) { from = a + p.len }
+      n = n +% 1i64
+    }
+    copyRange(out, t, from, b)
+  }
+  out
+}
+
+// ── Sorting and shuffling ──
+// The lines with the given numbers, in that order, joined with "\n".
+fun joinIdx(t: &Bytes, s: &Buf<U64>, idx: &Buf<U64>): Bytes {
+  var out = Bytes()
+  for (q in 0u64 until idx.len) {
+    if (q > 0u64) { out.push(10u8) }
+    copyRange(out, t, s[idx[q]], lineEndAt(t, s, idx[q]))
+  }
+  out
+}
+
+// 0 until n in the order of their keys, smallest first; equal keys keep their order. A bottom-up merge sort.
+fun sortIdx(keys: &Buf<U64>): Buf<U64> {
+  val n = keys.len
+  var a = Buf<U64>()
+  var b = Buf<U64>()
+  for (i in 0u64 until n) { a.push(i); b.push(0u64) }
+  var width = 1u64
+  while (width < n) decreases (n - width) {
+    var lo = 0u64
+    while (lo < n) decreases (n - lo) {
+      val mid = if (lo + width < n) lo + width else n
+      val hi = if (mid + width < n) mid + width else n
+      var i = lo
+      var j = mid
+      var o = lo
+      while (o < hi) decreases (hi - o) {
+        if (i < mid && (j >= hi || keys[a[i]] <= keys[a[j]])) { b[o] = a[i]; i = i + 1u64 } else { b[o] = a[j]; j = j + 1u64 }
+        o = o + 1u64
+      }
+      lo = hi
+    }
+    for (o in 0u64 until n) { a[o] = b[o] }
+    width = width * 2u64
+  }
+  a
+}
+// The specification: insertion sort, each new item going after every item whose key is not bigger.
+fun sortIdxPlain(keys: &Buf<U64>): Buf<U64> {
+  var a = Buf<U64>()
+  for (i in 0u64 until keys.len) {
+    a.push(i)
+    var j = a.len - 1u64
+    while (j > 0u64 && keys[a[j - 1u64]] > keys[i]) decreases (j) { a[j] = a[j - 1u64]; j = j - 1u64 }
+    a[j] = i
+  }
+  a
+}
+
+fun keyAt(keys: &Bytes, k: U64): U64 {
+  val p = k * 8u64
+  if (p + 8u64 > keys.len) { return 0u64 }
+  var v = 0u64
+  for (j in 0u64 until 8u64) { v = v | (keys[p + j].toU64() << (8u64 * j)) }
+  v
+}
+
+/// Sort the lines by their keys (8 bytes each, little-endian, line by line; a line with no key has 0).
+/// Smallest key first; lines with the same key keep their order.
+export fun sortLinesByKey(t: &Bytes, keys: &Bytes): Bytes {
+  val s = lineStarts(t)
+  var ks = Buf<U64>()
+  for (k in 0u64 until s.len) { ks.push(keyAt(keys, k)) }
+  joinIdx(t, s, sortIdx(ks))
+}
+
+// A fair pick from 0 until m with 32-bit random words: keep only the lowest bits of a word (enough for
+// m - 1, see fairMask) and use it when it is below m, else take the next word. The kept bits of a random
+// word are equally likely to be any number from 0 to the mask, so each of 0 … m-1 is equally likely
+// (no "modulo bias"), and at least half of all words are used.
+fun fairMask(m: U32): U32 {
+  var x = m -% 1u32
+  x = x | (x >> 1u32)
+  x = x | (x >> 2u32)
+  x = x | (x >> 4u32)
+  x = x | (x >> 8u32)
+  x = x | (x >> 16u32)
+  x
+}
+// Proven for every m: the mask is a run of 1 bits at the bottom (so keeping those bits of a random word
+// gives each number from 0 to the mask equally often), every number below m fits under it, and it is
+// less than twice m (so more than half of the words are used).
+law fair_mask_is_fair(m: U32): m == 0u32 ||
+  ((fairMask(m) & (fairMask(m) +% 1u32)) == 0u32 && fairMask(m) >= m - 1u32 && (fairMask(m) >> 1u32) < m)
+  proof by bv
+
+fun wordAt(r: &Bytes, w: U64): U32 {
+  val p = w * 4u64
+  r[p].toU32() | (r[p + 1u64].toU32() << 8u32) | (r[p + 2u64].toU32() << 16u32) | (r[p + 3u64].toU32() << 24u32)
+}
+
+/// The lines in a random order (Fisher–Yates), using the random bytes rnd, 4 for each try. More than
+/// half of the tries are used, so give 4 × (3 × lineTotal + 64) bytes. keepBlank = 0 leaves out empty lines.
+export fun shuffleLines(t: &Bytes, rnd: &Bytes, keepBlank: U32): Bytes {
+  val s = lineStarts(t)
+  var idx = Buf<U64>()
+  for (k in 0u64 until s.len) {
+    if (keepBlank == 1u32 || !isBlankRange(t, s[k], lineEndAt(t, s, k))) { idx.push(k) }
+  }
+  val words = rnd.len / 4u64
+  var w = 0u64
+  var i = idx.len
+  while (i > 1u64) decreases (i) {
+    val m = i.truncU32()
+    val mask = fairMask(m)
+    var r = 0u32
+    var got = false
+    while (!got && w < words) decreases (words - w) {
+      r = wordAt(rnd, w) & mask
+      w = w + 1u64
+      if (r < m) { got = true }
+    }
+    // (only if the random words ran out, which the app never lets happen: still a place in the list)
+    val j = (r % m).toU64()
+    i = i - 1u64
+    val tmp = idx[i]
+    idx[i] = idx[j]
+    idx[j] = tmp
+  }
+  joinIdx(t, s, idx)
+}
+
+// ── Laws about lines (checked on thousands of random texts by `clever test`) ──
+// Random bytes → lines made of a few letters (small and capital, accented, Greek), spaces, tabs and
+// non-breaking spaces, so repeated, blank and space-padded lines are common.
+fun mkLines(t: &Bytes): Bytes {
+  var out = Bytes()
+  for (i in 0u64 until t.len) {
+    val c = t[i] % 16u8
+    if (c < 3u8) { out.push(10u8) }
+    else if (c == 3u8) { out.push(32u8) }
+    else if (c == 4u8) { out.push(9u8) }
+    else if (c == 5u8) { put(out, 0xA0u32) }
+    else if (c == 6u8) { out.push(97u8) }
+    else if (c == 7u8) { out.push(98u8) }
+    else if (c == 8u8) { out.push(65u8) }
+    else if (c == 9u8) { out.push(66u8) }
+    else if (c == 10u8) { put(out, 0xE9u32) }
+    else if (c == 11u8) { put(out, 0xC9u32) }
+    else if (c == 12u8) { put(out, 0x3C3u32) }
+    else if (c == 13u8) { put(out, 0x3A3u32) }
+    else if (c == 14u8) { put(out, 0x3C2u32) }
+    else { out.push(49u8) }
+  }
+  out
+}
+
+// The same lines, as many times each, in any order (a multiset of lines).
+fun sameLines(x: &Bytes, y: &Bytes): Bool {
+  val s = lineStarts(x)
+  val u = lineStarts(y)
+  if (s.len != u.len) { return false }
+  var bag = Map<Bytes, U64>()
+  for (k in 0u64 until s.len) {
+    var key = Bytes()
+    copyRange(key, x, s[k], lineEndAt(x, s, k))
+    val c = bag.get(key) ?: 0u64
+    bag.set(key, c + 1u64)
+  }
+  for (k in 0u64 until u.len) {
+    var key = Bytes()
+    copyRange(key, y, u[k], lineEndAt(y, u, k))
+    val c = bag.get(key) ?: 0u64
+    if (c == 0u64) { return false }
+    bag.set(key, c - 1u64)
+  }
+  true
+}
+// Every line of sub is a line of t, in the same order (an empty sub is no lines at all).
+fun linesInOrder(sub: &Bytes, t: &Bytes): Bool {
+  if (sub.len == 0u64) { return true }
+  val s = lineStarts(sub)
+  val u = lineStarts(t)
+  var j = 0u64
+  for (k in 0u64 until s.len) {
+    var found = false
+    while (!found && j < u.len) decreases (u.len - j) {
+      val a = s[k]
+      val b = lineEndAt(sub, s, k)
+      val c = u[j]
+      val d = lineEndAt(t, u, j)
+      if (b - a == d - c && startsWithAt(t, c, d, lineText(sub, a, b))) { found = true }
+      j = j + 1u64
+    }
+    if (!found) { return false }
+  }
+  true
+}
+fun lineText(t: &Bytes, a: U64, b: U64): Bytes { var o = Bytes(); copyRange(o, t, a, b); o }
+// Everything but spaces and line breaks, in order: what a reader calls the text.
+fun inkOf(t: &Bytes): Bytes {
+  var out = Bytes()
+  var i = 0u64
+  while (i < t.len) decreases (t.len - i) {
+    val (cp, k) = dec(t, i)
+    if (cp == BAD || !isLineSpace(cp)) { copyRange(out, t, i, i + k) }
+    i = i + k
+  }
+  out
+}
+fun noBlankLine(t: &Bytes): Bool {
+  if (t.len == 0u64) { return true }
+  val s = lineStarts(t)
+  for (k in 0u64 until s.len) { if (isBlankRange(t, s[k], lineEndAt(t, s, k))) { return false } }
+  true
+}
+fun joinTexts(a: &Bytes, b: &Bytes): Bytes { var o = Bytes(); copyRange(o, a, 0u64, a.len); o.push(10u8); copyRange(o, b, 0u64, b.len); o }
+
+// Trimming: doing it twice changes nothing, no line changes place, only spaces go, and the start
+// and the end trims together are the full trim.
+law trim_idempotent(t: Bytes, w: U8): trimLines(trimLines(mkLines(t), (w % 3u8).toU32()), (w % 3u8).toU32()) == trimLines(mkLines(t), (w % 3u8).toU32())
+law trim_keeps_lines_and_ink(t: Bytes, w: U8): lineTotal(trimLines(mkLines(t), (w % 3u8).toU32())) == lineTotal(mkLines(t))
+  && inkOf(trimLines(mkLines(t), (w % 3u8).toU32())) == inkOf(mkLines(t))
+law trim_start_then_end(t: Bytes): trimLines(trimLines(mkLines(t), 1u32), 2u32) == trimLines(mkLines(t), 0u32)
+law trim_leaves_no_edge_space(t: Bytes): trimOk(trimLines(mkLines(t), 0u32))
+fun trimOk(x: &Bytes): Bool {
+  val s = lineStarts(x)
+  for (k in 0u64 until s.len) {
+    val a = s[k]
+    val b = lineEndAt(x, s, k)
+    val (p, q) = trimRange(x, a, b, true, true)
+    if (p != a || q != b) { return false }
+  }
+  true
+}
+
+// Empty lines: twice is once; no blank line is left; the lines kept are lines of the text, in order;
+// and only spaces and line breaks are taken out.
+law drop_blank_idempotent(t: Bytes): dropBlankLines(dropBlankLines(mkLines(t))) == dropBlankLines(mkLines(t))
+law drop_blank_leaves_none(t: Bytes): noBlankLine(dropBlankLines(mkLines(t))) && linesInOrder(dropBlankLines(mkLines(t)), mkLines(t))
+law drop_blank_keeps_ink(t: Bytes): inkOf(dropBlankLines(mkLines(t))) == inkOf(mkLines(t))
+law squeeze_blank_idempotent(t: Bytes): squeezeBlankLines(squeezeBlankLines(mkLines(t))) == squeezeBlankLines(mkLines(t))
+  && inkOf(squeezeBlankLines(mkLines(t))) == inkOf(mkLines(t))
+law squeeze_blank_shape(t: Bytes): blankShapeOk(squeezeBlankLines(mkLines(t)))
+// The lines with words are kept, in order, only losing spaces at their ends; with no empty line in the
+// text no empty line is added; and two texts with empty lines between them keep exactly one.
+law squeeze_blank_keeps_lines(t: Bytes): dropBlankLines(squeezeBlankLines(mkLines(t))) == trimLines(dropBlankLines(mkLines(t)), 2u32)
+  && squeezeBlankLines(dropBlankLines(mkLines(t))) == trimLines(dropBlankLines(mkLines(t)), 2u32)
+law squeeze_blank_one_gap(t: Bytes, u: Bytes): isBlankRange(mkLines(t), 0u64, mkLines(t).len) || isBlankRange(mkLines(u), 0u64, mkLines(u).len)
+  || squeezeBlankLines(joinTexts(joinTexts(mkLines(t), b"  \n"), mkLines(u))) == joinTexts(joinTexts(squeezeBlankLines(mkLines(t)), b""), squeezeBlankLines(mkLines(u)))
+// never two empty lines in a row, never an empty line first or last, no spaces at the ends of lines
+fun blankShapeOk(x: &Bytes): Bool {
+  if (x.len == 0u64) { return true }
+  val s = lineStarts(x)
+  for (k in 0u64 until s.len) {
+    val a = s[k]
+    val b = lineEndAt(x, s, k)
+    val (p, q) = trimRange(x, a, b, false, true)
+    if (q != b) { return false }
+    if (a == b && (k == 0u64 || k + 1u64 == s.len || s[k - 1u64] + 1u64 == a)) { return false }
+  }
+  true
+}
+
+// Repeated lines: the fast way (a Map) gives exactly what the plain rule says; twice is once; the lines
+// kept are lines of the text in order; every line taken out is counted; nothing is lost (adding the
+// text again after the result adds nothing).
+law dedupe_is_plain_rule(t: Bytes, f: U8): dedupeLines(mkLines(t), (f % 8u8).toU32()) == dedupePlain(mkLines(t), (f % 8u8).toU32())
+law dedupe_idempotent(t: Bytes, f: U8): dedupeLines(dedupeLines(mkLines(t), (f % 8u8).toU32()), (f % 8u8).toU32()) == dedupeLines(mkLines(t), (f % 8u8).toU32())
+law dedupe_keeps_order(t: Bytes, f: U8): linesInOrder(dedupeLines(mkLines(t), (f % 8u8).toU32()), mkLines(t))
+law dedupe_counts(t: Bytes, f: U8): filledLines(dedupeLines(mkLines(t), (f % 4u8).toU32())) + dedupeRemoved(mkLines(t), (f % 4u8).toU32()) == filledLines(mkLines(t))
+law dedupe_loses_nothing(t: Bytes, f: U8): dedupeAbsorbs(mkLines(t), (f % 4u8).toU32())
+fun filledLines(x: &Bytes): U64 {
+  val s = lineStarts(x)
+  var n = 0u64
+  for (k in 0u64 until s.len) { if (!isBlankRange(x, s[k], lineEndAt(x, s, k))) { n = n + 1u64 } }
+  n
+}
+fun dedupeAbsorbs(x: &Bytes, f: U32): Bool {
+  val once = dedupeLines(x, f)
+  once.len == 0u64 || dedupeLines(joinTexts(once, x), f) == once
+}
+// With capitals ignored, changing every letter to a capital keeps the same lines (as capitals).
+law dedupe_ignores_case(t: Bytes): dedupeLines(capsOf(mkLines(t)), LN_ICASE) == capsOf(dedupeLines(mkLines(t), LN_ICASE))
+fun capsOf(x: &Bytes): Bytes {
+  var out = Bytes()
+  var i = 0u64
+  while (i < x.len) decreases (x.len - i) {
+    val (cp, k) = dec(x, i)
+    if (cp == BAD) { out.push(x[i]) } else { put(out, toUp(cp)) }
+    i = i + k
+  }
+  out
+}
+
+// Reversing twice gives the text back, and it reverses each half and swaps them.
+law reverse_twice(t: Bytes): reverseLines(reverseLines(mkLines(t))) == mkLines(t) && reverseLines(reverseLines(t)) == t
+law reverse_swaps_halves(t: Bytes, u: Bytes): reverseLines(joinTexts(mkLines(t), mkLines(u))) == joinTexts(reverseLines(mkLines(u)), reverseLines(mkLines(t)))
+
+// Numbers: taking them off again gives back the text; every line gets the next number; there are as
+// many lines as before.
+law number_round_trip(t: Bytes, st: I32, sp: U8, skip: U8): unnumberLines(numberLines(mkLines(t), st.toI64(), sepOf3(sp), (skip % 2u8).toU32()), st.toI64(), sepOf3(sp), (skip % 2u8).toU32()) == mkLines(t)
+law number_each_line(t: Bytes, st: I32, sp: U8): numbersInPlace(numberLines(mkLines(t), st.toI64(), sepOf3(sp), 0u32), st.toI64(), sepOf3(sp))
+  && lineTotal(numberLines(mkLines(t), st.toI64(), sepOf3(sp), 1u32)) == lineTotal(mkLines(t))
+fun sepOf3(c: U8): Bytes = if (c % 4u8 == 0u8) b". " else if (c % 4u8 == 1u8) b") " else if (c % 4u8 == 2u8) b": " else b"\t"
+fun numbersInPlace(x: &Bytes, st: I64, sep: &Bytes): Bool {
+  val s = lineStarts(x)
+  var n = st
+  for (k in 0u64 until s.len) {
+    var p = Bytes()
+    putInt(p, n)
+    copyRange(p, sep, 0u64, sep.len)
+    if (!startsWithAt(x, s[k], lineEndAt(x, s, k), p)) { return false }
+    n = n +% 1i64
+  }
+  true
+}
+// Writing a number and reading it back: checked against the plain integer, for every 64-bit value.
+law put_int_reads_back(v: I64): readInt(intText(v)) == v
+fun intText(v: I64): Bytes { var o = Bytes(); putInt(o, v); o }
+fun readInt(b: &Bytes): I64 {
+  var neg = b.len > 0u64 && b[0] == 45u8
+  var v = 0i64
+  for (i in (if (neg) 1u64 else 0u64) until b.len) { v = v *% 10i64 +% (b[i] - 48u8).toI64() }
+  if (neg) 0i64 -% v else v
+}
+
+// Sorting: the merge sort puts lines exactly where the plain insertion sort does (so it is stable);
+// keys come out in order; and the lines are the same lines, only moved.
+law sort_is_plain(k: Bytes): sortIdx(smallKeys(k)) == sortIdxPlain(smallKeys(k))
+law sort_keys_ordered(k: Bytes): keysOrdered(smallKeys(k), sortIdx(smallKeys(k)))
+law sort_same_lines(t: Bytes, k: Bytes): sameLines(sortLinesByKey(mkLines(t), k), mkLines(t))
+fun smallKeys(k: &Bytes): Buf<U64> { var o = Buf<U64>(); for (i in 0u64 until k.len) { o.push((k[i] % 7u8).toU64()) }; o }
+fun keysOrdered(keys: &Buf<U64>, order: &Buf<U64>): Bool {
+  if (order.len != keys.len) { return false }
+  var seen = Buf<U64>()
+  for (i in 0u64 until keys.len) { seen.push(0u64) }
+  for (i in 0u64 until order.len) {
+    if (order[i] >= keys.len || seen[order[i]] != 0u64) { return false }
+    seen[order[i]] = 1u64
+    if (i > 0u64 && keys[order[i - 1u64]] > keys[order[i]]) { return false }
+  }
+  true
+}
+
+// Shuffling: the same lines, only moved (with or without the empty lines).
+law shuffle_same_lines(t: Bytes, r: Bytes): sameLines(shuffleLines(mkLines(t), r, 1u32), mkLines(t))
+  && sameLines(shuffleLines(mkLines(t), r, 0u32), dropBlankLines(mkLines(t)))
+// With every random word 0, each step swaps the last unplaced line with the first: the lines come out
+// turned round by one (the first goes to the end). With each word the biggest allowed, nothing moves.
+law shuffle_zero_turns(t: Bytes): shuffleLines(mkLines(t), wordsOf4(lineTotal(mkLines(t)), false), 1u32) == turnLines(mkLines(t))
+law shuffle_top_stays(t: Bytes): shuffleLines(mkLines(t), wordsOf4(lineTotal(mkLines(t)), true), 1u32) == mkLines(t)
+// Three lines: the 3 x 2 possible picks give 6 different orders (all of them, each from exactly one pick,
+// so each is equally likely); a word too big for the pick (3 when choosing 1 of 3) is skipped; and only
+// the low bits of a word count.
+law shuffle_three_one_to_one(a: U8, b: U8, c: U8, d: U8):
+  (shuffleLines(b"x\ny\nz", pick2(a % 3u8, b % 2u8), 1u32) == shuffleLines(b"x\ny\nz", pick2(c % 3u8, d % 2u8), 1u32)) == (a % 3u8 == c % 3u8 && b % 2u8 == d % 2u8)
+law shuffle_skips_and_masks(a: U8, b: U8): shuffleLines(b"x\ny\nz", pick3(3u8, a % 3u8, b % 2u8), 1u32) == shuffleLines(b"x\ny\nz", pick2(a % 3u8, b % 2u8), 1u32)
+  && shuffleLines(b"x\ny\nz", pick2(4u8 + a % 3u8, 2u8 + b % 2u8), 1u32) == shuffleLines(b"x\ny\nz", pick2(a % 3u8, b % 2u8), 1u32)
+// One word for each pick of a shuffle of n lines: all 0, or each the biggest allowed (i - 1).
+fun wordsOf4(n: U64, top: Bool): Bytes {
+  var r = Bytes()
+  var i = n
+  while (i > 1u64) decreases (i) {
+    val w = if (top) (i - 1u64).truncU32() else 0u32
+    r.push(w.truncU8()); r.push((w >> 8u32).truncU8()); r.push((w >> 16u32).truncU8()); r.push((w >> 24u32).truncU8())
+    i = i - 1u64
+  }
+  r
+}
+fun pick2(a: U8, b: U8): Bytes { var r = Bytes(); r.push(a); r.push(0u8); r.push(0u8); r.push(0u8); r.push(b); r.push(0u8); r.push(0u8); r.push(0u8); r }
+fun pick3(z: U8, a: U8, b: U8): Bytes { var r = Bytes(); r.push(z); r.push(0u8); r.push(0u8); r.push(0u8); val p = pick2(a, b); for (i in 0u64 until p.len) { r.push(p[i]) }; r }
+// The lines with the first one moved to the end.
+fun turnLines(t: &Bytes): Bytes {
+  val s = lineStarts(t)
+  if (s.len < 2u64) { return lineText(t, 0u64, t.len) }
+  var out = Bytes()
+  for (k in 1u64 until s.len) { copyRange(out, t, s[k], lineEndAt(t, s, k)); out.push(10u8) }
+  copyRange(out, t, s[0u64], lineEndAt(t, s, 0u64))
+  out
+}
+// pkg:text-lines end
+
+// pkg:text-decimal begin
+// ══ Exact decimal numbers, written as text ═══════════════════════
+// A number is ASCII text: an optional "-", digits, and optionally "." and more digits. The tidy form has
+// no "+", no zeros in front ("0.5", not ".5" or "00.5"), no zeros at the end after the point, and zero is
+// "0" (never "-0"). Adding, comparing and dividing are exact at any length: no floating point anywhere.
+
+fun dDigit(c: U8): Bool = c >= 48u8 && c <= 57u8
+fun dCopy(out: &mut Buf<U8>, t: &Bytes, a: U64, b: U64) { for (i in a until b) { out.push(t[i]) } }
+
+// "-" (when neg and not zero) + integer digits ("0" when none) + "." + fraction digits (when any).
+fun dBuild(neg: Bool, ip: &Bytes, fp: &Bytes): Bytes {
+  var out = Bytes()
+  val zero = ip.len == 0u64 && fp.len == 0u64
+  if (neg && !zero) { out.push(45u8) }
+  if (ip.len == 0u64) { out.push(48u8) } else { dCopy(out, ip, 0u64, ip.len) }
+  if (fp.len > 0u64) { out.push(46u8); dCopy(out, fp, 0u64, fp.len) }
+  out
+}
+
+/// The tidy form of the number at the start of s: an optional + or -, digits, and an optional point
+/// with digits. The rest of s is ignored, as JavaScript's parseFloat does. No digits gives "0".
+export fun decTidy(s: &Bytes): Bytes {
+  var i = 0u64
+  var neg = false
+  if (i < s.len && (s[i] == 43u8 || s[i] == 45u8)) { neg = s[i] == 45u8; i = i + 1u64 }
+  var ip = Bytes()
+  while (i < s.len && dDigit(s[i])) decreases (s.len - i) {
+    if (!(ip.len == 0u64 && s[i] == 48u8)) { ip.push(s[i]) }
+    i = i + 1u64
+  }
+  var fp = Bytes()
+  if (i + 1u64 < s.len && s[i] == 46u8 && dDigit(s[i + 1u64])) {
+    i = i + 1u64
+    while (i < s.len && dDigit(s[i])) decreases (s.len - i) { fp.push(s[i]); i = i + 1u64 }
+  }
+  while (fp.len > 0u64 && fp[fp.len - 1u64] == 48u8) decreases (fp.len) { fp.pop() }
+  dBuild(neg, ip, fp)
+}
+
+/// Is s already in the tidy form?
+export fun decIsTidy(s: &Bytes): Bool {
+  var i = 0u64
+  if (i < s.len && s[i] == 45u8) { i = i + 1u64 }
+  val st = i
+  while (i < s.len && dDigit(s[i])) decreases (s.len - i) { i = i + 1u64 }
+  val il = i - st
+  if (il == 0u64) { return false }
+  if (il > 1u64 && s[st] == 48u8) { return false }
+  var fl = 0u64
+  if (i < s.len) {
+    if (s[i] != 46u8) { return false }
+    i = i + 1u64
+    while (i < s.len && dDigit(s[i])) decreases (s.len - i) { i = i + 1u64; fl = fl + 1u64 }
+    if (i != s.len || fl == 0u64 || s[s.len - 1u64] == 48u8) { return false }
+  }
+  // "-0" is not tidy
+  !(st == 1u64 && il == 1u64 && s[1] == 48u8 && fl == 0u64)
+}
+
+fun dNeg(a: &Bytes): Bool = a.len > 0u64 && a[0] == 45u8
+fun dDot(a: &Bytes): U64 {
+  var d = a.len
+  for (i in 0u64 until a.len) { if (a[i] == 46u8 && d == a.len) { d = i } }
+  d
+}
+fun dIntLen(a: &Bytes): U64 = dDot(a) - (if (dNeg(a)) 1u64 else 0u64)
+fun dFracLen(a: &Bytes): U64 = if (dDot(a) < a.len) a.len - dDot(a) - 1u64 else 0u64
+
+// The digits of |a| (values 0-9) with exactly f after the point and l in all (zeros added in front and behind).
+fun dMag(a: &Bytes, l: U64, f: U64): Bytes {
+  val st = if (dNeg(a)) 1u64 else 0u64
+  val dot = dDot(a)
+  val fl = dFracLen(a)
+  var m = Bytes()
+  for (i in 0u64 until l - f - (dot - st)) { m.push(0u8) }
+  for (i in st until dot) { m.push(a[i] - 48u8) }
+  for (i in 0u64 until f) { m.push(if (i < fl) a[dot + 1u64 + i] - 48u8 else 0u8) }
+  m
+}
+// Digit strings of the same length: 0 smaller, 1 the same, 2 bigger.
+fun dMagCmp(x: &Bytes, y: &Bytes): U32 {
+  for (i in 0u64 until x.len) {
+    if (x[i] < y[i]) { return 0u32 }
+    if (x[i] > y[i]) { return 2u32 }
+  }
+  1u32
+}
+fun dMagAdd(x: &Bytes, y: &Bytes): Bytes {
+  var out = Bytes.zeros(x.len)
+  var carry = 0u8
+  var i = x.len
+  while (i > 0u64) decreases (i) {
+    i = i - 1u64
+    val s = x[i] + y[i] + carry
+    out[i] = if (s >= 10u8) s - 10u8 else s
+    carry = if (s >= 10u8) 1u8 else 0u8
+  }
+  out
+}
+// x - y, when x >= y
+fun dMagSub(x: &Bytes, y: &Bytes): Bytes {
+  var out = Bytes.zeros(x.len)
+  var borrow = 0u8
+  var i = x.len
+  while (i > 0u64) decreases (i) {
+    i = i - 1u64
+    val need = y[i] + borrow
+    if (x[i] >= need) { out[i] = x[i] - need; borrow = 0u8 } else { out[i] = x[i] + 10u8 - need; borrow = 1u8 }
+  }
+  out
+}
+// Back to tidy text: digits m, the last f after the point.
+fun dFromMag(neg: Bool, m: &Bytes, f: U64): Bytes {
+  var ip = Bytes()
+  for (i in 0u64 until m.len - f) { if (!(ip.len == 0u64 && m[i] == 0u8)) { ip.push(m[i] + 48u8) } }
+  var e = m.len
+  while (e > m.len - f && m[e - 1u64] == 0u8) decreases (e) { e = e - 1u64 }
+  var fp = Bytes()
+  for (i in m.len - f until e) { fp.push(m[i] + 48u8) }
+  dBuild(neg, ip, fp)
+}
+
+/// a + b, exactly (both tidy).
+export fun decAdd(a: &Bytes, b: &Bytes): Bytes {
+  val f = if (dFracLen(a) > dFracLen(b)) dFracLen(a) else dFracLen(b)
+  val il = if (dIntLen(a) > dIntLen(b)) dIntLen(a) else dIntLen(b)
+  val l = il + f + 1u64
+  val x = dMag(a, l, f)
+  val y = dMag(b, l, f)
+  if (dNeg(a) == dNeg(b)) { return dFromMag(dNeg(a), dMagAdd(x, y), f) }
+  val c = dMagCmp(x, y)
+  if (c == 1u32) { return b"0" }
+  if (c == 2u32) dFromMag(dNeg(a), dMagSub(x, y), f) else dFromMag(dNeg(b), dMagSub(y, x), f)
+}
+/// -a (tidy in, tidy out).
+export fun decNeg(a: &Bytes): Bytes {
+  if (a == b"0") { return b"0" }
+  var out = Bytes()
+  if (dNeg(a)) { dCopy(out, a, 1u64, a.len) } else { out.push(45u8); dCopy(out, a, 0u64, a.len) }
+  out
+}
+/// a - b, exactly.
+export fun decSub(a: &Bytes, b: &Bytes): Bytes = decAdd(a, decNeg(b))
+/// Compare: 0 when a < b, 1 when a = b, 2 when a > b.
+export fun decCmp(a: &Bytes, b: &Bytes): U32 {
+  if (dNeg(a) != dNeg(b)) { return if (dNeg(a)) 0u32 else 2u32 }
+  val f = if (dFracLen(a) > dFracLen(b)) dFracLen(a) else dFracLen(b)
+  val il = if (dIntLen(a) > dIntLen(b)) dIntLen(a) else dIntLen(b)
+  val c = dMagCmp(dMag(a, il + f, f), dMag(b, il + f, f))
+  if (dNeg(a)) 2u32 - c else c
+}
+
+/// a ÷ n (n > 0), rounded to `places` digits after the point, halves away from zero (as toFixed does).
+export fun decDiv(a: &Bytes, n: U64, places: U64): Bytes {
+  if (n == 0u64) { return b"0" }
+  val fa = dFracLen(a)
+  val f = if (fa > places + 1u64) fa else places + 1u64
+  val m = dMag(a, dIntLen(a) + f, f)
+  // long division, one digit at a time
+  var q = Bytes.zeros(m.len + 1u64) // one extra 0 in front, for a carry when rounding up
+  var r = 0u128
+  for (i in 0u64 until m.len) {
+    val cur = r * 10u128 + m[i].toU128()
+    q[i + 1u64] = (cur / n.toU128()).truncU8()
+    r = cur % n.toU128()
+  }
+  // keep `places` digits after the point; the next digit decides the rounding
+  val keep = q.len - (f - places)
+  var mq = Bytes()
+  for (i in 0u64 until keep) { mq.push(q[i]) }
+  if (q[keep] >= 5u8) {
+    var i = keep
+    var carry = true
+    while (carry && i > 0u64) decreases (i) {
+      i = i - 1u64
+      if (mq[i] == 9u8) { mq[i] = 0u8 } else { mq[i] = mq[i] + 1u8; carry = false }
+    }
+  }
+  dFromMag(dNeg(a), mq, places)
+}
+
+/// Bytes whose plain byte order is the order of the numbers (for sorting with a Map or as keys).
+export fun decKey(a: &Bytes): Bytes {
+  var k = Bytes()
+  if (a == b"0") { k.push(1u8); return k }
+  val neg = dNeg(a)
+  k.push(if (neg) 0u8 else 2u8)
+  val il = dIntLen(a)
+  for (j in 0u64 until 8u64) {
+    val byte = ((il >> (56u64 - 8u64 * j)) & 0xFFu64).truncU8()
+    k.push(if (neg) 255u8 - byte else byte)
+  }
+  for (i in (if (neg) 1u64 else 0u64) until a.len) {
+    if (a[i] != 46u8) { k.push(if (neg) 105u8 - a[i] else a[i]) }
+  }
+  if (neg) { k.push(255u8) } // a shorter negative number is the bigger one: -0.5 > -0.51
+  k
+}
+
+// ── Laws (checked on random numbers by `clever test`) ──
+// Random bytes → a tidy number with up to 3 parts: sign, integer digits, fraction digits.
+fun dRandom(t: &Bytes, from: U64): Bytes {
+  var s = Bytes()
+  if (from < t.len && (t[from] & 1u8) == 1u8) { s.push(45u8) }
+  val il = if (from + 1u64 < t.len) (t[from + 1u64] % 25u8).toU64() else 1u64
+  val fl = if (from + 2u64 < t.len) (t[from + 2u64] % 14u8).toU64() else 0u64
+  var j = from + 3u64
+  for (i in 0u64 until il) { s.push(48u8 + (if (j < t.len) t[j] % 10u8 else 7u8)); j = j + 1u64 }
+  if (fl > 0u64) {
+    s.push(46u8)
+    for (i in 0u64 until fl) { s.push(48u8 + (if (j < t.len) t[j] % 10u8 else 3u8)); j = j + 1u64 }
+  }
+  decTidy(s)
+}
+fun dA(t: &Bytes): Bytes = dRandom(t, 0u64)
+fun dB(t: &Bytes): Bytes = dRandom(t, t.len / 3u64)
+fun dC(t: &Bytes): Bytes = dRandom(t, (2u64 * t.len) / 3u64)
+fun bytesCmp(x: &Bytes, y: &Bytes): U32 {
+  var i = 0u64
+  while (i < x.len && i < y.len) decreases (x.len - i) {
+    if (x[i] < y[i]) { return 0u32 }
+    if (x[i] > y[i]) { return 2u32 }
+    i = i + 1u64
+  }
+  if (x.len < y.len) 0u32 else if (x.len > y.len) 2u32 else 1u32
+}
+// U64 in decimal, for checking against plain integers
+fun dOfU64(v: U64): Bytes {
+  var d = Bytes()
+  var m = v
+  if (m == 0u64) { d.push(48u8) }
+  while (m > 0u64) decreases (m) { d.push((48u64 + m % 10u64).truncU8()); m = m / 10u64 }
+  var out = Bytes()
+  var j = d.len
+  while (j > 0u64) decreases (j) { j = j - 1u64; out.push(d[j]) }
+  out
+}
+
+// The tidy form is tidy, and tidying twice is tidying once (on any bytes at all, not only numbers).
+law tidy_is_tidy(t: Bytes): decIsTidy(decTidy(t)) && decTidy(decTidy(t)) == decTidy(t) && decIsTidy(dA(t))
+// (a tidy number stays as it is: random bytes are almost never tidy, so tidy them first and check
+// that tidying again changes nothing, and that tidy text built from parts is left alone)
+law tidy_keeps_tidy(t: Bytes): decTidy(decTidy(t)) == decTidy(t) && decTidy(decTidy(dA(t))) == decTidy(dA(t))
+  && (!decIsTidy(dA(t)) || decTidy(dA(t)) == dA(t))
+// Adding: the same as plain integer adding when the numbers are whole and small enough.
+law add_matches_integers(x: U64, y: U64): decAdd(dOfU64(x >> 1u64), dOfU64(y >> 1u64)) == dOfU64((x >> 1u64) + (y >> 1u64))
+  && decSub(dOfU64(x), dOfU64(y)) == (if (x >= y) dOfU64(x - y) else decNeg(dOfU64(y - x)))
+law cmp_matches_integers(x: U64, y: U64): decCmp(dOfU64(x), dOfU64(y)) == (if (x < y) 0u32 else if (x == y) 1u32 else 2u32)
+law add_commutes(t: Bytes): decAdd(dA(t), dB(t)) == decAdd(dB(t), dA(t)) && decIsTidy(decAdd(dA(t), dB(t)))
+law add_associates(t: Bytes): decAdd(decAdd(dA(t), dB(t)), dC(t)) == decAdd(dA(t), decAdd(dB(t), dC(t)))
+law add_zero_and_inverse(t: Bytes): decAdd(dA(t), b"0") == dA(t) && decAdd(dA(t), decNeg(dA(t))) == b"0" && decNeg(decNeg(dA(t))) == dA(t)
+law add_then_take_away(t: Bytes): decSub(decAdd(dA(t), dB(t)), dB(t)) == dA(t)
+// Comparing is a total order, agrees with ==, and adding a positive number makes a number bigger.
+law cmp_order(t: Bytes): decCmp(dA(t), dB(t)) == 2u32 - decCmp(dB(t), dA(t)) && (decCmp(dA(t), dB(t)) == 1u32) == (dA(t) == dB(t))
+  && decCmp(dA(t), dA(t)) == 1u32
+law cmp_transitive(t: Bytes): !(decCmp(dA(t), dB(t)) == 0u32 && decCmp(dB(t), dC(t)) == 0u32) || decCmp(dA(t), dC(t)) == 0u32
+law cmp_after_add(t: Bytes): decCmp(decAdd(dA(t), dB(t)), dA(t)) == decCmp(dB(t), b"0")
+// The sort key orders numbers exactly as decCmp does.
+law key_order(t: Bytes): bytesCmp(decKey(dA(t)), decKey(dB(t))) == decCmp(dA(t), dB(t))
+// Dividing: by 1 changes nothing; a doubled number halved is the number; and the average of two
+// numbers (with at most 10 decimals) lies between them.
+law div_by_one(t: Bytes): dFracLen(dA(t)) > 13u64 || decDiv(dA(t), 1u64, 13u64) == dA(t)
+law div_undoes_double(t: Bytes): dFracLen(dA(t)) > 13u64 || decDiv(decAdd(dA(t), dA(t)), 2u64, 13u64) == dA(t)
+law average_between(t: Bytes): dFracLen(dA(t)) > 10u64 || dFracLen(dB(t)) > 10u64 || betweenOk(dA(t), dB(t))
+fun betweenOk(a: &Bytes, b: &Bytes): Bool {
+  val m = decDiv(decAdd(a, b), 2u64, 10u64)
+  // a <= m <= b, or b <= m <= a
+  (decCmp(m, a) != 0u32 && decCmp(m, b) != 2u32) || (decCmp(m, b) != 0u32 && decCmp(m, a) != 2u32)
+}
+law div_matches_integers(x: U64, n: U64): n == 0u64 || decDiv(dOfU64(x), n, 0u64) == dOfU64(x / n + (if ((x % n) >= n - (x % n)) 1u64 else 0u64))
+// pkg:text-decimal end
+
+// ══ The line tools of app/jobs/text.js (not part of a package) ═══
+// Sorting with the browser's alphabetical order, finding numbers, web and email addresses, phone
+// numbers, hashtags and @names, hiding them, find and replace, words typed twice, repeated phrases,
+// Markdown contents, quotes, hidden spaces, and cleaning up text copied from an e-mail or a PDF.
+
+const NO: U64 = 0xFFFFFFFFFFFFFFFFu64
+fun isDigitCp(c: U32): Bool = c >= 48u32 && c <= 57u32
+fun isDigitByte(c: U8): Bool = c >= 48u8 && c <= 57u8
+// A letter or digit of any script (\p{L}\p{N} in a JavaScript pattern), as far as isWordCp can tell:
+// without the spaces and the invisible byte-order mark that isWordCp lets through.
+fun isWordC(c: U32): Bool = c != BAD && isWordCp(c) && !isLineSpace(c) && c != 0xFEFFu32
+// A letter of any script (\p{L}).
+fun isLetterCp(c: U32): Bool = isWordC(c) && !isDigitCp(c)
+// A small letter (\p{Ll}): the ones with a capital, and ß, ς, ı, ĸ, ŉ, ſ.
+fun isLowerCp(c: U32): Bool = isLo(c) || c == 0xDFu32 || c == 0x3C2u32 || c == 0x131u32 || c == 0x138u32 || c == 0x149u32 || c == 0x17Fu32
+// [A-Za-z0-9_], the "word" of \b in a JavaScript pattern without the u flag.
+fun isAsciiWord(c: U32): Bool = isDigitCp(c) || (c >= 65u32 && c <= 90u32) || (c >= 97u32 && c <= 122u32) || c == 95u32
+// The end of the run of characters from i for which `ok` holds.
+fun digitRun(t: &Bytes, i: U64): U64 {
+  var j = i
+  while (j < t.len && isDigitByte(t[j])) decreases (t.len - j) { j = j + 1u64 }
+  j - i
+}
+fun putRange(out: &mut Buf<U8>, t: &Bytes, a: U64, b: U64) { for (i in a until b) { out.push(t[i]) } }
+// Spans [start, end) joined with "\n".
+fun joinSpans(t: &Bytes, sp: &Buf<U64>): Bytes {
+  var out = Bytes()
+  var q = 0u64
+  while (q + 1u64 < sp.len) decreases (sp.len - q) {
+    if (q > 0u64) { out.push(10u8) }
+    putRange(out, t, sp[q], sp[q + 1u64])
+    q = q + 2u64
+  }
+  out
+}
+fun putU32(out: &mut Buf<U8>, v: U64) {
+  val w = v.truncU32()
+  out.push(w.truncU8()); out.push((w >> 8u32).truncU8()); out.push((w >> 16u32).truncU8()); out.push((w >> 24u32).truncU8())
+}
+
+// ── Sort lines ──
+// The first number on a line, read as the old sort did: a "," or space just before three digits that
+// end a number is a thousands separator (1,234 and 1 234 are 1234); then an optional "-", digits and
+// an optional "." with digits. A line with no number counts as 0. Exact, at any length.
+fun firstNumber(t: &Bytes, a: U64, b: U64): Bytes {
+  var x = Bytes()
+  var i = a
+  while (i < b) decreases (b - i) {
+    val (cp, k) = dec(t, i)
+    val sepLike = cp == 44u32 || (cp != BAD && isLineSpace(cp))
+    val j = i + k
+    val thousands = j + 3u64 <= b && isDigitByte(t[j]) && isDigitByte(t[j + 1u64]) && isDigitByte(t[j + 2u64])
+      && (j + 3u64 == b || !isAsciiWord(t[j + 3u64].toU32()))
+    if (!(sepLike && thousands)) { putRange(x, t, i, j) }
+    i = j
+  }
+  for (p in 0u64 until x.len) {
+    if (isDigitByte(x[p]) || (x[p] == 45u8 && p + 1u64 < x.len && isDigitByte(x[p + 1u64]))) {
+      var m = Bytes()
+      putRange(m, x, p, x.len)
+      return decTidy(m)
+    }
+  }
+  b"0"
+}
+fun rankAt(r: &Bytes, k: U64): U64 {
+  val p = k * 4u64
+  if (p + 4u64 > r.len) { return 0u64 }
+  (r[p].toU32() | (r[p + 1u64].toU32() << 8u32) | (r[p + 2u64].toU32() << 16u32) | (r[p + 3u64].toU32() << 24u32)).toU64()
+}
+fun cpCount(t: &Bytes, a: U64, b: U64): U64 {
+  var n = 0u64
+  var i = a
+  while (i < b) decreases (b - i) { val (cp, k) = dec(t, i); n = n + 1u64; i = i + k }
+  n
+}
+/// Sort lines. mode 0: A to Z and 1: Z to A, by `ranks` (each line's place in the browser's alphabetical
+/// order, 4 bytes little-endian a line; equal lines have equal ranks). 2: numbers, smallest first, and
+/// 3: biggest first (the first number on the line; equal numbers in A-to-Z order). 4: shortest line first,
+/// 5: longest first. Lines that tie keep their order. dropBlank = 1 leaves out empty lines.
+export fun sortLines(t: &Bytes, ranks: &Bytes, mode: U32, dropBlank: U32): Bytes {
+  val s = lineStarts(t)
+  var idx = Buf<U64>()
+  for (k in 0u64 until s.len) {
+    if (dropBlank == 0u32 || !isBlankRange(t, s[k], lineEndAt(t, s, k))) { idx.push(k) }
+  }
+  var maxRank = 0u64
+  var maxLen = 0u64
+  for (q in 0u64 until idx.len) {
+    val r = rankAt(ranks, idx[q])
+    if (r > maxRank) { maxRank = r }
+    val l = cpCount(t, s[idx[q]], lineEndAt(t, s, idx[q]))
+    if (l > maxLen) { maxLen = l }
+  }
+  // numbers: their place among the different numbers on the lines (Map keys are in byte order, which
+  // decKey makes the order of the numbers)
+  var numKey = Buf<U64>()
+  var maxNum = 0u64
+  if (mode == 2u32 || mode == 3u32) {
+    var places = Map<Bytes, U64>()
+    var keysOf = Map<U64, U64>()
+    for (q in 0u64 until idx.len) { places.set(decKey(firstNumber(t, s[idx[q]], lineEndAt(t, s, idx[q]))), 0u64) }
+    var p = 0u64
+    var ranked = Map<Bytes, U64>()
+    for ((key, v) in places) { ranked.set(key, p); p = p + 1u64 }
+    for (q in 0u64 until idx.len) {
+      val r = ranked.get(decKey(firstNumber(t, s[idx[q]], lineEndAt(t, s, idx[q])))) ?: 0u64
+      numKey.push(r)
+      if (r > maxNum) { maxNum = r }
+    }
+  }
+  var keys = Buf<U64>()
+  for (q in 0u64 until idx.len) {
+    val r = rankAt(ranks, idx[q])
+    val key = if (mode == 0u32) r
+      else if (mode == 1u32) maxRank - r
+      else if (mode == 2u32) numKey[q] * (maxRank + 1u64) + r
+      else if (mode == 3u32) (maxNum - numKey[q]) * (maxRank + 1u64) + r
+      else if (mode == 4u32) cpCount(t, s[idx[q]], lineEndAt(t, s, idx[q]))
+      else maxLen - cpCount(t, s[idx[q]], lineEndAt(t, s, idx[q]))
+    keys.push(key)
+  }
+  val order = sortIdx(keys)
+  var pick = Buf<U64>()
+  for (q in 0u64 until order.len) { pick.push(idx[order[q]]) }
+  joinIdx(t, s, pick)
+}
+
+// ── Numbers in text ──
+fun isNumSep(c: U32): Bool = c == 44u32 || c == 46u32 || c == 0xA0u32 || c == 0x202Fu32 || c == 39u32
+fun isSign(c: U32): Bool = c == 45u32 || c == 43u32 || c == 0x2212u32
+fun numAheadOk(t: &Bytes, e: U64): Bool {
+  if (e >= t.len) { return true }
+  val c = cpAt(t, e)
+  !(isLetterCp(c) || isDigitCp(c))
+}
+fun numPct(t: &Bytes, e: U64): U64 {
+  if (e < t.len && t[e] == 37u8 && numAheadOk(t, e + 1u64)) { return e + 1u64 }
+  if (numAheadOk(t, e)) e else NO
+}
+// (?:[.,]\d+)?%?(?![\p{L}\d]), trying the longest first as the pattern does
+fun numTail(t: &Bytes, e: U64): U64 {
+  if (e < t.len && (t[e] == 46u8 || t[e] == 44u8)) {
+    var f = digitRun(t, e + 1u64)
+    while (f > 0u64) decreases (f) {
+      val r = numPct(t, e + 1u64 + f)
+      if (r != NO) { return r }
+      f = f - 1u64
+    }
+  }
+  numPct(t, e)
+}
+// The number that starts at p, as the old pattern [-−+]?\d{1,3}(?:(?:[,.  ']\d{3})+|\d*)(?:[.,]\d+)?%?
+// found it (with its backtracking: longest first). Its end, or NO.
+fun numMatchAt(t: &Bytes, p: U64): U64 {
+  var i = p
+  val (c0, k0) = dec(t, p)
+  if (c0 != BAD && isSign(c0)) { i = p + k0 }
+  val run = digitRun(t, i)
+  if (run == 0u64) { return NO }
+  var d1 = if (run < 3u64) run else 3u64
+  while (d1 > 0u64) decreases (d1) {
+    val a = i + d1
+    // groups of a separator and exactly three digits, as many as there are, then fewer
+    var ends = Buf<U64>()
+    var g = a
+    var going = true
+    while (going && g < t.len) decreases (t.len - g) {
+      val (c, k) = dec(t, g)
+      if (c != BAD && isNumSep(c) && digitRun(t, g + k) >= 3u64) { g = g + k + 3u64; ends.push(g) } else { going = false }
+    }
+    var r = ends.len
+    while (r > 0u64) decreases (r) {
+      r = r - 1u64
+      val e = numTail(t, ends[r])
+      if (e != NO) { return e }
+    }
+    // or just more digits
+    var m = run - d1 + 1u64
+    while (m > 0u64) decreases (m) {
+      m = m - 1u64
+      val e = numTail(t, a + m)
+      if (e != NO) { return e }
+    }
+    d1 = d1 - 1u64
+  }
+  NO
+}
+fun numSpans(t: &Bytes): Buf<U64> {
+  var sp = Buf<U64>()
+  var p = 0u64
+  while (p < t.len) decreases (t.len - p) {
+    val (c, k) = dec(t, p)
+    var next = p + k
+    if (c != BAD && (isSign(c) || isDigitCp(c))) {
+      val b = cpBefore(t, p)
+      if (!(isLetterCp(b) || isDigitCp(b) || b == 46u32 || b == 44u32)) {
+        val e = numMatchAt(t, p)
+        if (e != NO) { sp.push(p); sp.push(e); next = e }
+      }
+    }
+    p = next
+  }
+  sp
+}
+fun lastIndexOf(x: &Bytes, c: U8): U64 {
+  var r = NO
+  for (i in 0u64 until x.len) { if (x[i] == c) { r = i } }
+  r
+}
+fun without(x: &Bytes, c: U8): Bytes { var o = Bytes(); for (i in 0u64 until x.len) { if (x[i] != c) { o.push(x[i]) } }; o }
+fun firstTo(x: &Bytes, c: U8, d: U8): Bytes {
+  var o = Bytes()
+  var done = false
+  for (i in 0u64 until x.len) { if (!done && x[i] == c) { o.push(d); done = true } else { o.push(x[i]) } }
+  o
+}
+fun digitsAt(x: &Bytes, a: U64, n: U64): Bool {
+  if (a + n > x.len) { return false }
+  for (i in a until a + n) { if (!isDigitByte(x[i])) { return false } }
+  true
+}
+// /,\d{3}$/
+fun endsCommaThree(x: &Bytes): Bool = x.len >= 4u64 && x[x.len - 4u64] == 44u8 && digitsAt(x, x.len - 3u64, 3u64)
+// /,\d{3},?\d{1,2}$/
+fun endsCommaThreeMore(x: &Bytes): Bool {
+  for (q in 1u64 until 3u64) {
+    val l = x.len
+    if (l >= q + 5u64 && digitsAt(x, l - q, q) && x[l - q - 1u64] == 44u8 && digitsAt(x, l - q - 4u64, 3u64) && x[l - q - 5u64] == 44u8) { return true }
+    if (l >= q + 4u64 && digitsAt(x, l - q - 3u64, q + 3u64) && x[l - q - 4u64] == 44u8) { return true }
+  }
+  false
+}
+// A number as people write it (1,234.50 or 1.234,50 or 1 234 or −5 or 12%) → exact tidy decimal.
+// The same steps as the old parseNum: which of "," and "." is the decimal point is decided the same way.
+fun parseNum(m: &Bytes): Bytes {
+  var x = Bytes()
+  var minus = false
+  var i = 0u64
+  while (i < m.len) decreases (m.len - i) {
+    val (c, k) = dec(m, i)
+    if (c != BAD && (isLineSpace(c) || c == 0x202Fu32 || c == 39u32)) { }
+    else if (c == 0x2212u32 && !minus) { x.push(45u8); minus = true }
+    else { putRange(x, m, i, i + k) }
+    i = i + k
+  }
+  if (x.len > 0u64 && x[x.len - 1u64] == 37u8) { x.pop() }
+  val c = lastIndexOf(x, 44u8)
+  val d = lastIndexOf(x, 46u8)
+  var y = Bytes()
+  if (c != NO && d != NO) {
+    y = if (c > d) firstTo(without(x, 46u8), 44u8, 46u8) else without(x, 44u8)
+  } else if (c != NO) {
+    y = if (endsCommaThree(x) && !endsCommaThreeMore(x)) without(x, 44u8) else firstTo(x, 44u8, 46u8)
+  } else {
+    var dots = 0u64
+    for (j in 0u64 until x.len) { if (x[j] == 46u8) { dots = dots + 1u64 } }
+    y = if (dots > 1u64) without(x, 46u8) else x
+  }
+  decTidy(y)
+}
+/// Every number in the text, as written, one on each line.
+export fun findNumbers(t: &Bytes): Bytes = joinSpans(t, numSpans(t))
+/// The numbers' total, average (10 decimals), smallest, biggest and how many, one on each line
+/// (exact decimals). Nothing when there are no numbers.
+export fun numberStats(t: &Bytes): Bytes {
+  val sp = numSpans(t)
+  if (sp.len == 0u64) { return Bytes() }
+  var sum = b"0"
+  var lo = b"0"
+  var hi = b"0"
+  var n = 0u64
+  var q = 0u64
+  while (q + 1u64 < sp.len) decreases (sp.len - q) {
+    var m = Bytes()
+    putRange(m, t, sp[q], sp[q + 1u64])
+    val v = parseNum(m)
+    sum = decAdd(sum, v)
+    if (n == 0u64 || decCmp(v, lo) == 0u32) { lo = v.share() }
+    if (n == 0u64 || decCmp(v, hi) == 2u32) { hi = v }
+    n = n + 1u64
+    q = q + 2u64
+  }
+  var out = Bytes()
+  putRange(out, sum, 0u64, sum.len); out.push(10u8)
+  val avg = decDiv(sum, n, 10u64)
+  putRange(out, avg, 0u64, avg.len); out.push(10u8)
+  putRange(out, lo, 0u64, lo.len); out.push(10u8)
+  putRange(out, hi, 0u64, hi.len); out.push(10u8)
+  putInt(out, n.truncI64())
+  out
+}
+
+// ── Web addresses ──
+fun lowerAscii1(c: U8): U8 = if (c >= 65u8 && c <= 90u8) c + 32u8 else c
+fun startsCi(t: &Bytes, p: U64, w: &Bytes): Bool {
+  if (p + w.len > t.len) { return false }
+  for (i in 0u64 until w.len) { if (lowerAscii1(t[p + i]) != w[i]) { return false } }
+  true
+}
+fun urlCharOk(c: U32): Bool = c == BAD || !(isLineSpace(c) || c == 60u32 || c == 62u32 || c == 34u32 || c == 39u32 || c == 96u32)
+// \b(?:https?:\/\/|www\.)[^\s<>"'`]+ starting at p: its end, or NO
+fun urlMatchAt(t: &Bytes, p: U64): U64 {
+  if (p > 0u64 && isAsciiWord(t[p - 1u64].toU32())) { return NO }
+  var q = NO
+  if (startsCi(t, p, b"https://")) { q = p + 8u64 }
+  else if (startsCi(t, p, b"http://")) { q = p + 7u64 }
+  else if (startsCi(t, p, b"www.")) { q = p + 4u64 }
+  if (q == NO) { return NO }
+  var e = q
+  while (e < t.len) decreases (t.len - e) {
+    val (c, k) = dec(t, e)
+    if (!urlCharOk(c)) { break }
+    e = e + k
+  }
+  if (e == q) NO else e
+}
+fun urlSpans(t: &Bytes): Buf<U64> {
+  var sp = Buf<U64>()
+  var p = 0u64
+  while (p < t.len) decreases (t.len - p) {
+    val (c, k) = dec(t, p)
+    var next = p + k
+    if (c == 104u32 || c == 72u32 || c == 119u32 || c == 87u32) {
+      val e = urlMatchAt(t, p)
+      if (e != NO) { sp.push(p); sp.push(e); next = e }
+    }
+    p = next
+  }
+  sp
+}
+// Take . , ; : ! ? ) ] } ' " ’ ” off the end of a match.
+fun trimEndPunct(t: &Bytes, a: U64, b: U64): U64 {
+  var e = b
+  var going = true
+  while (going && e > a) decreases (e) {
+    val c = t[e - 1u64]
+    if (c == 46u8 || c == 44u8 || c == 59u8 || c == 58u8 || c == 33u8 || c == 63u8 || c == 41u8 || c == 93u8 || c == 125u8 || c == 39u8 || c == 34u8) { e = e - 1u64 }
+    else if (e >= a + 3u64 && t[e - 3u64] == 0xE2u8 && t[e - 2u64] == 0x80u8 && (t[e - 1u64] == 0x99u8 || t[e - 1u64] == 0x9Du8)) { e = e - 3u64 }
+    else { going = false }
+  }
+  e
+}
+fun trimSpans(t: &Bytes, sp: &Buf<U64>): Buf<U64> {
+  var out = Buf<U64>()
+  var q = 0u64
+  while (q + 1u64 < sp.len) decreases (sp.len - q) {
+    out.push(sp[q]); out.push(trimEndPunct(t, sp[q], sp[q + 1u64]))
+    q = q + 2u64
+  }
+  out
+}
+/// Every web address (http://, https:// or www.), without the full stop or bracket after it.
+/// A bare "https://" or "www." with nothing after it is not listed.
+export fun findUrls(t: &Bytes): Bytes {
+  val sp = trimSpans(t, urlSpans(t))
+  var kept = Buf<U64>()
+  var q = 0u64
+  while (q + 1u64 < sp.len) decreases (sp.len - q) {
+    val a = sp[q]
+    val head = if (startsCi(t, a, b"https://")) 8u64 else if (startsCi(t, a, b"http://")) 7u64 else 4u64
+    if (sp[q + 1u64] > a + head) { kept.push(a); kept.push(sp[q + 1u64]) }
+    q = q + 2u64
+  }
+  joinSpans(t, kept)
+}
+
+// ── Email addresses ──
+fun emailLocal(c: U32): Bool = c != BAD && (isWordC(c) || c == 46u32 || c == 95u32 || c == 37u32 || c == 43u32 || c == 45u32)
+fun labelCp(c: U32): Bool = c != BAD && (isWordC(c) || c == 45u32)
+fun runEndEmail(t: &Bytes, i: U64, label: Bool): U64 {
+  var j = i
+  while (j < t.len) decreases (t.len - j) {
+    val (c, k) = dec(t, j)
+    if (!(if (label) labelCp(c) else emailLocal(c))) { break }
+    j = j + k
+  }
+  j
+}
+// After the "@" at `at`: labels joined by single dots, and the last one used must start with two or
+// more letters (the pattern [\p{L}\p{N}-]+(?:\.[\p{L}\p{N}-]+)*\.\p{L}{2,}, longest first). Its end, or NO.
+fun emailDomainEnd(t: &Bytes, at: U64): U64 {
+  var starts = Buf<U64>()
+  var ends = Buf<U64>()
+  val q = at + 1u64
+  val e1 = runEndEmail(t, q, true)
+  if (e1 == q) { return NO }
+  starts.push(q); ends.push(e1)
+  var going = true
+  while (going) decreases (t.len - ends[ends.len - 1u64]) {
+    val e = ends[ends.len - 1u64]
+    if (e + 1u64 < t.len && t[e] == 46u8) {
+      val e2 = runEndEmail(t, e + 1u64, true)
+      if (e2 > e + 1u64) { starts.push(e + 1u64); ends.push(e2) } else { going = false }
+    } else { going = false }
+  }
+  var j = starts.len
+  while (j > 1u64) decreases (j) {
+    j = j - 1u64
+    // leading letters of label j
+    var p = starts[j]
+    var letters = 0u64
+    var stop = false
+    while (!stop && p < ends[j]) decreases (ends[j] - p) {
+      val (c, k) = dec(t, p)
+      if (isLetterCp(c)) { letters = letters + 1u64; p = p + k } else { stop = true }
+    }
+    if (letters >= 2u64) { return p }
+  }
+  NO
+}
+fun emailSpans(t: &Bytes): Buf<U64> {
+  var sp = Buf<U64>()
+  var p = 0u64
+  while (p < t.len) decreases (t.len - p) {
+    val (c, k) = dec(t, p)
+    var next = p + k
+    if (emailLocal(c)) {
+      val r = runEndEmail(t, p, false)
+      next = r
+      if (r < t.len && t[r] == 64u8) {
+        val e = emailDomainEnd(t, r)
+        if (e != NO) { sp.push(p); sp.push(e); next = e }
+      }
+    }
+    p = next
+  }
+  sp
+}
+/// Every email address.
+export fun findEmails(t: &Bytes): Bytes = joinSpans(t, emailSpans(t))
+
+// ── Phone numbers ──
+fun isLineBreak(c: U32): Bool = (c >= 10u32 && c <= 13u32) || c == 0x2028u32 || c == 0x2029u32
+// [\d\s().\-–], but not a line break: a number never runs on to the next line
+fun phoneCp(c: U32): Bool = c != BAD && (isDigitCp(c) || c == 40u32 || c == 41u32 || c == 46u32 || c == 45u32 || c == 0x2013u32
+  || (isLineSpace(c) && !isLineBreak(c)))
+fun phoneRunEnd(t: &Bytes, i: U64): U64 {
+  var j = i
+  while (j < t.len) decreases (t.len - j) {
+    val (c, k) = dec(t, j)
+    if (!phoneCp(c)) { break }
+    j = j + k
+  }
+  j
+}
+// The last digit before r (from lo on) that ends a number: a non-digit follows it, and at r the next
+// character is not a letter, digit or _. NO when there is none.
+fun phoneLastDigit(t: &Bytes, lo: U64, r: U64): U64 {
+  var f = r
+  while (f > lo) decreases (f) {
+    f = f - 1u64
+    if (isDigitByte(t[f])) {
+      val ok = if (f + 1u64 < r) !isDigitByte(t[f + 1u64]) else (r >= t.len || !isAsciiWord(t[r].toU32()))
+      if (ok) { return f }
+    }
+  }
+  NO
+}
+// Are there at least n characters from a up to b?
+fun atLeastCps(t: &Bytes, a: U64, b: U64, n: U64): Bool {
+  var i = a
+  var c = 0u64
+  while (i < b && c < n) decreases (b - i) { val (cp, k) = dec(t, i); c = c + 1u64; i = i + k }
+  c >= n
+}
+// The old pattern (?:\+|\b00)?\(?\d[\d\s().\-–]{5,}\d\b at p: its end, or NO. (The \b00 choice never
+// changes what is found: the same digits are found without it.)
+fun phoneStart(t: &Bytes, p: U64): U64 {
+  var s = NO
+  if (t[p] == 43u8) {
+    var q = p + 1u64
+    if (q < t.len && t[q] == 40u8) { q = q + 1u64 }
+    if (q < t.len && isDigitByte(t[q])) { s = q }
+  } else if (t[p] == 40u8) {
+    if (p + 1u64 < t.len && isDigitByte(t[p + 1u64])) { s = p + 1u64 }
+  } else if (isDigitByte(t[p])) { s = p }
+  s
+}
+fun phoneMatchAt(t: &Bytes, p: U64): U64 {
+  val s = phoneStart(t, p)
+  if (s == NO) { return NO }
+  val r = phoneRunEnd(t, s + 1u64)
+  val f = phoneLastDigit(t, s + 1u64, r)
+  if (f == NO || !atLeastCps(t, s + 1u64, f, 5u64)) { return NO }
+  f + 1u64
+}
+// The plain way, for the law that the quick phoneSpans finds the same: try the pattern at each place.
+fun phoneSpansPlain(t: &Bytes): Buf<U64> {
+  var sp = Buf<U64>()
+  var p = 0u64
+  while (p < t.len) decreases (t.len - p) {
+    val (c, k) = dec(t, p)
+    var next = p + k
+    val e = phoneMatchAt(t, p)
+    if (e != NO) {
+      if (phoneOk(t, p, e)) { sp.push(p); sp.push(e) }
+      next = e
+    }
+    p = next
+  }
+  sp
+}
+// Kept as a phone number: 7 to 15 digits, and not a date (2024-01-31) or a decimal number (3.14159).
+fun phoneOk(t: &Bytes, a: U64, b: U64): Bool {
+  var digits = 0u64
+  var dots = 0u64
+  var other = 0u64
+  for (i in a until b) {
+    if (isDigitByte(t[i])) { digits = digits + 1u64 } else if (t[i] == 46u8) { dots = dots + 1u64 } else { other = other + 1u64 }
+  }
+  val date = b - a == 10u64 && digitsAt(t, a, 4u64) && t[a + 4u64] == 45u8 && digitsAt(t, a + 5u64, 2u64) && t[a + 7u64] == 45u8 && digitsAt(t, a + 8u64, 2u64)
+  val decimal = dots == 1u64 && other == 0u64 && isDigitByte(t[a]) && isDigitByte(t[b - 1u64])
+  digits >= 7u64 && digits <= 15u64 && !date && !decimal
+}
+fun phoneSpans(t: &Bytes): Buf<U64> {
+  var sp = Buf<U64>()
+  // the run end and its last digit do not change for starts inside the same run: work them out once
+  var memoLo = NO
+  var memoR = 0u64
+  var memoF = NO
+  var p = 0u64
+  while (p < t.len) decreases (t.len - p) {
+    val (c, k) = dec(t, p)
+    var next = p + k
+    if (c == 43u32 || c == 40u32 || isDigitCp(c)) {
+      var e = NO
+      val st = phoneStart(t, p)
+      if (st != NO) {
+        if (!(memoLo != NO && st + 1u64 >= memoLo && st + 1u64 < memoR)) {
+          memoLo = st + 1u64
+          memoR = phoneRunEnd(t, st + 1u64)
+          memoF = phoneLastDigit(t, st + 1u64, memoR)
+        }
+        if (memoF != NO && memoF >= st + 1u64 && atLeastCps(t, st + 1u64, memoF, 5u64)) { e = memoF + 1u64 }
+      }
+      if (e != NO) {
+        if (phoneOk(t, p, e)) { sp.push(p); sp.push(e) }
+        next = e
+      }
+    }
+    p = next
+  }
+  sp
+}
+/// Every phone number (7 to 15 digits, with +, spaces, dots, dashes and brackets as written).
+export fun findPhones(t: &Bytes): Bytes = joinSpans(t, phoneSpans(t))
+
+// ── Hashtags and @names ──
+fun tagCp(c: U32): Bool = c != BAD && (isWordC(c) || c == 95u32)
+fun tagSpans(t: &Bytes): Buf<U64> {
+  var sp = Buf<U64>()
+  var p = 0u64
+  while (p < t.len) decreases (t.len - p) {
+    var next = p + 1u64
+    if (t[p] == 35u8) {
+      val b = cpBefore(t, p)
+      if (!(b != BAD && (isWordC(b) || b == 38u32 || b == 47u32))) {
+        var j = p + 1u64
+        var letter = false
+        while (j < t.len) decreases (t.len - j) {
+          val (c, k) = dec(t, j)
+          if (!tagCp(c)) { break }
+          if (isLetterCp(c)) { letter = true }
+          j = j + k
+        }
+        if (letter) { sp.push(p); sp.push(j); next = j }
+      }
+    }
+    p = next
+  }
+  sp
+}
+/// Every #hashtag (at least one letter; not inside a word or a web address).
+export fun findHashtags(t: &Bytes): Bytes = joinSpans(t, tagSpans(t))
+
+fun labelRunEnd(t: &Bytes, e: U64): U64 {
+  var q = e
+  while (q < t.len) decreases (t.len - q) {
+    val (c, k) = dec(t, q)
+    if (!labelCp(c)) { break }
+    q = q + k
+  }
+  q
+}
+// (?![\p{L}\p{N}-]*\.\p{L}{2,}) holds, where q is the end of the [\p{L}\p{N}-] run?
+fun mentionAheadFrom(t: &Bytes, q: U64): Bool {
+  if (q + 1u64 >= t.len || t[q] != 46u8) { return true }
+  val (c1, k1) = dec(t, q + 1u64)
+  if (!isLetterCp(c1)) { return true }
+  !(q + 1u64 + k1 < t.len && isLetterCp(cpAt(t, q + 1u64 + k1)))
+}
+fun mentionSpans(t: &Bytes): Buf<U64> {
+  var sp = Buf<U64>()
+  var p = 0u64
+  while (p < t.len) decreases (t.len - p) {
+    var next = p + 1u64
+    if (t[p] == 64u8 && p + 1u64 < t.len) {
+      val b = cpBefore(t, p)
+      val okBefore = !(b != BAD && (isWordC(b) || b == 46u32 || b == 95u32 || b == 37u32 || b == 43u32 || b == 45u32))
+      if (okBefore && tagCp(cpAt(t, p + 1u64))) {
+        // the ends that follow a letter, digit or _, inside the run of those and dots
+        var ends = Buf<U64>()
+        var j = p + 1u64
+        while (j < t.len) decreases (t.len - j) {
+          val (c, k) = dec(t, j)
+          if (!(tagCp(c) || c == 46u32)) { break }
+          j = j + k
+          if (tagCp(c)) { ends.push(j) }
+        }
+        // where the run of letters, digits and - after each end stops (one pass from the back)
+        var stopAt = Buf<U64>()
+        for (q in 0u64 until ends.len) { stopAt.push(0u64) }
+        var r = ends.len
+        var after = NO
+        while (r > 0u64) decreases (r) {
+          r = r - 1u64
+          val e = ends[r]
+          val nextEnd = if (r + 1u64 < ends.len) ends[r + 1u64] else NO
+          // every character from e up to the next end is a letter, digit or _ (no dot)? then it runs on
+          var plain = nextEnd != NO && after != NO
+          var i = e
+          while (plain && i < nextEnd) decreases (nextEnd - i) {
+            val (c, k) = dec(t, i)
+            if (!labelCp(c)) { plain = false }
+            i = i + k
+          }
+          after = if (plain) after else labelRunEnd(t, e)
+          stopAt[r] = after
+        }
+        var found = NO
+        r = ends.len
+        while (found == NO && r > 0u64) decreases (r) {
+          r = r - 1u64
+          if (mentionAheadFrom(t, stopAt[r])) { found = ends[r] }
+        }
+        if (found != NO) { sp.push(p); sp.push(found); next = found }
+      }
+    }
+    p = next
+  }
+  sp
+}
+/// Every @name (not an email address, and not @example.com).
+export fun findMentions(t: &Bytes): Bytes = joinSpans(t, mentionSpans(t))
+
+// ── Find and replace (plain text) ──
+const RP_CASE: U32 = 1u32   // capital letters must match
+const RP_WHOLE: U32 = 2u32  // whole words: no letter, digit or _ just before or after
+const RP_WHOLE_NOUS: U32 = 4u32 // whole words, where _ does not count as part of a word
+
+// Does f start at i? Its end, or NO. Without RP_CASE, letters are compared folded (ignoring capitals).
+fun matchAt(t: &Bytes, i: U64, f: &Bytes, icase: Bool): U64 {
+  if (!icase) { return if (startsWithAt(t, i, t.len, f)) i + f.len else NO }
+  var a = i
+  var b = 0u64
+  while (b < f.len) decreases (f.len - b) {
+    if (a >= t.len) { return NO }
+    val (ca, ka) = dec(t, a)
+    val (cb, kb) = dec(f, b)
+    if (ca == BAD || cb == BAD) {
+      if (ca != cb || t[a] != f[b]) { return NO }
+    } else if (foldCp(ca) != foldCp(cb)) { return NO }
+    a = a + ka
+    b = b + kb
+  }
+  a
+}
+fun wordish(c: U32, us: Bool): Bool = c != BAD && (isWordC(c) || (us && c == 95u32))
+fun replaceWork(t: &Bytes, f: &Bytes, w: &Bytes, flags: U32): (Bytes, U64) {
+  var out = Bytes()
+  if (f.len == 0u64) { putRange(out, t, 0u64, t.len); return (out, 0u64) }
+  val icase = (flags & RP_CASE) == 0u32
+  val whole = (flags & (RP_WHOLE | RP_WHOLE_NOUS)) != 0u32
+  val us = (flags & RP_WHOLE) != 0u32
+  // with capitals ignored, "Colour" → "Color" when the replacement starts with a small letter
+  val wFirst = if (w.len > 0u64) cpAt(w, 0u64) else BAD
+  var n = 0u64
+  var i = 0u64
+  while (i < t.len) decreases (t.len - i) {
+    val e = matchAt(t, i, f, icase)
+    val ok = e != NO && (!whole || (!wordish(cpBefore(t, i), us) && !(e < t.len && wordish(cpAt(t, e), us))))
+    if (ok) {
+      val c = cpAt(t, i)
+      if (icase && c != BAD && isUp(c) && wFirst != BAD && isLowerCp(wFirst)) {
+        val (x, k) = dec(w, 0u64)
+        put(out, toUp(x))
+        putRange(out, w, k, w.len)
+      } else { putRange(out, w, 0u64, w.len) }
+      n = n + 1u64
+      i = e
+    } else {
+      val (c, k) = dec(t, i)
+      putRange(out, t, i, i + k)
+      i = i + k
+    }
+  }
+  (out, n)
+}
+/// Replace every f in t by w (left to right, never overlapping). flags: RP_CASE, RP_WHOLE.
+export fun replacePlain(t: &Bytes, f: &Bytes, w: &Bytes, flags: U32): Bytes { val (o, n) = replaceWork(t, f, w, flags); o }
+/// How many times replacePlain replaces.
+export fun replaceCount(t: &Bytes, f: &Bytes, flags: U32): U64 { val (o, n) = replaceWork(t, f, b"", flags); n }
+
+// ── Hide personal details ──
+const RD_EMAIL: U32 = 1u32
+const RD_PHONE: U32 = 2u32
+const RD_URL: U32 = 4u32
+const RD_NUM: U32 = 8u32
+fun blockOf(): Bytes = x"e29688e29688e29688" // ███
+fun hideSpans(t: &Bytes, sp: &Buf<U64>): Bytes {
+  var out = Bytes()
+  var last = 0u64
+  var q = 0u64
+  while (q + 1u64 < sp.len) decreases (sp.len - q) {
+    putRange(out, t, last, sp[q])
+    val bl = blockOf()
+    putRange(out, bl, 0u64, bl.len)
+    last = sp[q + 1u64]
+    q = q + 2u64
+  }
+  putRange(out, t, last, t.len)
+  out
+}
+// \d[\d.,/\-:]*\d|\d
+fun anyNumSpans(t: &Bytes): Buf<U64> {
+  var sp = Buf<U64>()
+  var p = 0u64
+  while (p < t.len) decreases (t.len - p) {
+    var next = p + 1u64
+    if (isDigitByte(t[p])) {
+      var j = p + 1u64
+      var lastD = p
+      while (j < t.len && (isDigitByte(t[j]) || t[j] == 46u8 || t[j] == 44u8 || t[j] == 47u8 || t[j] == 45u8 || t[j] == 58u8)) decreases (t.len - j) {
+        if (isDigitByte(t[j])) { lastD = j }
+        j = j + 1u64
+      }
+      sp.push(p); sp.push(lastD + 1u64)
+      next = lastD + 1u64
+    }
+    p = next
+  }
+  sp
+}
+fun redactWork(t: &Bytes, flags: U32, words: &Bytes): (Bytes, U64) {
+  var s = Bytes()
+  putRange(s, t, 0u64, t.len)
+  var n = 0u64
+  if ((flags & RD_EMAIL) != 0u32) { val sp = emailSpans(s); n = n + sp.len / 2u64; s = hideSpans(s, sp) }
+  if ((flags & RD_URL) != 0u32) { val sp = urlSpans(s); n = n + sp.len / 2u64; s = hideSpans(s, sp) }
+  if ((flags & RD_PHONE) != 0u32) {
+    // hide every place where one of the phone numbers found is written (not only where it was found),
+    // the longest first where two could start at the same place
+    val sp = phoneSpans(s)
+    var nums = Map<Bytes, U64>()
+    var lens = Map<U64, U64>()
+    var q = 0u64
+    while (q + 1u64 < sp.len) decreases (sp.len - q) {
+      var num = Bytes()
+      putRange(num, s, sp[q], sp[q + 1u64])
+      nums.set(num, 0u64)
+      lens.set(0xFFFFFFFFu64 - (sp[q + 1u64] - sp[q]), 0u64) // longest first in key order
+      q = q + 2u64
+    }
+    if (sp.len > 0u64) {
+      var out = Bytes()
+      var i = 0u64
+      while (i < s.len) decreases (s.len - i) {
+        var hit = 0u64
+        if (s[i] == 43u8 || s[i] == 40u8 || isDigitByte(s[i])) {
+          for ((nl, v) in lens) {
+            val l = 0xFFFFFFFFu64 - nl
+            if (hit == 0u64 && i + l <= s.len) {
+              var w = Bytes()
+              putRange(w, s, i, i + l)
+              if (nums.contains(w)) { hit = l }
+            }
+          }
+        }
+        if (hit > 0u64) { val bl = blockOf(); putRange(out, bl, 0u64, bl.len); n = n + 1u64; i = i + hit }
+        else { out.push(s[i]); i = i + 1u64 }
+      }
+      s = out
+    }
+  }
+  if ((flags & RD_NUM) != 0u32) { val sp = anyNumSpans(s); n = n + sp.len / 2u64; s = hideSpans(s, sp) }
+  // the extra words or names, separated by commas
+  var a = 0u64
+  for (i in 0u64 until words.len + 1u64) {
+    if (i == words.len || words[i] == 44u8) {
+      val (x, y) = trimRange(words, a, i, true, true)
+      if (y > x) {
+        var w = Bytes()
+        putRange(w, words, x, y)
+        val (o, c) = replaceWork(s, w, blockOf(), RP_WHOLE_NOUS)
+        s = o
+        n = n + c
+      }
+      a = i + 1u64
+    }
+  }
+  (s, n)
+}
+/// Black out ███ email addresses, web addresses, phone numbers and other numbers (flags RD_…), then
+/// each of the comma-separated words (whole words, capitals ignored).
+export fun redact(t: &Bytes, flags: U32, words: &Bytes): Bytes { val (o, n) = redactWork(t, flags, words); o }
+/// How many things redact hides.
+export fun redactCount(t: &Bytes, flags: U32, words: &Bytes): U64 { val (o, n) = redactWork(t, flags, words); n }
+
+// ── Words typed twice ──
+fun wordRunEnd(t: &Bytes, p: U64): U64 {
+  var j = p
+  while (j < t.len) decreases (t.len - j) {
+    val (c, k) = dec(t, j)
+    if (!(isLetterCp(c) || c == 39u32 || c == 0x2019u32)) { break }
+    j = j + k
+  }
+  j
+}
+fun spaceRunEnd(t: &Bytes, p: U64): U64 {
+  var j = p
+  while (j < t.len) decreases (t.len - j) {
+    val (c, k) = dec(t, j)
+    if (c == BAD || !isLineSpace(c)) { break }
+    j = j + k
+  }
+  j
+}
+// The word at p (a letter, then letters and apostrophes) said again after spaces, once or more,
+// ignoring capitals: the end of the last repeat, or NO.
+fun dupRunAt(t: &Bytes, p: U64): U64 {
+  val wEnd = wordRunEnd(t, p)
+  var w = Bytes()
+  putRange(w, t, p, wEnd)
+  var e = NO
+  var cur = wEnd
+  var going = true
+  while (going) decreases (t.len - cur) {
+    val sp = spaceRunEnd(t, cur)
+    // a new paragraph (an empty line) between them is not a slip
+    var breaks = 0u64
+    for (i in cur until sp) { if (t[i] == 10u8) { breaks = breaks + 1u64 } }
+    val m = if (sp > cur && breaks <= 1u64) matchAt(t, sp, w, true) else NO
+    if (m == NO || (m < t.len && isWordC(cpAt(t, m)))) { going = false }
+    else { e = m; cur = m }
+  }
+  e
+}
+fun dupWork(t: &Bytes): (Bytes, Bytes) {
+  var fixed = Bytes()
+  var found = Bytes()
+  var line = 1u64
+  var p = 0u64
+  while (p < t.len) decreases (t.len - p) {
+    val (c, k) = dec(t, p)
+    var e = NO
+    if (isLetterCp(c) && !isWordC(cpBefore(t, p))) { e = dupRunAt(t, p) }
+    if (e != NO) {
+      putU32(found, line); putU32(found, p); putU32(found, e)
+      putRange(fixed, t, p, wordRunEnd(t, p))
+      for (i in p until e) { if (t[i] == 10u8) { line = line + 1u64 } }
+      p = e
+    } else {
+      if (c == 10u32) { line = line + 1u64 }
+      putRange(fixed, t, p, p + k)
+      p = p + k
+    }
+  }
+  (fixed, found)
+}
+/// Words typed twice ("the the"): for each, its line, start and end (byte offsets), 4 bytes each,
+/// little-endian. A word typed three times is one find.
+export fun dupWordsFound(t: &Bytes): Bytes { val (f, d) = dupWork(t); d }
+/// The text with each word typed twice (or more) written once.
+export fun dupWordsFixed(t: &Bytes): Bytes { val (f, d) = dupWork(t); f }
+
+// ── Repeated phrases ──
+fun putLowerRange(out: &mut Buf<U8>, t: &Bytes, a: U64, b: U64) {
+  var i = a
+  while (i < b) decreases (b - i) {
+    val (cp, k) = dec(t, i)
+    if (cp == BAD) { out.push(t[i]) } else { put(out, toLo(cp)) }
+    i = i + k
+  }
+}
+fun gramKey(ids: &Buf<U64>, i: U64, n: U64): Bytes {
+  var k = Bytes()
+  for (j in i until i + n) { for (b in 0u64 until 8u64) { k.push((ids[j] >> (8u64 * b)).truncU8()) } }
+  k
+}
+// Is the phrase ids[ps..ps+pl) inside ids[qs..qs+ql), word for word?
+fun gramInside(ids: &Buf<U64>, qs: U64, ql: U64, ps: U64, pl: U64): Bool {
+  if (pl > ql) { return false }
+  for (off in 0u64 until ql - pl + 1u64) {
+    var same = true
+    for (j in 0u64 until pl) { if (ids[qs + off + j] != ids[ps + j]) { same = false } }
+    if (same) { return true }
+  }
+  false
+}
+/// Groups of `min` to 8 words that come more than once. `words` has one word on each line (from the
+/// browser's word splitter). A phrase inside a longer one found as often is not listed again.
+/// Out: up to 100 lines "count phrase", most often first, then longest first.
+export fun repeatedPhrases(words: &Bytes, min: U32): Bytes {
+  var ids = Buf<U64>()
+  var idOf = Map<Bytes, U64>()
+  var shown = Bytes()
+  var shownAt = Buf<U64>()
+  if (words.len > 0u64) {
+    val s = lineStarts(words)
+    for (k in 0u64 until s.len) {
+      val a = s[k]
+      val b = lineEndAt(words, s, k)
+      val key = lineKey(words, a, b, LN_ICASE)
+      var id = idOf.get(key) ?: NO
+      if (id == NO) {
+        id = shownAt.len
+        idOf.set(key, id)
+        shownAt.push(shown.len)
+        putLowerRange(shown, words, a, b)
+      }
+      ids.push(id)
+    }
+  }
+  shownAt.push(shown.len)
+  val nw = ids.len
+  var fStart = Buf<U64>()
+  var fLen = Buf<U64>()
+  var fCount = Buf<U64>()
+  val lo = if (min < 1u32) 1u64 else min.toU64()
+  var n = 8u64
+  while (n >= lo) decreases (n) {
+    if (n <= nw) {
+      var cnt = Map<Bytes, U64>()
+      var first = Map<Bytes, U64>()
+      for (i in 0u64 until nw - n + 1u64) {
+        val key = gramKey(ids, i, n)
+        val c = cnt.get(key) ?: 0u64
+        if (c == 0u64) { first.set(gramKey(ids, i, n), i) }
+        cnt.set(key, c + 1u64)
+      }
+      for (i in 0u64 until nw - n + 1u64) {
+        val key = gramKey(ids, i, n)
+        val k = cnt.get(key) ?: 0u64
+        if (k > 1u64 && (first.get(key) ?: NO) == i) {
+          var covered = false
+          for (q in 0u64 until fStart.len) {
+            if (fLen[q] > n && fCount[q] >= k && gramInside(ids, fStart[q], fLen[q], i, n)) { covered = true }
+          }
+          if (!covered) { fStart.push(i); fLen.push(n); fCount.push(k) }
+        }
+      }
+    }
+    n = n - 1u64
+  }
+  var keys = Buf<U64>()
+  for (q in 0u64 until fStart.len) { keys.push((nw + 1u64 - fCount[q]) * 16u64 + (15u64 - fLen[q])) }
+  val order = sortIdx(keys)
+  var out = Bytes()
+  for (r in 0u64 until order.len) {
+    if (r < 100u64) {
+      val q = order[r]
+      if (r > 0u64) { out.push(10u8) }
+      putInt(out, fCount[q].truncI64())
+      for (j in 0u64 until fLen[q]) {
+        out.push(32u8)
+        val id = ids[fStart[q] + j]
+        putRange(out, shown, shownAt[id], shownAt[id + 1u64])
+      }
+    }
+  }
+  out
+}
+
+// ── Markdown table of contents ──
+fun fenceLine(t: &Bytes, a: U64, b: U64): Bool {
+  val (x, y) = trimRange(t, a, b, true, false)
+  x + 3u64 <= b && ((t[x] == 96u8 && t[x + 1u64] == 96u8 && t[x + 2u64] == 96u8) || (t[x] == 126u8 && t[x + 1u64] == 126u8 && t[x + 2u64] == 126u8))
+}
+// A heading line: 1 to 6 "#", a space, the text. Closing "#"s go when a space comes before them
+// ("# C#" stays "C#"). Its level (0: not a heading) and where its text is.
+fun headingAt(t: &Bytes, a: U64, b: U64): (U64, U64, U64) {
+  var h = 0u64
+  while (a + h < b && t[a + h] == 35u8 && h < 7u64) decreases (b - a - h) { h = h + 1u64 }
+  if (h == 0u64 || h > 6u64 || a + h >= b) { return (0u64, 0u64, 0u64) }
+  val c = cpAt(t, a + h)
+  if (c == BAD || !isLineSpace(c)) { return (0u64, 0u64, 0u64) }
+  val (x, y0) = trimRange(t, a + h, b, true, true)
+  var y = y0
+  var z = y
+  while (z > x && t[z - 1u64] == 35u8) decreases (z) { z = z - 1u64 }
+  if (z < y) {
+    if (z == x) { y = x }
+    else if (isLineSpace(cpBefore(t, z))) { val (x2, y2) = trimRange(t, x, z, true, true); y = y2 }
+  }
+  if (x == y) { return (0u64, 0u64, 0u64) }
+  (h, x, y)
+}
+// The heading's words: [text](link) becomes text, and * _ ` go.
+fun headingText(t: &Bytes, x: U64, y: U64): Bytes {
+  var s = Bytes()
+  var i = x
+  while (i < y) decreases (y - i) {
+    var done = false
+    if (t[i] == 91u8) {
+      var j = i + 1u64
+      while (j < y && t[j] != 93u8) decreases (y - j) { j = j + 1u64 }
+      if (j > i + 1u64 && j + 1u64 < y && t[j + 1u64] == 40u8) {
+        var k = j + 2u64
+        while (k < y && t[k] != 41u8) decreases (y - k) { k = k + 1u64 }
+        if (k < y) { putRange(s, t, i + 1u64, j); i = k + 1u64; done = true }
+      }
+    }
+    if (!done) { s.push(t[i]); i = i + 1u64 }
+  }
+  var out = Bytes()
+  for (q in 0u64 until s.len) { if (s[q] != 42u8 && s[q] != 95u8 && s[q] != 96u8) { out.push(s[q]) } }
+  out
+}
+// Small letters as JavaScript's toLowerCase makes them: a capital Σ at the end of a word is ς.
+fun lowerSigma(x: &Bytes): Bytes {
+  var out = Bytes()
+  var i = 0u64
+  while (i < x.len) decreases (x.len - i) {
+    val (cp, k) = dec(x, i)
+    if (cp == BAD) { out.push(x[i]) }
+    else if (cp == 0x3A3u32 && isCased(cpBefore(x, i)) && !isCased(cpAt(x, i + k))) { put(out, 0x3C2u32) }
+    else { put(out, toLo(cp)) }
+    i = i + k
+  }
+  out
+}
+// GitHub's link name for a heading: small letters, no tags, only letters, digits, spaces, _ and -,
+// then spaces become -.
+fun slugOf(x: &Bytes): Bytes {
+  val low = lowerSigma(x)
+  var s1 = Bytes()
+  var i = 0u64
+  while (i < low.len) decreases (low.len - i) {
+    var skip = NO
+    if (low[i] == 60u8) {
+      var j = i + 1u64
+      while (j < low.len && low[j] != 62u8) decreases (low.len - j) { j = j + 1u64 }
+      if (j < low.len && j > i + 1u64) { skip = j + 1u64 }
+    }
+    if (skip != NO) { i = skip } else { s1.push(low[i]); i = i + 1u64 }
+  }
+  var s2 = Bytes()
+  i = 0u64
+  while (i < s1.len) decreases (s1.len - i) {
+    val (cp, k) = dec(s1, i)
+    if (cp != BAD && (isWordC(cp) || isLineSpace(cp) || cp == 95u32 || cp == 45u32)) { putRange(s2, s1, i, i + k) }
+    i = i + k
+  }
+  val (a, b) = trimRange(s2, 0u64, s2.len, true, true)
+  var out = Bytes()
+  i = a
+  while (i < b) decreases (b - i) {
+    val (cp, k) = dec(s2, i)
+    if (cp != BAD && isLineSpace(cp)) { out.push(45u8) } else { putRange(out, s2, i, i + k) }
+    i = i + k
+  }
+  out
+}
+fun tocWork(t: &Bytes, depth: U32): (Bytes, U64) {
+  val s = lineStarts(t)
+  var fence = false
+  var levels = Buf<U64>()
+  var tx = Bytes()
+  var txAt = Buf<U64>()
+  for (k in 0u64 until s.len) {
+    val a = s[k]
+    val b = lineEndAt(t, s, k)
+    if (fenceLine(t, a, b)) { fence = !fence }
+    else if (!fence) {
+      val (h, x, y) = headingAt(t, a, b)
+      if (h > 0u64) {
+        levels.push(h)
+        txAt.push(tx.len)
+        val ht = headingText(t, x, y)
+        putRange(tx, ht, 0u64, ht.len)
+      }
+    }
+  }
+  txAt.push(tx.len)
+  var out = Bytes()
+  if (levels.len == 0u64) { return (out, 0u64) }
+  var top = 6u64
+  for (q in 0u64 until levels.len) { if (levels[q] < top) { top = levels[q] } }
+  var seen = Map<Bytes, U64>()
+  var nextOf = Map<Bytes, U64>()
+  var lines = 0u64
+  for (q in 0u64 until levels.len) {
+    if (levels[q] - top + 1u64 <= depth.toU64()) {
+      var text = Bytes()
+      putRange(text, tx, txAt[q], txAt[q + 1u64])
+      val base = slugOf(text)
+      var slug = Bytes()
+      putRange(slug, base, 0u64, base.len)
+      // b, b-1, b-2 … in turn, as GitHub does; the numbers already taken stay taken, so start after them
+      var n = (nextOf.get(base) ?: 1u64).truncI64()
+      while (seen.contains(slug)) decreases (levels.len + 1u64 - n.truncU64()) {
+        slug = Bytes()
+        putRange(slug, base, 0u64, base.len)
+        slug.push(45u8)
+        putInt(slug, n)
+        n = n + 1i64
+      }
+      seen.set(slug.share(), 0u64)
+      nextOf.set(base, n.truncU64())
+      if (lines > 0u64) { out.push(10u8) }
+      for (j in 0u64 until levels[q] - top) { out.push(32u8); out.push(32u8) }
+      out.push(45u8); out.push(32u8); out.push(91u8)
+      putRange(out, text, 0u64, text.len)
+      out.push(93u8); out.push(40u8); out.push(35u8)
+      putRange(out, slug, 0u64, slug.len)
+      out.push(41u8)
+      lines = lines + 1u64
+    }
+  }
+  (out, levels.len)
+}
+/// A Markdown table of contents: "- [Heading](#heading)", indented two spaces a level, for the
+/// headings down to `depth` levels below the top one. Headings inside ``` or ~~~ blocks are skipped.
+export fun mdToc(t: &Bytes, depth: U32): Bytes { val (o, n) = tocWork(t, depth); o }
+/// How many headings there are.
+export fun mdHeadings(t: &Bytes): U64 { val (o, n) = tocWork(t, 6u32); n }
+
+// ── Curly quotes to straight ──
+const Q_DROP: U32 = 0xFFFFFFFEu32 // left out
+const Q_DOTS: U32 = 0xFFFFFFFDu32 // becomes "..."
+fun quoteCp(c: U32, more: U32): U32 =
+  if (c == 0x201Cu32 || c == 0x201Du32 || c == 0x201Eu32 || c == 0x201Fu32 || c == 0xABu32 || c == 0xBBu32
+      || c == 0x301Du32 || c == 0x301Eu32 || c == 0xFF02u32) 34u32
+  else if (c == 0x2018u32 || c == 0x2019u32 || c == 0x201Au32 || c == 0x201Bu32 || c == 0x2039u32 || c == 0x203Au32
+      || c == 0x2032u32 || c == 96u32) 39u32
+  else if (more == 0u32) c
+  else if (c == 0x2013u32 || c == 0x2014u32 || c == 0x2015u32 || c == 0x2212u32) 45u32
+  else if (c == 0x2026u32) Q_DOTS
+  else if (c == 0xA0u32 || (c >= 0x2000u32 && c <= 0x200Au32) || c == 0x202Fu32 || c == 0x205Fu32 || c == 0x3000u32) 32u32
+  else if ((c >= 0x200Bu32 && c <= 0x200Du32) || c == 0xFEFFu32 || c == 0xADu32) Q_DROP
+  else c
+// Proven for every character (see also quote_more_gives below, which says exactly what a character
+// may become): plain ASCII is never changed (but ` becomes '); doing it again changes nothing; nothing gets longer.
+law quote_keeps_ascii(c: U32, m: U32): c >= 128u32 || c == 96u32 || quoteCp(c, m) == c
+  proof by bv
+law quote_settles(c: U32, m: U32): quoteCp(c, m) >= Q_DOTS || quoteCp(quoteCp(c, m), m) == quoteCp(c, m)
+  proof by bv
+law quote_never_longer(c: U32, m: U32): quoteCp(c, m) >= Q_DOTS || utf8Len(quoteCp(c, m)) <= utf8Len(c)
+  proof by bv
+law quote_curly_gone(c: U32, m: U32): !(c == 0x201Cu32 || c == 0x201Du32 || c == 0x2018u32 || c == 0x2019u32) || quoteCp(c, m) < 128u32
+  proof by bv
+/// “Curly” quotes → "straight" ones. more = 1: also dashes → -, … → ..., odd spaces → space,
+/// invisible characters out.
+export fun plainQuotes(t: &Bytes, more: U32): Bytes {
+  var out = Bytes()
+  var i = 0u64
+  while (i < t.len) decreases (t.len - i) {
+    val (cp, k) = dec(t, i)
+    if (cp == BAD) { out.push(t[i]) }
+    else {
+      val q = quoteCp(cp, more)
+      if (q == Q_DOTS) { out.push(46u8); out.push(46u8); out.push(46u8) }
+      else if (q != Q_DROP) { put(out, q) }
+    }
+    i = i + k
+  }
+  out
+}
+
+// ── Show hidden spaces ──
+fun isHiddenCp(c: U32): Bool = c == 32u32 || c == 9u32 || c == 0xA0u32 || (c >= 0x200Bu32 && c <= 0x200Du32) || c == 0xFEFFu32 || c == 0xADu32 || c == 0x3000u32
+fun showCp(c: U32): U32 =
+  if (c == 32u32) 0xB7u32           // ·
+  else if (c == 9u32) 0x2192u32     // →
+  else if (c == 0xA0u32) 0x237Du32  // ⍽
+  else if ((c >= 0x200Bu32 && c <= 0x200Du32) || c == 0xFEFFu32) 0x2E31u32 // ⸱
+  else if (c == 0xADu32) 0x2010u32  // ‐
+  else if (c == 0x3000u32) 0x25A1u32 // □
+  else c
+// Proven for every character: a hidden one is shown by a visible mark, and nothing else changes.
+law show_makes_visible(c: U32): !isHiddenCp(c) || (!isHiddenCp(showCp(c)) && !isLineSpace(showCp(c)) && showCp(c) != c)
+  proof by bv
+law show_keeps_the_rest(c: U32): isHiddenCp(c) || showCp(c) == c
+  proof by bv
+/// Spaces, tabs and invisible characters drawn as marks (· → ⍽ ⸱ ‐ □), and ¶ at the end of each line.
+export fun showHidden(t: &Bytes): Bytes {
+  var out = Bytes()
+  var i = 0u64
+  while (i < t.len) decreases (t.len - i) {
+    val (cp, k) = dec(t, i)
+    if (cp == 10u32) { put(out, 0xB6u32); out.push(10u8) }
+    else if (cp == BAD) { out.push(t[i]) }
+    else { put(out, showCp(cp)) }
+    i = i + k
+  }
+  out
+}
+/// kind 0: spaces, 1: tabs, 2: non-breaking spaces, 3: invisible characters, 4: lines ending in a space or tab.
+export fun hiddenCount(t: &Bytes, kind: U32): U64 {
+  var n = 0u64
+  if (kind == 4u32) {
+    val s = lineStarts(t)
+    for (k in 0u64 until s.len) {
+      val e = lineEndAt(t, s, k)
+      if (e > s[k] && (t[e - 1u64] == 32u8 || t[e - 1u64] == 9u8)) { n = n + 1u64 }
+    }
+    return n
+  }
+  var i = 0u64
+  while (i < t.len) decreases (t.len - i) {
+    val (c, k) = dec(t, i)
+    val hit = if (kind == 0u32) c == 32u32 else if (kind == 1u32) c == 9u32 else if (kind == 2u32) c == 0xA0u32
+      else (c >= 0x200Bu32 && c <= 0x200Du32) || c == 0xFEFFu32 || c == 0xADu32
+    if (hit) { n = n + 1u64 }
+    i = i + k
+  }
+  n
+}
+
+// ── Clean up text copied from an e-mail or a PDF ──
+const UW_QUOTES: U32 = 1u32 // take off the ">" of replied e-mails
+const UW_PAGES: U32 = 2u32  // leave out lines with only a page number
+const UW_ALL: U32 = 4u32    // join every line of a paragraph, even after a full stop
+// ﬁ ﬂ … ligatures to letters, soft hyphens out, page breaks to line breaks.
+fun unwrapPrep(t: &Bytes): Bytes {
+  var out = Bytes()
+  var i = 0u64
+  while (i < t.len) decreases (t.len - i) {
+    val (c, k) = dec(t, i)
+    if (c == 0xFB00u32) { out.push(102u8); out.push(102u8) }
+    else if (c == 0xFB01u32) { out.push(102u8); out.push(105u8) }
+    else if (c == 0xFB02u32) { out.push(102u8); out.push(108u8) }
+    else if (c == 0xFB03u32) { out.push(102u8); out.push(102u8); out.push(105u8) }
+    else if (c == 0xFB04u32) { out.push(102u8); out.push(102u8); out.push(108u8) }
+    else if (c == 0xFB05u32 || c == 0xFB06u32) { out.push(115u8); out.push(116u8) }
+    else if (c == 0xADu32) { }
+    else if (c == 12u32) { out.push(10u8) }
+    else { putRange(out, t, i, i + k) }
+    i = i + k
+  }
+  out
+}
+fun skipSpaces(t: &Bytes, i: U64, b: U64): U64 {
+  var j = i
+  while (j < b) decreases (b - j) {
+    val (c, k) = dec(t, j)
+    if (c == BAD || !isLineSpace(c)) { break }
+    j = j + k
+  }
+  j
+}
+// ^(\s*>)+ ?: where the line starts once the reply marks are off
+fun afterQuoteMarks(t: &Bytes, a: U64, b: U64): U64 {
+  var i = a
+  var any = false
+  while (i < b) decreases (b - i) {
+    val j = skipSpaces(t, i, b)
+    if (j < b && t[j] == 62u8) { i = j + 1u64; any = true } else { break }
+  }
+  if (any && i < b && t[i] == 32u8) i + 1u64 else if (any) i else a
+}
+fun ciWord(t: &Bytes, i: U64, b: U64, w: &Bytes): Bool = i + w.len <= b && startsCi(t, i, w)
+// ^\s*(page\s+)?\d{1,4}(\s*(of|\/)\s*\d{1,4})?\s*$ (capitals ignored)
+fun isPageLine(t: &Bytes, a: U64, b: U64): Bool {
+  var i = skipSpaces(t, a, b)
+  if (ciWord(t, i, b, b"page")) {
+    val j = skipSpaces(t, i + 4u64, b)
+    if (j == i + 4u64) { return false }
+    i = j
+  }
+  val d = digitRun(t, i)
+  if (d == 0u64 || d > 4u64 || i + d > b) { return false }
+  i = skipSpaces(t, i + d, b)
+  if (i == b) { return true }
+  if (ciWord(t, i, b, b"of")) { i = i + 2u64 } else if (t[i] == 47u8) { i = i + 1u64 } else { return false }
+  i = skipSpaces(t, i, b)
+  val d2 = digitRun(t, i)
+  if (d2 == 0u64 || d2 > 4u64 || i + d2 > b) { return false }
+  skipSpaces(t, i + d2, b) == b
+}
+fun isBullet(c: U32): Bool = c == 45u32 || c == 42u32 || c == 0x2022u32 || c == 0x2013u32 || c == 0xB7u32 || c == 0x25AAu32 || c == 0x25E6u32
+// ^\s*([-*•–·▪◦]|\d{1,3}[.)]|[a-z][.)])\s+ (capitals ignored)
+fun isListLine(t: &Bytes, a: U64, b: U64): Bool {
+  val i = skipSpaces(t, a, b)
+  if (i >= b) { return false }
+  val (c, k) = dec(t, i)
+  var j = NO
+  if (c != BAD && isBullet(c)) { j = i + k }
+  else {
+    val d = digitRun(t, i)
+    val m = if (d >= 1u64 && d <= 3u64) i + d else if (d == 0u64 && ((t[i] >= 97u8 && t[i] <= 122u8) || (t[i] >= 65u8 && t[i] <= 90u8))) i + 1u64 else NO
+    if (m != NO && m < b && (t[m] == 46u8 || t[m] == 41u8)) { j = m + 1u64 }
+  }
+  j != NO && j < b && skipSpaces(t, j, b) > j
+}
+fun endsClause(c: U32): Bool = c == 46u32 || c == 33u32 || c == 63u32 || c == 58u32 || c == 59u32 || c == 34u32
+  || c == 0x201Du32 || c == 0x2019u32 || c == 41u32 || c == 93u32
+fun startsLower(c: U32): Bool = isLowerCp(c) || isDigitCp(c) || c == 40u32 || c == 0x201Cu32 || c == 34u32 || c == 0x2018u32 || c == 39u32 || c == 0xABu32 || c == 44u32
+/// Join the lines of each paragraph that an e-mail or PDF broke in the middle, mend words split with
+/// a hyphen at the end of a line, keep lists and paragraphs apart, then tidy the spaces.
+/// flags: UW_QUOTES, UW_PAGES, UW_ALL.
+export fun unwrapText(t: &Bytes, flags: U32): Bytes {
+  val pre = unwrapPrep(t)
+  val s = lineStarts(pre)
+  var out = Bytes()
+  var nOut = 0u64
+  var lastStart = 0u64
+  for (k in 0u64 until s.len) {
+    val b = lineEndAt(pre, s, k)
+    val x = if ((flags & UW_QUOTES) != 0u32) afterQuoteMarks(pre, s[k], b) else s[k]
+    if (!((flags & UW_PAGES) != 0u32 && isPageLine(pre, x, b))) {
+      val (la, lb) = trimRange(pre, x, b, true, true)
+      val prevEmpty = nOut > 0u64 && lastStart == out.len
+      if (la == lb) {
+        if (!prevEmpty) { if (nOut > 0u64) { out.push(10u8) }; lastStart = out.len; nOut = nOut + 1u64 }
+      } else {
+        var joined = false
+        if (nOut > 0u64 && !prevEmpty && !isListLine(pre, la, lb)) {
+          val last = cpBefore(out, out.len)
+          val first = cpAt(pre, la)
+          val hyph = last == 45u32 && out.len - 1u64 > lastStart && isLetterCp(cpBefore(out, out.len - 1u64)) && isLowerCp(first)
+          if (hyph) { out.pop(); putRange(out, pre, la, lb); joined = true }
+          else if (!endsClause(last) || startsLower(first) || (flags & UW_ALL) != 0u32) {
+            out.push(32u8); putRange(out, pre, la, lb); joined = true
+          }
+        }
+        if (!joined) {
+          if (nOut > 0u64) { out.push(10u8) }
+          lastStart = out.len
+          nOut = nOut + 1u64
+          putRange(out, pre, la, lb)
+        }
+      }
+    }
+  }
+  val (a, z) = trimRange(out, 0u64, out.len, true, true)
+  var trimmed = Bytes()
+  putRange(trimmed, out, a, z)
+  squeeze(trimmed)
+}
+
+// ── Text of a web page: the last tidy-up after the browser has read the HTML ──
+/// Each line: spaces and tabs off the start (one is left before a •) and the end, one more tab off
+/// the start; at most one empty line in a row; and nothing blank at the start or the end.
+export fun tidyHtmlText(t: &Bytes): Bytes {
+  val s = lineStarts(t)
+  var joined = Bytes()
+  for (k in 0u64 until s.len) {
+    if (k > 0u64) { joined.push(10u8) }
+    val a = s[k]
+    val b = lineEndAt(t, s, k)
+    var l = 0u64
+    while (a + l < b && (t[a + l] == 32u8 || t[a + l] == 9u8)) decreases (b - a - l) { l = l + 1u64 }
+    var x = a + l
+    if (l > 0u64 && cpAt(t, x) == 0x2022u32 && x < b) { x = x - 1u64 }
+    if (x < b && t[x] == 9u8) { x = x + 1u64 }
+    var y = b
+    while (y > x && (t[y - 1u64] == 32u8 || t[y - 1u64] == 9u8)) decreases (y) { y = y - 1u64 }
+    putRange(joined, t, x, y)
+  }
+  // \n{3,} → \n\n
+  var out = Bytes()
+  var nl = 0u64
+  for (i in 0u64 until joined.len) {
+    if (joined[i] == 10u8) { nl = nl + 1u64; if (nl <= 2u64) { out.push(10u8) } } else { nl = 0u64; out.push(joined[i]) }
+  }
+  val (a, z) = trimRange(out, 0u64, out.len, true, true)
+  var r = Bytes()
+  putRange(r, out, a, z)
+  r
+}
+
+// ══ Laws about the line tools (checked on thousands of random texts by `clever test`) ══
+// Random bytes → text full of the things the finders look for: letters (some accented or Greek),
+// digits, signs, spaces, line breaks, @ # . , - + ( ) % ' “ ”, web addresses and Markdown marks.
+fun soupPiece(c: U8): Bytes = when (c % 48u8) {
+  0u8 -> b"a"
+  1u8 -> b"b"
+  2u8 -> b"Z"
+  3u8 -> b"1"
+  4u8 -> b"2"
+  5u8 -> b"0"
+  6u8 -> b"9"
+  7u8 -> b"."
+  8u8 -> b","
+  9u8 -> b"@"
+  10u8 -> b"#"
+  11u8 -> b"-"
+  12u8 -> b"+"
+  13u8 -> b" "
+  14u8 -> b" "
+  15u8 -> b"("
+  16u8 -> b")"
+  17u8 -> b"\n"
+  18u8 -> b":"
+  19u8 -> b"/"
+  20u8 -> b"%"
+  21u8 -> b"'"
+  22u8 -> x"c389"         // É
+  23u8 -> x"c3a9"         // é
+  24u8 -> b"_"
+  25u8 -> b"www."
+  26u8 -> b"http://"
+  27u8 -> b"https://"
+  28u8 -> x"c2a0"         // no-break space
+  29u8 -> x"e28892"       // −
+  30u8 -> x"e28093"       // –
+  31u8 -> b"co"
+  32u8 -> b"m"
+  33u8 -> b"&"
+  34u8 -> x"e28099"       // ’
+  35u8 -> x"e2809d"       // ”
+  36u8 -> b";"
+  37u8 -> b"!"
+  38u8 -> b"["
+  39u8 -> b"]"
+  40u8 -> b"\t"
+  41u8 -> x"c39f"         // ß
+  42u8 -> x"cf83"         // σ
+  43u8 -> b"the"
+  44u8 -> b"The"
+  45u8 -> b"\n"
+  46u8 -> x"e2809c"       // “
+  else -> x"e2808b"       // zero-width space
+}
+fun soup(t: &Bytes): Bytes {
+  var out = Bytes()
+  for (i in 0u64 until (if (t.len < 160u64) t.len else 160u64)) { val p = soupPiece(t[i]); putRange(out, p, 0u64, p.len) }
+  out
+}
+// Does w occur in t?
+fun occurs(t: &Bytes, w: &Bytes): Bool {
+  if (w.len == 0u64) { return true }
+  if (w.len > t.len) { return false }
+  for (i in 0u64 until t.len - w.len + 1u64) { if (startsWithAt(t, i, t.len, w)) { return true } }
+  false
+}
+// Every line of `found` is written somewhere in t.
+fun allFoundIn(found: &Bytes, t: &Bytes): Bool {
+  if (found.len == 0u64) { return true }
+  val s = lineStarts(found)
+  for (k in 0u64 until s.len) {
+    var w = Bytes()
+    putRange(w, found, s[k], lineEndAt(found, s, k))
+    if (w.len == 0u64 || !occurs(t, w)) { return false }
+  }
+  true
+}
+fun everyLine(found: &Bytes, first: U8): Bool {
+  if (found.len == 0u64) { return true }
+  val s = lineStarts(found)
+  for (k in 0u64 until s.len) { if (s[k] >= found.len || found[s[k]] != first) { return false } }
+  true
+}
+
+// The finders only ever give back pieces of the text, and finding again in what they found finds the
+// same list (so nothing is cut short or run together).
+law finds_are_pieces(t: Bytes): allFoundIn(findUrls(soup(t)), soup(t)) && allFoundIn(findEmails(soup(t)), soup(t))
+  && allFoundIn(findPhones(soup(t)), soup(t)) && allFoundIn(findHashtags(soup(t)), soup(t))
+  && allFoundIn(findMentions(soup(t)), soup(t)) && allFoundIn(findNumbers(soup(t)), soup(t))
+law finds_find_themselves(t: Bytes): findUrls(findUrls(soup(t))) == findUrls(soup(t)) && findEmails(findEmails(soup(t))) == findEmails(soup(t))
+  && findPhones(findPhones(soup(t))) == findPhones(soup(t)) && findHashtags(findHashtags(soup(t))) == findHashtags(soup(t))
+  && findMentions(findMentions(soup(t))) == findMentions(soup(t)) && findNumbers(findNumbers(soup(t))) == findNumbers(soup(t))
+law finds_have_their_mark(t: Bytes): everyLine(findHashtags(soup(t)), 35u8) && everyLine(findMentions(soup(t)), 64u8)
+  && emailsHaveOneAt(findEmails(soup(t))) && phonesHaveDigits(findPhones(soup(t)))
+fun emailsHaveOneAt(f: &Bytes): Bool {
+  if (f.len == 0u64) { return true }
+  val s = lineStarts(f)
+  for (k in 0u64 until s.len) {
+    var n = 0u64
+    for (i in s[k] until lineEndAt(f, s, k)) { if (f[i] == 64u8) { n = n + 1u64 } }
+    if (n != 1u64) { return false }
+  }
+  true
+}
+fun phonesHaveDigits(f: &Bytes): Bool {
+  if (f.len == 0u64) { return true }
+  val s = lineStarts(f)
+  for (k in 0u64 until s.len) {
+    var n = 0u64
+    for (i in s[k] until lineEndAt(f, s, k)) { if (isDigitByte(f[i])) { n = n + 1u64 } }
+    if (n < 7u64 || n > 15u64) { return false }
+  }
+  true
+}
+// The quick phone finder finds exactly what trying the pattern at every place finds.
+law phones_quick_is_plain(t: Bytes): phoneSpans(soup(t)) == phoneSpansPlain(soup(t))
+
+// Numbers: written with thousands separators (1,234,567 or 1.234.567 or 1 234 567) they read back as
+// the same whole number; with a decimal comma or point they read back exactly.
+law numbers_read_grouped(x: U64, sep: U8): numberStats(grouped(x, sepOfNum(sep))) == statsOfOne(dOfU64(x))
+  && findNumbers(grouped(x, sepOfNum(sep))) == grouped(x, sepOfNum(sep))
+  && (x < 1000000u64 || numberStats(grouped(x, b".")) == statsOfOne(dOfU64(x)))
+law numbers_read_decimals(x: U32, y: U16): numberStats(withDecimals(x, y, 46u8)) == statsOfOne(decTidy(withDecimals(x, y, 46u8)))
+  && numberStats(withDecimals(x, y, 44u8)) == statsOfOne(decTidy(withDecimals(x, y, 46u8)))
+// (one "." alone is a decimal point, 1.544, and a plain space splits two numbers, as before)
+fun sepOfNum(c: U8): Bytes = if (c % 3u8 == 0u8) b"," else if (c % 3u8 == 1u8) x"c2a0" else b"'"
+fun grouped(x: U64, sep: &Bytes): Bytes {
+  val d = dOfU64(x)
+  var out = Bytes()
+  for (i in 0u64 until d.len) {
+    if (i > 0u64 && (d.len - i) % 3u64 == 0u64) { putRange(out, sep, 0u64, sep.len) }
+    out.push(d[i])
+  }
+  out
+}
+// x then the point (or comma) then y with its digits (ending in 7, so no zeros are left at the end)
+fun withDecimals(x: U32, y: U16, point: U8): Bytes {
+  var out = dOfU64(x.toU64())
+  out.push(point)
+  val f = dOfU64(y.toU64() * 10u64 + 7u64)
+  putRange(out, f, 0u64, f.len)
+  // exactly three decimals after a comma read as thousands (1,234), as before: use four
+  if (f.len == 3u64) { out.push(55u8) }
+  out
+}
+fun statsOfOne(v: &Bytes): Bytes {
+  var out = Bytes()
+  putRange(out, v, 0u64, v.len); out.push(10u8)
+  val avg = decDiv(v, 1u64, 10u64)
+  putRange(out, avg, 0u64, avg.len); out.push(10u8)
+  putRange(out, v, 0u64, v.len); out.push(10u8)
+  putRange(out, v, 0u64, v.len); out.push(10u8)
+  out.push(49u8)
+  out
+}
+// Two texts on separate lines: the total of both is the sum of the totals, the count is the sum of
+// the counts, and the average is never below the smallest number or above the biggest.
+law numbers_add_up(t: Bytes, u: Bytes): statsAddUp(soup(t), soup(u))
+fun statLine(st: &Bytes, k: U64): Bytes {
+  if (st.len == 0u64) { return if (k == 4u64) b"0" else b"0" }
+  val s = lineStarts(st)
+  var o = Bytes()
+  putRange(o, st, s[k], lineEndAt(st, s, k))
+  o
+}
+fun statsAddUp(a: &Bytes, b: &Bytes): Bool {
+  val sa = numberStats(a)
+  val sb = numberStats(b)
+  val sab = numberStats(joinTexts(a, b))
+  if (decAdd(statLine(sa, 0u64), statLine(sb, 0u64)) != statLine(sab, 0u64)) { return false }
+  if (decAdd(statLine(sa, 4u64), statLine(sb, 4u64)) != statLine(sab, 4u64)) { return false }
+  sab.len == 0u64 || (decCmp(statLine(sab, 1u64), statLine(sab, 2u64)) != 0u32 && decCmp(statLine(sab, 1u64), statLine(sab, 3u64)) != 2u32)
+}
+
+// Sorting: the same lines come out, and in order (by length, by number, by the given ranks).
+law sort_lines_same(t: Bytes, r: Bytes, m: U8): sameLines(sortLines(soup(t), r, (m % 6u8).toU32(), 0u32), soup(t))
+law sort_lines_ordered(t: Bytes, r: Bytes): sortedBy(sortLines(soup(t), r, 4u32, 0u32), 4u32) && sortedBy(sortLines(soup(t), r, 5u32, 0u32), 5u32)
+  && sortedBy(sortLines(soup(t), r, 2u32, 1u32), 2u32) && sortedBy(sortLines(soup(t), r, 3u32, 1u32), 3u32)
+fun sortedBy(x: &Bytes, mode: U32): Bool {
+  val s = lineStarts(x)
+  for (k in 1u64 until s.len) {
+    val a0 = s[k - 1u64]
+    val b0 = lineEndAt(x, s, k - 1u64)
+    val a1 = s[k]
+    val b1 = lineEndAt(x, s, k)
+    if (mode == 4u32 && cpCount(x, a0, b0) > cpCount(x, a1, b1)) { return false }
+    if (mode == 5u32 && cpCount(x, a0, b0) < cpCount(x, a1, b1)) { return false }
+    if (mode == 2u32 && decCmp(firstNumber(x, a0, b0), firstNumber(x, a1, b1)) == 2u32) { return false }
+    if (mode == 3u32 && decCmp(firstNumber(x, a0, b0), firstNumber(x, a1, b1)) == 0u32) { return false }
+  }
+  true
+}
+// The first number on a line is read exactly, thousands separators and all.
+law first_number_exact(x: U64, sep: U8): firstNumber(lineWith(x, sep), 0u64, lineWith(x, sep).len) == dOfU64(x)
+fun lineWith(x: U64, sep: U8): Bytes {
+  var out = b"item "
+  val g = grouped(x, if (sep % 2u8 == 0u8) b"," else b" ")
+  putRange(out, g, 0u64, g.len)
+  putRange(out, b" pcs", 0u64, 4u64)
+  out
+}
+
+// Find and replace: nothing found means nothing changes; the length changes by exactly the
+// difference for each replacement; replacing a word by itself changes nothing; and replacing with a
+// mark that is not in the text and back again gives the text back.
+law replace_none_same(t: Bytes, f: U8, fl: U8): replaceCount(soup(t), soupPiece(f), (fl % 4u8).toU32()) > 0u64 || replacePlain(soup(t), soupPiece(f), b"XY", (fl % 4u8).toU32()) == soup(t)
+law replace_length(t: Bytes, u: Bytes, f: U8): replacePlain(soup(t), needle(t, f), soup(u), RP_CASE).len + replaceCount(soup(t), needle(t, f), RP_CASE) * needle(t, f).len
+  == soup(t).len + replaceCount(soup(t), needle(t, f), RP_CASE) * soup(u).len
+law replace_by_itself(t: Bytes, f: U8): replacePlain(soup(t), needle(t, f), needle(t, f), RP_CASE) == soup(t)
+law replace_and_back(t: Bytes, f: U8): needle(t, f).len == 0u64 || replacePlain(replacePlain(soup(t), needle(t, f), x"01", RP_CASE), x"01", needle(t, f), RP_CASE) == soup(t)
+law replace_whole_fewer(t: Bytes, f: U8): replaceCount(soup(t), needle(t, f), RP_WHOLE) <= replaceCount(soup(t), needle(t, f), 0u32)
+  && replaceCount(soup(t), needle(t, f), RP_CASE) <= replaceCount(soup(t), needle(t, f), 0u32)
+// A piece of the text itself, so that it is found.
+fun needle(t: &Bytes, f: U8): Bytes {
+  val s = soup(t)
+  var o = Bytes()
+  if (s.len == 0u64) { return o }
+  val a = (f.toU64() * 7u64) % s.len
+  var b = a + 1u64 + (f % 4u8).toU64()
+  if (b > s.len) { b = s.len }
+  // whole characters only
+  var x = a
+  while (x > 0u64 && (s[x] & 0xC0u8) == 0x80u8) decreases (x) { x = x - 1u64 }
+  while (b < s.len && (s[b] & 0xC0u8) == 0x80u8) decreases (s.len - b) { b = b + 1u64 }
+  putRange(o, s, x, b)
+  o
+}
+
+// Hiding: afterwards no email address or phone number can be found; every hidden thing is one ███;
+// and the rest of the text is kept, in order.
+law redact_leaves_none(t: Bytes): findEmails(redact(soup(t), RD_EMAIL | RD_PHONE, b"")) == b"" && findPhones(redact(soup(t), RD_EMAIL | RD_PHONE, b"")) == b""
+  && findUrls(redact(soup(t), RD_URL, b"")) == b""
+law redact_counts_blocks(t: Bytes, fl: U8): blocksIn(redact(soup(t), (fl % 16u8).toU32(), b"the, a")) == redactCount(soup(t), (fl % 16u8).toU32(), b"the, a")
+law redact_keeps_the_rest(t: Bytes, fl: U8): keptInOrder(redact(soup(t), (fl % 16u8).toU32(), b"the"), soup(t))
+fun blocksIn(x: &Bytes): U64 {
+  var n = 0u64
+  var i = 0u64
+  while (i + 9u64 <= x.len) decreases (x.len - i) {
+    if (startsWithAt(x, i, x.len, blockOf())) { n = n + 1u64; i = i + 9u64 } else { i = i + 1u64 }
+  }
+  n
+}
+// The pieces of x between the ███ marks are found in t, one after another.
+fun keptInOrder(x: &Bytes, t: &Bytes): Bool {
+  var from = 0u64
+  var a = 0u64
+  var i = 0u64
+  while (i <= x.len) decreases (x.len + 1u64 - i) {
+    val atBlock = i + 9u64 <= x.len && startsWithAt(x, i, x.len, blockOf())
+    if (atBlock || i == x.len) {
+      var piece = Bytes()
+      putRange(piece, x, a, i)
+      // find the piece in t at or after `from`
+      var hit = NO
+      var j = from
+      while (hit == NO && j + piece.len <= t.len) decreases (t.len + 1u64 - j) {
+        if (startsWithAt(t, j, t.len, piece)) { hit = j }
+        j = j + 1u64
+      }
+      if (hit == NO) { return false }
+      from = hit + piece.len
+      i = if (atBlock) i + 9u64 else i + 1u64
+      a = i
+    } else { i = i + 1u64 }
+  }
+  true
+}
+
+// Words typed twice: fixing twice is fixing once, nothing is left to find, and when nothing is found
+// nothing changes.
+law dup_fix_idempotent(t: Bytes): dupWordsFixed(dupWordsFixed(soup(t))) == dupWordsFixed(soup(t)) && dupWordsFound(dupWordsFixed(soup(t))) == b""
+law dup_none_same(t: Bytes): (dupWordsFound(soup(t)).len == 0u64) == (dupWordsFixed(soup(t)) == soup(t))
+
+// Repeated phrases: every phrase listed really comes that many times (counted the slow way), has
+// min to 8 words, and they are listed most often first.
+law phrases_true(t: Bytes, m: U8): phrasesOk(wordsOf(t), 2u32 + (m % 3u8).toU32())
+fun wordsOf(t: &Bytes): Bytes {
+  var out = Bytes()
+  for (i in 0u64 until (if (t.len < 30u64) t.len else 30u64)) {
+    if (i > 0u64) { out.push(10u8) }
+    val c = t[i] % 5u8
+    if (c == 0u8) { out.push(97u8) } else if (c == 1u8) { out.push(98u8) } else if (c == 2u8) { out.push(65u8) } else if (c == 3u8) { put(out, 0x3A3u32) } else { put(out, 0x3C2u32) }
+  }
+  out
+}
+fun phrasesOk(w: &Bytes, min: U32): Bool {
+  val r = repeatedPhrases(w, min)
+  if (r.len == 0u64) { return true }
+  // the words, folded
+  var folded = Bytes()
+  val ws = lineStarts(w)
+  for (k in 0u64 until ws.len) { if (k > 0u64) { folded.push(32u8) }; val key = lineKey(w, ws[k], lineEndAt(w, ws, k), LN_ICASE); putRange(folded, key, 0u64, key.len) }
+  folded.push(32u8)
+  val s = lineStarts(r)
+  var prev = NO
+  for (k in 0u64 until s.len) {
+    val a = s[k]
+    val b = lineEndAt(r, s, k)
+    var sp = a
+    while (sp < b && r[sp] != 32u8) decreases (b - sp) { sp = sp + 1u64 }
+    var cnt = 0u64
+    for (i in a until sp) { cnt = cnt * 10u64 + (r[i] - 48u8).toU64() }
+    if (prev != NO && cnt > prev) { return false }
+    prev = cnt
+    // the phrase, folded, with a space each side, counted in " " + words + " "
+    var ph = Bytes()
+    ph.push(32u8)
+    val key = lineKey(r, sp + 1u64, b, LN_ICASE)
+    putRange(ph, key, 0u64, key.len)
+    ph.push(32u8)
+    var words = 1u64
+    for (i in 0u64 until key.len) { if (key[i] == 32u8) { words = words + 1u64 } }
+    if (words < min.toU64() || words > 8u64 || cnt < 2u64) { return false }
+    var seen = 0u64
+    var full = Bytes()
+    full.push(32u8)
+    putRange(full, folded, 0u64, folded.len)
+    for (i in 0u64 until full.len) { if (startsWithAt(full, i, full.len, ph)) { seen = seen + 1u64 } }
+    if (seen != cnt) { return false }
+  }
+  true
+}
+
+// Markdown contents: every link name is different, and there are never more lines than headings.
+law toc_slugs_unique(t: Bytes, d: U8): slugsUnique(mdToc(mdSoup(t), 1u32 + (d % 6u8).toU32())) && lineTotalOf(mdToc(mdSoup(t), 6u32)) == mdHeadings(mdSoup(t))
+fun lineTotalOf(x: &Bytes): U64 = if (x.len == 0u64) 0u64 else lineTotal(x)
+fun mdSoup(t: &Bytes): Bytes {
+  var out = Bytes()
+  for (i in 0u64 until t.len) {
+    val c = t[i] % 12u8
+    if (c == 0u8) { out.push(10u8); out.push(35u8); out.push(32u8) }
+    else if (c == 1u8) { putRange(out, b"\n## ", 0u64, 4u64) }
+    else if (c == 2u8) { putRange(out, b"\n### ", 0u64, 5u64) }
+    else if (c == 3u8) { putRange(out, b"\n```\n", 0u64, 5u64) }
+    else if (c == 4u8) { out.push(65u8) }
+    else if (c == 5u8) { out.push(32u8) }
+    else if (c == 6u8) { out.push(45u8) }
+    else if (c == 7u8) { out.push(35u8) }
+    else if (c == 8u8) { put(out, 0x3A3u32) }
+    else if (c == 9u8) { putRange(out, b"[a](b)", 0u64, 6u64) }
+    else if (c == 10u8) { out.push(42u8) }
+    else { out.push(97u8) }
+  }
+  out
+}
+fun slugsUnique(toc: &Bytes): Bool {
+  if (toc.len == 0u64) { return true }
+  var seen = Map<Bytes, U64>()
+  val s = lineStarts(toc)
+  for (k in 0u64 until s.len) {
+    val b = lineEndAt(toc, s, k)
+    // the link name is after the last "](#", up to the ")" that ends the line
+    var at = NO
+    for (i in s[k] until b) { if (i + 3u64 <= b && toc[i] == 93u8 && toc[i + 1u64] == 40u8 && toc[i + 2u64] == 35u8) { at = i + 3u64 } }
+    if (at == NO || b == 0u64 || toc[b - 1u64] != 41u8) { return false }
+    var slug = Bytes()
+    putRange(slug, toc, at, b - 1u64)
+    if (seen.contains(slug)) { return false }
+    seen.set(slug, 0u64)
+  }
+  true
+}
+
+// Quotes: twice is once, no curly quote is left, and without "more" the text never gets longer.
+law quotes_idempotent(t: Bytes, m: U8): plainQuotes(plainQuotes(soup(t), (m % 2u8).toU32()), (m % 2u8).toU32()) == plainQuotes(soup(t), (m % 2u8).toU32())
+  && plainQuotes(soup(t), 0u32).len <= soup(t).len && !occurs(plainQuotes(soup(t), 0u32), x"e2809c") && !occurs(plainQuotes(soup(t), 0u32), x"e28099")
+law quotes_keep_plain_text(t: Bytes): plainQuotes(ascii(t), 1u32) == straightBackticks(ascii(t))
+fun straightBackticks(x: &Bytes): Bytes { var o = Bytes(); for (i in 0u64 until x.len) { o.push(if (x[i] == 96u8) 39u8 else x[i]) }; o }
+
+// Hidden spaces: none is left hidden, each line gets one ¶, and nothing else is added.
+law show_hides_nothing(t: Bytes): noHidden(showHidden(soup(t))) && countCodePoints(showHidden(soup(t))) == countCodePoints(soup(t)) + lineTotal(soup(t)) - 1u64
+fun noHidden(x: &Bytes): Bool {
+  var i = 0u64
+  while (i < x.len) decreases (x.len - i) {
+    val (c, k) = dec(x, i)
+    if (c != BAD && isHiddenCp(c)) { return false }
+    i = i + k
+  }
+  true
+}
+
+// Cleaning up e-mail or PDF text: twice is once; no line starts or ends with a space and there is
+// never more than one empty line; and without the options only spaces, line breaks and the hyphens
+// of split words go (every letter stays, in order).
+law unwrap_idempotent(t: Bytes, f: U8): unwrapText(unwrapText(soup(t), (f % 8u8).toU32()), (f % 8u8).toU32()) == unwrapText(soup(t), (f % 8u8).toU32())
+law unwrap_shape(t: Bytes, f: U8): trimOk(unwrapText(soup(t), (f % 8u8).toU32())) && !occurs(unwrapText(soup(t), (f % 8u8).toU32()), b"\n\n\n")
+law unwrap_keeps_letters(t: Bytes): noDash(unwrapText(soup(t), 0u32)) == noDash(unwrapPrep(soup(t)))
+fun noDash(x: &Bytes): Bytes {
+  var out = Bytes()
+  var i = 0u64
+  while (i < x.len) decreases (x.len - i) {
+    val (cp, k) = dec(x, i)
+    if (cp == BAD || !(isLineSpace(cp) || cp == 45u32)) { putRange(out, x, i, i + k) }
+    i = i + k
+  }
+  out
+}
+
+// Web page text: twice is once, and no line ends with a space and no three line breaks in a row.
+law html_tidy_idempotent(t: Bytes): tidyHtmlText(tidyHtmlText(soup(t))) == tidyHtmlText(soup(t)) && !occurs(tidyHtmlText(soup(t)), b"\n\n\n")
+  && !occurs(tidyHtmlText(soup(t)), b" \n") && !occurs(tidyHtmlText(soup(t)), b"\t\n")
+
+// ══ More laws (added by the independent check of these laws) ═══════
+// The soup above almost never holds a phone number or an e-mail address, so the laws about them were
+// nearly empty there. This one is mostly digits, separators, "@" and domain pieces: about half of the
+// texts hold a phone number, and many an e-mail address.
+fun richPiece(c: U8): Bytes = when (c % 32u8) {
+  0u8 -> b"0"
+  1u8 -> b"1"
+  2u8 -> b"2"
+  3u8 -> b"3"
+  4u8 -> b"4"
+  5u8 -> b"5"
+  6u8 -> b"7"
+  7u8 -> b"9"
+  8u8 -> b" "
+  9u8 -> b" "
+  10u8 -> b"-"
+  11u8 -> b"."
+  12u8 -> b"("
+  13u8 -> b")"
+  14u8 -> b"+"
+  15u8 -> b"\n"
+  16u8 -> b"a"
+  17u8 -> b"the the"
+  18u8 -> b"@"
+  19u8 -> b"x.y@"
+  20u8 -> b"mail"
+  21u8 -> b".com"
+  22u8 -> b"@a.de"
+  23u8 -> x"c3a9"         // é
+  24u8 -> b"_"
+  25u8 -> b","
+  26u8 -> b"2024-01-15"
+  27u8 -> x"e28093"       // –
+  28u8 -> b"00"
+  29u8 -> b"The"
+  30u8 -> b"the"
+  else -> x"c2a0"         // no-break space
+}
+fun richSoup(t: &Bytes): Bytes {
+  var out = Bytes()
+  for (i in 0u64 until (if (t.len < 160u64) t.len else 160u64)) { val p = richPiece(t[i]); putRange(out, p, 0u64, p.len) }
+  out
+}
+
+// Phone numbers and e-mail addresses, on text full of them: the quick phone finder finds what the plain
+// pattern finds; what is found is a piece of the text, found again by itself, 7 to 15 digits or one "@";
+// and once hidden, none can be found.
+law rich_phones_quick_is_plain(t: Bytes): phoneSpans(richSoup(t)) == phoneSpansPlain(richSoup(t))
+law rich_finds(t: Bytes): allFoundIn(findPhones(richSoup(t)), richSoup(t)) && allFoundIn(findEmails(richSoup(t)), richSoup(t))
+  && findPhones(findPhones(richSoup(t))) == findPhones(richSoup(t)) && findEmails(findEmails(richSoup(t))) == findEmails(richSoup(t))
+  && phonesHaveDigits(findPhones(richSoup(t))) && emailsHaveOneAt(findEmails(richSoup(t))) && noPhoneIsDate(findPhones(richSoup(t)))
+law rich_redact_leaves_none(t: Bytes): findEmails(redact(richSoup(t), RD_EMAIL | RD_PHONE, b"")) == b""
+  && findPhones(redact(richSoup(t), RD_EMAIL | RD_PHONE, b"")) == b""
+  && findPhones(redact(richSoup(t), RD_PHONE, b"")) == b""
+  && keptInOrder(redact(richSoup(t), RD_EMAIL | RD_PHONE, b""), richSoup(t))
+  && blocksIn(redact(richSoup(t), RD_EMAIL | RD_PHONE, b"")) == redactCount(richSoup(t), RD_EMAIL | RD_PHONE, b"")
+fun noPhoneIsDate(f: &Bytes): Bool {
+  if (f.len == 0u64) { return true }
+  val s = lineStarts(f)
+  for (k in 0u64 until s.len) { if (startsWithAt(f, s[k], lineEndAt(f, s, k), b"2024-01-15") && lineEndAt(f, s, k) - s[k] == 10u64) { return false } }
+  true
+}
+
+// Hiding: the words asked for (whole words, capitals ignored) and, with "all numbers", every digit are gone;
+// with everything chosen no e-mail address or phone number is left, and no web address once e-mail, phone
+// and web addresses are chosen. (With "all numbers" too, hiding the 2 of "2http://x" can leave a web
+// address that was not one before, as the old tool did.)
+law redact_hides_words_and_digits(t: Bytes): replaceCount(redact(soup(t), 0u32, b" the , a"), b"the", RP_WHOLE_NOUS) == 0u64
+  && replaceCount(redact(soup(t), 0u32, b" the , a"), b"a", RP_WHOLE_NOUS) == 0u64
+  && !anyDigit(redact(richSoup(t), RD_NUM, b""))
+  && findUrls(redact(soup(t), RD_EMAIL | RD_PHONE | RD_URL, b"")) == b"" && findEmails(redact(richSoup(t), 15u32, b"")) == b""
+  && findPhones(redact(richSoup(t), 15u32, b"")) == b""
+fun anyDigit(x: &Bytes): Bool {
+  for (i in 0u64 until x.len) { if (isDigitByte(x[i])) { return true } }
+  false
+}
+
+// Hidden spaces: the counts agree with the marks drawn (soup has no · → ⍽ ⸱ or ‐ of its own).
+// (The text gets a final line break, so that its last line is shown with a ¶ too.)
+law show_counts_agree(t: Bytes): cpOcc(showHidden(soupNl(t)), 0xB7u32) == hiddenCount(soupNl(t), 0u32)
+  && cpOcc(showHidden(soupNl(t)), 0x2192u32) == hiddenCount(soupNl(t), 1u32)
+  && cpOcc(showHidden(soupNl(t)), 0x237Du32) == hiddenCount(soupNl(t), 2u32)
+  && cpOcc(showHidden(soupNl(t)), 0x2E31u32) + cpOcc(showHidden(soupNl(t)), 0x2010u32) == hiddenCount(soupNl(t), 3u32)
+  && occCount(showHidden(soupNl(t)), x"c2b7c2b6") + occCount(showHidden(soupNl(t)), x"e28692c2b6") == hiddenCount(soupNl(t), 4u32)
+fun soupNl(t: &Bytes): Bytes = joinWith(soup(t), b"\n", b"")
+fun cpOcc(x: &Bytes, c: U32): U64 {
+  var n = 0u64
+  var i = 0u64
+  while (i < x.len) decreases (x.len - i) { val (cp, k) = dec(x, i); if (cp == c) { n = n + 1u64 }; i = i + k }
+  n
+}
+fun occCount(t: &Bytes, w: &Bytes): U64 {
+  if (w.len == 0u64 || w.len > t.len) { return 0u64 }
+  var n = 0u64
+  for (i in 0u64 until t.len - w.len + 1u64) { if (startsWithAt(t, i, t.len, w)) { n = n + 1u64 } }
+  n
+}
+
+// Sorting A to Z and Z to A follows the ranks it is given (here: each line's length as its rank),
+// numbers that tie are in rank order, and lines with the same rank keep their order.
+law sort_follows_ranks(t: Bytes): sortedBy(sortLines(soup(t), lenRanks(soup(t)), 0u32, 0u32), 4u32)
+  && sortedBy(sortLines(soup(t), lenRanks(soup(t)), 1u32, 0u32), 5u32)
+  && numThenLen(sortLines(soup(t), lenRanks(soup(t)), 2u32, 1u32), false)
+  && numThenLen(sortLines(soup(t), lenRanks(soup(t)), 3u32, 1u32), true)
+  && sortLines(soup(t), b"", 0u32, 0u32) == soup(t) && sortLines(soup(t), b"", 1u32, 0u32) == soup(t)
+  && sortLines(soup(t), b"", 2u32, 1u32) == sortLinesByKey(dropBlankLines(soup(t)), numKeys(dropBlankLines(soup(t))))
+fun lenRanks(t: &Bytes): Bytes {
+  val s = lineStarts(t)
+  var r = Bytes()
+  for (k in 0u64 until s.len) { putU32(r, cpCount(t, s[k], lineEndAt(t, s, k))) }
+  r
+}
+// Each line's first number, as a rank among the numbers (8 bytes a line), for sortLinesByKey.
+fun numKeys(t: &Bytes): Bytes {
+  val s = lineStarts(t)
+  var out = Bytes()
+  for (k in 0u64 until s.len) {
+    var below = 0u64
+    val v = firstNumber(t, s[k], lineEndAt(t, s, k))
+    for (j in 0u64 until s.len) { if (decCmp(firstNumber(t, s[j], lineEndAt(t, s, j)), v) == 0u32) { below = below + 1u64 } }
+    for (b in 0u64 until 8u64) { out.push((below >> (8u64 * b)).truncU8()) }
+  }
+  out
+}
+fun numThenLen(x: &Bytes, desc: Bool): Bool {
+  val s = lineStarts(x)
+  for (k in 1u64 until s.len) {
+    val a0 = s[k - 1u64]
+    val b0 = lineEndAt(x, s, k - 1u64)
+    val a1 = s[k]
+    val b1 = lineEndAt(x, s, k)
+    val c = decCmp(firstNumber(x, a0, b0), firstNumber(x, a1, b1))
+    if (c == (if (desc) 0u32 else 2u32)) { return false }
+    if (c == 1u32 && cpCount(x, a0, b0) > cpCount(x, a1, b1)) { return false }
+  }
+  true
+}
+
+// The numbers: the smallest is not above any number found and the biggest not below, and both are
+// among the numbers found.
+law numbers_low_high(t: Bytes): lowHighOk(soup(t)) && lowHighOk(richSoup(t))
+fun lowHighOk(t: &Bytes): Bool {
+  val st = numberStats(t)
+  if (st.len == 0u64) { return findNumbers(t).len == 0u64 }
+  val lo = statLine(st, 2u64)
+  val hi = statLine(st, 3u64)
+  val sp = numSpans(t)
+  var loSeen = false
+  var hiSeen = false
+  var q = 0u64
+  while (q + 1u64 < sp.len) decreases (sp.len - q) {
+    var m = Bytes()
+    putRange(m, t, sp[q], sp[q + 1u64])
+    val v = parseNum(m)
+    if (decCmp(lo, v) == 2u32 || decCmp(v, hi) == 2u32) { return false }
+    if (v == lo) { loSeen = true }
+    if (v == hi) { hiSeen = true }
+    q = q + 2u64
+  }
+  loSeen && hiSeen
+}
+
+// Web addresses start with http://, https:// or www. and never end with a full stop, comma or bracket.
+law urls_look_right(t: Bytes): urlsClean(findUrls(soup(t)))
+fun urlsClean(f: &Bytes): Bool {
+  if (f.len == 0u64) { return true }
+  val s = lineStarts(f)
+  for (k in 0u64 until s.len) {
+    val a = s[k]
+    val b = lineEndAt(f, s, k)
+    if (!(startsCi(f, a, b"http://") || startsCi(f, a, b"https://") || startsCi(f, a, b"www."))) { return false }
+    if (trimEndPunct(f, a, b) != b) { return false }
+  }
+  true
+}
+
+// Find and replace: with capitals ignored, writing the text and the word in capitals finds the same
+// number of places; and a capital is kept at the start ("Colour" → "Color").
+law replace_ignores_case(t: Bytes, f: U8): replaceCount(capsOf(soup(t)), capsOf(needle(t, f)), 0u32) == replaceCount(soup(t), needle(t, f), 0u32)
+  && replaceCount(capsOf(soup(t)), needle(t, f), 0u32) == replaceCount(soup(t), needle(t, f), 0u32)
+law replace_examples(): replacePlain(b"Colour colour COLOUR", b"colour", b"color", 0u32) == b"Color color Color"
+  && replacePlain(b"Colour colour", b"colour", b"color", RP_CASE) == b"Colour color"
+  && replacePlain(b"the theme bathe the_x the", b"the", b"X", RP_WHOLE) == b"X theme bathe the_x X"
+  && replaceCount(b"aaaa", b"aa", 0u32) == 2u64 && replacePlain(x"cf83cf82cea3", x"cea3", b"s", 0u32) == b"ssS"
+
+// Words typed twice: any word said twice (in any capitals, after spaces or one line break) is found and
+// written once; three times is one find; an empty line between, or a longer second word, is not a slip;
+// and fixing only ever takes things out.
+law dup_finds_repeats(t: Bytes, s: U8): dupWordsFixed(joinWith(letterWord(t), dupGap(s), capsOf(letterWord(t)))) == letterWord(t)
+  && dupWordsFound(joinWith(letterWord(t), dupGap(s), letterWord(t))) == found12(1u64, 0u64, 2u64 * letterWord(t).len + dupGap(s).len)
+  && dupWordsFixed(joinWith(joinWith(b"<", letterWord(t), b""), b" ", joinWith(letterWord(t), b" ", joinWith(letterWord(t), b">", b"")))) == joinWith(b"<", letterWord(t), b">")
+  && dupWordsFound(joinWith(letterWord(t), b"\n\n", letterWord(t))) == b""
+  && dupWordsFound(joinWith(letterWord(t), b" ", joinWith(letterWord(t), b"x", b""))) == b""
+law dup_only_takes_out(t: Bytes): isSubseq(dupWordsFixed(soup(t)), soup(t)) && isSubseq(dupWordsFixed(richSoup(t)), richSoup(t))
+  && dupWordsFixed(dupWordsFixed(richSoup(t))) == dupWordsFixed(richSoup(t)) && dupWordsFound(dupWordsFixed(richSoup(t))) == b""
+fun joinWith(a: &Bytes, m: &Bytes, b: &Bytes): Bytes { var o = Bytes(); putRange(o, a, 0u64, a.len); putRange(o, m, 0u64, m.len); putRange(o, b, 0u64, b.len); o }
+fun dupGap(s: U8): Bytes = if (s % 4u8 == 0u8) b" " else if (s % 4u8 == 1u8) b"\t" else if (s % 4u8 == 2u8) b" \n " else x"c2a0"
+// A word of 1 to 8 letters (small, capital, accented, Greek).
+fun letterWord(t: &Bytes): Bytes {
+  var o = Bytes()
+  for (i in 0u64 until (if (t.len < 8u64) t.len else 8u64)) {
+    val c = t[i] % 6u8
+    if (c == 0u8) { o.push(97u8) } else if (c == 1u8) { o.push(66u8) } else if (c == 2u8) { put(o, 0xE9u32) }
+    else if (c == 3u8) { put(o, 0x3C3u32) } else if (c == 4u8) { put(o, 0x3A3u32) } else { put(o, 0xDFu32) }
+  }
+  if (o.len == 0u64) { o.push(97u8) }
+  o
+}
+fun found12(line: U64, a: U64, b: U64): Bytes { var o = Bytes(); putU32(o, line); putU32(o, a); putU32(o, b); o }
+// x is t with some bytes taken out.
+fun isSubseq(x: &Bytes, t: &Bytes): Bool {
+  var j = 0u64
+  for (i in 0u64 until t.len) { if (j < x.len && x[j] == t[i]) { j = j + 1u64 } }
+  j == x.len
+}
+
+// Repeated phrases: a group of min to 8 words said twice (with another word between) is always listed.
+law phrases_find_repeats(t: Bytes, m: U8): phraseListed(t, 2u32 + (m % 3u8).toU32())
+fun phraseListed(t: &Bytes, min: U32): Bool {
+  val k = min.toU64() + (t.len % (9u64 - min.toU64()))
+  var w = Bytes()
+  for (i in 0u64 until k) {
+    if (i > 0u64) { w.push(10u8) }
+    val c = if (i < t.len) t[i] % 4u8 else 0u8
+    if (c == 0u8) { w.push(97u8) } else if (c == 1u8) { w.push(66u8) } else if (c == 2u8) { put(w, 0x3A3u32) } else { put(w, 0x3C2u32) }
+  }
+  val r = repeatedPhrases(joinWith(w, b"\nq\n", w), min)
+  var want = lineKey(w, 0u64, w.len, LN_ICASE)
+  for (i in 0u64 until want.len) { if (want[i] == 10u8) { want[i] = 32u8 } }
+  if (r.len == 0u64) { return false }
+  val s = lineStarts(r)
+  for (q in 0u64 until s.len) {
+    val b = lineEndAt(r, s, q)
+    var sp = s[q]
+    while (sp < b && r[sp] != 32u8) decreases (b - sp) { sp = sp + 1u64 }
+    if (sp < b && lineKey(r, sp + 1u64, b, LN_ICASE) == want) { return true }
+  }
+  false
+}
+
+// Markdown contents, on examples checked against GitHub's links: small letters, signs left out, spaces
+// to "-", a repeated heading gets "-1"; levels indented; headings in ``` blocks skipped; links and * _ `
+// taken out of the text; closing #s go only after a space; 7 #s or no space is not a heading.
+law toc_examples(): mdToc(b"# Hello World\n## Sub Part\n# Hello World", 6u32) == b"- [Hello World](#hello-world)\n  - [Sub Part](#sub-part)\n- [Hello World](#hello-world-1)"
+  && mdToc(b"## A\n### B\n#### C", 2u32) == b"- [A](#a)\n  - [B](#b)"
+  && mdToc(b"```\n# not\n```\n# Yes [link](http://x) *b* `c`", 6u32) == b"- [Yes link b c](#yes-link-b-c)"
+  && mdToc(x"2320436166c3a92026204372c3a86d653a2031303025", 6u32) == x"2d205b436166c3a92026204372c3a86d653a20313030255d2823636166c3a92d2d6372c3a86d652d31303029"
+  && mdToc(b"# C# closing ##\n# a\n# a-1\n# a", 6u32) == b"- [C# closing](#c-closing)\n- [a](#a)\n- [a-1](#a-1)\n- [a](#a-2)"
+  && mdHeadings(b"no heading\n#nospace\n####### seven\n#\n# ") == 0u64
+
+// Quotes, proven for every character: with "more" off only quote marks change, and into a plain " or ';
+// letters and digits never change, whatever is chosen.
+law quote_only_quotes(c: U32): quoteCp(c, 0u32) == c || quoteCp(c, 0u32) == 34u32 || quoteCp(c, 0u32) == 39u32
+  proof by bv
+law quote_keeps_letters(c: U32, m: U32): !(isCased(c) || isLowerCp(c) || isDigitCp(c)) || quoteCp(c, m) == c
+  proof by bv
+law quote_more_gives(c: U32, m: U32): quoteCp(c, m) == c || quoteCp(c, m) == 34u32 || quoteCp(c, m) == 39u32 || quoteCp(c, m) == 45u32
+  || quoteCp(c, m) == 32u32 || quoteCp(c, m) == Q_DROP || quoteCp(c, m) == Q_DOTS
+  proof by bv
+
+// Finders, on examples: what a person would pick out by hand.
+law finds_examples(): findMentions(b"hi @john, mail me@example.com or @jane_doe. @bob.smith. @_x") == b"@john\n@jane_doe\n@bob.smith\n@_x"
+  && findHashtags(b"#tag #2024 a#b &#x #ok_1 x/#y (#z)") == b"#tag\n#ok_1\n#z"
+  && findEmails(b"Write to Mary.Smith@mail.example.co.uk, or a@b.c (not), x@y.com.") == b"Mary.Smith@mail.example.co.uk\nx@y.com"
+  && findPhones(b"Call +44 20 7946 0958 or (020) 7946-0958; date 2024-01-15, pi 3.14159265, short 12345, 555.123.4567.") == b"+44 20 7946 0958\n(020) 7946-0958\n555.123.4567"
+  && findUrls(b"See https://example.com/a?b=1. Or (www.site.org), http://x.y/z\" and https:// alone") == b"https://example.com/a?b=1\nwww.site.org\nhttp://x.y/z"
+  && findNumbers(b"Paid 1,234.50 and 1.234,50 and 12% on 2024") == b"1,234.50\n1.234,50\n12%\n2024"
+  && findNumbers(x"78322061312c352076332e3020c3a9342078323320372e") == b"7" && findMentions(b"hi @b") == b"@b"
+  && numberStats(b"Paid 1,234.50 and 1.234,50 and -5") == b"2464\n821.3333333333\n-5\n1234.5\n3"
+
+// Cleaning up copied text and web page text, on examples.
+law unwrap_examples(): unwrapText(b"This is a long sen-\ntence that was\nbroken.\n\nPage 2 of 9\n- item one\n- item two", UW_PAGES) == b"This is a long sentence that was broken.\n\n- item one\n- item two"
+  && unwrapText(b"> Hello there\n> how are you\n>\n> Bye.", UW_QUOTES) == b"Hello there how are you\n\nBye."
+  && unwrapText(b"One.\nTwo.", 0u32) == b"One.\nTwo." && unwrapText(b"One.\nTwo.", UW_ALL) == b"One. Two."
+  && unwrapText(b"Choose:\nA) red\nB) blue", 0u32) == b"Choose:\nA) red\nB) blue" && unwrapText(b"see\n!) here", 0u32) == b"see !) here"
+  && tidyHtmlText(x"780a202020e280a2206974656d0a09097920200a0a0a0a7a2020") == x"780a20e280a2206974656d0a790a0a7a"
+
+// More examples, for the places the random laws did not pin down (found by mutation testing): "all numbers"
+// hides each run of digits and . , / - : as one block; HTML tags leave a heading's link; hidden-character
+// marks, and a broken byte kept as it is; a word alone is no web address; empty inputs.
+law more_examples(): redact(b"Acct 12-34/56, on 1.5:30 x9 and 7.", RD_NUM, b"") == x"4163637420e29688e29688e296882c206f6e20e29688e29688e296882078e29688e29688e2968820616e6420e29688e29688e296882e"
+  && redactCount(b"Acct 12-34/56, on 1.5:30 x9 and 7.", RD_NUM, b"") == 4u64
+  && mdToc(b"# Use <b>bold</b> text", 6u32) == b"- [Use <b>bold</b> text](#use-bold-text)"
+  && showHidden(x"6120620963c2a0640ae2808b65") == x"61c2b762e2869263e28dbd64c2b60ae2b8b165"
+  && showHidden(x"61ff0a") == x"61ffc2b60a"
+  && findUrls(b"hello world, what") == b"" && dupWordsFound(b"ok") == b"" && replacePlain(b"abc", b"", b"x", 0u32) == b"abc"
+  && plainQuotes(x"61ffe2809c", 1u32) == x"61ff22" && unwrapText(b"\n\n Hi", 0u32) == b"Hi" && tidyHtmlText(b"\n\n Hi") == b"Hi"

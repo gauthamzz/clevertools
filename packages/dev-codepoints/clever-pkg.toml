@@ -1,0 +1,6 @@
+[registry]
+name = "@gauthamzz/dev_codepoints"
+version = "0.1.0"
+description = "UTF-8 text to decimal code points and back; laws: UTF-8 encode/decode proven (bv) for every code point, well-formed, text round trip"
+license = "MIT"
+keywords = ["unicode", "utf8", "codepoint", "ascii"]

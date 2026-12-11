@@ -1,0 +1,7 @@
+{ "version": 1, "lean": "4.34.0", "source": "src/calc-decimal.clvr", "source_sha256": "sha256:48cd6ad4ddf8fa7b68f4087c3af2292f29b1770d8f0b32334bc643c2fcfa9783",
+  "laws": [
+    { "name": "decimal_round_trip", "kind": "law", "key": "sha256:c1212912fbecdc8bc259d623394b8f024c7d5f1a8c589d2ed60a86fb9ff051fa", "status": "unproven" },
+    { "name": "decimal_fewer_digits_round", "kind": "law", "key": "sha256:fc54bf72bb784dda3231257e36be1c981d4f7dbc5d017c919b918282eb397fa8", "status": "unproven" },
+    { "name": "decimal_whole_scaled", "kind": "law", "key": "sha256:8ede7d779bcacfe1ee8dc0e714c7b2f6f27532a237185ba8485a252f2257435a", "status": "unproven" },
+    { "name": "decimal_refuses_junk", "kind": "law", "key": "sha256:5ad1118aa4940c58d12da1da422206cc9e891255cf0480102fe723b497ed9efd", "status": "unproven" },
+    { "name": "decimal_known", "kind": "law", "key": "sha256:550ab9eac79edaf4f0d236e826fe8d80995b563ee5057ecb365a5de2c7e03d29", "status": "unproven" } ] }

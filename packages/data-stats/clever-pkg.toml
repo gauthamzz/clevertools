@@ -1,0 +1,6 @@
+[registry]
+name = "@gauthamzz/data_stats"
+version = "0.1.0"
+description = "Statistics of a list of doubles: count, Kahan total, mean, median, quartiles, Excel PERCENTILE.INC, variance and standard deviation (sample and population), modes, percent rank; laws: min <= median <= max, percentile monotone and exact at 0/100, variance 0 iff all equal, exact integer totals (tested), sort-key order (proven by bv)."
+license = "MIT"
+keywords = ["statistics", "mean", "median", "percentile", "variance", "standard-deviation", "mode", "laws"]

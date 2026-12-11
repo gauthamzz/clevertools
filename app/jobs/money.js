@@ -470,70 +470,97 @@ calc({
   },
 });
 
+// ── The calculators below run on the money core (cores/money.clvr, blocks money-exact and money-growth) ──
+// JS only reads the boxes, turns them into whole units for the core, and formats what comes back:
+//   amounts → whole pence/cents, rates → millionths, years → thousandths, hours/days/weeks → hundredths.
+// The core answers in whole pence/cents and hundredths of a percent, rounded once, halves away from zero.
+const NONE = -(2n ** 63n);
+const toC = x => BigInt(Math.round(x * 100));          // money → whole minor units
+const toPpm = pct => BigInt(Math.round(pct * 1e4));    // percent → millionths
+const toMilli = x => BigInt(Math.round(x * 1000));     // years, quantities → thousandths
+const toHund = x => BigInt(Math.round(x * 100));       // hours, days, weeks → hundredths
+const words64 = b => { const dv = new DataView(b.buffer, b.byteOffset, b.byteLength); return Array.from({ length: b.length / 8 }, (_, i) => { const v = dv.getBigInt64(i * 8, true); return v === NONE ? null : Number(v); }); };
+const one64 = v => (v === NONE ? null : Number(v));
+const TOO_BIG = 'Those numbers are too big to work out. Try smaller ones.';
+async function M(fn, ...args) {
+  const a = await api();
+  // Numbers past 64 bits would wrap on the way into the core: stop them here.
+  if (args.some(x => typeof x === 'bigint' && (x >= 2n ** 63n || x < -(2n ** 63n)))) throw new Error(TOO_BIG);
+  let r;
+  try { r = a[fn](...args); } catch (e) { if (e?.name === 'CleverTrap' || e instanceof RangeError) throw new Error(TOO_BIG); throw e; }
+  return r instanceof Uint8Array ? words64(r) : one64(r);
+}
+const fmtC = (c, o, dp = 2) => c == null ? '—' : fmt(c / 100, o, dp);
+const pctBp = (bp, dp = 2) => bp == null ? '—' : pctS(bp / 100, dp);
+const months12 = (yrs, max = 1200) => { const m = Math.round(yrs * 12); if (m > max) throw new Error('Type 100 years or fewer.'); return m; };
+const MONEY_VERIFIED = 'Worked out in whole pence or cents, with one rule: half a penny rounds up. Checked on thousands of random examples.';
+
 calc({
   id: 'calc-simple-interest', name: 'Work out simple interest', help: 'Interest on the starting amount only', glyph: 'SI',
   words: 'simple interest calculator principal rate time',
+  verified: 'Worked out to the penny, rounded once. Checked on thousands of random examples: the interest is the amount × the rate × the time to within half a penny, and more money, a higher rate or a longer time never gives less interest.',
   options: [n('amount', 'Starting amount', 1000), n('rate', 'Interest rate a year', 5, { unit: '%' }), n('years', 'For how many years', 3), curOpt],
-  run({ options: o }) {
+  async run({ options: o }) {
     const P = money(o.amount, 'the amount'), r = pos(o.rate, 'the rate'), t = pos(o.years, 'the years');
-    const I = Math.round(P * r * t) / 100;
-    return { headline: `${fmt(I, o)} interest`, rows: [['Amount at the end', fmt(P + I, o)], ['Interest each year', fmt(P * r / 100, o)]], sub: NOT_ADVICE };
+    const [I, end, yearly] = await M('calcSimpleInterest', toC(P), toPpm(r), toMilli(t));
+    return { headline: `${fmtC(I, o)} interest`, rows: [['Amount at the end', fmtC(end, o)], ['Interest each year', fmtC(yearly, o)]], sub: NOT_ADVICE };
   },
 });
 
 calc({
   id: 'calc-compound-interest', name: 'Work out compound interest', help: 'How savings grow when interest earns interest', glyph: 'CI',
   words: 'compound interest calculator savings growth monthly deposit apy',
+  verified: 'Checked on thousands of random examples: it never gives less than simple interest, more money, rate or time never gives less, and each year’s row adds up exactly: what you put in plus interest is the total.',
   options: [n('amount', 'Starting amount', 1000), n('add', 'Added each month', 100), n('rate', 'Interest rate a year', 5, { unit: '%' }), n('years', 'For how many years', 10),
     { id: 'often', label: 'Interest added', type: 'select', default: '12', choices: [{ value: '1', label: 'Once a year' }, { value: '4', label: 'Every 3 months' }, { value: '12', label: 'Every month' }, { value: '365', label: 'Every day' }] }, curOpt],
-  run({ options: o }) {
-    const P = money(o.amount ?? 0, 'the amount'), add = money(o.add ?? 0, 'the monthly amount'), r = pos(o.rate, 'the rate') / 100, yrs = pos(o.years, 'the years');
+  async run({ options: o }) {
+    const P = money(o.amount ?? 0, 'the amount'), add = money(o.add ?? 0, 'the monthly amount'), r = pos(o.rate, 'the rate'), yrs = pos(o.years, 'the years');
     if (yrs > 100) throw new Error('Type 100 years or fewer.');
-    const k = +o.often, monthly = Math.pow(1 + r / k, k / 12) - 1;
-    let bal = P, put = P;
+    const [bal, put, interest, aer, ...rest] = await M('calcCompound', toC(P), toC(add), toPpm(r), +o.often || 12, months12(yrs));
     const tbl = [];
-    for (let m = 1; m <= Math.round(yrs * 12); m++) {
-      bal = bal * (1 + monthly) + add; put += add;
-      if (m % 12 === 0) tbl.push([`Year ${m / 12}`, fmt(put, o), fmt(bal - put, o), fmt(bal, o)]);
-    }
-    return { headline: fmt(bal, o), sub: `after ${num(yrs)} years. ${NOT_ADVICE}`, rows: [['You put in', fmt(put, o)], ['Interest earned', fmt(bal - put, o)], ['Yearly rate with compounding (AER)', pctS((Math.pow(1 + r / k, k) - 1) * 100)]], table: { head: ['Year', 'Put in', 'Interest', 'Total'], rows: tbl } };
+    for (let i = 0; i < rest.length; i += 3) tbl.push([`Year ${i / 3 + 1}`, fmtC(rest[i], o), fmtC(rest[i + 1], o), fmtC(rest[i + 2], o)]);
+    return { headline: fmtC(bal, o), sub: `after ${num(yrs)} years. ${NOT_ADVICE}`, rows: [['You put in', fmtC(put, o)], ['Interest earned', fmtC(interest, o)], ['Yearly rate with compounding (AER)', pctBp(aer)]], table: { head: ['Year', 'Put in', 'Interest', 'Total'], rows: tbl } };
   },
 });
 
 calc({
   id: 'calc-savings-goal', name: 'How much to save each month', help: 'To reach a savings goal by a date', glyph: 'GOAL',
   words: 'savings goal calculator monthly saving target plan',
+  verified: 'Checked on thousands of random examples: saving this much each month always reaches your goal, and a penny less a month would not.',
   options: [n('goal', 'Your goal', 10000), n('have', 'Already saved', 0), n('years', 'In how many years', 3), n('rate', 'Interest rate a year', 3, { unit: '%' }), curOpt],
-  run({ options: o }) {
-    const G = money(o.goal, 'your goal'), H = money(o.have ?? 0, 'what you have'), yrs = pos(o.years, 'the years'), r = pos(o.rate ?? 0, 'the rate') / 1200;
-    const m = Math.round(yrs * 12);
+  async run({ options: o }) {
+    const G = money(o.goal, 'your goal'), H = money(o.have ?? 0, 'what you have'), yrs = pos(o.years, 'the years'), r = pos(o.rate ?? 0, 'the rate');
+    const m = months12(yrs);
     if (!m) throw new Error('Type at least one month.');
-    const fvHave = H * Math.pow(1 + r, m);
-    const need = Math.max(0, G - fvHave), per = r ? need * r / (Math.pow(1 + r, m) - 1) : need / m;
-    return { headline: per ? `${fmt(per, o)} a month` : 'You’ll get there already', sub: `for ${m} months. ${NOT_ADVICE}`, rows: [['You put in', fmt(H + per * m, o)], ['Interest helps with', fmt(Math.max(0, G - H - per * m), o)]] };
+    const [per, put, helps] = await M('calcSavingsGoal', toC(G), toC(H), toPpm(r), m);
+    return { headline: per ? `${fmtC(per, o)} a month` : 'You’ll get there already', sub: `for ${m} months. ${NOT_ADVICE}`, rows: [['You put in', fmtC(put, o)], ['Interest helps with', fmtC(helps, o)]] };
   },
 });
 
 calc({
   id: 'calc-sip', name: 'Work out what a monthly investment grows to', help: 'Systematic investment plan (SIP)', glyph: 'SIP',
   words: 'sip calculator systematic investment plan mutual fund monthly investment returns',
+  verified: 'Checked on thousands of random examples: it is never less than what you pay in, exactly that at 0%, and a higher return never gives less.',
   options: [n('monthly', 'Invested each month', 5000), n('rate', 'Expected return a year', 12, { unit: '%' }), n('years', 'For how many years', 10), { ...curOpt, default: LOCAL_CUR === 'GBP' ? 'INR' : LOCAL_CUR }],
-  run({ options: o }) {
-    const P = money(o.monthly, 'the monthly amount'), i = pos(o.rate, 'the return') / 1200, m = Math.round(pos(o.years, 'the years') * 12);
-    const fv = i ? P * ((Math.pow(1 + i, m) - 1) / i) * (1 + i) : P * m;
-    return { headline: fmt(fv, o, 0), sub: `after ${m} months. Returns are not guaranteed. ${NOT_ADVICE}`, rows: [['You invest', fmt(P * m, o, 0)], ['Estimated gain', fmt(fv - P * m, o, 0)]] };
+  async run({ options: o }) {
+    const P = money(o.monthly, 'the monthly amount'), r = pos(o.rate, 'the return'), m = months12(pos(o.years, 'the years'));
+    const [fv, put, gain] = await M('calcSip', toC(P), toPpm(r), m);
+    return { headline: fmtC(fv, o, 0), sub: `after ${m} months. Returns are not guaranteed. ${NOT_ADVICE}`, rows: [['You invest', fmtC(put, o, 0)], ['Estimated gain', fmtC(gain, o, 0)]] };
   },
 });
 
 calc({
   id: 'calc-cagr', name: 'Work out yearly growth rate', help: 'Compound annual growth rate (CAGR)', glyph: 'CAGR',
   words: 'cagr calculator compound annual growth rate investment return',
+  verified: 'Checked on thousands of random examples: growing at a rate for some years, then working out the rate from the start and end values, gives the same rate back to within 0.01%.',
   options: [n('start', 'Value at the start', 1000), n('end', 'Value at the end', 2000), n('years', 'Years between', 5)],
-  run({ options: o }) {
+  async run({ options: o }) {
     const s = need(o.start, 'the start value'), e = need(o.end, 'the end value'), y = need(o.years, 'the years');
     if (s <= 0 || e < 0 || y <= 0) throw new Error('Type a start value above zero, an end value and years above zero.');
-    const c = (Math.pow(e / s, 1 / y) - 1) * 100;
-    return { headline: `${pctS(c)} a year`, rows: [['Total change', pctS((e / s - 1) * 100)]] };
+    if (s * 100 > 1e17 || e * 100 > 1e17) throw new Error(TOO_BIG);
+    const c = await M('calcGrowthBp', toC(s), toC(e), toMilli(y));
+    const [, total] = await M('calcRoi', toC(s), toC(e), 0n);
+    return { headline: `${pctBp(c)} a year`, rows: [['Total change', pctBp(total)]] };
   },
 });
 
@@ -541,35 +568,41 @@ calc({
   id: 'calc-inflation', name: 'Work out what money was worth', help: 'What £100 then is worth now, at an inflation rate you choose', glyph: '£→£',
   words: 'inflation calculator value of money then now purchasing power cpi',
   about: 'Type the average yearly inflation for the years you care about (for example from your national statistics office). We don’t guess it for you.',
+  verified: 'Checked on thousands of random examples: taking an amount forward and back again gives exactly the amount you started with, and 0% changes nothing.',
   options: [n('amount', 'Amount', 100), n('from', 'In the year', 1990), n('to', 'Worth in the year', new Date().getFullYear()), n('rate', 'Average inflation a year', 3, { unit: '%' }), curOpt],
-  run({ options: o }) {
-    const A = money(o.amount, 'the amount'), f = need(o.from, 'the first year'), t = need(o.to, 'the second year'), r = need(o.rate, 'the inflation rate') / 100;
-    if (r <= -1) throw new Error('Type an inflation rate above −100%.');
-    const yrs = t - f, k = Math.pow(1 + r, yrs);
-    return { headline: fmt(A * k, o), sub: `${fmt(A, o)} in ${f} buys about the same as ${fmt(A * k, o)} in ${t}, at ${pctS(r * 100)} a year.`, rows: [['Prices change by', pctS((k - 1) * 100, 1)], [`${fmt(A, o)} in ${t} was like`, `${fmt(A / k, o)} in ${f}`]] };
+  async run({ options: o }) {
+    const A = money(o.amount, 'the amount'), f = need(o.from, 'the first year'), t = need(o.to, 'the second year'), r = need(o.rate, 'the inflation rate');
+    if (r <= -100) throw new Error('Type an inflation rate above −100%.');
+    const [now, then, change] = await M('calcInflation', toC(A), toPpm(r), toMilli(t - f));
+    if (now == null || then == null) throw new Error(TOO_BIG);
+    return { headline: fmtC(now, o), sub: `${fmt(A, o)} in ${f} buys about the same as ${fmtC(now, o)} in ${t}, at ${pctS(r)} a year.`, rows: [['Prices change by', change == null ? '—' : pctS(change / 10, 1)], [`${fmt(A, o)} in ${t} was like`, `${fmtC(then, o)} in ${f}`]] };
   },
 });
 
 calc({
   id: 'calc-rule-72', name: 'How long until money doubles', help: 'The rule of 72', glyph: '×2',
   words: 'rule of 72 doubling time investment interest',
+  verified: 'Checked on thousands of random examples: growing for the exact time shown doubles the money (to within the tenth of a year it is rounded to), and a higher rate never takes longer.',
   options: [n('rate', 'Growth or interest a year', 6, { unit: '%' })],
-  run({ options: o }) {
+  async run({ options: o }) {
     const r = need(o.rate, 'the rate');
     if (r <= 0) throw new Error('Type a rate above zero.');
-    return { headline: `About ${num(72 / r, 1)} years`, rows: [['Exact answer', `${num(Math.log(2) / Math.log(1 + r / 100), 1)} years`], ['To triple (rule of 114)', `${num(114 / r, 1)} years`]] };
+    const [r72, exact, r114] = await M('calcDoubling', toPpm(r));
+    const yrs = t => t == null ? '—' : num(t / 10, 1);
+    return { headline: `About ${yrs(r72)} years`, rows: [['Exact answer', `${yrs(exact)} years`], ['To triple (rule of 114)', `${yrs(r114)} years`]] };
   },
 });
 
 calc({
   id: 'calc-sale-discount', name: 'Work out a sale price', help: 'Price after a discount, and how much you save', glyph: '−%',
   words: 'discount calculator percent off sale price savings',
+  verified: 'Proven for every price up to £100 billion: two discounts give exactly the same price in either order, and 100% off is always free. Checked on thousands of random examples: the sale price is never below zero or above the price, and a bigger discount never costs more.',
   options: [n('price', 'Price', 80), n('off', 'Discount', 25, { unit: '%' }), n('extra', 'Extra discount on top (optional)', 0, { unit: '%' }), curOpt],
-  run({ options: o }) {
+  async run({ options: o }) {
     const p = money(o.price, 'the price'), d = pos(o.off ?? 0, 'the discount'), x = pos(o.extra ?? 0, 'the extra discount');
     if (d > 100 || x > 100) throw new Error('A discount can’t be more than 100%.');
-    const after = Math.round(p * (1 - d / 100) * (1 - x / 100) * 100) / 100;
-    return { headline: fmt(after, o), rows: [['You save', fmt(p - after, o)], ['Total discount', pctS((1 - after / p) * 100)]] };
+    const [after, save, total] = await M('calcSale', toC(p), toPpm(d), toPpm(x));
+    return { headline: fmtC(after, o), rows: [['You save', fmtC(save, o)], ['Total discount', pctBp(total)]] };
   },
 });
 
@@ -591,108 +624,152 @@ calc({
 calc({
   id: 'calc-profit-margin', name: 'Work out profit margin', help: 'From what it costs you and what you sell it for', glyph: 'GM%',
   words: 'profit margin calculator gross margin cost price selling price markup',
+  verified: 'Checked on thousands of random examples: the margin and the markup agree with each other to within 0.02%, and a loss never shows as a profit.',
   options: [n('cost', 'It costs you', 60), n('price', 'You sell it for', 100), curOpt],
-  run({ options: o }) {
+  async run({ options: o }) {
     const c = money(o.cost, 'the cost'), p = money(o.price, 'the price');
-    if (!p) throw new Error('Type a selling price above zero.');
-    return { headline: `${pctS((p - c) / p * 100)} margin`, rows: [['Profit each', fmt(p - c, o)], ['Markup on cost', c ? pctS((p - c) / c * 100) : '—']] };
+    if (!toC(p)) throw new Error('Type a selling price above zero.');
+    const [profit, margin, markup] = await M('calcMargin', toC(c), toC(p));
+    return { headline: `${pctBp(margin)} margin`, rows: [['Profit each', fmtC(profit, o)], ['Markup on cost', pctBp(markup)]] };
   },
 });
 
 calc({
   id: 'calc-markup', name: 'Work out a price from a markup', help: 'Add a markup to what it costs you', glyph: '+%',
   words: 'markup calculator cost plus pricing selling price margin',
+  verified: 'Checked on thousands of random examples: the markup worked back from the price shown is the markup you typed, to within 0.01%.',
   options: [n('cost', 'It costs you', 60), n('markup', 'Markup', 50, { unit: '%' }), curOpt],
-  run({ options: o }) {
+  async run({ options: o }) {
     const c = money(o.cost, 'the cost'), m = pos(o.markup, 'the markup');
-    const p = c * (1 + m / 100);
-    return { headline: `Sell for ${fmt(p, o)}`, rows: [['Profit each', fmt(p - c, o)], ['Profit margin', p ? pctS((p - c) / p * 100) : '—']] };
+    const [p, profit, margin] = await M('calcMarkup', toC(c), toPpm(m));
+    return { headline: `Sell for ${fmtC(p, o)}`, rows: [['Profit each', fmtC(profit, o)], ['Profit margin', pctBp(margin)]] };
   },
 });
 
 calc({
   id: 'calc-break-even', name: 'Work out your break-even point', help: 'How many you must sell to cover your costs', glyph: 'B/E',
   words: 'break even calculator fixed costs variable costs units contribution margin',
+  verified: 'Checked on thousands of random examples: selling this many always covers your fixed costs, and one fewer never does.',
   options: [n('fixed', 'Fixed costs (rent, wages…)', 5000), n('price', 'Price of one', 25), n('var', 'Cost to make one', 10), curOpt],
-  run({ options: o }) {
+  async run({ options: o }) {
     const F = money(o.fixed, 'the fixed costs'), p = money(o.price, 'the price'), v = money(o.var ?? 0, 'the cost of one');
-    if (p <= v) throw new Error('The price must be more than it costs to make one, or you never break even.');
-    const u = Math.ceil(F / (p - v));
-    return { headline: `${u.toLocaleString()} sold`, rows: [['Sales at break-even', fmt(u * p, o)], ['Each sale covers', fmt(p - v, o)]] };
+    if (toC(p) <= toC(v)) throw new Error('The price must be more than it costs to make one, or you never break even.');
+    const [u, sales, each] = await M('calcBreakEven', toC(F), toC(p), toC(v));
+    return { headline: `${u.toLocaleString()} sold`, rows: [['Sales at break-even', fmtC(sales, o)], ['Each sale covers', fmtC(each, o)]] };
   },
 });
 
 calc({
   id: 'calc-roi', name: 'Work out return on investment', help: 'How much you made back, as a percentage (ROI)', glyph: 'ROI',
   words: 'roi calculator return on investment gain profit percentage annualised',
+  verified: MONEY_VERIFIED,
   options: [n('cost', 'You put in', 1000), n('back', 'You got back', 1300), n('years', 'Over how many years (optional)', null), curOpt],
-  run({ options: o }) {
+  async run({ options: o }) {
     const c = money(o.cost, 'what you put in'), b = money(o.back, 'what you got back');
-    if (!c) throw new Error('Type what you put in, above zero.');
-    const roi = (b - c) / c * 100, rows = [['Gain', fmt(b - c, o)]];
-    if (o.years > 0) rows.push(['Each year (annualised)', pctS((Math.pow(b / c, 1 / o.years) - 1) * 100)]);
-    return { headline: `${pctS(roi)} return`, rows, sub: NOT_ADVICE };
+    if (!toC(c)) throw new Error('Type what you put in, above zero.');
+    const [gain, roi, yearly] = await M('calcRoi', toC(c), toC(b), o.years > 0 ? toMilli(o.years) : 0n);
+    const rows = [['Gain', fmtC(gain, o)]];
+    if (o.years > 0) rows.push(['Each year (annualised)', pctBp(yearly)]);
+    return { headline: `${pctBp(roi)} return`, rows, sub: NOT_ADVICE };
   },
 });
 
-const ratio = (id, name, help, glyph, words, [a, al, ad], [b, bl, bd], f) => calc({ id, name, help, glyph, words, options: [n(a, al, ad), n(b, bl, bd), ...(f.cur ? [curOpt] : [])], run: ({ options: o }) => f(need(o[a], al.toLowerCase()), need(o[b], bl.toLowerCase()), o) });
+// Two-number ratios. The core works out a ÷ b × scale, rounded once; laws check it against its inverse.
+const RATIO_VERIFIED = 'Checked on thousands of random examples: the answer, worked back the other way, gives your numbers again to within rounding.';
+const ratio = (id, name, help, glyph, words, [a, al, ad], [b, bl, bd], f) => calc({ id, name, help, glyph, words, verified: RATIO_VERIFIED, options: [n(a, al, ad), n(b, bl, bd), ...(f.cur ? [curOpt] : [])], run: ({ options: o }) => f(pos(o[a], al.toLowerCase()), pos(o[b], bl.toLowerCase()), o) });
+const tooBig = (...xs) => { if (xs.some(x => x * 1000 > 1e16)) throw new Error(TOO_BIG); };
 ratio('calc-roas', 'Work out return on ad spend', 'Sales for every pound spent on ads (ROAS)', 'ROAS', 'roas calculator return on ad spend advertising marketing',
-  ['spend', 'Spent on ads', 500], ['revenue', 'Sales from the ads', 2000], Object.assign((s, r, o) => { if (s <= 0) throw new Error('Type what you spent, above zero.'); return { headline: `${num(r / s)}× return`, rows: [['As a percentage', pctS(r / s * 100, 0)], [`Each ${sym(o)}1 spent brought`, fmt(r / s, o)]] }; }, { cur: true }));
+  ['spend', 'Spent on ads', 500], ['revenue', 'Sales from the ads', 2000], Object.assign(async (s, r, o) => {
+    if (!toC(s)) throw new Error('Type what you spent, above zero.');
+    tooBig(s, r);
+    const x = await M('calcRatio', toC(r), toC(s), 100n); // hundredths of the ratio = percent = pence per pound
+    return { headline: `${x == null ? '—' : num(x / 100)}× return`, rows: [['As a percentage', x == null ? '—' : pctS(x, 0)], [`Each ${sym(o)}1 spent brought`, fmtC(x, o)]] };
+  }, { cur: true }));
+const rateOf = async (seen, did) => {
+  tooBig(seen, did);
+  const [bp, every] = [await M('calcRatio', toMilli(did), toMilli(seen), 10000n), await M('calcRatio', toMilli(seen), toMilli(did), 10n)];
+  return { pct: pctBp(bp), every: every == null ? '—' : num(every / 10, 1) };
+};
 ratio('calc-conversion-rate', 'Work out conversion rate', 'How many visitors bought or signed up', 'CVR', 'conversion rate calculator visitors sales signups ecommerce',
-  ['visitors', 'Visitors', 2000], ['conv', 'Bought or signed up', 50], (v, c) => { if (v <= 0) throw new Error('Type the number of visitors, above zero.'); return { headline: pctS(c / v * 100), rows: [['1 in every', `${num(v / c, 1)} visitors`]] }; });
+  ['visitors', 'Visitors', 2000], ['conv', 'Bought or signed up', 50], async (v, c) => {
+    if (!toMilli(v)) throw new Error('Type the number of visitors, above zero.');
+    const r = await rateOf(v, c);
+    return { headline: r.pct, rows: [['1 in every', `${r.every} visitors`]] };
+  });
 ratio('calc-ctr', 'Work out click-through rate', 'How many people who saw it clicked (CTR)', 'CTR', 'ctr calculator click through rate impressions clicks ads email',
-  ['views', 'Times it was seen', 10000], ['clicks', 'Clicks', 250], (v, c) => { if (v <= 0) throw new Error('Type how many times it was seen, above zero.'); return { headline: pctS(c / v * 100), rows: [['1 click every', `${num(v / c, 1)} views`]] }; });
+  ['views', 'Times it was seen', 10000], ['clicks', 'Clicks', 250], async (v, c) => {
+    if (!toMilli(v)) throw new Error('Type how many times it was seen, above zero.');
+    const r = await rateOf(v, c);
+    return { headline: r.pct, rows: [['1 click every', `${r.every} views`]] };
+  });
 ratio('calc-cpm', 'Work out cost per thousand views', 'What 1,000 ad views cost (CPM)', 'CPM', 'cpm calculator cost per mille thousand impressions advertising',
-  ['cost', 'Ad cost', 300], ['views', 'Times it was seen', 50000], Object.assign((c, v, o) => { if (v <= 0) throw new Error('Type how many times it was seen, above zero.'); return { headline: `${fmt(c / v * 1000, o)} per 1,000 views`, rows: [['Each view', fmt(c / v, o, 4)]] }; }, { cur: true }));
+  ['cost', 'Ad cost', 300], ['views', 'Times it was seen', 50000], Object.assign(async (c, v, o) => {
+    if (!toMilli(v)) throw new Error('Type how many times it was seen, above zero.');
+    tooBig(c, v);
+    const cpm = await M('calcRatio', toC(c), toMilli(v), 1000000n);   // pence per 1,000 views
+    const each = await M('calcRatio', toC(c), toMilli(v), 100000n);   // hundredths of a penny per view
+    return { headline: `${fmtC(cpm, o)} per 1,000 views`, rows: [['Each view', each == null ? '—' : fmt(each / 10000, o, 4)]] };
+  }, { cur: true }));
 ratio('calc-cpc', 'Work out cost per click', 'What each ad click cost you (CPC)', 'CPC', 'cpc calculator cost per click advertising ppc',
-  ['cost', 'Ad cost', 300], ['clicks', 'Clicks', 600], Object.assign((c, k, o) => { if (k <= 0) throw new Error('Type the number of clicks, above zero.'); return { headline: `${fmt(c / k, o)} a click` }; }, { cur: true }));
+  ['cost', 'Ad cost', 300], ['clicks', 'Clicks', 600], Object.assign(async (c, k, o) => {
+    if (!toMilli(k)) throw new Error('Type the number of clicks, above zero.');
+    tooBig(c, k);
+    return { headline: `${fmtC(await M('calcRatio', toC(c), toMilli(k), 1000n), o)} a click` };
+  }, { cur: true }));
 
 calc({
   id: 'calc-commission', name: 'Work out commission', help: 'Commission on a sale, and what is left', glyph: 'COM',
   words: 'commission calculator sales agent percentage estate agent fee',
+  verified: 'Worked out to the penny. Checked on thousands of random examples: the commission is the sale × the rate to within half a penny, and the commission, its tax and what is left always add up exactly to the sale.',
   options: [n('sale', 'Sale amount', 250000), n('rate', 'Commission rate', 1.5, { unit: '%' }), n('vat', 'Tax on the commission (optional)', 0, { unit: '%' }), curOpt],
-  run({ options: o }) {
+  async run({ options: o }) {
     const s = money(o.sale, 'the sale'), r = pos(o.rate, 'the rate'), t = pos(o.vat ?? 0, 'the tax');
-    const c = Math.round(s * r) / 100, ct = Math.round(c * (100 + t)) / 100;
-    return { headline: `${fmt(ct, o)} commission`, rows: [['Before tax', fmt(c, o)], ...(t ? [['Tax', fmt(ct - c, o)]] : []), ['Left after commission', fmt(s - ct, o)]] };
+    const [ct, c, tax, left] = await M('calcCommission', toC(s), toPpm(r), toPpm(t));
+    return { headline: `${fmtC(ct, o)} commission`, rows: [['Before tax', fmtC(c, o)], ...(t ? [['Tax', fmtC(tax, o)]] : []), ['Left after commission', fmtC(left, o)]] };
   },
 });
 
 calc({
   id: 'calc-revenue', name: 'Work out revenue and profit', help: 'From how many you sell and the price', glyph: 'REV',
   words: 'revenue calculator sales income units price profit turnover',
+  verified: 'Worked out to the penny: the costs and the profit always add up exactly to the revenue. Checked on thousands of random examples.',
   options: [n('units', 'Number sold', 500), n('price', 'Price of one', 20), n('cost', 'Cost of one (optional)', 0), curOpt],
-  run({ options: o }) {
+  async run({ options: o }) {
     const u = pos(o.units, 'the number sold'), p = money(o.price, 'the price'), c = money(o.cost ?? 0, 'the cost');
-    const rev = u * p, prof = u * (p - c);
-    return { headline: `${fmt(rev, o)} revenue`, rows: c ? [['Costs', fmt(u * c, o)], ['Profit', fmt(prof, o)], ['Profit margin', rev ? pctS(prof / rev * 100) : '—']] : [] };
+    if (u > 1e9) throw new Error(TOO_BIG);
+    const [rev, costs, profit, margin] = await M('calcRevenue', toMilli(u), toC(p), toC(c));
+    return { headline: `${fmtC(rev, o)} revenue`, rows: toC(c) ? [['Costs', fmtC(costs, o)], ['Profit', fmtC(profit, o)], ['Profit margin', pctBp(margin)]] : [] };
   },
 });
 
+const PERS = ['hour', 'day', 'week', 'month', 'year'];
 calc({
   id: 'calc-pay-convert', name: 'Turn hourly pay into yearly pay', help: 'And back: hour, day, week, month and year', glyph: '£/h',
   words: 'salary calculator hourly to annual wage converter pay per hour per year weekly monthly',
-  options: [n('amount', 'Pay', 15), { id: 'per', label: 'Per', type: 'select', default: 'hour', choices: ['hour', 'day', 'week', 'month', 'year'].map(v => ({ value: v, label: v[0].toUpperCase() + v.slice(1) })) },
+  verified: 'Worked out to the penny. Checked on thousands of random examples: turning pay into a yearly figure and back gives exactly the pay you typed.',
+  options: [n('amount', 'Pay', 15), { id: 'per', label: 'Per', type: 'select', default: 'hour', choices: PERS.map(v => ({ value: v, label: v[0].toUpperCase() + v.slice(1) })) },
     n('hours', 'Hours a week', 37.5), n('days', 'Days a week', 5), n('weeks', 'Weeks a year paid', 52), curOpt],
-  run({ options: o }) {
+  async run({ options: o }) {
     const a = money(o.amount, 'your pay'), h = pos(o.hours, 'hours a week'), d = pos(o.days, 'days a week'), w = pos(o.weeks, 'weeks a year');
-    if (!h || !d || !w) throw new Error('Hours, days and weeks must be above zero.');
-    const year = { hour: a * h * w, day: a * d * w, week: a * w, month: a * 12, year: a }[o.per];
-    const rows = [['An hour', fmt(year / w / h, o)], ['A day', fmt(year / w / d, o)], ['A week', fmt(year / w, o)], ['A month', fmt(year / 12, o)], ['A year', fmt(year, o)]];
-    return { headline: `${fmt(year, o, 0)} a year`, sub: 'Before tax.', rows };
+    if (!toHund(h) || !toHund(d) || !toHund(w)) throw new Error('Hours, days and weeks must be above zero.');
+    const per = Math.max(0, PERS.indexOf(o.per));
+    const [hour, day, week, month, year] = await M('calcPay', toC(a), per, toHund(h), toHund(d), toHund(w));
+    const rows = [['An hour', fmtC(hour, o)], ['A day', fmtC(day, o)], ['A week', fmtC(week, o)], ['A month', fmtC(month, o)], ['A year', fmtC(year, o)]];
+    return { headline: `${fmtC(year, o, 0)} a year`, sub: 'Before tax.', rows };
   },
 });
 
 calc({
   id: 'calc-freelance-rate', name: 'Work out your freelance rate', help: 'What to charge an hour to earn what you want', glyph: 'RATE',
   words: 'freelance rate calculator hourly rate day rate contractor consultant self employed',
+  verified: 'Checked on thousands of random examples: charging this rate for every hour you can bill earns what you need, to within half a penny an hour.',
   options: [n('income', 'What you want to earn a year (before tax)', 50000), n('costs', 'Business costs a year', 5000), n('hours', 'Hours you can bill a week', 25), n('off', 'Weeks off a year (holidays, sick)', 6), curOpt],
-  run({ options: o }) {
+  async run({ options: o }) {
     const I = money(o.income, 'what you want to earn'), C = money(o.costs ?? 0, 'your costs'), h = pos(o.hours, 'billable hours'), off = pos(o.off ?? 0, 'weeks off');
-    const weeks = 52 - off;
-    if (weeks <= 0 || !h) throw new Error('Type billable hours above zero and fewer than 52 weeks off.');
-    const rate = (I + C) / (weeks * h);
-    return { headline: `${fmt(rate, o)} an hour`, rows: [['Day rate (8 hours)', fmt(rate * 8, o)], ['Hours billed a year', num(weeks * h, 0)], ['You bill in a year', fmt(I + C, o)]] };
+    const weeks = toHund(52 - off), hours = toHund(h);
+    if (weeks <= 0n || !hours) throw new Error('Type billable hours above zero and fewer than 52 weeks off.');
+    const [rate, day, billed, total] = await M('calcFreelance', toC(I), toC(C), weeks, hours);
+    return { headline: `${fmtC(rate, o)} an hour`, rows: [['Day rate (8 hours)', fmtC(day, o)], ['Hours billed a year', billed.toLocaleString('en-GB')], ['You bill in a year', fmtC(total, o)]] };
   },
 });
 
@@ -700,25 +777,24 @@ calc({
   id: 'calc-pension-drawdown', name: 'How long will my savings last?', help: 'Taking money out of a pension pot or savings each year', glyph: 'POT',
   words: 'pension drawdown calculator retirement savings last how long withdrawal pot income',
   about: 'Change the numbers to see what happens if you take a little less, or if growth is lower.',
+  verified: 'Checked on thousands of random examples: every penny is accounted for (the pot plus its growth equals what you take out, any losses and what is left), taking more never makes it last longer, and more growth never makes it last less long.',
   options: [n('pot', 'Savings or pension pot now', 200000), n('take', 'Taken out each month', 1000), n('growth', 'Growth a year (after charges)', 4, { unit: '%' }), n('rise', 'Raise what you take each year by (inflation)', 2.5, { unit: '%' }), n('age', 'Your age now (optional)', null), curOpt],
-  run({ options: o }) {
-    const P = money(o.pot, 'the pot'), W = money(o.take, 'what you take'), g = need(o.growth ?? 0, 'the growth') / 100, rise = need(o.rise ?? 0, 'the rise') / 100;
-    if (!W) throw new Error('Type how much you take out each month.');
-    let bal = P, take = W, months = 0;
-    const tbl = [];
-    const mg = Math.pow(1 + g, 1 / 12) - 1;
-    while (bal > 0 && months < 100 * 12) {
-      const out = Math.min(bal, take);
-      bal = (bal - out) * (1 + mg); months++;
-      if (months % 12 === 0) { tbl.push([`Year ${months / 12}${o.age ? ` (age ${o.age + months / 12})` : ''}`, fmt(take * 12, o, 0), fmt(Math.max(0, bal), o, 0)]); take *= 1 + rise; }
-      if (bal < 0.005) bal = 0;
+  async run({ options: o }) {
+    const P = money(o.pot, 'the pot'), W = money(o.take, 'what you take'), g = need(o.growth ?? 0, 'the growth'), rise = need(o.rise ?? 0, 'the rise');
+    if (!toC(W)) throw new Error('Type how much you take out each month.');
+    if (g <= -100 || rise <= -100) throw new Error('Type growth and rises above −100%.');
+    const [months, ...rows] = await M('calcDrawdown', toC(P), toC(W), toPpm(g), toPpm(rise));
+    const full = Math.floor(months / 12), tbl = [];
+    const age = k => +(o.age + k).toFixed(2); // 25.49 + 16 shows as 41.49, not 41.489999999999995
+    for (let i = 0; i < rows.length; i += 2) {
+      const y = i / 2 + 1;
+      tbl.push([`Year ${y}${o.age && y <= full ? ` (age ${age(y)})` : ''}`, fmtC(rows[i], o, 0), fmtC(rows[i + 1], o, 0)]);
     }
-    if (months % 12) tbl.push([`Year ${Math.ceil(months / 12)}`, fmt(take * (months % 12), o, 0), fmt(0, o, 0)]);
     const forever = months >= 1200;
     const y = Math.floor(months / 12), m = months % 12;
     return {
       headline: forever ? 'It lasts more than 100 years' : `About ${y} year${y === 1 ? '' : 's'}${m ? ` and ${m} month${m === 1 ? '' : 's'}` : ''}`,
-      sub: `${forever ? 'Growth covers what you take out.' : o.age ? `Until you are about ${o.age + Math.round(months / 12)}.` : ''} ${NOT_ADVICE}`.trim(),
+      sub: `${forever ? 'Growth covers what you take out.' : o.age ? `Until you are about ${age(Math.round(months / 12))}.` : ''} ${NOT_ADVICE}`.trim(),
       table: { head: ['Year', 'Taken out', 'Left at the end'], rows: tbl.slice(0, 100) },
     };
   },

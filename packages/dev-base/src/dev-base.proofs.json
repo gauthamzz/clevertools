@@ -1,0 +1,18 @@
+{ "version": 1, "lean": "4.34.0", "source": "packages/dev-base/src/dev-base.clvr", "source_sha256": "sha256:e3c7ff098ec1bb3544d8174bf2563589a092aadbea210b93cb3b9185622c74c9",
+  "laws": [
+    { "name": "nb_digit_roundtrip", "kind": "law", "key": "sha256:56d69a47ad3765dbb9f0efa516ba48fff2be8c2d1df2c8ffb16a776dea3c0b68", "status": "proven (clever kernel)", "message": "bv" },
+    { "name": "nb_digit_exact", "kind": "law", "key": "sha256:b49c3ab7679bba55436d34dfdade6625c43df03fa4eb156b1d9e5e00fd3f37f5", "status": "proven (clever kernel)", "message": "bv" },
+    { "name": "nb_digit_alnum", "kind": "law", "key": "sha256:ff5b0edb099612f79328d8107d7586660b6e440e9bd1ab468d9c41c38c556b46", "status": "proven (clever kernel)", "message": "bv" },
+    { "name": "nb_digit_case", "kind": "law", "key": "sha256:c74483077551ab4951dc3d82efd82368641f2e2ce4ef23bba94ce6b1e4d51f71", "status": "proven (clever kernel)", "message": "bv" },
+    { "name": "nb_roundtrip", "kind": "law", "key": "sha256:f4745160b69b24157ce065970c9e75cf5a9d6ab2efd600b0f761b7c3858092a2", "status": "unproven" },
+    { "name": "nb_matches_positional", "kind": "law", "key": "sha256:7549feb1604d44e3385657fbe2b3cc31b915ec625a874c92e20c0bfc8e6551c9", "status": "unproven" },
+    { "name": "nb_positional_reads_back", "kind": "law", "key": "sha256:b07531b846f07d31719ea7819d40c3213fca24a462fc8a4fb7493f6eb0bb64bc", "status": "unproven" },
+    { "name": "nb_output_canonical", "kind": "law", "key": "sha256:dd269f27afbc04f6669c4c49fcd7920c0bdd93154e995358354b5c2a8ee7e66a", "status": "unproven" },
+    { "name": "nb_check_finds_bad_digit", "kind": "law", "key": "sha256:1a92df224d49182a012076ab6c2f2b7f84d21b46cf54ee410c200f3afab90ff2", "status": "unproven" },
+    { "name": "nb_check_accepts_digits", "kind": "law", "key": "sha256:ee684b50ce39a339f49f5887991f28b5d2a26787565f691a746ddd58a8021a11", "status": "unproven" },
+    { "name": "nb_group_keeps_digits", "kind": "law", "key": "sha256:cb3b4513043c87fbfe34e576b66fbe1edc299ca5f05d12ad70067bf34f1e98a2", "status": "unproven" },
+    { "name": "nb_group_sizes", "kind": "law", "key": "sha256:384f43c3697e6ca15b5ad0c489bba940c8dee6406860e30993a224c662e19709", "status": "unproven" },
+    { "name": "nb_group_zero", "kind": "law", "key": "sha256:775d5a76dac9bfa3ec028bbce6b290e47fa694ab11da3facc8af11890f9abf47", "status": "unproven" },
+    { "name": "nb_rejects_bad_digit", "kind": "law", "key": "sha256:5a4c441102ed54d05f2877d33a721ec3e06acbe5570306a40fb48084e81cb061", "status": "unproven" },
+    { "name": "nb_rejects_bad_base", "kind": "law", "key": "sha256:cf7ddb31486c757ecfe802629c124a9949c924e74fd47e83a41a477a1bb42203", "status": "unproven" },
+    { "name": "nb_rejects_empty", "kind": "law", "key": "sha256:ad168ac742bbc200276046e2d1bc14ec80a8ef777b7d767c58f3ab78bce4732e", "status": "unproven" } ] }

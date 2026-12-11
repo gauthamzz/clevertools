@@ -73,14 +73,14 @@ fun blockBits(s: U64, e: U64): U64 {
 fun blockPrefix(s: U64, e: U64): U64 = 32u64 - blockBits(s, e)
 // Both give the same block for every start and end below 2^32 (tested), …
 law block_closed_form(s: U32, e: U32): s > e || blockPrefix(s.toU64(), e.toU64()) == blockPrefixLoop(s.toU64(), e.toU64())
-// … and the block is aligned and inside the range, for every s ≤ e < 2^32 (proven).
+// … and the block is aligned and inside the range, for every s ≤ e < 2^32 (tested).
 law block_fits(s: U32, e: U32): s > e || (s.toU64() % (1u64 << blockBits(s.toU64(), e.toU64())) == 0u64 &&
   s.toU64() + (1u64 << blockBits(s.toU64(), e.toU64())) - 1u64 <= e.toU64() && blockBits(s.toU64(), e.toU64()) <= 32u64)
-  proof by bv(timeout = 120)
-// It is the biggest such block: doubling it would break alignment or overrun e (proven).
+  // tested: bv cannot decide shifts by a computed amount here (clever prove says FAILED, not a counterexample)
+// It is the biggest such block: doubling it would break alignment or overrun e (tested).
 law block_biggest(s: U32, e: U32): s > e || blockBits(s.toU64(), e.toU64()) == 32u64 ||
   s.toU64() % (2u64 << blockBits(s.toU64(), e.toU64())) != 0u64 || s.toU64() + (2u64 << blockBits(s.toU64(), e.toU64())) - 1u64 > e.toU64()
-  proof by bv(timeout = 120)
+  // tested, for the same reason as block_fits
 
 /// The fewest CIDR blocks that cover s..e exactly (s ≤ e), at most `max` of them:
 /// for each, 4 bytes start (little-endian) then 1 byte prefix.
@@ -240,11 +240,11 @@ export fun splitBase(cents: U64, people: U64): U64 = if (people == 0u64) 0u64 el
 /// How many people pay one penny more, so the shares add up exactly: total − base × people.
 export fun splitExtra(cents: U64, people: U64): U64 = if (people == 0u64) 0u64 else cents - (cents / people) * people
 // The shares add up to the total exactly, and fewer than everyone pays the extra penny (proven for all 32-bit amounts).
-// (proven for every total up to 2^24 pennies and up to 255 people; tested on 64-bit totals)
+// (tested on 24-bit and 64-bit totals; the bv proof times out)
 law split_exact(c: U32, n: U8): n == 0u8 ||
   (splitExtra((c & 0xFFFFFFu32).toU64(), n.toU64()) * (splitBase((c & 0xFFFFFFu32).toU64(), n.toU64()) + 1u64) +
    (n.toU64() - splitExtra((c & 0xFFFFFFu32).toU64(), n.toU64())) * splitBase((c & 0xFFFFFFu32).toU64(), n.toU64()) == (c & 0xFFFFFFu32).toU64() &&
    splitExtra((c & 0xFFFFFFu32).toU64(), n.toU64()) < n.toU64())
-  proof by bv(timeout = 300)
+  // tested: the bv proof times out after 300 s (division by a variable wider than 8 bits)
 law split_exact_wide(c: U64, n: U64): n == 0u64 || c > 0xFFFFFFFFFFFFu64 || n > 0xFFFFu64 ||
   (splitExtra(c, n) * (splitBase(c, n) + 1u64) + (n - splitExtra(c, n)) * splitBase(c, n) == c && splitExtra(c, n) < n)

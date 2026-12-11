@@ -1,0 +1,8 @@
+{ "version": 1, "lean": "4.34.0", "source": "packages/dev-hexdump/src/dev-hexdump.clvr", "source_sha256": "sha256:cfd762e637a32a7e9294231fba5f7d5393e838f54956db72ad6c41e4ba54d245",
+  "laws": [
+    { "name": "hd_show_printable", "kind": "law", "key": "sha256:0d031345d80e02ca94d8dd404e982a2cbb782a93333be9f12724516bd89d7b9a", "status": "proven (clever kernel)", "message": "bv" },
+    { "name": "hd_hex_is_the_bytes", "kind": "law", "key": "sha256:b665ac7e57ea76408ffeee7feedcc393388bf157c88fc69c432c63d3f971b67c", "status": "unproven" },
+    { "name": "hd_lines", "kind": "law", "key": "sha256:d3e1a35c5b01e4d2f5efd109e8c5c9e925e7834582e2a859c5f9b13aa8e3a1e7", "status": "unproven" },
+    { "name": "hd_offsets", "kind": "law", "key": "sha256:1991ddce6f7f771e5172970e8c7600659cbb83f3feeaddb0fd2553c18027e199", "status": "unproven" },
+    { "name": "hd_text_column", "kind": "law", "key": "sha256:2666c3f86853fd0b54d6701892426d3a1b49047e834be3e09ecf338414820bc9", "status": "unproven" },
+    { "name": "hd_example", "kind": "law", "key": "sha256:acdfa4b600f2a107f5c3ac5b61e133bb89d3596d12e455958f67935e17752acc", "status": "unproven" } ] }

@@ -1,0 +1,6 @@
+[registry]
+name = "@gauthamzz/text_decimal"
+version = "0.1.0"
+description = "Exact decimal numbers as text of any length: tidy, add, subtract, compare, divide by a whole number with half-away-from-zero rounding, and an order-keeping sort key; laws matching integer arithmetic, commutativity, associativity, inverses, ordering and averages (tested)."
+license = "MIT"
+keywords = ["decimal", "bignum", "exact", "arithmetic", "sum", "average", "compare", "sort-key", "laws"]

@@ -1,0 +1,6 @@
+[registry]
+name = "@gauthamzz/design_cssnum"
+version = "0.1.0"
+description = "Signed fixed-point numbers as short CSS/decimal text and back, with exact half-away-from-zero rounding; laws: text round trip, shortest form, one-decimal-fewer rounding, accepts exactly plain numbers (tested), rounding is nearest, monotone and exact on whole divisions (proven at 8-16 bit widths)."
+license = "MIT"
+keywords = ["css", "decimal", "fixed point", "number format", "parse", "rounding", "laws"]

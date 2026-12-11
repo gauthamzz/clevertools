@@ -1,0 +1,6 @@
+[registry]
+name = "@gauthamzz/data_xmlpretty"
+version = "0.1.0"
+description = "Lay out XML one tag per line, indented by depth, copying every tag, comment, CDATA and text exactly; laws: only whitespace touching tags changes, idempotent, no blank lines added (tested)."
+license = "MIT"
+keywords = ["xml", "pretty-print", "format", "indent", "layout", "laws"]

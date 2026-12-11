@@ -13,3 +13,5 @@ dist/
 site/
 design/variants/
 design/thumbs/shots/
+packages/*/build/
+packages/out/

@@ -1,0 +1,6 @@
+[registry]
+name = "@gauthamzz/text_lines"
+version = "0.1.0"
+description = "Line tools on UTF-8 bytes: trim, drop/squeeze blank lines, dedupe, reverse, number/unnumber, stable sort by keys, fair shuffle; laws for idempotence, permutation, round trips and fast==plain (15 proven by bv incl. case folding and the fair-pick mask, the rest tested)."
+license = "MIT"
+keywords = ["text", "lines", "utf-8", "dedupe", "sort", "shuffle", "trim", "case-folding", "laws"]

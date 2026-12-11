@@ -227,3 +227,525 @@ export fun counterBytes(c: U64): Bytes {
 law hotp_rfc4226(): hotpCode(x"cc93cf18508d94934c64b65d8ba7667fb7cde4b0", 6u32) == 755224u32 &&
   hotpCode(x"75a48a19d4cbe100644e8ac1397eea747a2d33ab", 6u32) == 287082u32
   proof by decide
+
+// pkg:util-keytext begin
+// ── Hex and Base64 for random keys (RFC 4648 §4 Base64, §5 the URL-safe "Base64url", §8 hex) ──
+// Plain loops, one character at a time. Every encoder has a decoder, so the round trip is a law.
+
+/// The character for a 4-bit value (0..15): 0-9 then a-f, or A-F when `upper`.
+fun ktHexDigit(v: U8, upper: Bool): U8 = if (v < 10u8) 48u8 + v else (if (upper) 55u8 else 87u8) + v
+/// The value of a hex character (either case), or 255 when it is not one.
+fun ktHexValue(c: U8): U8 =
+  if (c >= 48u8 && c <= 57u8) c - 48u8
+  else if (c >= 97u8 && c <= 102u8) c - 87u8
+  else if (c >= 65u8 && c <= 70u8) c - 55u8
+  else 255u8
+fun ktIsLowerHex(c: U8): Bool = (c >= 48u8 && c <= 57u8) || (c >= 97u8 && c <= 102u8)
+fun ktUpper(c: U8): U8 = if (c >= 97u8 && c <= 122u8) c - 32u8 else c
+
+// Proven for every value: each 4-bit value has a character, and reading it back gives the value, in either case.
+law kt_hex_digit_round_trip(v: U8, upper: Bool): v >= 16u8 || ktHexValue(ktHexDigit(v, upper)) == v
+  proof by bv
+// Proven: small letters give only 0-9 and a-f, and capitals are exactly the small ones made capital.
+law kt_hex_digit_alphabet(v: U8): v >= 16u8 || (ktIsLowerHex(ktHexDigit(v, false)) && ktHexDigit(v, true) == ktUpper(ktHexDigit(v, false)))
+  proof by bv
+// Proven: only the 22 hex characters are read as hex.
+law kt_hex_only_hex(c: U8): (ktHexValue(c) != 255u8) == (ktIsLowerHex(c) || (c >= 65u8 && c <= 70u8))
+  proof by bv
+
+/// Bytes as hex: two characters a byte.
+export fun hexEncode(b: &Bytes, upper: Bool): Bytes {
+  var out = Bytes()
+  for (i in 0u64 until b.len) {
+    out.push(ktHexDigit(b[i] >> 4u8, upper))
+    out.push(ktHexDigit(b[i] & 15u8, upper))
+  }
+  out
+}
+/// Hex back to bytes. Spaces and line breaks are skipped; anything else that is not hex, or an odd
+/// number of hex characters, gives no bytes at all.
+export fun hexDecode(t: &Bytes): Bytes {
+  var out = Bytes()
+  var hi = 0u8
+  var half = false
+  for (i in 0u64 until t.len) {
+    val c = t[i]
+    if (!(c == 32u8 || c == 9u8 || c == 10u8 || c == 13u8)) {
+      val v = ktHexValue(c)
+      if (v == 255u8) { return Bytes() }
+      if (half) { out.push(hi * 16u8 + v); half = false } else { hi = v; half = true }
+    }
+  }
+  if (half) { return Bytes() }
+  out
+}
+
+/// The Base64 character for a 6-bit value (0..63). `url` uses - and _ instead of + and /.
+fun ktB64Char(v: U8, url: Bool): U8 =
+  if (v < 26u8) 65u8 + v
+  else if (v < 52u8) 71u8 + v
+  else if (v < 62u8) v - 4u8
+  else if (v == 62u8) (if (url) 45u8 else 43u8)
+  else (if (url) 95u8 else 47u8)
+/// The value of a Base64 character from either alphabet, or 255.
+fun ktB64Value(c: U8): U8 =
+  if (c >= 65u8 && c <= 90u8) c - 65u8
+  else if (c >= 97u8 && c <= 122u8) c - 71u8
+  else if (c >= 48u8 && c <= 57u8) c + 4u8
+  else if (c == 43u8 || c == 45u8) 62u8
+  else if (c == 47u8 || c == 95u8) 63u8
+  else 255u8
+fun ktUrlSafe(c: U8): Bool = (c >= 65u8 && c <= 90u8) || (c >= 97u8 && c <= 122u8) || (c >= 48u8 && c <= 57u8) || c == 45u8 || c == 95u8
+
+// Proven for every 6-bit value and both alphabets: the character reads back as the same value
+// (so no two values share a character).
+law kt_b64_char_round_trip(v: U8, url: Bool): v >= 64u8 || ktB64Value(ktB64Char(v, url)) == v
+  proof by bv
+// Proven: the URL-safe alphabet uses only letters, digits, - and _, which never need escaping in a web address.
+law kt_b64_url_alphabet(v: U8): v >= 64u8 || ktUrlSafe(ktB64Char(v, true))
+  proof by bv
+// Proven: the two alphabets differ only for the values 62 and 63.
+law kt_b64_alphabets_agree(v: U8): v >= 62u8 || ktB64Char(v, true) == ktB64Char(v, false)
+  proof by bv
+
+/// Bytes as Base64. Standard Base64 pads with = to a multiple of 4 characters; Base64url has no padding.
+export fun b64Encode(b: &Bytes, url: Bool): Bytes {
+  var out = Bytes()
+  var i = 0u64
+  while (i + 3u64 <= b.len) decreases (b.len - i) {
+    val n = (b[i].toU32() << 16u32) | (b[i + 1u64].toU32() << 8u32) | b[i + 2u64].toU32()
+    out.push(ktB64Char(((n >> 18u32) & 63u32).truncU8(), url))
+    out.push(ktB64Char(((n >> 12u32) & 63u32).truncU8(), url))
+    out.push(ktB64Char(((n >> 6u32) & 63u32).truncU8(), url))
+    out.push(ktB64Char((n & 63u32).truncU8(), url))
+    i = i + 3u64
+  }
+  val rest = b.len - i
+  if (rest == 1u64) {
+    val n = b[i].toU32() << 16u32
+    out.push(ktB64Char(((n >> 18u32) & 63u32).truncU8(), url))
+    out.push(ktB64Char(((n >> 12u32) & 63u32).truncU8(), url))
+    if (!url) { out.push(61u8); out.push(61u8) }
+  } else if (rest == 2u64) {
+    val n = (b[i].toU32() << 16u32) | (b[i + 1u64].toU32() << 8u32)
+    out.push(ktB64Char(((n >> 18u32) & 63u32).truncU8(), url))
+    out.push(ktB64Char(((n >> 12u32) & 63u32).truncU8(), url))
+    out.push(ktB64Char(((n >> 6u32) & 63u32).truncU8(), url))
+    if (!url) { out.push(61u8) }
+  }
+  out
+}
+/// Base64 or Base64url back to bytes. Padding (=), spaces and line breaks are skipped; any other
+/// character gives no bytes at all. Leftover bits at the end are dropped, as RFC 4648 §3.5 allows.
+export fun b64Decode(t: &Bytes): Bytes {
+  var out = Bytes()
+  var acc = 0u32
+  var bits = 0u32
+  for (i in 0u64 until t.len) {
+    val c = t[i]
+    if (!(c == 61u8 || c == 32u8 || c == 9u8 || c == 10u8 || c == 13u8)) {
+      val v = ktB64Value(c)
+      if (v == 255u8) { return Bytes() }
+      acc = ((acc << 6u32) | v.toU32()) & 0xFFFFu32
+      bits = bits + 6u32
+      if (bits >= 8u32) {
+        bits = bits - 8u32
+        out.push(((acc >> bits) & 255u32).truncU8())
+      }
+    }
+  }
+  out
+}
+
+fun ktSame(a: &Bytes, b: &Bytes): Bool {
+  if (a.len != b.len) { return false }
+  for (i in 0u64 until a.len) {
+    if (a[i] != b[i]) { return false }
+  }
+  true
+}
+fun ktAll(t: &Bytes, url: Bool): Bool {
+  for (i in 0u64 until t.len) {
+    val c = t[i]
+    val ok = if (url) ktUrlSafe(c) else (ktB64Value(c) != 255u8 && c != 45u8 && c != 95u8) || c == 61u8
+    if (!ok) { return false }
+  }
+  true
+}
+fun ktAllHex(t: &Bytes): Bool {
+  for (i in 0u64 until t.len) {
+    if (!ktIsLowerHex(t[i])) { return false }
+  }
+  true
+}
+// Tested on thousands of random keys: decoding what we encode gives back exactly the same bytes …
+law kt_hex_round_trip(b: Bytes): hexDecode(hexEncode(b, false)) == b && hexDecode(hexEncode(b, true)) == b
+law kt_b64_round_trip(b: Bytes): b64Decode(b64Encode(b, false)) == b && b64Decode(b64Encode(b, true)) == b
+// … the length is exact: 2 hex characters a byte; 4 Base64 characters for every 3 bytes (rounded up),
+// and Base64url is the same without the = padding …
+law kt_hex_length(b: Bytes): hexEncode(b, false).len == 2u64 * b.len
+law kt_b64_length(b: Bytes): b64Encode(b, false).len == (b.len + 2u64) / 3u64 * 4u64 && b64Encode(b, true).len == (4u64 * b.len + 2u64) / 3u64
+// … and only the right characters appear.
+law kt_alphabets(b: Bytes): ktAllHex(hexEncode(b, false)) && ktAll(b64Encode(b, false), false) && ktAll(b64Encode(b, true), true)
+// The test vectors printed in RFC 4648 §10.
+law kt_rfc4648_vectors(): ktSame(b64Encode(b"", false), b"") && ktSame(b64Encode(b"f", false), b"Zg==") &&
+  ktSame(b64Encode(b"fo", false), b"Zm8=") && ktSame(b64Encode(b"foo", false), b"Zm9v") &&
+  ktSame(b64Encode(b"foob", false), b"Zm9vYg==") && ktSame(b64Encode(b"fooba", false), b"Zm9vYmE=") &&
+  ktSame(b64Encode(b"foobar", false), b"Zm9vYmFy") && ktSame(b64Encode(x"fbff", true), b"-_8") &&
+  ktSame(b64Encode(x"fbff", false), b"+/8=") && ktSame(hexEncode(b"foobar", true), b"666F6F626172") &&
+  ktSame(hexDecode(b"666f6f626172"), b"foobar")
+  proof by decide
+// More vectors (checked against node's Buffer): high bits, every padding length in both alphabets, and decoding.
+law kt_more_vectors(): ktSame(b64Encode(x"ff", false), b"/w==") && ktSame(b64Encode(x"ff", true), b"_w") &&
+  ktSame(b64Encode(x"00", true), b"AA") && ktSame(b64Encode(x"001f00", false), b"AB8A") &&
+  ktSame(b64Encode(x"ffffff", false), b"////") && ktSame(b64Encode(x"ffffff", true), b"____") &&
+  ktSame(b64Encode(x"00ff10e7a5", false), b"AP8Q56U=") && ktSame(b64Encode(x"00ff10e7a5", true), b"AP8Q56U") &&
+  ktSame(hexEncode(x"00ff10e7a5", false), b"00ff10e7a5") &&
+  ktSame(hexDecode(b" 00 FF\n10\te7\rA5"), x"00ff10e7a5") && ktSame(hexDecode(b"abc"), b"") && ktSame(hexDecode(b"zz"), b"") &&
+  ktSame(hexDecode(x"0000"), b"") && ktSame(hexDecode(b"0g"), b"") &&
+  ktSame(b64Decode(b"Zm9vYmFy"), b"foobar") && ktSame(b64Decode(b"Zm9vYg=="), b"foob") && ktSame(b64Decode(b"-_8"), x"fbff") &&
+  ktSame(b64Decode(b"+/8="), x"fbff") && ktSame(b64Decode(b"Zm 9v\nYg\r\t"), b"foob") && ktSame(b64Decode(b"Zm!v"), b"") &&
+  ktSame(b64Decode(b"AP8Q56U"), x"00ff10e7a5")
+  proof by decide
+// pkg:util-keytext end
+
+/// A secret key for an app from random bytes. fmt: 0 Base64url, 1 hex, 2 Base64, 3 a line for a .env file.
+export fun secretKey(b: &Bytes, fmt: U32): Bytes {
+  if (fmt == 1u32) { return hexEncode(b, false) }
+  if (fmt == 2u32) { return b64Encode(b, false) }
+  if (fmt == 3u32) {
+    var out = Bytes()
+    out.append(b"SECRET_KEY=")
+    out.append(b64Encode(b, true))
+    return out
+  }
+  b64Encode(b, true)
+}
+
+// Each format writes the key as promised (0 Base64url, 1 hex, 2 Base64, 3 a .env line; anything else Base64url).
+law secret_key_formats(): ktSame(secretKey(x"fbff", 0u32), b"-_8") && ktSame(secretKey(x"fbff", 1u32), b"fbff") &&
+  ktSame(secretKey(x"fbff", 2u32), b"+/8=") && ktSame(secretKey(x"fbff", 3u32), b"SECRET_KEY=-_8") && ktSame(secretKey(x"fbff", 9u32), b"-_8")
+  proof by decide
+
+// pkg:util-punycode begin
+// ── Punycode (RFC 3492): the "xn--" form of web addresses written in other alphabets ──
+// A decoder (to show what a link really spells) and an encoder, so the round trip is a law.
+const PU_BASE: U64 = 36u64
+const PU_TMIN: U64 = 1u64
+const PU_TMAX: U64 = 26u64
+const PU_LIMIT: U64 = 0x10FFFFu64 * 0x10000u64   // far above any real label; bigger means a broken label
+
+/// The value of a Punycode digit (a-z or A-Z = 0..25, 0-9 = 26..35), or 36 when it is not one.
+fun puDigit(c: U8): U64 =
+  if (c >= 48u8 && c <= 57u8) (c - 22u8).toU64()
+  else if (c >= 97u8 && c <= 122u8) (c - 97u8).toU64()
+  else if (c >= 65u8 && c <= 90u8) (c - 65u8).toU64()
+  else 36u64
+/// The character for a digit 0..35 (small letters, then 0-9).
+fun puChar(d: U64): U8 = if (d < 26u64) (97u64 + d).truncU8() else (22u64 + d).truncU8()
+
+// Proven: every digit has a character, and the character reads back as that digit.
+law pu_digit_round_trip(d: U8): d >= 36u8 || puDigit(puChar(d.toU64())) == d.toU64()
+  proof by bv
+
+/// The threshold t for position k (RFC 3492 §6.2): clamp(k - bias, tmin, tmax).
+fun puT(k: U64, bias: U64): U64 = if (k <= bias) PU_TMIN else if (k >= bias + PU_TMAX) PU_TMAX else k - bias
+// Proven: the threshold is always between 1 and 26.
+law pu_t_in_range(k: U32, bias: U32): puT(k.toU64(), bias.toU64()) >= 1u64 && puT(k.toU64(), bias.toU64()) <= 26u64
+  proof by bv
+
+/// Bias adaptation (RFC 3492 §6.1).
+fun puAdapt(d0: U64, numPoints: U64, first: Bool): U64 {
+  var delta = if (first) d0 / 700u64 else d0 / 2u64
+  delta = delta + delta / numPoints
+  var k = 0u64
+  while (delta > 455u64) decreases (delta) {
+    delta = delta / 35u64
+    k = k + PU_BASE
+  }
+  k + (36u64 * delta) / (delta + 38u64)
+}
+
+fun puPutUtf8(out: &mut Buf<U8>, cp: U32) {
+  if (cp < 0x80u32) { out.push(cp.truncU8()) }
+  else if (cp < 0x800u32) { out.push((0xC0u32 | (cp >> 6u32)).truncU8()); out.push((0x80u32 | (cp & 63u32)).truncU8()) }
+  else if (cp < 0x10000u32) {
+    out.push((0xE0u32 | (cp >> 12u32)).truncU8()); out.push((0x80u32 | ((cp >> 6u32) & 63u32)).truncU8())
+    out.push((0x80u32 | (cp & 63u32)).truncU8())
+  } else {
+    out.push((0xF0u32 | (cp >> 18u32)).truncU8()); out.push((0x80u32 | ((cp >> 12u32) & 63u32)).truncU8())
+    out.push((0x80u32 | ((cp >> 6u32) & 63u32)).truncU8()); out.push((0x80u32 | (cp & 63u32)).truncU8())
+  }
+}
+fun puIsScalar(n: U64): Bool = n <= 0x10FFFFu64 && (n < 0xD800u64 || n > 0xDFFFu64)
+
+/// The code points spelled by the Punycode text s (the part after "xn--"), or null when it is not valid Punycode.
+fun puDecodeCps(s: &Bytes): Buf<U32>? {
+  var out = Buf<U32>()
+  // The basic (plain ASCII) letters come first, up to the last "-".
+  var d = 0u64
+  var hasDelim = false
+  for (j in 0u64 until s.len) {
+    if (s[j] == 45u8) { d = j; hasDelim = true }
+  }
+  var p = 0u64
+  if (hasDelim && d > 0u64) {
+    for (j in 0u64 until d) {
+      if (s[j] >= 0x80u8) { return null }
+      out.push(s[j].toU32())
+    }
+    p = d + 1u64
+  }
+  var n = 128u64
+  var i = 0u64
+  var bias = 72u64
+  while (p < s.len) decreases (s.len - p) {
+    val old = i
+    var w = 1u64
+    var k = PU_BASE
+    var more = true
+    while (more) decreases (PU_LIMIT * 64u64 - k) {
+      if (p >= s.len) { return null }
+      val dg = puDigit(s[p])
+      p = p + 1u64
+      if (dg >= PU_BASE) { return null }
+      i = i + dg * w
+      if (i > PU_LIMIT || k > PU_LIMIT) { return null }
+      val t = puT(k, bias)
+      if (dg < t) { more = false } else {
+        w = w * (PU_BASE - t)
+        if (w > PU_LIMIT) { return null }
+        k = k + PU_BASE
+      }
+    }
+    val len = out.len + 1u64
+    bias = puAdapt(i - old, len, old == 0u64)
+    n = n + i / len
+    i = i % len
+    if (!puIsScalar(n)) { return null }
+    // insert n at position i
+    out.push(0u32)
+    var j = out.len - 1u64
+    while (j > i) decreases (j) {
+      out[j] = out[j - 1u64]
+      j = j - 1u64
+    }
+    out[i] = n.truncU32()
+    i = i + 1u64
+  }
+  out
+}
+
+fun puCopy(b: &Bytes): Bytes { var o = Bytes(); o.append(b); o }
+/// Does the label start with "xn--" (in either case)?
+fun puHasPrefix(label: &Bytes): Bool =
+  label.len >= 4u64 && (label[0u64] == 120u8 || label[0u64] == 88u8) && (label[1u64] == 110u8 || label[1u64] == 78u8) &&
+    label[2u64] == 45u8 && label[3u64] == 45u8
+
+/// One label of a web address as it should be shown: "xn--mnchen-3ya" → "münchen" (UTF-8).
+/// A label that does not start with xn--, or is not valid Punycode, comes back unchanged.
+export fun punyLabel(label: &Bytes): Bytes {
+  if (!puHasPrefix(label)) { return puCopy(label) }
+  val cps = puDecodeCps(label.sub(4u64, label.len - 4u64)) ?: return puCopy(label)
+  if (cps.len == 0u64) { return puCopy(label) }   // "xn--" alone spells nothing: show it as it is
+  var out = Bytes()
+  for (j in 0u64 until cps.len) { puPutUtf8(out, cps[j]) }
+  out
+}
+
+/// Punycode for a list of code points (RFC 3492 §6.3), without the "xn--".
+fun puEncodeCps(cps: &Buf<U32>): Bytes {
+  var out = Bytes()
+  var b = 0u64
+  for (j in 0u64 until cps.len) {
+    if (cps[j] < 0x80u32) { out.push(cps[j].truncU8()); b = b + 1u64 }
+  }
+  if (b > 0u64) { out.push(45u8) }
+  var h = b
+  var n = 128u64
+  var delta = 0u64
+  var bias = 72u64
+  while (h < cps.len) decreases (cps.len - h) {
+    // the smallest code point not handled yet
+    var m = 0x110000u64
+    for (j in 0u64 until cps.len) {
+      val c = cps[j].toU64()
+      if (c >= n && c < m) { m = c }
+    }
+    delta = delta + (m - n) * (h + 1u64)
+    n = m
+    for (j in 0u64 until cps.len) {
+      val c = cps[j].toU64()
+      if (c < n) { delta = delta + 1u64 }
+      if (c == n) {
+        var q = delta
+        var k = PU_BASE
+        var more = true
+        while (more) decreases (0x7FFFFFFFu64 - k) {
+          val t = puT(k, bias)
+          if (q < t) { more = false } else {
+            out.push(puChar(t + (q - t) % (PU_BASE - t)))
+            q = (q - t) / (PU_BASE - t)
+            k = k + PU_BASE
+          }
+        }
+        out.push(puChar(q))
+        bias = puAdapt(delta, h + 1u64, h == b)
+        delta = 0u64
+        h = h + 1u64
+      }
+    }
+    delta = delta + 1u64
+    n = n + 1u64
+  }
+  out
+}
+
+// Code points made from random bytes: letters from many alphabets, never a surrogate.
+fun puSample(x: &Bytes): Buf<U32> {
+  var cps = Buf<U32>()
+  var j = 0u64
+  while (j + 1u64 < x.len && cps.len < 40u64) decreases (x.len - j) {
+    val a = x[j].toU32()
+    val v = (a << 8u32) | x[j + 1u64].toU32()
+    val cp = if (a < 64u32) 97u32 + (v % 26u32)                 // plain small letters
+      else if (a < 96u32) 48u32 + (v % 10u32)                     // digits
+      else if (a < 112u32) 45u32                                  // hyphens
+      else if (a < 200u32) 0xA0u32 + (v % 0x700u32)               // Latin, Greek, Cyrillic …
+      else if (a < 250u32) 0x3040u32 + (v % 0xA000u32)            // Japanese, Chinese
+      else 0x10000u32 + (v * 7u32)                                // beyond the first 65536
+    cps.push(cp)
+    j = j + 2u64
+  }
+  cps
+}
+fun puSameCps(a: &Buf<U32>, b: &Buf<U32>): Bool {
+  if (a.len != b.len) { return false }
+  for (j in 0u64 until a.len) {
+    if (a[j] != b[j]) { return false }
+  }
+  true
+}
+fun puRoundTrip(x: &Bytes): Bool {
+  val cps = puSample(x)
+  val back = puDecodeCps(puEncodeCps(cps)) ?: return false
+  puSameCps(back, cps)
+}
+fun puIs(label: &Bytes, want: &Bytes): Bool {
+  val got = punyLabel(label)
+  if (got.len != want.len) { return false }
+  for (j in 0u64 until got.len) {
+    if (got[j] != want[j]) { return false }
+  }
+  true
+}
+// Tested on thousands of random labels in many alphabets: decoding what we encode gives back the same letters.
+law pu_round_trip(x: Bytes): puRoundTrip(x)
+// Tested on random labels: anything that is not "xn--" followed by valid, non-empty Punycode comes back exactly as it was
+// (so a broken or plain label is never shown as different letters), and decoding never crashes.
+law pu_unchanged_unless_xn(x: Bytes): (puHasPrefix(x) && puDecodeNonEmpty(x.sub(4u64, x.len - 4u64))) || punyLabel(x) == x
+// The same with "xn--" in front of random text, so the decoder's failure paths are reached too.
+law pu_unchanged_unless_valid(x: Bytes): puXnUnchangedOrValid(x)
+fun puDecodeNonEmpty(s: &Bytes): Bool {
+  val cps = puDecodeCps(s) ?: return false
+  cps.len > 0u64
+}
+fun puXnUnchangedOrValid(x: Bytes): Bool {
+  var l = Bytes()
+  l.append(b"xn--")
+  for (j in 0u64 until x.len) { l.push(if (x[j] % 5u8 == 0u8) 45u8 else 97u8 + x[j] % 36u8) }   // letters, digits-ish and -
+  punyLabel(l) == l || puDecodeNonEmpty(l.sub(4u64, l.len - 4u64))
+}
+// Real addresses, as every browser writes them (münchen, bücher, пример, 例え, and a fake "apple" in Cyrillic letters).
+law pu_known_addresses(): puIs(b"xn--mnchen-3ya", x"6dc3bc6e6368656e") && puIs(b"xn--bcher-kva", x"62c3bc63686572") &&
+  puIs(b"xn--e1afmkfd", x"d0bfd180d0b8d0bcd0b5d180") && puIs(b"xn--r8jz45g", x"e4be8be38188") && puIs(b"XN--80ak6aa92e", x"d0b0d180d180d38fd0b5") &&
+  puIs(b"paypal", b"paypal") && puIs(b"xn--zz!", b"xn--zz!") && puIs(b"xn--", b"xn--") &&
+  puIs(b"xn-xbcher-kva", b"xn-xbcher-kva") && puIs(b"xnx-bcher-kva", b"xnx-bcher-kva") && puIs(b"xx--bcher-kva", b"xx--bcher-kva") &&
+  puIs(b"yn--bcher-kva", b"yn--bcher-kva") && puIs(b"Xn--bcher-kva", x"62c3bc63686572") && puIs(b"xN--bcher-kva", x"62c3bc63686572") &&
+  puIs(b"xn--b\xfccher-kva", b"xn--b\xfccher-kva") && puIs(b"xn--99999999999", b"xn--99999999999") && puIs(b"xn--a", x"c280")
+  proof by decide
+// pkg:util-punycode end
+
+// ── Lookalike web addresses ("paypa1", "rnicrosoft") ─────────────────────────────────────
+// How an address reads to a quick eye: 0 reads as o; 1, | and i read as l; then "rn" reads as m and "vv" as w.
+// The same reading is applied to the address and to the brand, so "rnicrosoft", "micr0soft" and "ic1oud" are caught.
+fun lookChar(c: U8): U8 = if (c == 48u8) 111u8 else if (c == 49u8 || c == 124u8 || c == 105u8) 108u8 else c
+// Proven for every byte: reading twice is the same as reading once; only 0, 1, | and i change,
+// 0 becomes o and the other three become l.
+law look_char_idempotent(c: U8): lookChar(lookChar(c)) == lookChar(c)
+  proof by bv
+law look_char_only_these(c: U8): lookChar(c) == c || (c == 48u8 && lookChar(c) == 111u8) ||
+  ((c == 49u8 || c == 124u8 || c == 105u8) && lookChar(c) == 108u8)
+  proof by bv
+
+/// Replace each pair a,b (left to right, not overlapping) with r.
+fun swapPair(s: &Bytes, a: U8, b: U8, r: U8): Bytes {
+  var out = Bytes()
+  var i = 0u64
+  while (i < s.len) decreases (s.len - i) {
+    if (s[i] == a && i + 1u64 < s.len && s[i + 1u64] == b) { out.push(r); i = i + 2u64 }
+    else { out.push(s[i]); i = i + 1u64 }
+  }
+  out
+}
+/// How an address reads to a quick eye: 0→o, 1, | and i→l, then rn→m, then vv→w.
+export fun lookSkeleton(s: &Bytes): Bytes {
+  var t = Bytes()
+  for (i in 0u64 until s.len) { t.push(lookChar(s[i])) }
+  swapPair(swapPair(t, 114u8, 110u8, 109u8), 118u8, 118u8, 119u8)
+}
+/// Does the first part of a web address (like "paypa1") read the same as the brand name (like "paypal") without being it?
+/// Only brands longer than 4 letters are checked (short ones like "dhl" give too many false alarms).
+export fun looksLike(site: &Bytes, brand: &Bytes): Bool {
+  if (brand.len <= 4u64 || sameBytes(site, brand)) { return false }
+  sameBytes(lookSkeleton(site), lookSkeleton(brand))
+}
+fun sameBytes(a: &Bytes, b: &Bytes): Bool {
+  if (a.len != b.len) { return false }
+  for (i in 0u64 until a.len) {
+    if (a[i] != b[i]) { return false }
+  }
+  true
+}
+// Tested on random addresses: reading an address the quick way twice changes nothing more, and it never gets longer.
+law look_idempotent(s: Bytes): lookSkeleton(lookSkeleton(s)) == lookSkeleton(s)
+law look_never_longer(s: Bytes): lookSkeleton(s).len <= s.len
+
+// A random brand-like name (small letters, no r, n or v of its own) and a fake made from it by the scam swaps:
+// o→0, l→1, l→|, i→1, i→l, m→rn, w→vv, each chosen by the random bytes.
+fun lookBrand(x: &Bytes): Bytes {
+  var o = Bytes()
+  for (j in 0u64 until x.len) {
+    val c = 97u8 + x[j] % 26u8
+    o.push(if (c == 114u8) 111u8 else if (c == 110u8) 108u8 else if (c == 118u8) 105u8 else c)   // r, n, v → o, l, i
+  }
+  o
+}
+fun lookFake(x: &Bytes): Bytes {
+  val b = lookBrand(x)
+  var o = Bytes()
+  for (j in 0u64 until b.len) {
+    val c = b[j]
+    val pick = x[j] / 26u8 % 2u8 == 1u8
+    if (c == 111u8 && pick) { o.push(48u8) }
+    else if (c == 108u8) { o.push(if (pick) 49u8 else 124u8) }
+    else if (c == 105u8) { o.push(if (pick) 49u8 else 108u8) }
+    else if (c == 109u8 && pick) { o.push(114u8); o.push(110u8) }
+    else if (c == 119u8 && pick) { o.push(118u8); o.push(118u8) }
+    else { o.push(c) }
+  }
+  o
+}
+// Tested on thousands of random names: every fake made by the scam swaps is caught (when it differs from the
+// brand and the brand is long enough), and the check is the same whichever way round the two names are given.
+law look_catches_fakes(x: Bytes): x.len <= 4u64 || sameBytes(lookFake(x), lookBrand(x)) || looksLike(lookFake(x), lookBrand(x))
+law look_symmetric(x: Bytes): x.len <= 4u64 || looksLike(lookFake(x), lookBrand(x)) == looksLike(lookBrand(x), lookFake(x))
+// A brand never looks like itself (that is the real address), a different word is not flagged, short brands are not
+// checked, and the classic tricks are caught.
+law look_examples(): looksLike(b"paypa1", b"paypal") && looksLike(b"amaz0n", b"amazon") && looksLike(b"m1crosoft", b"microsoft") &&
+  looksLike(b"app1e", b"apple") && looksLike(b"arnazon", b"amazon") && looksLike(b"vvellsfargo", b"wellsfargo") &&
+  looksLike(b"rnicrosoft", b"microsoft") && looksLike(b"micr0soft", b"microsoft") && looksLike(b"ic1oud", b"icloud") &&
+  looksLike(b"instagrarn", b"instagram") && looksLike(b"paypa|", b"paypal") && looksLike(b"lcloud", b"icloud") &&
+  !looksLike(b"paypal", b"paypal") && !looksLike(b"example", b"paypal") && !looksLike(b"dh1", b"dhl") &&
+  !looksLike(b"hu1u", b"hulu") && !looksLike(b"paypa", b"paypal") && !looksLike(b"paypall", b"paypal")
+  proof by decide

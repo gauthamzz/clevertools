@@ -1,0 +1,6 @@
+[registry]
+name = "@gauthamzz/util_unitext"
+version = "0.1.0"
+description = "UTF-8 code points, the exact JavaScript trim()/\s space set, word characters, case mapping for Latin/Greek/Cyrillic/Armenian; laws: case round trips and idempotence proven (bv) for every code point, Unicode pair vectors"
+license = "MIT"
+keywords = ["unicode", "utf8", "case", "trim", "whitespace"]

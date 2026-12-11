@@ -1,415 +1,427 @@
 {
  "/": {
-  "hash": "9f3b8cb4d18f4448",
-  "date": "2026-12-09T20:15:58+00:00"
+  "hash": "7eb28045770e99e5",
+  "date": "2026-12-11T02:39:35+00:00"
  },
  "/about/": {
-  "hash": "b2fa8aa6fed3fc95",
-  "date": "2026-12-09T20:57:20+00:00"
+  "hash": "05288bd266bf9154",
+  "date": "2026-12-11T02:39:35+00:00"
  },
  "/all-tools/": {
-  "hash": "b806c575d409cb40",
-  "date": "2026-12-09T20:09:54+00:00"
+  "hash": "ffc421dc7b7e7241",
+  "date": "2026-12-11T02:39:35+00:00"
  },
  "/cleverhub-or-an-online-converter/": {
   "hash": "92db8bb0c6862c92",
   "date": "2026-12-09T20:09:59+00:00"
  },
  "/code/": {
-  "hash": "ff8cb8926200c21f",
-  "date": "2026-12-09T20:37:20+00:00"
+  "hash": "eed91a7df599674f",
+  "date": "2026-12-11T02:39:35+00:00"
  },
  "/code/ascii-table/": {
-  "hash": "3d95687693b4831b",
-  "date": "2026-12-09T20:37:20+00:00"
+  "hash": "25333559c4c5dfd1",
+  "date": "2026-12-11T02:39:35+00:00"
  },
  "/code/base64/": {
-  "hash": "05f17446f89e9352",
-  "date": "2026-12-09T20:57:20+00:00"
+  "hash": "096b31ac95293db7",
+  "date": "2026-12-11T02:39:35+00:00"
  },
  "/code/browser-tells-websites/": {
-  "hash": "e96a7bde0614314b",
-  "date": "2026-12-09T20:37:20+00:00"
+  "hash": "2c15f907f5e65142",
+  "date": "2026-12-11T02:39:35+00:00"
  },
  "/code/chmod-calculator/": {
-  "hash": "08483b9eba04753e",
-  "date": "2026-12-09T20:37:20+00:00"
+  "hash": "20701a61a9b0bfeb",
+  "date": "2026-12-11T02:39:35+00:00"
  },
  "/code/compare-and-bump-version-numbers/": {
-  "hash": "e44b95675a114185",
-  "date": "2026-12-09T20:37:20+00:00"
+  "hash": "d73a81eb7e78ddf6",
+  "date": "2026-12-11T02:39:35+00:00"
  },
  "/code/convert-ip-address-to-number/": {
-  "hash": "8e4f9ce3669892a6",
-  "date": "2026-12-09T20:57:20+00:00"
+  "hash": "2254636d0239a687",
+  "date": "2026-12-11T02:39:35+00:00"
  },
  "/code/cron-expression/": {
-  "hash": "1c60bb46adb829e8",
-  "date": "2026-12-09T20:37:20+00:00"
+  "hash": "0a1f3dd0b8171891",
+  "date": "2026-12-11T02:39:35+00:00"
  },
  "/code/curl-command/": {
-  "hash": "8fcd87e6d2beafba",
-  "date": "2026-12-09T20:37:20+00:00"
+  "hash": "165a8fde24a57475",
+  "date": "2026-12-11T02:39:35+00:00"
  },
  "/code/encode-or-decode-base32/": {
-  "hash": "5c781e84fa3f7330",
-  "date": "2026-12-09T20:37:20+00:00"
+  "hash": "afa38843efa04956",
+  "date": "2026-12-11T02:39:35+00:00"
  },
  "/code/escape-text-for-regular-expression/": {
-  "hash": "967fa76efbf1dcef",
-  "date": "2026-12-09T20:37:20+00:00"
+  "hash": "a0ed1ee68941ab90",
+  "date": "2026-12-11T02:39:35+00:00"
  },
  "/code/expand-or-shorten-ipv6-address/": {
-  "hash": "220ceb7df376f0fa",
-  "date": "2026-12-09T20:37:20+00:00"
+  "hash": "f646f8374a0fb6c0",
+  "date": "2026-12-11T02:39:35+00:00"
  },
  "/code/file-into-base64/": {
-  "hash": "29ab0faefd5553ff",
-  "date": "2026-12-09T20:37:20+00:00"
+  "hash": "6fd62583d8b8f326",
+  "date": "2026-12-11T02:39:35+00:00"
  },
  "/code/git-branch-name/": {
-  "hash": "751dc904efc417b7",
-  "date": "2026-12-09T20:37:20+00:00"
+  "hash": "eac818644c83940f",
+  "date": "2026-12-11T02:39:35+00:00"
  },
  "/code/gitignore-file/": {
-  "hash": "9691cf34ec5e1189",
-  "date": "2026-12-09T20:37:20+00:00"
+  "hash": "d2274e0b7a3a43a6",
+  "date": "2026-12-11T02:39:35+00:00"
  },
  "/code/hash-generator/": {
-  "hash": "a978edf792ae4604",
-  "date": "2026-12-09T20:37:20+00:00"
+  "hash": "079d3edf0fecf7a1",
+  "date": "2026-12-11T02:39:35+00:00"
  },
  "/code/html-entities/": {
-  "hash": "f6f6a14332745085",
-  "date": "2026-12-09T20:37:20+00:00"
+  "hash": "c9c95c1fe206c1e1",
+  "date": "2026-12-11T02:39:35+00:00"
  },
  "/code/into-picture/": {
-  "hash": "5ec4a26115a309a7",
-  "date": "2026-12-09T20:37:20+00:00"
+  "hash": "96d421a5cb5c5850",
+  "date": "2026-12-11T02:39:35+00:00"
  },
  "/code/ip-range-into-cidr-blocks/": {
-  "hash": "4d8fec9aee80ef94",
-  "date": "2026-12-09T20:37:20+00:00"
+  "hash": "f2a292b405da79e3",
+  "date": "2026-12-11T02:39:35+00:00"
  },
  "/code/jwt-decoder/": {
-  "hash": "53cfff746bfbca56",
-  "date": "2026-12-09T20:37:20+00:00"
+  "hash": "e4863439b0697843",
+  "date": "2026-12-11T02:39:35+00:00"
  },
  "/code/jwt-web-token/": {
-  "hash": "398abb8c2f9d8222",
-  "date": "2026-12-09T20:37:20+00:00"
+  "hash": "511149d34d66b31d",
+  "date": "2026-12-11T02:39:35+00:00"
  },
  "/code/key-you-press/": {
-  "hash": "a3f0b71c85b19251",
-  "date": "2026-12-09T20:37:20+00:00"
+  "hash": "c8f90fe20ce114e4",
+  "date": "2026-12-11T02:39:35+00:00"
+ },
+ "/code/list-into-sql-in-list/": {
+  "hash": "bd3a97e80b652f2f",
+  "date": "2026-12-11T02:39:35+00:00"
  },
  "/code/look-inside-file-byte/": {
-  "hash": "334af8f20ccc7f93",
-  "date": "2026-12-09T20:57:20+00:00"
+  "hash": "b161a37df4e7e697",
+  "date": "2026-12-11T02:39:35+00:00"
  },
  "/code/look-up-http-header/": {
-  "hash": "8aaba3656e41277e",
-  "date": "2026-12-09T20:37:20+00:00"
+  "hash": "f527856b0d60bf46",
+  "date": "2026-12-11T02:39:35+00:00"
  },
  "/code/look-up-http-status/": {
-  "hash": "1cac6238f3719698",
-  "date": "2026-12-09T20:37:20+00:00"
+  "hash": "73cd3c7126755fd5",
+  "date": "2026-12-11T02:39:35+00:00"
  },
  "/code/look-up-mime-type/": {
-  "hash": "f9e27d3e45b3eea7",
-  "date": "2026-12-09T20:37:20+00:00"
+  "hash": "def5cebea2045365",
+  "date": "2026-12-11T02:39:35+00:00"
  },
  "/code/nano-id/": {
-  "hash": "28417b7da1cbdd4b",
-  "date": "2026-12-09T20:37:20+00:00"
+  "hash": "5b895d0fe70be5e7",
+  "date": "2026-12-11T02:39:35+00:00"
  },
  "/code/number-base-converter/": {
-  "hash": "345cdf859bcf527d",
-  "date": "2026-12-09T20:37:20+00:00"
+  "hash": "1e217665471016f8",
+  "date": "2026-12-11T02:39:35+00:00"
  },
  "/code/point-each-character/": {
-  "hash": "850cc0edf9e6d813",
-  "date": "2026-12-09T20:37:20+00:00"
+  "hash": "c260f96838e5bcdc",
+  "date": "2026-12-11T02:39:35+00:00"
  },
  "/code/pull-out-everything-that-matches/": {
-  "hash": "75f8b0997c79c02a",
-  "date": "2026-12-09T20:37:20+00:00"
+  "hash": "9f8d8f28d5fe6512",
+  "date": "2026-12-11T02:39:35+00:00"
  },
  "/code/px-to-rem/": {
-  "hash": "c84f72b98050f2b0",
-  "date": "2026-12-09T20:37:20+00:00"
+  "hash": "be9057c5570cc02d",
+  "date": "2026-12-11T02:39:35+00:00"
  },
  "/code/random-string/": {
-  "hash": "35ccbbe54721811f",
-  "date": "2026-12-09T20:37:20+00:00"
+  "hash": "0fcbf40fe2b4997b",
+  "date": "2026-12-11T02:39:35+00:00"
  },
  "/code/read-github-link/": {
-  "hash": "81a369ddc356ec1b",
-  "date": "2026-12-09T20:37:20+00:00"
+  "hash": "0e9205d98a3a16a5",
+  "date": "2026-12-11T02:39:35+00:00"
  },
  "/code/read-or-build-query-string/": {
-  "hash": "461cd762d8c18c41",
-  "date": "2026-12-09T20:37:20+00:00"
+  "hash": "adc38fcd2d35fed8",
+  "date": "2026-12-11T02:39:35+00:00"
  },
  "/code/read-user-agent-string/": {
-  "hash": "161ac959002d60a9",
-  "date": "2026-12-09T20:37:20+00:00"
+  "hash": "10e80e63a2b1d930",
+  "date": "2026-12-11T02:39:35+00:00"
  },
  "/code/ready-made-regular-expression/": {
-  "hash": "34943d9ad9627243",
-  "date": "2026-12-09T20:37:20+00:00"
+  "hash": "5b88c0c2d40a4494",
+  "date": "2026-12-11T02:39:35+00:00"
  },
  "/code/regex-tester/": {
-  "hash": "3276f4eb43a7158f",
-  "date": "2026-12-09T20:37:20+00:00"
+  "hash": "25a06ad428e6ee95",
+  "date": "2026-12-11T02:39:35+00:00"
  },
  "/code/remove-tracking-from-link/": {
-  "hash": "e23be7e638ea39b5",
-  "date": "2026-12-09T20:37:20+00:00"
+  "hash": "ad7815cb953c8424",
+  "date": "2026-12-11T02:39:35+00:00"
  },
  "/code/right-git-command/": {
-  "hash": "3d223675fb03fca9",
-  "date": "2026-12-09T20:37:20+00:00"
+  "hash": "7f6f9ca14722af0b",
+  "date": "2026-12-11T02:39:35+00:00"
  },
  "/code/scramble-text-with-rot13/": {
-  "hash": "69a6a37d4fdb4c33",
-  "date": "2026-12-09T20:37:20+00:00"
+  "hash": "28198c173abb5add",
+  "date": "2026-12-11T02:39:35+00:00"
  },
  "/code/send-web-request-and-see/": {
-  "hash": "839cdf4306716131",
-  "date": "2026-12-09T20:37:20+00:00"
+  "hash": "5e3058285c3b07bd",
+  "date": "2026-12-11T02:39:35+00:00"
  },
  "/code/split-network-into-smaller-subnets/": {
-  "hash": "6d8fff4c07d554cc",
-  "date": "2026-12-09T20:37:20+00:00"
+  "hash": "10cefad14378d790",
+  "date": "2026-12-11T02:39:35+00:00"
  },
  "/code/split-text-with-regular-expression/": {
-  "hash": "5502a0e307ed45ec",
-  "date": "2026-12-09T20:37:20+00:00"
+  "hash": "ab1f5fcb657e94f0",
+  "date": "2026-12-11T02:39:35+00:00"
  },
  "/code/subnet-calculator/": {
-  "hash": "b7f29631a9062397",
-  "date": "2026-12-09T20:57:20+00:00"
+  "hash": "3ddd306c461484e9",
+  "date": "2026-12-11T02:39:35+00:00"
  },
  "/code/text-into-ascii-codes/": {
-  "hash": "e4b0519fb95eb15f",
-  "date": "2026-12-09T20:37:20+00:00"
+  "hash": "038a1eedd134a8aa",
+  "date": "2026-12-11T02:39:35+00:00"
  },
  "/code/text-into-octal-or-octal/": {
-  "hash": "c68f17179b3d42bb",
-  "date": "2026-12-09T20:37:20+00:00"
+  "hash": "4c5c186f6b1f9650",
+  "date": "2026-12-11T02:39:35+00:00"
  },
  "/code/text-into-u-codes/": {
-  "hash": "4b97a08ab9f6278c",
-  "date": "2026-12-09T20:37:20+00:00"
+  "hash": "a684721d9cd14cfa",
+  "date": "2026-12-11T02:39:35+00:00"
  },
  "/code/text-to-binary/": {
-  "hash": "6922dd565ac80c77",
-  "date": "2026-12-09T20:37:20+00:00"
+  "hash": "9398837e8757b494",
+  "date": "2026-12-11T02:39:35+00:00"
  },
  "/code/text-to-hex/": {
-  "hash": "90b7a6a7818810b2",
-  "date": "2026-12-09T20:37:20+00:00"
+  "hash": "7bb86847f5df027d",
+  "date": "2026-12-11T02:39:35+00:00"
  },
  "/code/tidy-or-shrink-css/": {
-  "hash": "2c5e210824657d31",
-  "date": "2026-12-09T20:37:20+00:00"
+  "hash": "e651092d07f4c0be",
+  "date": "2026-12-11T02:39:35+00:00"
  },
  "/code/tidy-or-shrink-html/": {
-  "hash": "f600df29ae0208e6",
-  "date": "2026-12-09T20:37:20+00:00"
+  "hash": "ebbb6d736e6fd577",
+  "date": "2026-12-11T02:39:35+00:00"
  },
  "/code/tidy-or-shrink-javascript/": {
-  "hash": "d0ab6307166ba9ad",
-  "date": "2026-12-09T20:37:20+00:00"
+  "hash": "4036bdd4f3f06e28",
+  "date": "2026-12-11T02:39:35+00:00"
  },
  "/code/tidy-or-shrink-sql/": {
-  "hash": "5c140654b73e7e55",
-  "date": "2026-12-09T20:37:20+00:00"
+  "hash": "eb047a3e5427b503",
+  "date": "2026-12-11T02:39:35+00:00"
  },
  "/code/tidy-or-shrink-xml/": {
-  "hash": "057950cfb4be011a",
-  "date": "2026-12-09T20:37:20+00:00"
+  "hash": "e5113b9b9905e4cf",
+  "date": "2026-12-11T02:39:35+00:00"
  },
  "/code/tracked-link-for-campaign/": {
-  "hash": "bcf5bdc522b2375b",
-  "date": "2026-12-09T20:37:20+00:00"
+  "hash": "3a7a312477840e70",
+  "date": "2026-12-11T02:39:35+00:00"
  },
  "/code/try-html-css-and-javascript/": {
-  "hash": "d7fce6ee3084525c",
-  "date": "2026-12-09T20:37:20+00:00"
+  "hash": "00b04d959b78ead2",
+  "date": "2026-12-11T02:39:35+00:00"
  },
  "/code/unix-timestamp/": {
-  "hash": "b6679f7553c1c646",
-  "date": "2026-12-09T20:37:20+00:00"
+  "hash": "e686018ef8d9c552",
+  "date": "2026-12-11T02:39:35+00:00"
  },
  "/code/url-encode/": {
-  "hash": "ddbd42ffafe4d395",
-  "date": "2026-12-09T20:37:20+00:00"
+  "hash": "453c10428b77b911",
+  "date": "2026-12-11T02:39:35+00:00"
  },
  "/code/uuid-generator/": {
-  "hash": "8773df3406a1a9c3",
-  "date": "2026-12-09T20:37:20+00:00"
+  "hash": "d9c223c6e546003c",
+  "date": "2026-12-11T02:39:35+00:00"
  },
  "/code/web-address-apart/": {
-  "hash": "5a247d452f369ee8",
-  "date": "2026-12-09T20:37:20+00:00"
+  "hash": "c4bbdef6f7c84171",
+  "date": "2026-12-11T02:39:35+00:00"
  },
  "/code/write-conventional-commit-message/": {
-  "hash": "49b4e0eed7ba8195",
-  "date": "2026-12-09T20:37:20+00:00"
+  "hash": "e1ebd428fe9b8819",
+  "date": "2026-12-11T02:39:35+00:00"
  },
  "/code/write-for-web-request/": {
-  "hash": "cfed83d34e5f081e",
-  "date": "2026-12-09T20:37:20+00:00"
+  "hash": "506dd80edbec6c3d",
+  "date": "2026-12-11T02:39:35+00:00"
  },
  "/colour/": {
-  "hash": "637d27283cd71ed4",
-  "date": "2026-12-09T20:37:20+00:00"
+  "hash": "645be1f4d90fdf32",
+  "date": "2026-12-11T02:39:35+00:00"
  },
  "/colour/add-grain-to-css-background/": {
-  "hash": "acf72fb6731562b2",
-  "date": "2026-12-09T20:37:20+00:00"
+  "hash": "aac342c3e5b6b8b3",
+  "date": "2026-12-11T02:39:35+00:00"
  },
  "/colour/aspect-ratio-calculator/": {
-  "hash": "14ad5bc8a7f95534",
-  "date": "2026-12-09T20:37:20+00:00"
+  "hash": "e8f9725b47d12c4b",
+  "date": "2026-12-11T02:39:35+00:00"
  },
  "/colour/background-picture/": {
-  "hash": "84b2529234045925",
-  "date": "2026-12-09T20:37:20+00:00"
+  "hash": "75912f54134f4418",
+  "date": "2026-12-11T02:39:35+00:00"
  },
  "/colour/blob-shape/": {
-  "hash": "bd50aabd3e937fd4",
-  "date": "2026-12-09T20:37:20+00:00"
+  "hash": "39770bcceb208ad1",
+  "date": "2026-12-11T02:39:35+00:00"
  },
  "/colour/bold-outlined-card-neo-brutalism/": {
-  "hash": "dd8c3a4e5a5c3136",
-  "date": "2026-12-09T20:37:20+00:00"
+  "hash": "37b1684a83dd9b86",
+  "date": "2026-12-11T02:39:35+00:00"
  },
  "/colour/choose-text-sizes-that-go/": {
-  "hash": "633ab45b8809b13e",
-  "date": "2026-12-09T20:37:20+00:00"
+  "hash": "3e42910defc6311d",
+  "date": "2026-12-11T02:39:35+00:00"
  },
  "/colour/colour-converter/": {
-  "hash": "a701aabc61138930",
-  "date": "2026-12-09T20:37:20+00:00"
+  "hash": "2c7a47debe508234",
+  "date": "2026-12-11T02:39:35+00:00"
  },
  "/colour/colour-palette-generator/": {
-  "hash": "699d5a2476a8e56b",
-  "date": "2026-12-09T20:37:20+00:00"
+  "hash": "816585f2fc5738d7",
+  "date": "2026-12-11T02:39:35+00:00"
  },
  "/colour/colour-picker-from-image/": {
-  "hash": "f11a51b13941379a",
-  "date": "2026-12-09T20:37:20+00:00"
+  "hash": "3b802e99ac3d1efd",
+  "date": "2026-12-11T02:39:35+00:00"
  },
  "/colour/contrast-checker/": {
-  "hash": "82ac9bb19a73fff3",
-  "date": "2026-12-09T20:37:20+00:00"
+  "hash": "d2cbc8421a711300",
+  "date": "2026-12-11T02:39:35+00:00"
  },
  "/colour/convert-screen-units-vw-vh/": {
-  "hash": "472819846759b892",
-  "date": "2026-12-09T20:37:20+00:00"
+  "hash": "223d37900e79b9f3",
+  "date": "2026-12-11T02:39:35+00:00"
  },
  "/colour/css-gradient-generator/": {
-  "hash": "be7fcbab36973a85",
-  "date": "2026-12-09T20:37:20+00:00"
+  "hash": "3179fd779761a69c",
+  "date": "2026-12-11T02:39:35+00:00"
  },
  "/colour/design-button/": {
-  "hash": "8cefad0c1ab7cb19",
-  "date": "2026-12-09T20:37:20+00:00"
+  "hash": "6adfeda1de0ca8e7",
+  "date": "2026-12-11T02:39:35+00:00"
  },
  "/colour/dpi-print-size/": {
-  "hash": "d6d76880035cf140",
-  "date": "2026-12-09T20:37:20+00:00"
+  "hash": "ad71781d38cee4f6",
+  "date": "2026-12-11T02:39:35+00:00"
  },
  "/colour/fit-sizes-to-8px-grid/": {
-  "hash": "92e6b2e6f6e01a6e",
-  "date": "2026-12-09T20:37:20+00:00"
+  "hash": "d1ac817a8cd68747",
+  "date": "2026-12-11T02:39:35+00:00"
+ },
+ "/colour/font-file-looks-like/": {
+  "hash": "85dcd07e91bf9007",
+  "date": "2026-12-11T02:39:35+00:00"
  },
  "/colour/frosted-glass-panel/": {
-  "hash": "21a5cdfed86ccd58",
-  "date": "2026-12-09T20:37:20+00:00"
+  "hash": "5db024dfaa2b553a",
+  "date": "2026-12-11T02:39:35+00:00"
  },
  "/colour/golden-ratio/": {
-  "hash": "b4a5f5de3686c0d7",
-  "date": "2026-12-09T20:37:20+00:00"
+  "hash": "109b2b36c9ec5549",
+  "date": "2026-12-11T02:39:35+00:00"
  },
  "/colour/grain-texture-picture/": {
-  "hash": "6b4ef8ca87a007f8",
-  "date": "2026-12-09T20:57:20+00:00"
+  "hash": "022a2459eab5d7ef",
+  "date": "2026-12-11T02:39:35+00:00"
  },
  "/colour/inside-svg/": {
-  "hash": "be3fb59fee554967",
-  "date": "2026-12-09T20:37:20+00:00"
+  "hash": "4f6e562a5ee7b4af",
+  "date": "2026-12-11T02:39:35+00:00"
  },
  "/colour/look-svg-drawing/": {
-  "hash": "cb02f7b026c35851",
-  "date": "2026-12-09T20:37:20+00:00"
+  "hash": "290a2a3507593542",
+  "date": "2026-12-11T02:39:35+00:00"
  },
  "/colour/pattern-in-pure-css/": {
-  "hash": "03103781bc393b26",
-  "date": "2026-12-09T20:37:20+00:00"
+  "hash": "cf13233772916fd3",
+  "date": "2026-12-11T02:39:35+00:00"
  },
  "/colour/picture-as-blind-people/": {
-  "hash": "050fe4ce1f20641c",
-  "date": "2026-12-09T20:37:20+00:00"
+  "hash": "98ea2242e6c97ee5",
+  "date": "2026-12-11T02:39:35+00:00"
  },
  "/colour/px-to-rem/": {
-  "hash": "750907dd23dc8275",
-  "date": "2026-12-09T20:37:20+00:00"
+  "hash": "1b9194bcb3f83c8c",
+  "date": "2026-12-11T02:39:35+00:00"
  },
  "/colour/repeating-pattern/": {
-  "hash": "ba345fcb4f069d6c",
-  "date": "2026-12-09T20:37:20+00:00"
+  "hash": "b158a6faa23622e3",
+  "date": "2026-12-11T02:39:35+00:00"
  },
  "/colour/round-corners-box/": {
-  "hash": "cc896fda3edabc99",
-  "date": "2026-12-09T20:37:20+00:00"
+  "hash": "0df9a12a353817b4",
+  "date": "2026-12-11T02:39:35+00:00"
  },
  "/colour/shadow-for-box/": {
-  "hash": "82611c3f3f405c3b",
-  "date": "2026-12-09T20:37:20+00:00"
+  "hash": "359e7a1d334e557b",
+  "date": "2026-12-11T02:39:35+00:00"
  },
  "/colour/shadow-for-text/": {
-  "hash": "c2114d72a3eda6b3",
-  "date": "2026-12-09T20:37:20+00:00"
+  "hash": "a3582b4067108662",
+  "date": "2026-12-11T02:39:35+00:00"
  },
  "/colour/soft-mesh-gradient/": {
-  "hash": "9bac7edbabfb227f",
-  "date": "2026-12-09T20:37:20+00:00"
+  "hash": "6870768b15052c9e",
+  "date": "2026-12-11T02:39:35+00:00"
  },
  "/colour/soft-raised-button-neumorphism/": {
-  "hash": "e122c35c3585053e",
-  "date": "2026-12-09T20:37:20+00:00"
+  "hash": "4f0c9a23e3887bce",
+  "date": "2026-12-11T02:39:35+00:00"
  },
  "/colour/spacing-sizes/": {
-  "hash": "a777455586436164",
-  "date": "2026-12-09T20:37:20+00:00"
+  "hash": "3b585e3e7b5b6d6d",
+  "date": "2026-12-11T02:39:35+00:00"
  },
  "/colour/svg-file-smaller/": {
-  "hash": "7d715b1f92000570",
-  "date": "2026-12-09T20:37:20+00:00"
+  "hash": "0763aa0d651020a6",
+  "date": "2026-12-11T02:39:35+00:00"
  },
  "/colour/svg-to-png/": {
-  "hash": "9cdd78687b3ef4c2",
-  "date": "2026-12-09T20:37:20+00:00"
+  "hash": "bd627215cd08a8c6",
+  "date": "2026-12-11T02:39:35+00:00"
  },
  "/colour/text-easy-to-read/": {
-  "hash": "60e4112390a5ff7b",
-  "date": "2026-12-09T20:37:20+00:00"
+  "hash": "912211a5b1b9c89b",
+  "date": "2026-12-11T02:39:35+00:00"
  },
  "/colour/text-grow-with-screen/": {
-  "hash": "79e8d77dac80a975",
-  "date": "2026-12-09T20:37:20+00:00"
+  "hash": "9b3eb9e9b47e5cea",
+  "date": "2026-12-11T02:39:35+00:00"
  },
  "/colour/two-fonts-that-go-together/": {
-  "hash": "942b21fec1b3699c",
-  "date": "2026-12-09T20:37:20+00:00"
+  "hash": "b0a216dbdf64ba2a",
+  "date": "2026-12-11T02:39:35+00:00"
+ },
+ "/colour/website-icon-from-letter/": {
+  "hash": "1b0d0f539b19e183",
+  "date": "2026-12-11T02:39:35+00:00"
  },
  "/colour/words-in-different-fonts/": {
-  "hash": "ed1eaf748a637b8b",
-  "date": "2026-12-09T20:37:20+00:00"
+  "hash": "dd6612f158154305",
+  "date": "2026-12-11T02:39:35+00:00"
  },
  "/files/": {
   "hash": "e286ec60da09f0b5",
@@ -436,8 +448,8 @@
   "date": "2026-12-09T20:37:20+00:00"
  },
  "/files/unzip/": {
-  "hash": "7d2f7aa0e2e31e2e",
-  "date": "2026-12-09T20:37:20+00:00"
+  "hash": "31077db600c74e36",
+  "date": "2026-12-11T02:39:35+00:00"
  },
  "/files/what-is-this-file/": {
   "hash": "c700c9406c61f5b2",
@@ -448,8 +460,8 @@
   "date": "2026-12-09T20:37:20+00:00"
  },
  "/files/which-are-biggest/": {
-  "hash": "92ab745658b46547",
-  "date": "2026-12-09T20:37:20+00:00"
+  "hash": "ca6d1a26bee7170e",
+  "date": "2026-12-11T02:39:35+00:00"
  },
  "/files/zip-files/": {
   "hash": "0eb20ffd73ec2b5f",
@@ -460,8 +472,8 @@
   "date": "2026-12-09T20:09:54+00:00"
  },
  "/how-we-check-the-tools/": {
-  "hash": "a03fa252b5f6f6bd",
-  "date": "2026-12-09T20:57:20+00:00"
+  "hash": "2f1b64d25301edbb",
+  "date": "2026-12-11T02:39:35+00:00"
  },
  "/how-your-files-stay-private/": {
   "hash": "b4fcc756490a51d4",
@@ -488,12 +500,12 @@
   "date": "2026-12-09T20:37:20+00:00"
  },
  "/numbers/appliance-running-cost/": {
-  "hash": "4d05b6c2171673f4",
-  "date": "2026-12-09T20:37:20+00:00"
+  "hash": "1e43958f5ccbd09b",
+  "date": "2026-12-11T02:39:35+00:00"
  },
  "/numbers/average-calculator/": {
-  "hash": "9ebf83015ae1549b",
-  "date": "2026-12-09T20:37:20+00:00"
+  "hash": "cc4749c6ca63d6b6",
+  "date": "2026-12-11T02:39:35+00:00"
  },
  "/numbers/barcode/": {
   "hash": "67df5255ac85c62b",
@@ -504,12 +516,12 @@
   "date": "2026-12-09T20:37:20+00:00"
  },
  "/numbers/break-even-point/": {
-  "hash": "1304976075405097",
-  "date": "2026-12-09T20:37:20+00:00"
+  "hash": "c9e4e8250e1818da",
+  "date": "2026-12-11T02:39:35+00:00"
  },
  "/numbers/calorie-calculator/": {
-  "hash": "11bbad60b8d280fd",
-  "date": "2026-12-09T20:37:20+00:00"
+  "hash": "d236eab208db6e37",
+  "date": "2026-12-11T02:39:35+00:00"
  },
  "/numbers/celsius-to-fahrenheit/": {
   "hash": "a733f12478e1521c",
@@ -520,32 +532,32 @@
   "date": "2026-12-09T20:37:20+00:00"
  },
  "/numbers/click-through-rate/": {
-  "hash": "1750d0148baa8e5e",
-  "date": "2026-12-09T20:37:20+00:00"
+  "hash": "8562a62248ef0b75",
+  "date": "2026-12-11T02:39:35+00:00"
  },
  "/numbers/cm-to-inches/": {
   "hash": "87def55bd8c0f434",
   "date": "2026-12-09T20:37:20+00:00"
  },
  "/numbers/commission/": {
-  "hash": "0edb05bf60dd1a79",
-  "date": "2026-12-09T20:37:20+00:00"
+  "hash": "95afa3e9a47c3b9a",
+  "date": "2026-12-11T02:39:35+00:00"
  },
  "/numbers/compound-interest/": {
-  "hash": "95ccff3f6f59274e",
-  "date": "2026-12-09T20:37:20+00:00"
+  "hash": "a4c60877775f1443",
+  "date": "2026-12-11T02:39:35+00:00"
  },
  "/numbers/conversion-rate/": {
-  "hash": "263df8b2b7f4acbb",
-  "date": "2026-12-09T20:37:20+00:00"
+  "hash": "f65a60cf5dacb67b",
+  "date": "2026-12-11T02:39:35+00:00"
  },
  "/numbers/cost-per-click/": {
-  "hash": "618261514e321334",
-  "date": "2026-12-09T20:37:20+00:00"
+  "hash": "cc89962d00049b90",
+  "date": "2026-12-11T02:39:35+00:00"
  },
  "/numbers/cost-per-thousand-views/": {
-  "hash": "c55358da79f3da11",
-  "date": "2026-12-09T20:37:20+00:00"
+  "hash": "bc12fb81e2fe8070",
+  "date": "2026-12-11T02:39:35+00:00"
  },
  "/numbers/countdown-timer/": {
   "hash": "a9895e08a3a626e0",
@@ -572,16 +584,16 @@
   "date": "2026-12-09T20:37:20+00:00"
  },
  "/numbers/discount-calculator/": {
-  "hash": "8540662c92cf9512",
-  "date": "2026-12-09T20:37:20+00:00"
+  "hash": "2dcc5ed9bfb2607b",
+  "date": "2026-12-11T02:39:35+00:00"
  },
  "/numbers/expense-report/": {
   "hash": "a2b3934c419219b8",
   "date": "2026-12-09T20:37:20+00:00"
  },
  "/numbers/factorial/": {
-  "hash": "173b7b9120b3c570",
-  "date": "2026-12-09T20:37:20+00:00"
+  "hash": "6ec95392cb4a2fbe",
+  "date": "2026-12-11T02:39:35+00:00"
  },
  "/numbers/fahrenheit-to-celsius/": {
   "hash": "8e2bfd5b6baa38cc",
@@ -596,12 +608,12 @@
   "date": "2026-12-09T20:37:20+00:00"
  },
  "/numbers/freelance-rate/": {
-  "hash": "ea4a72acbdf830ef",
-  "date": "2026-12-09T20:37:20+00:00"
+  "hash": "30107ba399659ffc",
+  "date": "2026-12-11T02:39:35+00:00"
  },
  "/numbers/fuel-cost-calculator/": {
-  "hash": "d1b9327deb9b09f2",
-  "date": "2026-12-09T20:37:20+00:00"
+  "hash": "0f94261d69dcaeb3",
+  "date": "2026-12-11T02:39:35+00:00"
  },
  "/numbers/gallons-to-litres/": {
   "hash": "e0be6faa2f2f6689",
@@ -628,16 +640,16 @@
   "date": "2026-12-09T20:37:20+00:00"
  },
  "/numbers/hourly-to-yearly-pay/": {
-  "hash": "28cb1b81a2a7721c",
-  "date": "2026-12-09T20:37:20+00:00"
+  "hash": "3a328ee8152b557b",
+  "date": "2026-12-11T02:39:35+00:00"
  },
  "/numbers/inches-to-cm/": {
   "hash": "e1dae181f37c35a7",
   "date": "2026-12-09T20:37:20+00:00"
  },
  "/numbers/inflation-calculator/": {
-  "hash": "4871cb3ca44578a8",
-  "date": "2026-12-09T20:37:20+00:00"
+  "hash": "a647b59979db4875",
+  "date": "2026-12-11T02:39:35+00:00"
  },
  "/numbers/invoice/": {
   "hash": "db78a0cfcd39c071",
@@ -680,12 +692,12 @@
   "date": "2026-12-09T20:37:20+00:00"
  },
  "/numbers/long-until-money-doubles/": {
-  "hash": "2621d72d9750a2f2",
-  "date": "2026-12-09T20:37:20+00:00"
+  "hash": "c51ed1504c0de447",
+  "date": "2026-12-11T02:39:35+00:00"
  },
  "/numbers/long-will-savings-last/": {
-  "hash": "ab675545a55ab086",
-  "date": "2026-12-09T20:37:20+00:00"
+  "hash": "5ca1e7dd699efc0b",
+  "date": "2026-12-11T02:39:35+00:00"
  },
  "/numbers/mb-to-gb/": {
   "hash": "96579ffbd275c6bc",
@@ -708,8 +720,8 @@
   "date": "2026-12-09T20:37:20+00:00"
  },
  "/numbers/monthly-investment-grows/": {
-  "hash": "56727dd162aec28d",
-  "date": "2026-12-09T20:37:20+00:00"
+  "hash": "54d0cb3f2de25a16",
+  "date": "2026-12-11T02:39:35+00:00"
  },
  "/numbers/mortgage-calculator/": {
   "hash": "a4a2da0b4370b78f",
@@ -732,12 +744,12 @@
   "date": "2026-12-09T20:37:20+00:00"
  },
  "/numbers/paint-calculator/": {
-  "hash": "8157d47ad3b718e2",
-  "date": "2026-12-09T20:37:20+00:00"
+  "hash": "816a4056371df62c",
+  "date": "2026-12-11T02:39:35+00:00"
  },
  "/numbers/percentage-calculator/": {
-  "hash": "024bb0698c62fa92",
-  "date": "2026-12-09T20:37:20+00:00"
+  "hash": "2df5d8808c4d1b65",
+  "date": "2026-12-11T02:39:35+00:00"
  },
  "/numbers/pick-random-colour/": {
   "hash": "4d18d8b53eafe244",
@@ -772,12 +784,12 @@
   "date": "2026-12-09T20:37:20+00:00"
  },
  "/numbers/price-from-markup/": {
-  "hash": "4cca3f9eb66594e6",
-  "date": "2026-12-09T20:37:20+00:00"
+  "hash": "f6e87eecacf41c14",
+  "date": "2026-12-11T02:39:35+00:00"
  },
  "/numbers/profit-margin/": {
-  "hash": "25d103833ca3a79c",
-  "date": "2026-12-09T20:37:20+00:00"
+  "hash": "d330e932575e1b9b",
+  "date": "2026-12-11T02:39:35+00:00"
  },
  "/numbers/proforma-invoice/": {
   "hash": "670b9276a1c32c05",
@@ -812,16 +824,16 @@
   "date": "2026-12-09T20:37:20+00:00"
  },
  "/numbers/return-on-ad-spend/": {
-  "hash": "80aca1ac7cd738c0",
-  "date": "2026-12-09T20:37:20+00:00"
+  "hash": "b12ef3b9f39154ab",
+  "date": "2026-12-11T02:39:35+00:00"
  },
  "/numbers/return-on-investment/": {
-  "hash": "e51701f1db19ff2e",
-  "date": "2026-12-09T20:37:20+00:00"
+  "hash": "e6062030df5f97fa",
+  "date": "2026-12-11T02:39:35+00:00"
  },
  "/numbers/revenue-and-profit/": {
-  "hash": "f1faca9a31e50f1e",
-  "date": "2026-12-09T20:37:20+00:00"
+  "hash": "c63ba3dd9916ac88",
+  "date": "2026-12-11T02:39:35+00:00"
  },
  "/numbers/roll-dice/": {
   "hash": "5370095d3988adc3",
@@ -832,8 +844,8 @@
   "date": "2026-12-09T20:37:20+00:00"
  },
  "/numbers/savings-calculator/": {
-  "hash": "0bfe483f24f22408",
-  "date": "2026-12-09T20:37:20+00:00"
+  "hash": "1dc91a2efa70c9d0",
+  "date": "2026-12-11T02:39:35+00:00"
  },
  "/numbers/scan-qr-code-with-camera/": {
   "hash": "93eefbb38c43b3ba",
@@ -864,16 +876,16 @@
   "date": "2026-12-09T20:37:20+00:00"
  },
  "/numbers/simple-interest/": {
-  "hash": "0ce77e07474c781c",
-  "date": "2026-12-09T20:37:20+00:00"
+  "hash": "e208a61be549c4e7",
+  "date": "2026-12-11T02:39:35+00:00"
  },
  "/numbers/solve-quadratic-equation/": {
   "hash": "a88842d3af396020",
   "date": "2026-12-09T20:37:20+00:00"
  },
  "/numbers/split-the-bill/": {
-  "hash": "7d422001a19d4d38",
-  "date": "2026-12-09T20:37:20+00:00"
+  "hash": "24ec3cd25dcc5667",
+  "date": "2026-12-11T02:39:35+00:00"
  },
  "/numbers/square-feet-to-square-metres/": {
   "hash": "e8211ec149384feb",
@@ -884,8 +896,8 @@
   "date": "2026-12-09T20:37:20+00:00"
  },
  "/numbers/steps-to-miles-or-km/": {
-  "hash": "2c6f91b468e5d41d",
-  "date": "2026-12-09T20:37:20+00:00"
+  "hash": "c93c5614f429c69f",
+  "date": "2026-12-11T02:39:35+00:00"
  },
  "/numbers/stone-to-kg/": {
   "hash": "abff174f69d823a4",
@@ -904,20 +916,20 @@
   "date": "2026-12-09T20:37:20+00:00"
  },
  "/numbers/tip-calculator/": {
-  "hash": "2e9b3813809636fe",
-  "date": "2026-12-09T20:37:20+00:00"
+  "hash": "888b26cbca4a5804",
+  "date": "2026-12-11T02:39:35+00:00"
  },
  "/numbers/understand-blood-pressure-reading/": {
-  "hash": "88f57ec21bf731a7",
-  "date": "2026-12-09T20:37:20+00:00"
+  "hash": "b9d153792db7a6d6",
+  "date": "2026-12-11T02:39:35+00:00"
  },
  "/numbers/unit-converter/": {
   "hash": "4be3a3cf266c202f",
   "date": "2026-12-09T20:37:20+00:00"
  },
  "/numbers/unit-price-calculator/": {
-  "hash": "c33b0469c50ba871",
-  "date": "2026-12-09T20:37:20+00:00"
+  "hash": "c892d9a688d05564",
+  "date": "2026-12-11T02:39:35+00:00"
  },
  "/numbers/up-random-name/": {
   "hash": "c8973ea2a5d0687c",
@@ -936,8 +948,8 @@
   "date": "2026-12-09T20:37:20+00:00"
  },
  "/numbers/water-intake-calculator/": {
-  "hash": "1b99ffa8715b9241",
-  "date": "2026-12-09T20:37:20+00:00"
+  "hash": "0112c6593b732ac5",
+  "date": "2026-12-11T02:39:35+00:00"
  },
  "/numbers/week-number/": {
   "hash": "bd8a90a7b2d7bc31",
@@ -964,8 +976,8 @@
   "date": "2026-12-09T20:37:20+00:00"
  },
  "/numbers/yearly-growth-rate/": {
-  "hash": "e87697f32e1bd8f5",
-  "date": "2026-12-09T20:37:20+00:00"
+  "hash": "159fce1d2ea0f737",
+  "date": "2026-12-11T02:39:35+00:00"
  },
  "/passwords/": {
   "hash": "08bee64ad48972ec",
@@ -976,16 +988,16 @@
   "date": "2026-12-09T20:37:20+00:00"
  },
  "/passwords/link-safe-looking/": {
-  "hash": "274bfaa140cb25cf",
-  "date": "2026-12-09T20:37:20+00:00"
+  "hash": "efb38055ab282bdb",
+  "date": "2026-12-11T02:39:35+00:00"
  },
  "/passwords/lock-file/": {
-  "hash": "a799e297fd3ed98d",
-  "date": "2026-12-09T20:37:20+00:00"
+  "hash": "7f52cec1d24d2223",
+  "date": "2026-12-11T02:39:35+00:00"
  },
  "/passwords/lock-message/": {
-  "hash": "c8e496fefccad9e6",
-  "date": "2026-12-09T20:57:20+00:00"
+  "hash": "0c5e86622f86bc1f",
+  "date": "2026-12-11T02:39:35+00:00"
  },
  "/passwords/passphrase-generator/": {
   "hash": "a1772637a17cd525",
@@ -1008,20 +1020,20 @@
   "date": "2026-12-09T20:37:20+00:00"
  },
  "/passwords/random-base64-key/": {
-  "hash": "579368fd39f91a92",
-  "date": "2026-12-09T20:37:20+00:00"
+  "hash": "07778535404261e0",
+  "date": "2026-12-11T02:39:35+00:00"
  },
  "/passwords/random-code/": {
   "hash": "eee9a68d6ca1998b",
   "date": "2026-12-09T20:37:20+00:00"
  },
  "/passwords/random-hex-code/": {
-  "hash": "38278e27998abe74",
-  "date": "2026-12-09T20:37:20+00:00"
+  "hash": "8172060935b89bbb",
+  "date": "2026-12-11T02:39:35+00:00"
  },
  "/passwords/secret-key-for-app/": {
-  "hash": "09892a6e09956399",
-  "date": "2026-12-09T20:37:20+00:00"
+  "hash": "7150bd876f7de5fd",
+  "date": "2026-12-11T02:39:35+00:00"
  },
  "/passwords/ssh-key/": {
   "hash": "4a32078c828bc208",
@@ -1040,408 +1052,440 @@
   "date": "2026-12-09T20:37:20+00:00"
  },
  "/pdf/": {
-  "hash": "b2816702521165c7",
-  "date": "2026-12-09T20:37:20+00:00"
+  "hash": "f995ec552ea1e5e6",
+  "date": "2026-12-11T02:39:35+00:00"
  },
  "/pdf/add-bates-numbers/": {
-  "hash": "24567686af34df63",
-  "date": "2026-12-09T20:37:20+00:00"
+  "hash": "0efe0061a717c361",
+  "date": "2026-12-11T02:39:35+00:00"
  },
  "/pdf/add-date/": {
-  "hash": "6de03bab03171385",
-  "date": "2026-12-09T20:37:20+00:00"
+  "hash": "407c405864a6c9ff",
+  "date": "2026-12-11T02:39:35+00:00"
  },
  "/pdf/add-header-and-footer/": {
-  "hash": "608072c4978ccbbf",
-  "date": "2026-12-09T20:37:20+00:00"
+  "hash": "cfc42f6e3fb2af79",
+  "date": "2026-12-11T02:39:35+00:00"
  },
  "/pdf/add-margins/": {
-  "hash": "0dd5df39d8ead236",
-  "date": "2026-12-09T20:37:20+00:00"
+  "hash": "e6d26d5545ccc2b1",
+  "date": "2026-12-11T02:39:35+00:00"
  },
  "/pdf/add-page-numbers/": {
-  "hash": "6e62788d1d2c68b8",
-  "date": "2026-12-09T20:37:20+00:00"
+  "hash": "ad58a126af5c48d1",
+  "date": "2026-12-11T02:39:35+00:00"
  },
  "/pdf/black-out-part-of-page/": {
-  "hash": "80a9c3c0962aba65",
-  "date": "2026-12-09T20:37:20+00:00"
+  "hash": "3a5fe304a7a56fd4",
+  "date": "2026-12-11T02:39:35+00:00"
  },
  "/pdf/booklet/": {
-  "hash": "e1d43dfb4b44720d",
-  "date": "2026-12-09T20:37:20+00:00"
+  "hash": "d435c10fc73d6cd3",
+  "date": "2026-12-11T02:39:35+00:00"
  },
  "/pdf/change-page-size/": {
-  "hash": "cc6422d2a5abe5fd",
-  "date": "2026-12-09T20:37:20+00:00"
+  "hash": "25ad842e32c2b0cd",
+  "date": "2026-12-11T02:39:35+00:00"
  },
  "/pdf/compare/": {
-  "hash": "fc8fe5d433b5da23",
-  "date": "2026-12-09T20:37:20+00:00"
+  "hash": "92b64a27ba6e7596",
+  "date": "2026-12-11T02:39:35+00:00"
  },
  "/pdf/compress/": {
-  "hash": "16b782c336c3e845",
-  "date": "2026-12-09T20:37:20+00:00"
+  "hash": "274a7cfff7ea9c9c",
+  "date": "2026-12-11T02:39:35+00:00"
  },
  "/pdf/copy-pages/": {
-  "hash": "b807adb48fd7f449",
-  "date": "2026-12-09T20:37:20+00:00"
+  "hash": "4a08f74a02c742a3",
+  "date": "2026-12-11T02:39:35+00:00"
  },
  "/pdf/crop/": {
-  "hash": "64ffddafc2c860cf",
-  "date": "2026-12-09T20:37:20+00:00"
+  "hash": "9182c75341b9e4d8",
+  "date": "2026-12-11T02:39:35+00:00"
  },
  "/pdf/delete-pages/": {
-  "hash": "58417f2ed29354d9",
-  "date": "2026-12-09T20:37:20+00:00"
+  "hash": "e27abbda227d87de",
+  "date": "2026-12-11T02:39:35+00:00"
  },
  "/pdf/extract-images/": {
-  "hash": "db6515e88d806a57",
-  "date": "2026-12-09T20:37:20+00:00"
+  "hash": "ec857b90222c43f0",
+  "date": "2026-12-11T02:39:35+00:00"
  },
  "/pdf/extract-pages/": {
-  "hash": "9e231d387f6d4ce9",
-  "date": "2026-12-09T20:37:20+00:00"
+  "hash": "6cfd7f638517ff86",
+  "date": "2026-12-11T02:39:35+00:00"
  },
  "/pdf/flatten-form/": {
-  "hash": "a4d85f8315c65e15",
-  "date": "2026-12-09T20:37:20+00:00"
+  "hash": "7fe24f3e955bf2de",
+  "date": "2026-12-11T02:39:35+00:00"
+ },
+ "/pdf/makes-big/": {
+  "hash": "b42fa5813a7572ed",
+  "date": "2026-12-11T02:39:35+00:00"
  },
  "/pdf/merge-front-and-back-scans/": {
-  "hash": "fd3e52e1ffbce30a",
-  "date": "2026-12-09T20:37:20+00:00"
+  "hash": "f4348ad4a1741730",
+  "date": "2026-12-11T02:39:35+00:00"
  },
  "/pdf/merge/": {
-  "hash": "4a8a9c7900fc5511",
-  "date": "2026-12-09T20:37:20+00:00"
+  "hash": "047b3cbf28045464",
+  "date": "2026-12-11T02:39:35+00:00"
  },
  "/pdf/multiple-pages-per-sheet/": {
-  "hash": "e7b271a88650363f",
-  "date": "2026-12-09T20:37:20+00:00"
+  "hash": "6ecd98fff1bd524a",
+  "date": "2026-12-11T02:39:35+00:00"
  },
  "/pdf/notes-markdown/": {
-  "hash": "f65c8650d5f11bd2",
-  "date": "2026-12-09T20:37:20+00:00"
+  "hash": "eb3989c08ad83e16",
+  "date": "2026-12-11T02:39:35+00:00"
  },
  "/pdf/odd-or-even-pages/": {
-  "hash": "d35c919b316c68d1",
-  "date": "2026-12-09T20:37:20+00:00"
+  "hash": "c8510b1a0c4ee5a8",
+  "date": "2026-12-11T02:39:35+00:00"
  },
  "/pdf/page-counter/": {
-  "hash": "359ddf271bfc5888",
-  "date": "2026-12-09T20:37:20+00:00"
+  "hash": "c5722d62028e6db0",
+  "date": "2026-12-11T02:39:35+00:00"
  },
  "/pdf/paper-size/": {
-  "hash": "66fd574558d0114a",
-  "date": "2026-12-09T20:37:20+00:00"
+  "hash": "bb740bf7838376a3",
+  "date": "2026-12-11T02:39:35+00:00"
  },
  "/pdf/password-protect/": {
-  "hash": "e9e901cec0d25544",
-  "date": "2026-12-09T20:37:20+00:00"
+  "hash": "e82aed99aac3e072",
+  "date": "2026-12-11T02:39:35+00:00"
+ },
+ "/pdf/password/": {
+  "hash": "6cc962abfedb461a",
+  "date": "2026-12-11T02:39:35+00:00"
  },
  "/pdf/pdf-to-html/": {
-  "hash": "0f793fbe76b5a356",
-  "date": "2026-12-09T20:37:20+00:00"
+  "hash": "ad5007defbe1966b",
+  "date": "2026-12-11T02:39:35+00:00"
  },
  "/pdf/pdf-to-jpg/": {
-  "hash": "8ec5e83de44c857e",
-  "date": "2026-12-09T20:37:20+00:00"
+  "hash": "3978a494bfb2ced9",
+  "date": "2026-12-11T02:39:35+00:00"
  },
  "/pdf/pdf-to-text/": {
-  "hash": "22dd39cde31390d3",
-  "date": "2026-12-09T20:37:20+00:00"
+  "hash": "4f635bafcdc4d1c5",
+  "date": "2026-12-11T02:39:35+00:00"
  },
  "/pdf/pdf-to-word/": {
-  "hash": "b397015b1a9b2ba9",
-  "date": "2026-12-09T20:37:20+00:00"
+  "hash": "97af599f41d58b1e",
+  "date": "2026-12-11T02:39:35+00:00"
  },
  "/pdf/redact/": {
-  "hash": "b254ee0d3a3e41f8",
-  "date": "2026-12-09T20:37:20+00:00"
+  "hash": "6f2cef1b6fa723b7",
+  "date": "2026-12-11T02:39:35+00:00"
  },
  "/pdf/remove-metadata/": {
-  "hash": "25baa1664ea4d165",
-  "date": "2026-12-09T20:37:20+00:00"
+  "hash": "05da9ee2bda703c4",
+  "date": "2026-12-11T02:39:35+00:00"
  },
  "/pdf/reorder-pages/": {
-  "hash": "fd8937dd251ce876",
-  "date": "2026-12-09T20:37:20+00:00"
+  "hash": "c04f82777d18c160",
+  "date": "2026-12-11T02:39:35+00:00"
  },
  "/pdf/reverse-pages/": {
-  "hash": "0839414916b70eac",
-  "date": "2026-12-09T20:37:20+00:00"
+  "hash": "c7af04b64d796e85",
+  "date": "2026-12-11T02:39:35+00:00"
  },
  "/pdf/rotate/": {
-  "hash": "8ec5a7593441dc43",
-  "date": "2026-12-09T20:37:20+00:00"
+  "hash": "23272be8d122caeb",
+  "date": "2026-12-11T02:39:35+00:00"
+ },
+ "/pdf/save-files-attached/": {
+  "hash": "3e0a470190511e38",
+  "date": "2026-12-11T02:39:35+00:00"
+ },
+ "/pdf/save-part-page-as-picture/": {
+  "hash": "1422e04c705ce6ff",
+  "date": "2026-12-11T02:39:35+00:00"
  },
  "/pdf/scanned-easier-to-read/": {
-  "hash": "5db4ca8146e683e9",
-  "date": "2026-12-09T20:57:20+00:00"
+  "hash": "3461ff86d3a53d30",
+  "date": "2026-12-11T02:39:35+00:00"
+ },
+ "/pdf/show-as-slideshow/": {
+  "hash": "5191673bf2914543",
+  "date": "2026-12-11T02:39:35+00:00"
  },
  "/pdf/sign/": {
-  "hash": "d03f0b092f9b2e32",
-  "date": "2026-12-09T20:37:20+00:00"
+  "hash": "98c1a0f8bddabffa",
+  "date": "2026-12-11T02:39:35+00:00"
  },
  "/pdf/split/": {
-  "hash": "3ee5fa31b5423dc7",
-  "date": "2026-12-09T20:37:20+00:00"
+  "hash": "49b69c2c09beddf8",
+  "date": "2026-12-11T02:39:35+00:00"
+ },
+ "/pdf/stop-people-copying-or-printing/": {
+  "hash": "a42b38ae46406734",
+  "date": "2026-12-11T02:39:35+00:00"
  },
  "/pdf/text-to-pdf/": {
-  "hash": "2064af7fd886a7da",
-  "date": "2026-12-09T20:37:20+00:00"
+  "hash": "a61efd4c35eb2323",
+  "date": "2026-12-11T02:39:35+00:00"
+ },
+ "/pdf/title-and-author/": {
+  "hash": "733db7d428133ca8",
+  "date": "2026-12-11T02:39:35+00:00"
  },
  "/pdf/unlock/": {
-  "hash": "5bbc1f2dbbc46cfd",
-  "date": "2026-12-09T20:37:20+00:00"
+  "hash": "418709f4a37bee8a",
+  "date": "2026-12-11T02:39:35+00:00"
  },
  "/pdf/watermark/": {
-  "hash": "e37d584c752c2393",
-  "date": "2026-12-09T20:37:20+00:00"
+  "hash": "c9baa19cfd85c79b",
+  "date": "2026-12-11T02:39:35+00:00"
  },
  "/pdf/whats-inside/": {
-  "hash": "d50ee2d1e189cb3d",
-  "date": "2026-12-09T20:37:20+00:00"
+  "hash": "021428e1810ae659",
+  "date": "2026-12-11T02:39:35+00:00"
  },
  "/pdf/which-fonts-uses/": {
-  "hash": "1aad45c3e9a1fe2d",
-  "date": "2026-12-09T20:37:20+00:00"
+  "hash": "91873a3a9435e834",
+  "date": "2026-12-11T02:39:35+00:00"
  },
  "/pdf/who-made/": {
-  "hash": "db747ccf3b226b62",
-  "date": "2026-12-09T20:37:20+00:00"
+  "hash": "36779d20e9855d24",
+  "date": "2026-12-11T02:39:35+00:00"
  },
  "/pdf/word-count/": {
-  "hash": "da690b7c76af9b34",
-  "date": "2026-12-09T20:37:20+00:00"
+  "hash": "6765ffe018b49c4c",
+  "date": "2026-12-11T02:39:35+00:00"
  },
  "/photos/": {
-  "hash": "bf05cd2dd60fe5a9",
-  "date": "2026-12-09T20:37:20+00:00"
+  "hash": "1b3e34360fd50e08",
+  "date": "2026-12-11T02:39:35+00:00"
  },
  "/photos/add-border/": {
-  "hash": "bd9f3acb3a9a1538",
-  "date": "2026-12-09T20:37:20+00:00"
+  "hash": "48066187d0215eca",
+  "date": "2026-12-11T02:39:35+00:00"
  },
  "/photos/add-film-grain/": {
-  "hash": "2c1a0e8ea5aabc42",
-  "date": "2026-12-09T20:37:20+00:00"
+  "hash": "4557d4a9f91901ed",
+  "date": "2026-12-11T02:39:35+00:00"
  },
  "/photos/add-text-to-photo/": {
-  "hash": "eeb255741953d520",
-  "date": "2026-12-09T20:37:20+00:00"
+  "hash": "c021ba233b70736c",
+  "date": "2026-12-11T02:39:35+00:00"
  },
  "/photos/app-icon-generator/": {
-  "hash": "e75067db9fab21ab",
-  "date": "2026-12-09T20:37:20+00:00"
+  "hash": "2dcb31c79e7f596c",
+  "date": "2026-12-11T02:39:35+00:00"
  },
  "/photos/black-and-white/": {
-  "hash": "980d0206a29b29cf",
-  "date": "2026-12-09T20:37:20+00:00"
+  "hash": "0f6118a318f5d62d",
+  "date": "2026-12-11T02:39:35+00:00"
  },
  "/photos/blur-image/": {
-  "hash": "a5f26376a5bdd6e8",
-  "date": "2026-12-09T20:37:20+00:00"
+  "hash": "9df68d3a6c278b0e",
+  "date": "2026-12-11T02:39:35+00:00"
  },
  "/photos/blur-part-of-photo/": {
-  "hash": "60003b085a687ad1",
-  "date": "2026-12-09T20:37:20+00:00"
+  "hash": "01976fee5fffd212",
+  "date": "2026-12-11T02:39:35+00:00"
  },
  "/photos/brighten-photo/": {
-  "hash": "bf6c8c6e68e51ca5",
-  "date": "2026-12-09T20:37:20+00:00"
+  "hash": "a0f83bbf519272b1",
+  "date": "2026-12-11T02:39:35+00:00"
  },
  "/photos/brighten-shadows/": {
-  "hash": "9e63a81b94b85424",
-  "date": "2026-12-09T20:37:20+00:00"
+  "hash": "ce6331fc17bd5e46",
+  "date": "2026-12-11T02:39:35+00:00"
  },
  "/photos/colour-palette-from-image/": {
-  "hash": "7a75ab883ac69f4e",
-  "date": "2026-12-09T20:37:20+00:00"
+  "hash": "f7a01fa08389a554",
+  "date": "2026-12-11T02:39:35+00:00"
  },
  "/photos/colours-picture/": {
-  "hash": "5b5e2b359939f8c4",
-  "date": "2026-12-09T20:37:20+00:00"
+  "hash": "1ca00da425f2e5c2",
+  "date": "2026-12-11T02:39:35+00:00"
  },
  "/photos/combine-images/": {
-  "hash": "9033ca520080464a",
-  "date": "2026-12-09T20:37:20+00:00"
+  "hash": "9625f708fad4f54f",
+  "date": "2026-12-11T02:39:35+00:00"
  },
  "/photos/compare-two-pictures/": {
-  "hash": "3ac0d6debf059fc0",
-  "date": "2026-12-09T20:37:20+00:00"
+  "hash": "b43733b22491067e",
+  "date": "2026-12-11T02:39:35+00:00"
  },
  "/photos/compress/": {
-  "hash": "7ad93fa514c01c8b",
-  "date": "2026-12-09T20:37:20+00:00"
+  "hash": "f0bb800322a4f9b9",
+  "date": "2026-12-11T02:39:35+00:00"
  },
  "/photos/contact-sheet/": {
-  "hash": "0d681ab0e0c10dba",
-  "date": "2026-12-09T20:37:20+00:00"
+  "hash": "aa2ef4b72c2eda88",
+  "date": "2026-12-11T02:39:35+00:00"
  },
  "/photos/convert/": {
-  "hash": "4246617e4bb3ba29",
-  "date": "2026-12-09T20:37:20+00:00"
+  "hash": "ede0ca5543e355ae",
+  "date": "2026-12-11T02:39:35+00:00"
  },
  "/photos/crop-image-into-circle/": {
-  "hash": "6d286dacfd788835",
-  "date": "2026-12-09T20:37:20+00:00"
+  "hash": "cfec08a7e434f4cd",
+  "date": "2026-12-11T02:39:35+00:00"
  },
  "/photos/crop/": {
-  "hash": "1d4ede985acb2cde",
-  "date": "2026-12-09T20:37:20+00:00"
+  "hash": "137c9bc8fd4adede",
+  "date": "2026-12-11T02:39:35+00:00"
  },
  "/photos/darken-corners/": {
-  "hash": "4713745f090476ea",
-  "date": "2026-12-09T20:37:20+00:00"
+  "hash": "252b72029af5c154",
+  "date": "2026-12-11T02:39:35+00:00"
  },
  "/photos/exif-viewer/": {
-  "hash": "da72c46df499eef2",
-  "date": "2026-12-09T20:37:20+00:00"
+  "hash": "f0d1a6c77ba54a78",
+  "date": "2026-12-11T02:39:35+00:00"
  },
  "/photos/favicon-generator/": {
-  "hash": "98d2c7d69a94d048",
-  "date": "2026-12-09T20:37:20+00:00"
+  "hash": "7a51c8e40ab0d060",
+  "date": "2026-12-11T02:39:35+00:00"
  },
  "/photos/fewer-colours/": {
-  "hash": "a402b3efe43d6f96",
-  "date": "2026-12-09T20:37:20+00:00"
+  "hash": "59b18d5501f1017b",
+  "date": "2026-12-11T02:39:35+00:00"
  },
  "/photos/fix-dark-photo/": {
-  "hash": "3cd312d1407ef954",
-  "date": "2026-12-09T20:37:20+00:00"
+  "hash": "5ef07362e822612b",
+  "date": "2026-12-11T02:39:35+00:00"
  },
  "/photos/flip-image/": {
-  "hash": "fde7aa2074b7379a",
-  "date": "2026-12-09T20:37:20+00:00"
+  "hash": "7caccf6e58cb1bc8",
+  "date": "2026-12-11T02:39:35+00:00"
  },
  "/photos/gif-maker/": {
-  "hash": "33c56a6119f1fb80",
-  "date": "2026-12-09T20:37:20+00:00"
+  "hash": "7628ecd5409612af",
+  "date": "2026-12-11T02:39:35+00:00"
+ },
+ "/photos/give-film-look/": {
+  "hash": "17a896a89f72dcde",
+  "date": "2026-12-11T02:39:35+00:00"
  },
  "/photos/heic-to-jpg/": {
-  "hash": "86c08b552161a00a",
-  "date": "2026-12-09T20:37:20+00:00"
+  "hash": "a7e301e54d42a5be",
+  "date": "2026-12-11T02:39:35+00:00"
  },
  "/photos/invert-colours/": {
-  "hash": "ed6148fc6cfd9550",
-  "date": "2026-12-09T20:37:20+00:00"
+  "hash": "a85708e46bba5663",
+  "date": "2026-12-11T02:39:35+00:00"
  },
  "/photos/join-pictures-into-sprite-sheet/": {
-  "hash": "d2b3d3e973d5587e",
-  "date": "2026-12-09T20:37:20+00:00"
+  "hash": "24710498e40417fe",
+  "date": "2026-12-11T02:39:35+00:00"
  },
  "/photos/jpg-to-pdf/": {
-  "hash": "6f2219aedadf0e80",
-  "date": "2026-12-09T20:37:20+00:00"
+  "hash": "41a6005eb1532ca3",
+  "date": "2026-12-11T02:39:35+00:00"
  },
  "/photos/newspaper-dot-picture/": {
-  "hash": "b3ee4751540a772c",
-  "date": "2026-12-09T20:37:20+00:00"
+  "hash": "88357dd2e1bdff5a",
+  "date": "2026-12-11T02:39:35+00:00"
  },
  "/photos/outlines-in-picture/": {
-  "hash": "6ac8bbe6033a929c",
-  "date": "2026-12-09T20:37:20+00:00"
+  "hash": "b680f32e17bd0182",
+  "date": "2026-12-11T02:39:35+00:00"
  },
  "/photos/passport-photo/": {
-  "hash": "372ca1ffe7519089",
-  "date": "2026-12-09T20:37:20+00:00"
+  "hash": "7eb223dc64097e09",
+  "date": "2026-12-11T02:39:35+00:00"
  },
  "/photos/photo-to-pencil-sketch/": {
-  "hash": "20dbe1539a724fbd",
-  "date": "2026-12-09T20:37:20+00:00"
+  "hash": "cb9040a5f1825b97",
+  "date": "2026-12-11T02:39:35+00:00"
  },
  "/photos/picture-into-letters/": {
-  "hash": "8e82e4824dc89cbe",
-  "date": "2026-12-09T20:37:20+00:00"
+  "hash": "9a597e633a5eab3d",
+  "date": "2026-12-11T02:39:35+00:00"
  },
  "/photos/picture-into-text-base64/": {
-  "hash": "9fc998121965d713",
-  "date": "2026-12-09T20:37:20+00:00"
+  "hash": "d2b9c26223155aa5",
+  "date": "2026-12-11T02:39:35+00:00"
  },
  "/photos/picture-look-stamped/": {
-  "hash": "e4b6baf2029f34d9",
-  "date": "2026-12-09T20:37:20+00:00"
+  "hash": "4ebd05f010abd47d",
+  "date": "2026-12-11T02:39:35+00:00"
  },
  "/photos/picture-pure-black-and-white/": {
-  "hash": "7d468ad6d48b6fc4",
-  "date": "2026-12-09T20:37:20+00:00"
+  "hash": "d9214277a30d3947",
+  "date": "2026-12-11T02:39:35+00:00"
  },
  "/photos/pixelate-image/": {
-  "hash": "23ed332ae0c326cf",
-  "date": "2026-12-09T20:37:20+00:00"
+  "hash": "1d081cd97f0519b9",
+  "date": "2026-12-11T02:39:35+00:00"
  },
  "/photos/placeholder-picture/": {
-  "hash": "e21f24f109c082da",
-  "date": "2026-12-09T20:37:20+00:00"
+  "hash": "6249e22f4ed5f6c0",
+  "date": "2026-12-11T02:39:35+00:00"
  },
  "/photos/remove-background-colour/": {
-  "hash": "b744b188443b96c6",
-  "date": "2026-12-09T20:37:20+00:00"
+  "hash": "fa97a926bcd69232",
+  "date": "2026-12-11T02:39:35+00:00"
  },
  "/photos/remove-exif/": {
-  "hash": "d7c9304b4d4eaeb7",
-  "date": "2026-12-09T20:37:20+00:00"
+  "hash": "f297bacce69af501",
+  "date": "2026-12-11T02:39:35+00:00"
  },
  "/photos/remove-white-background/": {
-  "hash": "f1465088cfff2bb9",
-  "date": "2026-12-09T20:37:20+00:00"
+  "hash": "265f504528f4e390",
+  "date": "2026-12-11T02:39:35+00:00"
  },
  "/photos/resize-for-printing/": {
-  "hash": "a7ccd9256f3d6461",
-  "date": "2026-12-09T20:37:20+00:00"
+  "hash": "314c50786b145b41",
+  "date": "2026-12-11T02:39:35+00:00"
  },
  "/photos/resize-to-a-size/": {
-  "hash": "167698a5c666de57",
-  "date": "2026-12-09T20:37:20+00:00"
+  "hash": "51ad607cf09cac54",
+  "date": "2026-12-11T02:39:35+00:00"
  },
  "/photos/resize/": {
-  "hash": "2d3d0edc3f92b971",
-  "date": "2026-12-09T20:37:20+00:00"
+  "hash": "028a1f4a904832df",
+  "date": "2026-12-11T02:39:35+00:00"
  },
  "/photos/rotate/": {
-  "hash": "7094aed100feb143",
-  "date": "2026-12-09T20:37:20+00:00"
+  "hash": "b6b9412645238db3",
+  "date": "2026-12-11T02:39:35+00:00"
  },
  "/photos/round-corners/": {
-  "hash": "13e652522357ddaf",
-  "date": "2026-12-09T20:37:20+00:00"
+  "hash": "5ffc46f6c29cd1cd",
+  "date": "2026-12-11T02:39:35+00:00"
  },
  "/photos/sepia-effect/": {
-  "hash": "0ddb55b7d56d17c9",
-  "date": "2026-12-09T20:37:20+00:00"
+  "hash": "4ce6c2a4ab32f2f9",
+  "date": "2026-12-11T02:39:35+00:00"
  },
  "/photos/sharpen/": {
-  "hash": "ce831f3b15b26e05",
-  "date": "2026-12-09T20:37:20+00:00"
+  "hash": "030b4fe6deed9d86",
+  "date": "2026-12-11T02:39:35+00:00"
  },
  "/photos/size-picture/": {
-  "hash": "45e4c493355d8192",
-  "date": "2026-12-09T20:37:20+00:00"
+  "hash": "61dac603fce8ffe5",
+  "date": "2026-12-11T02:39:35+00:00"
  },
  "/photos/solarize-photo/": {
-  "hash": "293c76d62b2f0559",
-  "date": "2026-12-09T20:37:20+00:00"
+  "hash": "f74a0ef1a8ef9344",
+  "date": "2026-12-11T02:39:35+00:00"
  },
  "/photos/split-image-into-grid/": {
-  "hash": "e01639032fb91e09",
-  "date": "2026-12-09T20:37:20+00:00"
+  "hash": "9dd80b21f1ab2093",
+  "date": "2026-12-11T02:39:35+00:00"
  },
  "/photos/tint-colour/": {
-  "hash": "9fc138ce6ab8b992",
-  "date": "2026-12-09T20:37:20+00:00"
+  "hash": "2dbdf92962b74271",
+  "date": "2026-12-11T02:39:35+00:00"
  },
  "/photos/transparent-signature/": {
-  "hash": "714468c5d7fda1ca",
-  "date": "2026-12-09T20:57:20+00:00"
+  "hash": "65208489a708ab2b",
+  "date": "2026-12-11T02:39:35+00:00"
  },
  "/photos/two-colour-picture/": {
-  "hash": "8d9f460acea21b69",
-  "date": "2026-12-09T20:37:20+00:00"
+  "hash": "875faf4ec7eab4b0",
+  "date": "2026-12-11T02:39:35+00:00"
  },
  "/photos/watermark/": {
-  "hash": "ebba1566bbd802d1",
-  "date": "2026-12-09T20:37:20+00:00"
+  "hash": "2b3ced458801af10",
+  "date": "2026-12-11T02:39:35+00:00"
  },
  "/recent/": {
   "hash": "2e08d6a3646e9a4e",
@@ -1464,16 +1508,16 @@
   "date": "2026-12-09T20:37:20+00:00"
  },
  "/social-media/fix-line-breaks-in-post/": {
-  "hash": "3fce9a5a2afe0759",
-  "date": "2026-12-09T20:37:20+00:00"
+  "hash": "8c5072cb5fde70ad",
+  "date": "2026-12-11T02:39:35+00:00"
  },
  "/social-media/instagram-post-size/": {
   "hash": "c248027c6d3eaf88",
   "date": "2026-12-09T20:37:20+00:00"
  },
  "/social-media/keep-line-breaks-in-instagram/": {
-  "hash": "37047f008bc33544",
-  "date": "2026-12-09T20:37:20+00:00"
+  "hash": "4be56a6742833e8c",
+  "date": "2026-12-11T02:39:35+00:00"
  },
  "/social-media/link-preview-image-from-photo/": {
   "hash": "e3923a30b763c827",
@@ -1520,8 +1564,8 @@
   "date": "2026-12-09T20:37:20+00:00"
  },
  "/social-media/profile-picture/": {
-  "hash": "6e933a8c5185be49",
-  "date": "2026-12-09T20:37:20+00:00"
+  "hash": "587d004073264eb1",
+  "date": "2026-12-11T02:39:35+00:00"
  },
  "/social-media/resize-for-social-media/": {
   "hash": "5c7e001ea27743e8",
@@ -1560,8 +1604,8 @@
   "date": "2026-12-09T20:37:20+00:00"
  },
  "/social-media/words-into-hashtags/": {
-  "hash": "0356e5b706a6d6b6",
-  "date": "2026-12-09T20:37:20+00:00"
+  "hash": "3cab19078cfd60bc",
+  "date": "2026-12-11T02:39:35+00:00"
  },
  "/social-media/x-header-picture/": {
   "hash": "c303d4e79568f654",
@@ -1576,328 +1620,336 @@
   "date": "2026-12-09T20:37:20+00:00"
  },
  "/sound-and-video/": {
-  "hash": "472dcd77e8a9e6cd",
-  "date": "2026-12-09T20:37:20+00:00"
+  "hash": "f1c551508af4fbf1",
+  "date": "2026-12-11T02:39:35+00:00"
  },
  "/sound-and-video/binaural-beats/": {
-  "hash": "d5a770ada40918ff",
-  "date": "2026-12-09T20:37:20+00:00"
+  "hash": "71391670ac5b1472",
+  "date": "2026-12-11T02:39:35+00:00"
  },
  "/sound-and-video/compress-video/": {
-  "hash": "79afbbba27cf83dd",
-  "date": "2026-12-09T20:37:20+00:00"
+  "hash": "3f7188e1bedc023f",
+  "date": "2026-12-11T02:39:35+00:00"
+ },
+ "/sound-and-video/contact-sheet-video/": {
+  "hash": "598e9ca94a5bdb98",
+  "date": "2026-12-11T02:39:35+00:00"
  },
  "/sound-and-video/convert-to-mp3/": {
-  "hash": "aa90de2652b427ae",
-  "date": "2026-12-09T20:37:20+00:00"
+  "hash": "2861e4759a6086f7",
+  "date": "2026-12-11T02:39:35+00:00"
  },
  "/sound-and-video/convert-to-wav/": {
-  "hash": "dbe76d06464b4888",
-  "date": "2026-12-09T20:37:20+00:00"
+  "hash": "4205018e78ad545c",
+  "date": "2026-12-11T02:39:35+00:00"
  },
  "/sound-and-video/convert-video/": {
-  "hash": "94dd540e5b2122d2",
-  "date": "2026-12-09T20:37:20+00:00"
+  "hash": "cf38f9fa987263ab",
+  "date": "2026-12-11T02:39:35+00:00"
  },
  "/sound-and-video/crop-video/": {
-  "hash": "ebc1fb4260179a5a",
-  "date": "2026-12-09T20:37:20+00:00"
+  "hash": "f6b0dddc0e5e138a",
+  "date": "2026-12-11T02:39:35+00:00"
  },
  "/sound-and-video/draw-picture-recording/": {
-  "hash": "35a051c03bd514d3",
-  "date": "2026-12-09T20:37:20+00:00"
+  "hash": "96c90434bbe4c920",
+  "date": "2026-12-11T02:39:35+00:00"
  },
  "/sound-and-video/extract-audio/": {
-  "hash": "f8134fd30747a706",
-  "date": "2026-12-09T20:37:20+00:00"
+  "hash": "9bf6f1b36517fccf",
+  "date": "2026-12-11T02:39:35+00:00"
  },
  "/sound-and-video/fade-recording/": {
-  "hash": "44d2ef811fc35bed",
-  "date": "2026-12-09T20:37:20+00:00"
+  "hash": "f340d73ea2512228",
+  "date": "2026-12-11T02:39:35+00:00"
  },
  "/sound-and-video/join-recordings/": {
-  "hash": "35fa52604dca9749",
-  "date": "2026-12-09T20:37:20+00:00"
+  "hash": "7ff71cc56620490f",
+  "date": "2026-12-11T02:39:35+00:00"
  },
  "/sound-and-video/long-pauses-out-recording/": {
-  "hash": "d2a5bece666590b1",
-  "date": "2026-12-09T20:37:20+00:00"
+  "hash": "956a9128667ac1ec",
+  "date": "2026-12-11T02:39:35+00:00"
  },
  "/sound-and-video/long-recording/": {
-  "hash": "282ab64ce6b47eec",
-  "date": "2026-12-09T20:37:20+00:00"
+  "hash": "7cbe1f5560bc7809",
+  "date": "2026-12-11T02:39:35+00:00"
  },
  "/sound-and-video/long-video/": {
-  "hash": "accd9d8a3104e379",
-  "date": "2026-12-09T20:37:20+00:00"
+  "hash": "a211e5bae3d781bc",
+  "date": "2026-12-11T02:39:35+00:00"
  },
  "/sound-and-video/photo-with-camera/": {
-  "hash": "ea3d715851945a35",
-  "date": "2026-12-09T20:37:20+00:00"
+  "hash": "d167e8b569378f5e",
+  "date": "2026-12-11T02:39:35+00:00"
  },
  "/sound-and-video/photos-into-moving-picture-gif/": {
-  "hash": "6b4d972b1d6e38c2",
-  "date": "2026-12-09T20:37:20+00:00"
+  "hash": "76cd1d85e79af1f3",
+  "date": "2026-12-11T02:39:35+00:00"
  },
  "/sound-and-video/picture-size-video/": {
-  "hash": "24c36516f5cd7071",
-  "date": "2026-12-09T20:37:20+00:00"
+  "hash": "d2bd8633dd05a834",
+  "date": "2026-12-11T02:39:35+00:00"
  },
  "/sound-and-video/pictures-from-video/": {
-  "hash": "0a8c980f83b570f5",
-  "date": "2026-12-09T20:37:20+00:00"
+  "hash": "58b8772418e44436",
+  "date": "2026-12-11T02:39:35+00:00"
  },
  "/sound-and-video/pictures-out-gif/": {
-  "hash": "ec4f4d9b70b5e86f",
-  "date": "2026-12-09T20:37:20+00:00"
+  "hash": "ab3c5a661a5187f3",
+  "date": "2026-12-11T02:39:35+00:00"
  },
  "/sound-and-video/pitches-in-recording/": {
-  "hash": "cb902c6aead05fea",
-  "date": "2026-12-09T20:37:20+00:00"
+  "hash": "4f93ef58165b2a7c",
+  "date": "2026-12-11T02:39:35+00:00"
  },
  "/sound-and-video/play-recording-backwards/": {
-  "hash": "4825ff446a1016e9",
-  "date": "2026-12-09T20:37:20+00:00"
+  "hash": "95d86a4bcf0cdf04",
+  "date": "2026-12-11T02:39:35+00:00"
  },
  "/sound-and-video/quiet-recording-as-loud/": {
-  "hash": "9628e8add549b3b7",
-  "date": "2026-12-09T20:37:20+00:00"
+  "hash": "933afd83b769e685",
+  "date": "2026-12-11T02:39:35+00:00"
  },
  "/sound-and-video/record-video-yourself/": {
-  "hash": "4955d7e8cf11d521",
-  "date": "2026-12-09T20:37:20+00:00"
+  "hash": "43beffe09f3fe169",
+  "date": "2026-12-11T02:39:35+00:00"
  },
  "/sound-and-video/recording-between-stereo-and-mono/": {
-  "hash": "d78656042bcaaf54",
-  "date": "2026-12-09T20:37:20+00:00"
+  "hash": "4ca537d833d218fa",
+  "date": "2026-12-11T02:39:35+00:00"
  },
  "/sound-and-video/recording-louder-or-quieter/": {
-  "hash": "d934740115982a8a",
-  "date": "2026-12-09T20:37:20+00:00"
+  "hash": "f5090ee4757c1ba4",
+  "date": "2026-12-11T02:39:35+00:00"
  },
  "/sound-and-video/screen-recorder/": {
-  "hash": "114464f92611afa4",
-  "date": "2026-12-09T20:37:20+00:00"
+  "hash": "51e8c8d38a1f8de1",
+  "date": "2026-12-11T02:39:35+00:00"
  },
  "/sound-and-video/sound-out-video/": {
-  "hash": "99fb17a37cf619d6",
-  "date": "2026-12-09T20:37:20+00:00"
+  "hash": "2edc84b45ff57979",
+  "date": "2026-12-11T02:39:35+00:00"
  },
  "/sound-and-video/sound-that-slides-from-low/": {
-  "hash": "39a185c2aaf94b93",
-  "date": "2026-12-09T20:37:20+00:00"
+  "hash": "16d6f7952437460b",
+  "date": "2026-12-11T02:39:35+00:00"
  },
  "/sound-and-video/speed-up-or-slow-down-video-speed/": {
-  "hash": "edc8b4e85043ed6c",
-  "date": "2026-12-09T20:37:20+00:00"
+  "hash": "2ef4fbd83530ba8e",
+  "date": "2026-12-11T02:39:35+00:00"
  },
  "/sound-and-video/speed-up-or-slow-down/": {
-  "hash": "5c950dd52fcdaccc",
-  "date": "2026-12-09T20:37:20+00:00"
+  "hash": "1c49139f7c918ebc",
+  "date": "2026-12-11T02:39:35+00:00"
  },
  "/sound-and-video/telephone-keypad-tones/": {
-  "hash": "e69ca6e6cd41e621",
-  "date": "2026-12-09T20:37:20+00:00"
+  "hash": "1b77efbda2831630",
+  "date": "2026-12-11T02:39:35+00:00"
  },
  "/sound-and-video/trim-audio/": {
-  "hash": "c2f63c8ba56900f7",
-  "date": "2026-12-09T20:37:20+00:00"
+  "hash": "97557bde09c45232",
+  "date": "2026-12-11T02:39:35+00:00"
  },
  "/sound-and-video/trim-video/": {
-  "hash": "f251a36a70efd497",
-  "date": "2026-12-09T20:37:20+00:00"
+  "hash": "42b7ac5e139907f9",
+  "date": "2026-12-11T02:39:35+00:00"
  },
  "/sound-and-video/video-right-way/": {
-  "hash": "edf417c3322df292",
-  "date": "2026-12-09T20:37:20+00:00"
+  "hash": "653ef6a53abb7b79",
+  "date": "2026-12-11T02:39:35+00:00"
  },
  "/sound-and-video/video-to-gif/": {
-  "hash": "d9d9088d7ed99fcb",
-  "date": "2026-12-09T20:37:20+00:00"
+  "hash": "024ebb8b8b05d230",
+  "date": "2026-12-11T02:39:35+00:00"
  },
  "/sound-and-video/voice-higher-or-lower/": {
-  "hash": "724c8606b6f8aa4d",
-  "date": "2026-12-09T20:37:20+00:00"
+  "hash": "95f10f10e994955f",
+  "date": "2026-12-11T02:39:35+00:00"
  },
  "/sound-and-video/voice-recorder/": {
-  "hash": "dceeaf504078631e",
-  "date": "2026-12-09T20:37:20+00:00"
+  "hash": "a6d4f0b55f12f078",
+  "date": "2026-12-11T02:39:35+00:00"
  },
  "/tables/": {
-  "hash": "96de5283635daf9a",
-  "date": "2026-12-09T20:37:20+00:00"
+  "hash": "040f5f39859abf3a",
+  "date": "2026-12-11T02:39:35+00:00"
  },
  "/tables/address-labels/": {
-  "hash": "a2e70fe4c0f227fa",
-  "date": "2026-12-09T20:37:20+00:00"
+  "hash": "10fe223c9244da62",
+  "date": "2026-12-11T02:39:35+00:00"
  },
  "/tables/average-and-more-from-numbers/": {
-  "hash": "1ed77af6fcf73da0",
-  "date": "2026-12-09T20:37:20+00:00"
+  "hash": "f6fe30de05f8fc39",
+  "date": "2026-12-11T02:39:35+00:00"
  },
  "/tables/chart-from-spreadsheet/": {
-  "hash": "9e19e0a75aa94dd9",
-  "date": "2026-12-09T20:37:20+00:00"
+  "hash": "fe19fd720b5a4864",
+  "date": "2026-12-11T02:39:35+00:00"
  },
  "/tables/check-spreadsheet-file-for-problems/": {
-  "hash": "41638bf6080d2053",
-  "date": "2026-12-09T20:37:20+00:00"
+  "hash": "1e6197e6f5aedaa9",
+  "date": "2026-12-11T02:39:35+00:00"
  },
  "/tables/check-whats-in-spreadsheet/": {
-  "hash": "f639dc5e6debeee6",
-  "date": "2026-12-09T20:37:20+00:00"
+  "hash": "760da26c971428f2",
+  "date": "2026-12-11T02:39:35+00:00"
  },
  "/tables/clean-csv/": {
-  "hash": "3b1c0faf8021f366",
-  "date": "2026-12-09T20:37:20+00:00"
+  "hash": "9208632c5b100447",
+  "date": "2026-12-11T02:39:35+00:00"
  },
  "/tables/commas-to-semicolons-in-csv/": {
-  "hash": "8dadd6180828a5bb",
-  "date": "2026-12-09T20:37:20+00:00"
+  "hash": "043e15d46aa8ebe4",
+  "date": "2026-12-11T02:39:35+00:00"
  },
  "/tables/compare-two-json-files/": {
-  "hash": "993390a04dbaa3ae",
-  "date": "2026-12-09T20:37:20+00:00"
+  "hash": "cd4d5a1162cd6862",
+  "date": "2026-12-11T02:39:35+00:00"
  },
  "/tables/csv-into-tsv/": {
-  "hash": "f0e727c1291843bc",
-  "date": "2026-12-09T20:37:20+00:00"
+  "hash": "8cfd2817f410c8ab",
+  "date": "2026-12-11T02:39:35+00:00"
  },
  "/tables/csv-to-json/": {
-  "hash": "a710f55da2c341be",
-  "date": "2026-12-09T20:37:20+00:00"
+  "hash": "70e26d781872cc14",
+  "date": "2026-12-11T02:39:35+00:00"
  },
  "/tables/csv-to-pdf/": {
-  "hash": "f4bed1e6716f9c6e",
-  "date": "2026-12-09T20:37:20+00:00"
+  "hash": "d2dfecb7522f22ef",
+  "date": "2026-12-11T02:39:35+00:00"
  },
  "/tables/csv-viewer/": {
-  "hash": "46d6f83c55104a2c",
-  "date": "2026-12-09T20:37:20+00:00"
+  "hash": "00e37835d542c849",
+  "date": "2026-12-11T02:39:35+00:00"
  },
  "/tables/empty-cells-in-spreadsheet/": {
-  "hash": "b6897167ac7fca74",
-  "date": "2026-12-09T20:37:20+00:00"
+  "hash": "a8e70f17924696f5",
+  "date": "2026-12-11T02:39:35+00:00"
  },
  "/tables/escape-text-for-json/": {
-  "hash": "241b597e1ad26ba3",
-  "date": "2026-12-09T20:37:20+00:00"
+  "hash": "7efb20ece8f435d9",
+  "date": "2026-12-11T02:39:35+00:00"
  },
  "/tables/excel-to-csv/": {
-  "hash": "a7c20b5d8761ea88",
-  "date": "2026-12-09T20:37:20+00:00"
+  "hash": "b51338ac51ff844c",
+  "date": "2026-12-11T02:39:35+00:00"
  },
  "/tables/excel-to-pdf/": {
-  "hash": "612258a217f5bc72",
-  "date": "2026-12-09T20:37:20+00:00"
+  "hash": "88315302fb4e57f6",
+  "date": "2026-12-11T02:39:35+00:00"
  },
  "/tables/find-duplicate-rows/": {
-  "hash": "f486d1013c8d0e12",
-  "date": "2026-12-09T20:37:20+00:00"
+  "hash": "8055f60ac1d756af",
+  "date": "2026-12-11T02:39:35+00:00"
  },
  "/tables/flatten-json-or-unflatten/": {
-  "hash": "5c3e47ff94c5d4a4",
-  "date": "2026-12-09T20:37:20+00:00"
+  "hash": "c56b0641f5bfe242",
+  "date": "2026-12-11T02:39:35+00:00"
  },
  "/tables/join-two-columns/": {
-  "hash": "5a93ceb905e01b9f",
-  "date": "2026-12-09T20:37:20+00:00"
+  "hash": "838011139e9fdc00",
+  "date": "2026-12-11T02:39:35+00:00"
  },
  "/tables/json-formatter/": {
-  "hash": "45bdce6473f3a357",
-  "date": "2026-12-09T20:37:20+00:00"
+  "hash": "b5c966122d28ea55",
+  "date": "2026-12-11T02:39:35+00:00"
  },
  "/tables/json-into-sql/": {
-  "hash": "5e48e1b514941495",
-  "date": "2026-12-09T20:37:20+00:00"
+  "hash": "1d031803c5131bce",
+  "date": "2026-12-11T02:39:35+00:00"
  },
  "/tables/json-minify/": {
-  "hash": "34cd16dae96cb7f7",
-  "date": "2026-12-09T20:37:20+00:00"
+  "hash": "35be6e5d373531f6",
+  "date": "2026-12-11T02:39:35+00:00"
  },
  "/tables/json-schema-from-json/": {
-  "hash": "b252d726ffd24501",
-  "date": "2026-12-09T20:37:20+00:00"
+  "hash": "a3adeadcc8ff050b",
+  "date": "2026-12-11T02:39:35+00:00"
  },
  "/tables/json-to-csv/": {
-  "hash": "ac11dbd09f391bf5",
-  "date": "2026-12-09T20:37:20+00:00"
+  "hash": "79df2100455aa7f0",
+  "date": "2026-12-11T02:39:35+00:00"
  },
  "/tables/json-validator/": {
-  "hash": "767ade01bf765df0",
-  "date": "2026-12-09T20:37:20+00:00"
+  "hash": "fdc9ed735f5365e5",
+  "date": "2026-12-11T02:39:35+00:00"
  },
  "/tables/lay-out-spreadsheet-file-neatly/": {
-  "hash": "1443779bb3258c79",
-  "date": "2026-12-09T20:37:20+00:00"
+  "hash": "8f8cf905c070b0d6",
+  "date": "2026-12-11T02:39:35+00:00"
  },
  "/tables/look-through-json-file/": {
-  "hash": "91fc265266d375db",
-  "date": "2026-12-09T20:37:20+00:00"
+  "hash": "300f033748dd2711",
+  "date": "2026-12-11T02:39:35+00:00"
  },
  "/tables/open-excel-file/": {
-  "hash": "6cbc5921df772a73",
-  "date": "2026-12-09T20:37:20+00:00"
+  "hash": "08da8ea6671793bb",
+  "date": "2026-12-11T02:39:35+00:00"
  },
  "/tables/percentile-calculator/": {
-  "hash": "60069117b6d58b57",
-  "date": "2026-12-09T20:37:20+00:00"
+  "hash": "e8f8c84baf8c0d52",
+  "date": "2026-12-11T02:39:35+00:00"
  },
  "/tables/sample-json/": {
-  "hash": "5387d68bfd606eca",
-  "date": "2026-12-09T20:37:20+00:00"
+  "hash": "cc8f02d8732c3600",
+  "date": "2026-12-11T02:39:35+00:00"
  },
  "/tables/sample-spreadsheet/": {
-  "hash": "29dc6485b4f350ca",
-  "date": "2026-12-09T20:37:20+00:00"
+  "hash": "b9b1a99e5662cbb6",
+  "date": "2026-12-11T02:39:35+00:00"
  },
  "/tables/sort-and-filter-csv/": {
-  "hash": "bd61b51732d78a9e",
-  "date": "2026-12-09T20:37:20+00:00"
+  "hash": "7f9aecfdbe14c917",
+  "date": "2026-12-11T02:39:35+00:00"
  },
  "/tables/sort-names-in-json/": {
-  "hash": "653da5230988506d",
-  "date": "2026-12-09T20:37:20+00:00"
+  "hash": "4c16137dfd340cca",
+  "date": "2026-12-11T02:39:35+00:00"
  },
  "/tables/split-column/": {
-  "hash": "a85e00ef08d1b50c",
-  "date": "2026-12-09T20:37:20+00:00"
+  "hash": "e0789e490e4156e2",
+  "date": "2026-12-11T02:39:35+00:00"
  },
  "/tables/spreadsheet-into-sql/": {
-  "hash": "258d465656f4046c",
-  "date": "2026-12-09T20:37:20+00:00"
+  "hash": "ec44047d6a9c9ce5",
+  "date": "2026-12-11T02:39:35+00:00"
  },
  "/tables/standard-deviation-calculator/": {
-  "hash": "caed02023382427e",
-  "date": "2026-12-09T20:37:20+00:00"
+  "hash": "cfb372a5c1ce0170",
+  "date": "2026-12-11T02:39:35+00:00"
+ },
+ "/tables/tidy-yaml/": {
+  "hash": "dd8373d67f75ba8c",
+  "date": "2026-12-11T02:39:35+00:00"
  },
  "/tables/typescript-types-from-json/": {
-  "hash": "395cc7d370870df8",
-  "date": "2026-12-09T20:37:20+00:00"
+  "hash": "1db26c92b7491f47",
+  "date": "2026-12-11T02:39:35+00:00"
  },
  "/tables/values-in-json-jsonpath/": {
-  "hash": "8e6e98873f974c0e",
-  "date": "2026-12-09T20:37:20+00:00"
+  "hash": "7b0205dfe942d978",
+  "date": "2026-12-11T02:39:35+00:00"
  },
  "/tables/xml-formatter/": {
-  "hash": "18910f675d37f88b",
-  "date": "2026-12-09T20:37:20+00:00"
+  "hash": "80936eade2569966",
+  "date": "2026-12-11T02:39:35+00:00"
  },
  "/tables/xml-to-json/": {
-  "hash": "7e1cc77d5e3fc0db",
-  "date": "2026-12-09T20:37:20+00:00"
+  "hash": "f52c577d7e3ec56c",
+  "date": "2026-12-11T02:39:35+00:00"
  },
  "/tables/yaml-to-json/": {
-  "hash": "4b960ce16edcc21d",
-  "date": "2026-12-09T20:37:20+00:00"
+  "hash": "76c42fdc286c7103",
+  "date": "2026-12-11T02:39:35+00:00"
  },
  "/writing/": {
   "hash": "2e78d1ad223bcd8e",
   "date": "2026-12-09T20:37:20+00:00"
  },
  "/writing/add-line-numbers/": {
-  "hash": "76cb12aaffe9e62b",
-  "date": "2026-12-09T20:37:20+00:00"
+  "hash": "5e5b41111d4be6bf",
+  "date": "2026-12-11T02:39:35+00:00"
  },
  "/writing/bold-letters-to-copy/": {
   "hash": "8d66e235f0d0b436",
@@ -1944,12 +1996,12 @@
   "date": "2026-12-09T20:37:20+00:00"
  },
  "/writing/curly-quotes-into-straight-ones/": {
-  "hash": "bffbb3ad3b96633f",
-  "date": "2026-12-09T20:37:20+00:00"
+  "hash": "3eca8d002a710aa3",
+  "date": "2026-12-11T02:39:35+00:00"
  },
  "/writing/email-addresses/": {
-  "hash": "42472dfcece4cf09",
-  "date": "2026-12-09T20:37:20+00:00"
+  "hash": "443eef895e1d8fca",
+  "date": "2026-12-11T02:39:35+00:00"
  },
  "/writing/fancy-letters-back-into-normal/": {
   "hash": "1f82b3fd43e09a09",
@@ -1960,20 +2012,20 @@
   "date": "2026-12-09T20:37:20+00:00"
  },
  "/writing/find-and-replace/": {
-  "hash": "23de8e7a8bf5b81e",
-  "date": "2026-12-09T20:37:20+00:00"
+  "hash": "04039b92669aacab",
+  "date": "2026-12-11T02:39:35+00:00"
  },
  "/writing/fix-caps-lock/": {
   "hash": "95145deb0abbe495",
   "date": "2026-12-09T20:37:20+00:00"
  },
  "/writing/hashtags/": {
-  "hash": "0331bf9d2c01839a",
-  "date": "2026-12-09T20:37:20+00:00"
+  "hash": "19f375e018deed23",
+  "date": "2026-12-11T02:39:35+00:00"
  },
  "/writing/hide-email-addresses-and-phone/": {
-  "hash": "5c51b8ec596973ab",
-  "date": "2026-12-09T20:37:20+00:00"
+  "hash": "bd15416f41a852d2",
+  "date": "2026-12-11T02:39:35+00:00"
  },
  "/writing/html-into-markdown/": {
   "hash": "9c9f1c36d1c07d3c",
@@ -1988,8 +2040,8 @@
   "date": "2026-12-09T20:37:20+00:00"
  },
  "/writing/large-print/": {
-  "hash": "4033e722504a2c85",
-  "date": "2026-12-09T20:37:20+00:00"
+  "hash": "ab396b87e594dbd7",
+  "date": "2026-12-11T02:39:35+00:00"
  },
  "/writing/list-links-in-markdown/": {
   "hash": "acf46eaa601174b9",
@@ -2012,8 +2064,8 @@
   "date": "2026-12-09T20:37:20+00:00"
  },
  "/writing/mentions/": {
-  "hash": "efe82f73a032df46",
-  "date": "2026-12-09T20:37:20+00:00"
+  "hash": "2e2529c64f8dabb1",
+  "date": "2026-12-11T02:39:35+00:00"
  },
  "/writing/morse-code-translator/": {
   "hash": "97fcd026032e58f8",
@@ -2028,24 +2080,24 @@
   "date": "2026-12-09T20:37:20+00:00"
  },
  "/writing/numbers-in-and-add-them/": {
-  "hash": "8ed298e2e1c68a32",
-  "date": "2026-12-09T20:37:20+00:00"
+  "hash": "d3375a0b82a2c60e",
+  "date": "2026-12-11T02:39:35+00:00"
  },
  "/writing/phone-numbers/": {
-  "hash": "cc85511744eed715",
-  "date": "2026-12-09T20:37:20+00:00"
+  "hash": "49dd4c5588b02d4d",
+  "date": "2026-12-11T02:39:35+00:00"
  },
  "/writing/reading-time/": {
   "hash": "fc6d874ac4303bf1",
   "date": "2026-12-09T20:37:20+00:00"
  },
  "/writing/remove-duplicate-lines/": {
-  "hash": "c6f8662544c736a6",
-  "date": "2026-12-09T20:37:20+00:00"
+  "hash": "47b458ac8c3bccee",
+  "date": "2026-12-11T02:39:35+00:00"
  },
  "/writing/remove-empty-lines/": {
-  "hash": "f35837aafbebc195",
-  "date": "2026-12-09T20:37:20+00:00"
+  "hash": "023ea7321e712de4",
+  "date": "2026-12-11T02:39:35+00:00"
  },
  "/writing/remove-extra-spaces/": {
   "hash": "343a3f4a7d005407",
@@ -2056,28 +2108,28 @@
   "date": "2026-12-09T20:37:20+00:00"
  },
  "/writing/remove-line-breaks/": {
-  "hash": "bc5ec4fac87d6965",
-  "date": "2026-12-09T20:37:20+00:00"
+  "hash": "79d783e6acd1c75d",
+  "date": "2026-12-11T02:39:35+00:00"
  },
  "/writing/remove-spaces-start-and-end/": {
-  "hash": "f3d0480825b81bb3",
-  "date": "2026-12-09T20:37:20+00:00"
+  "hash": "0fa642812923100c",
+  "date": "2026-12-11T02:39:35+00:00"
  },
  "/writing/repeated-phrases/": {
-  "hash": "14f7743b40e4dd49",
-  "date": "2026-12-09T20:37:20+00:00"
+  "hash": "88a31dc2f36906cb",
+  "date": "2026-12-11T02:39:35+00:00"
  },
  "/writing/reverse-order-lines/": {
-  "hash": "bdcb614146005337",
-  "date": "2026-12-09T20:37:20+00:00"
+  "hash": "bd441ca06d810d0c",
+  "date": "2026-12-11T02:39:35+00:00"
  },
  "/writing/show-hidden-spaces-and-tabs/": {
-  "hash": "4f64d222726d6f83",
-  "date": "2026-12-09T20:37:20+00:00"
+  "hash": "55b33226cb4e2858",
+  "date": "2026-12-11T02:39:35+00:00"
  },
  "/writing/shuffle-lines/": {
-  "hash": "e0dd2db66f5013e2",
-  "date": "2026-12-09T20:37:20+00:00"
+  "hash": "bef1e96c13636bf5",
+  "date": "2026-12-11T02:39:35+00:00"
  },
  "/writing/slug-generator/": {
   "hash": "597cdf88219e6fa8",
@@ -2088,16 +2140,16 @@
   "date": "2026-12-09T20:37:20+00:00"
  },
  "/writing/sort-lines/": {
-  "hash": "b928a66ec69d632a",
-  "date": "2026-12-09T20:37:20+00:00"
+  "hash": "6b01193d3c36681d",
+  "date": "2026-12-11T02:39:35+00:00"
  },
  "/writing/spell-checker/": {
   "hash": "838eb4a8928fdeb5",
   "date": "2026-12-09T20:37:20+00:00"
  },
  "/writing/table-contents-for-markdown/": {
-  "hash": "d9094bd87aed6c49",
-  "date": "2026-12-09T20:37:20+00:00"
+  "hash": "f6b00c4596d7ba73",
+  "date": "2026-12-11T02:39:35+00:00"
  },
  "/writing/text-to-speech/": {
   "hash": "1d2cc8a6375cda63",
@@ -2120,15 +2172,15 @@
   "date": "2026-12-09T20:37:20+00:00"
  },
  "/writing/web-addresses/": {
-  "hash": "31e7e482e4d45d44",
-  "date": "2026-12-09T20:37:20+00:00"
+  "hash": "ec22750ea65e9823",
+  "date": "2026-12-11T02:39:35+00:00"
  },
  "/writing/word-counter/": {
   "hash": "5eed0c2d6be81e75",
   "date": "2026-12-09T20:37:20+00:00"
  },
  "/writing/words-typed-twice/": {
-  "hash": "2e0459c0583e5322",
-  "date": "2026-12-09T20:37:20+00:00"
+  "hash": "69e9d739d9cee8ed",
+  "date": "2026-12-11T02:39:35+00:00"
  }
 }

@@ -69,7 +69,7 @@ async function sampleFiles(x, j) {
   return Array.from({ length: n }, (_, i) => new File([blob], n > 1 ? x.name.replace(/(\.\w+)$/, `-${i + 1}$1`) : x.name, { type: blob.type }));
 }
 // The one promise, said once per screen: next to the file picker (Help explains how)
-const trustLine = () => `<p class="meta drop__trust">${icon('i-lock')}Free. Your files stay on this computer.</p>`;
+const trustLine = () => `<p class="meta drop__trust">${icon('i-lock')}Free. Your files never leave your computer.</p>`;
 
 // ── Recently used, kept in this browser ──
 const RECENT = (() => { try { return JSON.parse(localStorage.getItem('ch-recent') || '{}'); } catch { return {}; } })();
@@ -203,7 +203,7 @@ class Flow {
     if (input.type === 'text') return this.askText();
     const multiple = j ? !!input.multiple : true;
     const label = j ? (input.label || (multiple ? 'Choose files' : 'Choose a file')) : 'Choose a file';
-    const msg = j ? (input.prompt || `Put your ${input.noun || (multiple ? 'files' : 'file')} here`) : 'Bring a file. We’ll show you what we can do.';
+    const msg = j ? (input.prompt || `Put your ${input.noun || (multiple ? 'files' : 'file')} here`) : 'Got a file? See what you can do with it.';
     const samples = sampleFor(j);
     // Heading, the big actions, an example to try, the one promise. Drag and ⌘V still work; they need no sentence.
     const st = this.stage('waiting', !j ? store.dropCard(this.uid, samples, trustLine()) /* home: a drop well in a featured card */ : `<img class="hero__mascot" src="/design/brand/moods/wave.webp" alt="" onerror="this.remove()"><div class="stage__view">
@@ -211,7 +211,7 @@ class Flow {
       <input type="file" id="${this.uid}-pick" data-pick ${multiple ? 'multiple' : ''} ${input.folder ? 'webkitdirectory' : ''} ${j && input.accept ? `accept="${esc(input.accept)}"` : ''}>
       <div class="drop__actions"><label for="${this.uid}-pick" class="btn btn--primary btn--lg press">${icon('i-file')}${esc(label)}</label>
       ${j ? '' : `<button class="btn btn--secondary btn--lg press" data-paste-text>${icon('i-pen')}Paste or type text</button>`}</div>
-      ${samples.length ? `<p class="drop__samples">${samples.length > 1 ? `<span>Or try an example:</span>${samples.map(s => `<button class="btn btn--link press" data-sample="${s.id}">${esc(s.label)}</button>`).join('')}` : `<button class="btn btn--link press" data-sample="${samples[0].id}">Or try an example</button>`}</p>` : ''}
+      ${samples.length ? `<p class="drop__samples">${samples.length > 1 ? `<span>No file? Try one of ours:</span>${samples.map(s => `<button class="btn btn--link press" data-sample="${s.id}">${esc(s.label)}</button>`).join('')}` : `<button class="btn btn--link press" data-sample="${samples[0].id}">No file? Try one of ours</button>`}</p>` : ''}
       ${trustLine()}
     </div>`);
     st.querySelector('[data-pick]').addEventListener('change', e => e.target.files.length && this.take([...e.target.files]));

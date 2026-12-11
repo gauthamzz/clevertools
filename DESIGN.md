@@ -29,7 +29,7 @@ Free tools that run in the browser (make a PDF smaller, turn iPhone photos into 
 5. **Nothing moves or disappears on its own.** No toasts, tooltips, autoplay, carousels or sideways scrolling. Chips wrap onto a second line instead of scrolling.
 6. **Every icon has a word.** No icon-only buttons anywhere, including the search button and the tab bar.
 7. **Big enough for an unsteady hand.** Main buttons are 64px tall (80px for the one teal action). Nothing you can press is under 56px.
-8. **Say it's private where they worry, once.** "Free. Your files stay on this computer." appears once per screen, under the file picker (tools without files say it in the description box). Never repeat it in bylines, loaders or result lines.
+8. **Say it's private where they worry, once.** "Free. Your files never leave your computer." appears once per screen, under the file picker (tools without files say it in the description box). Never repeat it in bylines, loaders or result lines.
 9. **Look trustworthy.** No fake numbers, no "AI-powered", no sparkles, no countdowns, no dark patterns. A scam-wary 70-year-old should find nothing to be suspicious of.
 
 ## 2. Color: "Kingfisher"

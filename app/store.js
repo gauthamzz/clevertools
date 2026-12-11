@@ -85,10 +85,10 @@ export function put(el, html) { if (!el) return; const s = sig(html); if (el.dat
 // Same parts as the plain box, so Flow wires it the same way: the [data-pick] input and its label, [data-paste-text], [data-sample] buttons, the trust line.
 export function dropCard(uid, samples, trust) {
   const e = K.esc;
-  const ex = samples.length ? `<p class="drop__samples"><span>Or try an example:</span>${samples.map(s => `<button type="button" class="btn btn--link press" data-sample="${s.id}">${e(s.label)}</button>`).join('')}</p>` : '';
+  const ex = samples.length ? `<p class="drop__samples"><span>No file? Try one of ours:</span>${samples.map(s => `<button type="button" class="btn btn--link press" data-sample="${s.id}">${e(s.label)}</button>`).join('')}</p>` : '';
   return `<img class="sdrop__art" src="/design/brand/drop-hero.webp" alt="" fetchpriority="high" onerror="this.remove()">
     <div class="stage__view sdrop">
-      <p class="stage__big sdrop__line"><span class="sdrop__a">Bring a file. We’ll show you what we can do.</span><span class="sdrop__b" aria-hidden="true">Let go to open it</span></p>
+      <p class="stage__big sdrop__line"><span class="sdrop__a">Got a file? See what you can do with it.</span><span class="sdrop__b" aria-hidden="true">Let go to open it</span></p>
       <input type="file" id="${uid}-pick" data-pick multiple>
       <div class="drop__actions"><label for="${uid}-pick" class="btn btn--primary btn--lg press">${K.icon('i-file')}Choose a file</label>
       <button type="button" class="btn btn--secondary btn--lg press" data-paste-text>${K.icon('i-pen')}Paste or type text</button></div>

@@ -15,3 +15,11 @@ design/variants/
 design/thumbs/shots/
 packages/*/build/
 packages/out/
+
+# Private: internal notes, plans, logs and tooling, kept local only (not part of the open-source repo)
+research/
+seo/reports/
+TOOLS-GUIDE.md
+.claude/
+design/brand/brand-board.webp
+design/thumbs/gen-poses.sh

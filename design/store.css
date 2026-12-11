@@ -863,6 +863,7 @@ html[data-ui="store"] .logo__word { letter-spacing: -0.01em; }
 }
 /* A kind's page title: the full name on wide screens; on phones the short name (one line), the full name kept for screen readers */
 html[data-ui="store"] #hero-title .ht-short { display: none; }
+html[data-ui="store"] #hero-title:has(> .ht-hide) { position: absolute; width: 1px; height: 1px; margin: 0; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; } /* Discover: no big title on screen, still there for screen readers */
 @media (max-width: 1099px) {
   html[data-ui="store"] #hero-title .ht-short { display: inline; }
   html[data-ui="store"] #hero-title .ht-long { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }

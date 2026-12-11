@@ -56,17 +56,17 @@ function hero(j, eyebrow = 'Featured tool', line = help(j), lazy = false) {
     <span class="shero__text"><span class="shero__eyebrow">${e(eyebrow)}</span><span class="shero__title">${e(j.name)}</span><span class="shero__line">${e(line)}</span>
     <span class="spill spill--light" aria-hidden="true" data-say="Open"></span></span></a>`;
 }
-const POSE = { stopwatch: [751, 712], stamp: [621, 711], padlock: [818, 815] }; // the pictures' own sizes (no jump while they load)
+const POSE = { cheer: [598, 593], stopwatch: [751, 712], stamp: [621, 711], padlock: [818, 815] }; // the pictures' own sizes (no jump while they load)
 function editorial() {
   const card = (eyebrow, title, sub, art, attrs) => `<li><${attrs.href ? `a href="${attrs.href}"` : 'button type="button"'} class="sedit press"${attrs.data ? ` ${attrs.data}` : ''}>
     <span class="sedit__text"><span class="sedit__eyebrow">${eyebrow}</span><span class="sedit__title">${title}</span><span class="sedit__sub">${sub}</span></span>
     <img class="sedit__art" src="/design/brand/poses/${art}.webp" width="${POSE[art]?.[0] || 800}" height="${POSE[art]?.[1] || 800}" alt="" loading="lazy" decoding="async"></${attrs.href ? 'a' : 'button'}></li>`;
-  // The drop box above already says "bring any file", so these three say why: fast, proven, private. Each has its own pose.
+  // The drop box above already says "bring any file", so these three say why: how many, proven, private. Each has its own pose.
   const tool = id => K.JOBS.has(id) ? K.href(K.JOBS.get(id)) : to('help');
   return `<ul class="sedits" role="list">
-    ${card('Built for speed', 'Done in a blink', 'Runs on your own computer’s chip. No waiting for uploads.', 'stopwatch', { href: tool('photo-small') })}
-    ${card('Checked by maths', 'Proven to be right', 'Dozens of tools carry a maths proof or test you can read', 'stamp', { href: K.P?.on ? K.P.named('proofs') : tool('pdf-pages') })}
-    ${card('Private by design', 'Nothing is uploaded', 'Every tool works on this computer', 'padlock', { href: K.P?.on ? K.P.named('privacy') : to('help') })}
+    ${card('All in one place', `${K.JOBS.size} free tools`, 'For PDFs, photos, words, money and more. You don’t need to sign up.', 'cheer', { href: to('all') })}
+    ${card('Checked by maths', 'Proven to be right', 'Many tools come with a maths check you can read.', 'stamp', { href: K.P?.on ? K.P.named('proofs') : tool('pdf-pages') })}
+    ${card('Kept private', 'Your files stay with you', 'Every tool works right here on your computer.', 'padlock', { href: K.P?.on ? K.P.named('privacy') : to('help') })}
   </ul>`;
 }
 
@@ -121,7 +121,7 @@ export function homeParts({ all, counts, page, cat: k, query = '' }) {
       const inCat = all.filter(j => j.cat === c), top = tools(MOST).filter(j => j.cat === c);
       return list(SECTION[c] || x.name, [...top, ...inCat.filter(j => !top.includes(j))].slice(0, PER), seeAll(c, inCat.length));
     };
-    return { title: 'Discover', sub: 'Free tools for PDFs, photos and more', flow: true, grid: false, store: `${editorial()}
+    return { title: 'Discover', hide: true, sub: 'Free tools for PDFs, photos and more', flow: true, grid: false, store: `${editorial()}
       ${mine.length ? list('Recently used', mine, `<a class="ssec__all" href="${to('recent')}">See all</a>`, j => `Used ${K.when(K.RECENT[j.id])}`) : ''}
       ${list('Most used', most, `<a class="ssec__all" href="${to('all')}">See all</a>`)}
       ${pickF ? `<div class="sheros">${[pickF, ...FEATURED.filter(x => x !== pickF && K.JOBS.has(x.id))].map(x => hero(K.JOBS.get(x.id), 'Featured tool', x.line, true)).join('')}</div>` : ''}
@@ -142,7 +142,8 @@ export function homeParts({ all, counts, page, cat: k, query = '' }) {
 // The page's one heading. Discover also says what the site is, in a small line under the big word (seo/build.mjs uses it too)
 // Just the title, no small line under it (owner, Dec 10 2026). A kind's page also carries its short name (the pill's word),
 // shown instead on phones so the title is one line; the full title stays for screen readers and search engines.
-export const heroTitle = p => p.short && p.short !== p.title
+// Discover shows no big title at all (owner, Dec 11 2026): it stays for screen readers and search engines only (hide).
+export const heroTitle = p => p.hide ? `<span class="ht-hide">${K.esc(p.title)}</span>` : p.short && p.short !== p.title
   ? `<span class="ht-long">${K.esc(p.title)}</span><span class="ht-short" aria-hidden="true">${K.esc(p.short)}</span>` : K.esc(p.title);
 // Called by renderHome in app.js (which fills the grid of rows below)
 export function renderHome({ all, counts, page, cat, query }) {

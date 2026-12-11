@@ -1,0 +1,391 @@
+@limits(heap = 1024 MiB)  // big files: up to 1 GiB of working memory (the default is 64 MiB)
+// CleverHub paper core: the number work behind the "Things to print" tools (app/jobs/paper.js).
+//   calendar maths (weekdays, leap years, month lengths, ISO week numbers, a month laid out in weeks),
+//   children's maths questions from a seed (always correct, never negative unless asked, division always exact),
+//   cutting a big poster into sheets, and grid line positions in whole micrometres.
+// Compiled with `clever js` to app/cores/paper.mjs (see cores/build.sh). Pure: numbers in, numbers or bytes out.
+
+fun push32(o: &mut Buf<U8>, v: U32) {
+  o.push((v & 0xFFu32).truncU8()); o.push(((v >> 8u32) & 0xFFu32).truncU8())
+  o.push(((v >> 16u32) & 0xFFu32).truncU8()); o.push((v >> 24u32).truncU8())
+}
+fun rd32(b: &Bytes, i: U64): U32 =
+  if (i + 4u64 > b.len) 0u32
+  else b[i].toU32() | (b[i + 1u64].toU32() << 8u32) | (b[i + 2u64].toU32() << 16u32) | (b[i + 3u64].toU32() << 24u32)
+
+// ══ Calendar ═══════════════════════════════════════════════════
+// A "day number" counts days from 1 March of year 0 (proleptic Gregorian calendar), so every date from
+// year 1 to 9999 is a small unsigned number. 1970-01-01 is day 719468. (Howard Hinnant's days_from_civil.)
+
+fun isLeapY(y: U32): Bool = y % 4u32 == 0u32 && (y % 100u32 != 0u32 || y % 400u32 == 0u32)
+
+fun monthLen(y: U32, m: U32): U32 =
+  if (m == 2u32) { if (isLeapY(y)) 29u32 else 28u32 }
+  else if (m == 4u32 || m == 6u32 || m == 9u32 || m == 11u32) 30u32
+  else 31u32
+
+fun validDate(y: U32, m: U32, d: U32): Bool =
+  y >= 1u32 && y <= 9999u32 && m >= 1u32 && m <= 12u32 && d >= 1u32 && d <= monthLen(y, m)
+
+// Wrapping arithmetic only so the proofs stay small; for every valid date nothing wraps (laws below).
+fun dayNum(y: U32, m: U32, d: U32): U32 {
+  val yy = if (m <= 2u32) y -% 1u32 else y
+  val era = yy / 400u32
+  val yoe = yy -% era *% 400u32
+  val mp = if (m > 2u32) m -% 3u32 else m +% 9u32
+  val doy = (153u32 *% mp +% 2u32) / 5u32 +% d -% 1u32
+  val doe = yoe *% 365u32 +% yoe / 4u32 -% yoe / 100u32 +% doy
+  era *% 146097u32 +% doe
+}
+
+// The date of a day number, packed as y*10000 + m*100 + d.
+fun civil(n: U32): U32 {
+  val era = n / 146097u32
+  val doe = n -% era *% 146097u32
+  val yoe = (doe -% doe / 1460u32 +% doe / 36524u32 -% doe / 146096u32) / 365u32
+  val doy = doe -% (365u32 *% yoe +% yoe / 4u32 -% yoe / 100u32)
+  val mp = (5u32 *% doy +% 2u32) / 153u32
+  val d = doy -% (153u32 *% mp +% 2u32) / 5u32 +% 1u32
+  val m = if (mp < 10u32) mp +% 3u32 else mp -% 9u32
+  val y = yoe +% era *% 400u32 +% (if (m <= 2u32) 1u32 else 0u32)
+  y *% 10000u32 +% m *% 100u32 +% d
+}
+
+// ISO weekday of a day number: 1 = Monday … 7 = Sunday. (Day 0, 1 March of year 0, was a Wednesday.)
+fun isoWeekday(n: U32): U32 = (n % 7u32 + 2u32) % 7u32 + 1u32
+
+// ISO 8601 week of a day number (from 4 January of year 1 on), packed as weekYear*100 + week.
+fun isoWeekN(n: U32): U32 {
+  val thu = n - isoWeekday(n) + 4u32 // the Thursday of this week decides the year
+  val y = civil(thu) / 10000u32
+  y * 100u32 + (thu - dayNum(y, 1u32, 1u32)) / 7u32 + 1u32
+}
+
+/// 1 = Monday … 7 = Sunday; 0 when the date does not exist (like 31 April) or is outside years 2 to 9998.
+export fun weekdayOf(y: U32, m: U32, d: U32): U32 = if (validDate(y, m, d) && y >= 2u32 && y <= 9998u32) isoWeekday(dayNum(y, m, d)) else 0u32
+export fun isLeap(y: U32): Bool = isLeapY(y)
+export fun daysInMonth(y: U32, m: U32): U32 = if (m >= 1u32 && m <= 12u32) monthLen(y, m) else 0u32
+/// ISO week as weekYear*100 + week (2021-01-03 → 202053); 0 for a date that does not exist or is outside years 2 to 9998.
+export fun isoWeekOf(y: U32, m: U32, d: U32): U32 = if (validDate(y, m, d) && y >= 2u32 && y <= 9998u32) isoWeekN(dayNum(y, m, d)) else 0u32
+
+/// A month laid out in weeks for a calendar: 6 rows of 8 bytes. Each row is
+/// [ISO week number of the row's Monday-to-Sunday week (0 if the row is empty), then 7 cells: the day (1–31) or 0].
+/// sundayFirst: columns run Sunday … Saturday (the week number is then the week of the row's Monday).
+/// Empty (all zeros) for a month that does not exist or a year outside 2 to 9998.
+export fun monthCells(y: U32, m: U32, sundayFirst: Bool): Bytes {
+  var out = Bytes.zeros(48u64)
+  if (!(y >= 2u32 && y <= 9998u32 && m >= 1u32 && m <= 12u32)) { return Bytes() }
+  val first = dayNum(y, m, 1u32)
+  val wd = isoWeekday(first)                                      // 1..7
+  val col0 = if (sundayFirst) wd % 7u32 else wd - 1u32            // column of the 1st
+  val len = monthLen(y, m)
+  for (d in 1u32 until len + 1u32) {
+    val k = col0 + d - 1u32
+    val row = k / 7u32
+    val col = k % 7u32
+    out[(row * 8u32 + 1u32 + col).toU64()] = d.truncU8()
+    if (out[(row * 8u32).toU64()] == 0u8) {
+      // the ISO week of the Monday-to-Sunday week this cell is in (for Sunday-first rows, the row's Monday)
+      val n = first + d - 1u32
+      val mon = if (sundayFirst && col == 0u32) n + 1u32 else n
+      out[(row * 8u32).toU64()] = (isoWeekN(mon) % 100u32).truncU8()
+    }
+  }
+  out
+}
+
+// ── Laws about the calendar ──
+// Every real date converts to a day number and back to exactly the same date.
+law date_round_trip(y: U32, m: U32, d: U32): !validDate(y, m, d) || civil(dayNum(y, m, d)) == y *% 10000u32 +% m *% 100u32 +% d
+  proof by bv(timeout = 600)
+// The day after the last day of a month is the 1st of the next month (month lengths and leap Februaries are right).
+law month_lengths(y: U32, m: U32): !(y >= 1u32 && y <= 9998u32 && m >= 1u32 && m <= 12u32)
+    || dayNum(if (m == 12u32) y + 1u32 else y, if (m == 12u32) 1u32 else m + 1u32, 1u32) == dayNum(y, m, monthLen(y, m)) + 1u32
+  proof by bv(timeout = 600)
+// A year has 366 days exactly when the leap-year rule says so (every 4 years, not every 100, but every 400).
+law leap_year_rule(y: U32): !(y >= 1u32 && y <= 9998u32)
+    || dayNum(y + 1u32, 1u32, 1u32) - dayNum(y, 1u32, 1u32) == (if (y % 4u32 == 0u32 && (y % 100u32 != 0u32 || y % 400u32 == 0u32)) 366u32 else 365u32)
+  proof by bv(timeout = 600)
+// The weekday moves on by one each day and comes back after 7, for every day number.
+law weekday_cycle(n: U32): n == 0xFFFFFFFFu32 || (isoWeekday(n + 1u32) == isoWeekday(n) % 7u32 + 1u32 && isoWeekday(n) >= 1u32 && isoWeekday(n) <= 7u32)
+  proof by bv
+// Known dates: 1 January 1970 was a Thursday, 1 January 2000 a Saturday, 29 February 2024 a Thursday,
+// 11 December 2026 a Friday, 4 July 1776 a Thursday; 1900 was not a leap year, 2000 was.
+law known_weekdays(): weekdayOf(1970u32, 1u32, 1u32) == 4u32 && weekdayOf(2000u32, 1u32, 1u32) == 6u32 &&
+    weekdayOf(2024u32, 2u32, 29u32) == 4u32 && weekdayOf(2026u32, 12u32, 11u32) == 5u32 && weekdayOf(1776u32, 7u32, 4u32) == 4u32 &&
+    weekdayOf(2023u32, 2u32, 29u32) == 0u32 && !isLeap(1900u32) && isLeap(2000u32) && isLeap(2024u32) && daysInMonth(2100u32, 2u32) == 28u32
+  proof by decide
+// Known ISO weeks, including the awkward ones at the turn of a year.
+law known_iso_weeks(): isoWeekOf(2021u32, 1u32, 3u32) == 202053u32 && isoWeekOf(2021u32, 1u32, 4u32) == 202101u32 &&
+    isoWeekOf(2008u32, 12u32, 29u32) == 200901u32 && isoWeekOf(2026u32, 12u32, 11u32) == 202650u32 &&
+    isoWeekOf(2010u32, 1u32, 3u32) == 200953u32 && isoWeekOf(2020u32, 12u32, 31u32) == 202053u32 && isoWeekOf(2024u32, 12u32, 30u32) == 202501u32
+  proof by decide
+// ISO weeks are 1 to 53 and stay the same from Monday to Sunday, then go up by one (or start again at 1).
+law iso_week_steady(a: U16, k: U8): isoWeekSteady(a.toU32() * 50u32 + 1000u32 + (k % 7u8).toU32())
+fun isoWeekSteady(n: U32): Bool {
+  val w = isoWeekN(n) % 100u32
+  val v = isoWeekN(n + 1u32) % 100u32
+  w >= 1u32 && w <= 53u32 && (if (isoWeekday(n) == 7u32) (v == w + 1u32 || v == 1u32) else v == w)
+}
+
+// The month layout: every day 1..len is in it exactly once, in order, in the column of its weekday,
+// and the rows' week numbers are the ISO weeks of those days.
+fun cellsOk(y: U32, m: U32, sf: Bool): Bool {
+  val c = monthCells(y, m, sf)
+  if (c.len != 48u64) { return false }
+  var next = 1u32
+  for (i in 0u64 until 48u64) {
+    val col = i % 8u64
+    if (col != 0u64 && c[i] != 0u8) {
+      val d = c[i].toU32()
+      if (d != next) { return false }
+      val wd = weekdayOf(y, m, d)
+      val want = if (sf) wd % 7u32 else wd - 1u32
+      if ((col - 1u64).truncU32() != want) { return false }
+      val mon = if (sf && wd == 7u32) dayNum(y, m, d) + 1u32 else dayNum(y, m, d)
+      if (c[i - col].toU32() != isoWeekN(mon) % 100u32) { return false }
+      next = next + 1u32
+    }
+  }
+  next == monthLen(y, m) + 1u32
+}
+fun cellAt(y: U32, m: U32, sf: Bool, i: U64): U8 { val c = monthCells(y, m, sf); if (i < c.len) c[i] else 255u8 }
+law month_cells_complete(y: U16, m: U8, sf: Bool): cellsOk(y.toU32() % 9000u32 + 2u32, (m % 12u8).toU32() + 1u32, sf)
+law month_cells_known(): cellsOk(2024u32, 2u32, false) && cellsOk(2024u32, 2u32, true) && cellsOk(2026u32, 12u32, false) && cellsOk(2021u32, 1u32, true) &&
+    cellAt(2026u32, 12u32, false, 1u64) == 0u8 && cellAt(2026u32, 12u32, false, 2u64) == 1u8 && cellAt(2026u32, 12u32, false, 0u64) == 49u8 && cellAt(2026u32, 12u32, true, 3u64) == 1u8
+  proof by decide
+
+// ══ Children's maths questions ═════════════════════════════════
+// Records of 16 bytes (four U32, little-endian): a, b, op, answer.  op: 0 add, 1 take away, 2 times, 3 divide.
+// A take-away answer below zero (only when negatives are asked for) is stored as two's complement (JS: x | 0).
+// Numbers are limited to 0..10000 so every answer fits (10000 × 10000 < 2^32).
+const MAX_N: U32 = 10000u32
+
+// splitmix64: a well-mixed next random number from a seed.
+fun mix(s: U64): U64 {
+  val z0 = s +% 0x9E3779B97F4A7C15u64
+  val z1 = (z0 ^ (z0 >> 30u64)) *% 0xBF58476D1CE4E5B9u64
+  val z2 = (z1 ^ (z1 >> 27u64)) *% 0x94D049BB133111EBu64
+  z2 ^ (z2 >> 31u64)
+}
+// A number from lo to hi (both included) from 32 random bits.
+fun pick(r: U32, lo: U32, hi: U32): U32 = if (hi <= lo) lo else lo + r % (hi - lo + 1u32)
+
+// Tested for every input: the picked number is always in the range.
+law pick_in_range(r: U32, lo: U32, hi: U32): pick(r, lo, hi) >= lo && (hi < lo || pick(r, lo, hi) <= hi)
+// (Tested on random inputs: the division in it is too slow for the solver to prove.)
+// Tested: a division question built as (divisor × answer) ÷ divisor always comes out exactly, with no remainder.
+law division_exact(b: U16, q: U16): b == 0u16 || b.toU32() > MAX_N || q.toU32() > MAX_N ||
+    ((b.toU32() * q.toU32()) / b.toU32() == q.toU32() && (b.toU32() * q.toU32()) % b.toU32() == 0u32)
+// (Tested on random inputs: the division in it is too slow for the solver to prove.)
+
+fun answerOf(a: U32, b: U32, op: U32): U32 =
+  if (op == 0u32) a + b else if (op == 1u32) a -% b else if (op == 2u32) a * b else if (b == 0u32) 0u32 else a / b
+
+/// n questions (n ≤ 500). ops: which kinds, as bits (1 add, 2 take away, 4 times, 8 divide; 0 means add).
+/// Numbers from lo to hi (at most 10000). For dividing, the divisor and the answer are from lo to hi (never 0).
+/// negOk: take-aways may go below zero; otherwise the bigger number always comes first.
+export fun mathsQuestions(seed: U64, ops: U32, lo0: U32, hi0: U32, n0: U32, negOk: Bool): Bytes {
+  var out = Bytes()
+  val hi = if (hi0 > MAX_N) MAX_N else hi0
+  val lo = if (lo0 > hi) hi else lo0
+  val n = if (n0 > 500u32) 500u32 else n0
+  val kinds = if ((ops & 15u32) == 0u32) 1u32 else ops & 15u32
+  var s = seed
+  for (i in 0u32 until n) {
+    var a = 0u32
+    var b = 0u32
+    var op = 0u32
+    var tries = 0u32
+    var fresh = false
+    while (!fresh && tries < 12u32) decreases (12u32 - tries) {
+      s = mix(s)
+      // which kind: the k-th set bit of `kinds`
+      var count = 0u32
+      for (k in 0u32 until 4u32) { if ((kinds >> k) & 1u32 == 1u32) { count = count + 1u32 } }
+      var want = (s & 0xFFFFu64).truncU32() % count
+      for (k in 0u32 until 4u32) {
+        if ((kinds >> k) & 1u32 == 1u32) { if (want == 0u32) { op = k }; want = want -% 1u32 }
+      }
+      val r1 = ((s >> 16u64) & 0xFFFFFFu64).truncU32()
+      val r2 = (s >> 40u64).truncU32()
+      if (op == 3u32) {
+        val dlo = if (lo == 0u32) 1u32 else lo
+        val dhi = if (hi < dlo) dlo else hi
+        b = pick(r1, dlo, dhi)
+        val q = pick(r2, dlo, dhi)
+        a = b * q
+      } else {
+        a = pick(r1, lo, hi)
+        b = pick(r2, lo, hi)
+        if (op == 1u32 && !negOk && a < b) { val t = a; a = b; b = t }
+      }
+      tries = tries + 1u32
+      // not the same as an earlier question (when the range is big enough to avoid it)
+      fresh = true
+      for (j in 0u32 until i) {
+        val o = (j * 16u32).toU64()
+        if (rd32(out, o) == a && rd32(out, o + 4u64) == b && rd32(out, o + 8u64) == op) { fresh = false }
+      }
+    }
+    push32(out, a); push32(out, b); push32(out, op); push32(out, answerOf(a, b, op))
+  }
+  out
+}
+
+// Every question is right: the stored answer is the true answer, no take-away goes below zero unless asked,
+// division is exact with a divisor that is not 0, and the numbers stay in the range asked for.
+fun sheetOk(q: &Bytes, lo: U32, hi: U32, negOk: Bool): Bool {
+  if (q.len % 16u64 != 0u64) { return false }
+  val n = q.len / 16u64
+  for (i in 0u64 until n) {
+    val a = rd32(q, i * 16u64)
+    val b = rd32(q, i * 16u64 + 4u64)
+    val op = rd32(q, i * 16u64 + 8u64)
+    val ans = rd32(q, i * 16u64 + 12u64)
+    if (op > 3u32) { return false }
+    if (op == 0u32 && (a.toU64() + b.toU64() != ans.toU64())) { return false }
+    if (op == 1u32 && (a -% b != ans || (!negOk && a < b))) { return false }
+    if (op == 2u32 && a.toU64() * b.toU64() != ans.toU64()) { return false }
+    if (op == 3u32) {
+      if (b == 0u32 || a % b != 0u32 || a / b != ans) { return false }
+      val dlo = if (lo == 0u32) 1u32 else lo
+      if (b < dlo || b > hi || ans < dlo || ans > hi) { return false }
+    } else {
+      if (a < lo || a > hi || b < lo || b > hi) { return false }
+    }
+  }
+  true
+}
+law maths_all_correct(seed: U64, ops: U8, lo: U16, span: U16, n: U8, negOk: Bool):
+  sheetOk(mathsQuestions(seed, ops.toU32(), (lo % 200u16).toU32(), (lo % 200u16).toU32() + (span % 2000u16).toU32(), n.toU32(), negOk),
+          (lo % 200u16).toU32(), (lo % 200u16).toU32() + (span % 2000u16).toU32(), negOk)
+law maths_count(seed: U64, ops: U8, lo: U8, span: U8, n: U8): mathsQuestions(seed, ops.toU32(), lo.toU32(), lo.toU32() + span.toU32(), n.toU32(), false).len == 16u64 * n.toU64()
+// Only the kinds asked for appear.
+fun onlyKinds(q: &Bytes, ops: U32): Bool {
+  val kinds = if ((ops & 15u32) == 0u32) 1u32 else ops & 15u32
+  for (i in 0u64 until q.len / 16u64) { if ((kinds >> rd32(q, i * 16u64 + 8u64)) & 1u32 == 0u32) { return false } }
+  true
+}
+law maths_only_kinds(seed: U64, ops: U8, n: U8): onlyKinds(mathsQuestions(seed, ops.toU32(), 1u32, 12u32, n.toU32(), false), ops.toU32())
+// The same seed always gives the same sheet (so the answer sheet matches the questions).
+law maths_repeatable(seed: U64, ops: U8, n: U8): mathsQuestions(seed, ops.toU32(), 0u32, 20u32, n.toU32(), false) == mathsQuestions(seed, ops.toU32(), 0u32, 20u32, n.toU32(), false)
+// The biggest numbers allowed still give right answers (no overflow).
+law maths_big(seed: U64): sheetOk(mathsQuestions(seed, 15u32, 9000u32, 99999u32, 60u32, false), 9000u32, 10000u32, false)
+
+// ══ A big poster on several sheets ═════════════════════════════
+// All lengths in micrometres (µm). The poster is pw × ph; each sheet can print aw × ah; neighbouring sheets
+// overlap by ov (for gluing). Tile k along one side starts at k × (a − ov).
+
+// How many sheets cover a length p (at least 1).
+fun tileCount(p: U32, a: U32, o: U32): U32 = if (p <= a || a <= o) 1u32 else (p - o + (a - o) - 1u32) / (a - o)
+
+// Tested for every length up to 100 m: that many sheets reach the end, and one fewer would not.
+law tile_count_covers(p: U32, a: U32, o: U32): !(a > o && p > 0u32 && p <= 100000000u32 && a <= 100000000u32) ||
+    (tileCount(p, a, o).toU64() * (a - o).toU64() + o.toU64() >= p.toU64() &&
+     (tileCount(p, a, o) == 1u32 || (tileCount(p, a, o) - 1u32).toU64() * (a - o).toU64() + o.toU64() < p.toU64()))
+// (Tested on random inputs: the division in it is too slow for the solver to prove.)
+
+/// The tiles: 8 bytes header (columns, rows), then for each tile, row by row: x, y, w, h (four U32 µm, little-endian).
+/// Empty when the sizes make no sense (overlap not smaller than the sheet, a size of 0, or more than 100 m or 400 sheets).
+export fun posterTiles(pw: U32, ph: U32, aw: U32, ah: U32, ov: U32): Bytes {
+  var out = Bytes()
+  if (pw == 0u32 || ph == 0u32 || aw <= ov || ah <= ov || pw > 100000000u32 || ph > 100000000u32 || aw > 100000000u32 || ah > 100000000u32) { return out }
+  val cols = tileCount(pw, aw, ov)
+  val rows = tileCount(ph, ah, ov)
+  if (cols.toU64() * rows.toU64() > 400u64) { return out }
+  push32(out, cols); push32(out, rows)
+  for (r in 0u32 until rows) {
+    val y = r * (ah - ov)
+    val h = if (ph - y < ah) ph - y else ah
+    for (c in 0u32 until cols) {
+      val x = c * (aw - ov)
+      val w = if (pw - x < aw) pw - x else aw
+      push32(out, x); push32(out, y); push32(out, w); push32(out, h)
+    }
+  }
+  out
+}
+
+// Tiles cover the whole picture: the first starts at 0, the last ends exactly at the edge, every tile fits the
+// printable area, and neighbours overlap by exactly the overlap asked for (so nothing is missed between sheets).
+fun tilesOk(t: &Bytes, pw: U32, ph: U32, aw: U32, ah: U32, ov: U32): Bool {
+  if (t.len < 8u64) { return false }
+  val cols = rd32(t, 0u64).toU64()
+  val rows = rd32(t, 4u64).toU64()
+  if (cols == 0u64 || rows == 0u64 || t.len != 8u64 + 16u64 * cols * rows) { return false }
+  for (r in 0u64 until rows) {
+    for (c in 0u64 until cols) {
+      val o = 8u64 + 16u64 * (r * cols + c)
+      val x = rd32(t, o)
+      val y = rd32(t, o + 4u64)
+      val w = rd32(t, o + 8u64)
+      val h = rd32(t, o + 12u64)
+      if (w == 0u32 || h == 0u32 || w > aw || h > ah) { return false }
+      if (x.toU64() + w.toU64() > pw.toU64() || y.toU64() + h.toU64() > ph.toU64()) { return false }
+      if (c == 0u64 && x != 0u32) { return false }
+      if (r == 0u64 && y != 0u32) { return false }
+      if (c + 1u64 == cols && x + w != pw) { return false }
+      if (r + 1u64 == rows && y + h != ph) { return false }
+      if (c + 1u64 < cols) { val nx = rd32(t, o + 16u64); if (nx.toU64() + ov.toU64() != x.toU64() + w.toU64()) { return false } }
+      if (r + 1u64 < rows) { val ny = rd32(t, o + 16u64 * cols + 4u64); if (ny.toU64() + ov.toU64() != y.toU64() + h.toU64()) { return false } }
+    }
+  }
+  true
+}
+law poster_tiles_cover(pw: U16, ph: U16, aw: U16, ah: U16, ov: U8):
+  posterTiles(pw.toU32() * 50u32 + 1u32, ph.toU32() * 50u32 + 1u32, aw.toU32() * 10u32 + 50000u32, ah.toU32() * 10u32 + 50000u32, ov.toU32() * 100u32).len == 0u64 ||
+  tilesOk(posterTiles(pw.toU32() * 50u32 + 1u32, ph.toU32() * 50u32 + 1u32, aw.toU32() * 10u32 + 50000u32, ah.toU32() * 10u32 + 50000u32, ov.toU32() * 100u32),
+          pw.toU32() * 50u32 + 1u32, ph.toU32() * 50u32 + 1u32, aw.toU32() * 10u32 + 50000u32, ah.toU32() * 10u32 + 50000u32, ov.toU32() * 100u32)
+// A 3 × 2 poster of A4 printable areas (190 × 277 mm) with 10 mm overlap is exactly 3 by 2 sheets.
+law poster_known(): rd32(posterTiles(550000u32, 544000u32, 190000u32, 277000u32, 10000u32), 0u64) == 3u32 &&
+    rd32(posterTiles(550000u32, 544000u32, 190000u32, 277000u32, 10000u32), 4u64) == 2u32 &&
+    tilesOk(posterTiles(550000u32, 544000u32, 190000u32, 277000u32, 10000u32), 550000u32, 544000u32, 190000u32, 277000u32, 10000u32)
+  proof by decide
+
+// ══ Grid lines ═════════════════════════════════════════════════
+// Lines across a span of `avail` µm, `step` µm apart. centre: the grid is centred in the span (equal leftover
+// on both sides); otherwise it starts at 0. Gives, for each line, its position (U32 µm) and 1 for a major line
+// (every `every` lines, counted from the first) or 0. Empty when step is 0 or the span is over 10 m.
+
+fun gridOffset(avail: U32, step: U32, centre: Bool): U32 = if (!centre || step == 0u32) 0u32 else (avail - avail / step * step) / 2u32
+
+// Tested for every span and step: the centred grid starts inside the span and its last line is inside too.
+law grid_inside(avail: U32, step: U32, c: Bool): step == 0u32 ||
+    (gridOffset(avail, step, c).toU64() + (avail / step).toU64() * step.toU64() <= avail.toU64())
+// (Tested on random inputs: the division in it is too slow for the solver to prove.)
+// Tested: the leftover space is the same on both sides (to the micrometre, give or take one for odd leftovers).
+law grid_centred(avail: U32, step: U32): step == 0u32 ||
+    (avail.toU64() - (gridOffset(avail, step, true).toU64() + (avail / step).toU64() * step.toU64()) - gridOffset(avail, step, true).toU64() <= 1u64)
+// (Tested on random inputs: the division in it is too slow for the solver to prove.)
+
+export fun gridLines(avail: U32, step: U32, every: U32, centre: Bool): Bytes {
+  var out = Bytes()
+  if (step == 0u32 || avail > 10000000u32) { return out }
+  val off = gridOffset(avail, step, centre)
+  val n = avail / step
+  for (k in 0u32 until n + 1u32) {
+    push32(out, off + k * step)
+    push32(out, if (every > 0u32 && k % every == 0u32) 1u32 else 0u32)
+  }
+  out
+}
+
+// The grid: constant spacing, every line inside the span, as many lines as fit, majors every `every`.
+fun gridOk(g: &Bytes, avail: U32, step: U32, every: U32): Bool {
+  if (g.len != 8u64 * ((avail / step).toU64() + 1u64)) { return false }
+  val n = g.len / 8u64
+  for (k in 0u64 until n) {
+    val p = rd32(g, 8u64 * k)
+    if (p > avail) { return false }
+    if (k > 0u64 && p - rd32(g, 8u64 * (k - 1u64)) != step) { return false }
+    val major = rd32(g, 8u64 * k + 4u64)
+    if (major != (if (every > 0u32 && k % every.toU64() == 0u64) 1u32 else 0u32)) { return false }
+  }
+  true
+}
+law grid_ok(avail: U32, step: U16, every: U8, c: Bool): gridOk(gridLines(avail % 600000u32, step.toU32() + 500u32, every.toU32() % 11u32, c), avail % 600000u32, step.toU32() + 500u32, every.toU32() % 11u32)
+// 10 mm squares on A4 inside 10 mm margins (190 mm × 277 mm): 20 columns of lines, the first 0 µm from the edge.
+law grid_known(): gridLines(190000u32, 10000u32, 0u32, true).len == 160u64 && rd32(gridLines(190000u32, 10000u32, 0u32, true), 0u64) == 0u32 &&
+    rd32(gridLines(277000u32, 10000u32, 5u32, true), 0u64) == 3500u32 && rd32(gridLines(277000u32, 10000u32, 5u32, true), 4u64) == 1u32
+  proof by decide

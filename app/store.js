@@ -18,7 +18,7 @@ const FEATURED = [
 ];
 const MOST = ['pdf-small', 'photo-heic', 'pdf-join', 'photo-small', 'pdf-sign', 'photo-pdf', 'pdf-pages', 'photo-crop', 'pdf-rotate', 'text-count', 'photo-resize', 'calc-percent', 'text-big-print', 'pdf-unlock', 'calc-tip'];
 const QUICK = ['pdf-small', 'photo-small', 'photo-heic', 'pdf-rotate', 'photo-fixdark', 'text-caps', 'pdf-unlock', 'photo-rotate'];
-const SECTION = { pdf: 'For your PDFs', photo: 'For your photos', text: 'For writing', data: 'For tables and data', dev: 'For programmers', design: 'Design and colour', social: 'For social media', calc: 'Numbers, dates and money', files: 'Files and folders', safety: 'Passwords and privacy', media: 'Sound and video' };
+const SECTION = { pdf: 'For your PDFs', photo: 'For your photos', text: 'For writing', data: 'For tables and data', dev: 'For programmers', design: 'Design and colour', social: 'For social media', calc: 'Numbers, dates and money', files: 'Files and folders', safety: 'Passwords and privacy', media: 'Sound and video', check: 'Test and measure', print: 'Things to print' };
 const PER = 6; // rows in an icon list: two columns of three on a laptop, three of two on a big screen
 
 const to = n => (K.P?.on ? K.P.named(n) : `#${n}`); // plain app: #all; built pages: /all-tools/, /recent/
@@ -51,7 +51,7 @@ const shelf = (title, js, eyebrow) => js.length ? `<section class="ssec">${head(
 function hero(j, eyebrow = 'Featured tool', line = help(j), lazy = false) {
   const e = K.esc, c = K.CATS[j.cat];
   return `<a class="shero press" href="${K.href(j)}" data-tool="${e(j.id)}" style="--c:${c.color}">
-    <span class="shero__art"><img src="/app/thumbs/og/${e(j.id)}.jpg" width="1200" height="630"${lazy ? ' loading="lazy"' : ''} decoding="async" alt="" onerror="this.src='/app/thumbs/${e(j.id)}.webp'">
+    <span class="shero__art"><img src="/app/thumbs/og/${e(j.id)}.jpg" width="1200" height="630"${lazy ? ' loading="lazy"' : ''} decoding="async" alt="" onerror="this.onerror=()=>this.remove();this.src='/app/thumbs/${e(j.id)}.webp'">
     <span class="shero__strip" aria-hidden="true">${iconTile(j)}<span class="shero__strip-text"><span class="shero__strip-name" data-say="${e(j.name)}"></span><span class="shero__strip-sub" data-say="${e(help(j))}"></span></span><span class="spill" data-say="Open"></span></span></span>
     <span class="shero__text"><span class="shero__eyebrow">${e(eyebrow)}</span><span class="shero__title">${e(j.name)}</span><span class="shero__line">${e(line)}</span>
     <span class="spill spill--light" aria-hidden="true" data-say="Open"></span></span></a>`;
@@ -99,7 +99,7 @@ export function dropCard(uid, samples, trust) {
 
 // ── Pages ──
 // The big title of each kind's page (also its h1 on the built page, seo/build.mjs)
-export const HUB_TITLE = { pdf: 'PDF tools', photo: 'Photo and picture tools', text: 'Writing tools', data: 'Spreadsheet and data tools', dev: 'Tools for programmers', design: 'Design and colour tools', social: 'Social media tools', calc: 'Calculators and converters', files: 'File and folder tools', safety: 'Password and privacy tools', media: 'Sound and video tools' };
+export const HUB_TITLE = { pdf: 'PDF tools', photo: 'Photo and picture tools', text: 'Writing tools', data: 'Spreadsheet and data tools', dev: 'Tools for programmers', design: 'Design and colour tools', social: 'Social media tools', calc: 'Calculators and converters', files: 'File and folder tools', safety: 'Password and privacy tools', media: 'Sound and video tools', check: 'Tools to test your computer and measure things', print: 'Things to print' };
 // "Tools for programmers" → "tools for programmers", but "PDF tools" stays: for "More PDF tools", "All 43 PDF tools"
 const lowerTitle = t => /^[A-Z][a-z]/.test(t) ? t[0].toLowerCase() + t.slice(1) : t;
 const used = all => all.filter(j => K.RECENT[j.id]).sort((a, b) => K.RECENT[b.id] - K.RECENT[a.id]);

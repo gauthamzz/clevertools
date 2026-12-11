@@ -1,0 +1,404 @@
+@limits(heap = 1024 MiB)
+// CleverHub planning core: tournament brackets, round-robin schedules, cut lists, exact splits,
+// calendar files (.ics), WhatsApp links and braille. Pure: bytes and numbers in, bytes and numbers out.
+// Compiled by cores/build.sh to app/cores/plan.mjs (+ .wasm). Used by app/jobs/plan.js.
+// Numbers travel as little-endian U32 (or U64) inside Bytes.
+
+// ── Byte helpers ─────────────────────────────────────────────
+fun put32(out: &mut Buf<U8>, v: U32) {
+  out.push(v.truncU8()); out.push((v >> 8u32).truncU8()); out.push((v >> 16u32).truncU8()); out.push((v >> 24u32).truncU8())
+}
+fun put64(out: &mut Buf<U8>, v: U64) {
+  for (k in 0u64 until 8u64) { out.push((v >> (k * 8u64)).truncU8()) }
+}
+fun at(b: &Bytes, i: U64): U8 = if (i < b.len) b[i] else 0u8
+fun rd32(b: &Bytes, i: U64): U32 =
+  at(b, i).toU32() | (at(b, i + 1u64).toU32() << 8u32) | (at(b, i + 2u64).toU32() << 16u32) | (at(b, i + 3u64).toU32() << 24u32)
+fun rd64(b: &Bytes, i: U64): U64 {
+  var v = 0u64
+  for (k in 0u64 until 8u64) { v = v | (at(b, i + k).toU64() << (k * 8u64)) }
+  v
+}
+fun isDigit(c: U8): Bool = c >= 48u8 && c <= 57u8
+fun isUpper(c: U8): Bool = c >= 65u8 && c <= 90u8
+fun isLower(c: U8): Bool = c >= 97u8 && c <= 122u8
+
+// ══ Round robin (circle method) ══════════════════════════════
+// Teams 0..n-1. With an odd number a dummy team n is added: whoever meets it has a bye that round.
+// Output: [rounds, games per round], then for each round its games as (home, away) bytes; 255 = bye.
+// balance = 1: home and away are shared out so nobody is at home more than once more than away.
+const BYE: U8 = 255u8
+
+/// Everyone plays everyone once. Empty if n is under 2 or over 200.
+export fun rrSchedule(n: U32, balance: U32): Bytes {
+  var out = Bytes()
+  if (n < 2u32 || n > 200u32) { return out }
+  val m = n + (n & 1u32)
+  val k = m - 1u32
+  val per = m / 2u32
+  out.push(k.truncU8()); out.push(per.truncU8())
+  for (r in 0u32 until k) {
+    // the fixed team (k) meets team r; with an odd count that is the bye, so it goes last
+    if (n % 2u32 == 0u32) { rrFixed(out, r, k, balance) }
+    for (i in 1u32 until per) {
+      val x = (r + i) % k
+      val y = (r + k - i) % k
+      val d = (x + k - y) % k
+      if (balance == 0u32 || d <= (k - 1u32) / 2u32) { out.push(x.truncU8()); out.push(y.truncU8()) }
+      else { out.push(y.truncU8()); out.push(x.truncU8()) }
+    }
+    if (n % 2u32 == 1u32) { out.push(r.truncU8()); out.push(BYE) }
+  }
+  out
+}
+fun rrFixed(out: &mut Buf<U8>, r: U32, k: U32, balance: U32) {
+  if (balance == 1u32 && r % 2u32 == 1u32) { out.push(k.truncU8()); out.push(r.truncU8()) }
+  else { out.push(r.truncU8()); out.push(k.truncU8()) }
+}
+
+/// Checks a schedule: every pair meets exactly once, nobody plays twice in a round, every team
+/// has exactly one bye when the number is odd, and (balanced) home and away differ by at most one.
+export fun rrValid(n: U32, balance: U32): Bool {
+  val s = rrSchedule(n, balance)
+  if (s.len < 2u64) { return false }
+  val rounds = s[0].toU64()
+  val per = s[1].toU64()
+  val nn = n.toU64()
+  if (rounds != (if (nn % 2u64 == 0u64) nn - 1u64 else nn)) { return false }
+  if (s.len != 2u64 + rounds * per * 2u64) { return false }
+  var met = Bytes.zeros(nn * nn)
+  var home = Buf<U64>()
+  var byes = Buf<U64>()
+  for (t in 0u64 until nn) { home.push(0u64); byes.push(0u64) }
+  for (r in 0u64 until rounds) {
+    var seen = Bytes.zeros(nn)
+    for (g in 0u64 until per) {
+      val a = s[2u64 + (r * per + g) * 2u64]
+      val b = s[3u64 + (r * per + g) * 2u64]
+      if (a.toU64() >= nn) { return false }
+      if (seen[a.toU64()] != 0u8) { return false }
+      seen[a.toU64()] = 1u8
+      if (b == BYE) { byes[a.toU64()] = byes[a.toU64()] + 1u64 }
+      else {
+        if (b.toU64() >= nn || a == b) { return false }
+        if (seen[b.toU64()] != 0u8) { return false }
+        seen[b.toU64()] = 1u8
+        val ab = a.toU64() * nn + b.toU64()
+        val ba = b.toU64() * nn + a.toU64()
+        if (met[ab] != 0u8 || met[ba] != 0u8) { return false }
+        met[ab] = 1u8
+        home[a.toU64()] = home[a.toU64()] + 1u64
+      }
+    }
+    // every team is in every round (playing, or on its bye)
+    for (t in 0u64 until nn) { if (seen[t] == 0u8) { return false } }
+  }
+  for (a in 0u64 until nn) {
+    for (b in 0u64 until nn) {
+      if (a != b && met[a * nn + b] + met[b * nn + a] != 1u8) { return false }
+    }
+    if (byes[a] != (if (nn % 2u64 == 1u64) 1u64 else 0u64)) { return false }
+    if (balance == 1u32) {
+      val games = nn - 1u64
+      val h2 = home[a] * 2u64
+      if (h2 > games + 1u64 || h2 + 1u64 < games) { return false }
+    }
+  }
+  true
+}
+fun rrAllSizes(hi: U32): Bool {
+  for (n in 2u32 until hi + 1u32) {
+    if (!rrValid(n, 0u32) || !rrValid(n, 1u32)) { return false }
+  }
+  true
+}
+// Every pair meets exactly once, nobody plays twice in a round, one bye each when odd, and home/away
+// within one: checked for EVERY group size from 2 to 40 (both with and without home/away balance).
+law rr_every_size_to_40(): rrAllSizes(40u32)
+  proof by decide
+// …and on random sizes all the way to 200.
+law rr_random_sizes(k: U8): rrValid((k % 199u8).toU32() + 2u32, (k % 2u8).toU32())
+
+// ══ Single-elimination bracket ═══════════════════════════════
+// Seeds in bracket order for p slots (p a power of two, 2..256): [1, 2] → [1, 4, 2, 3] → [1, 8, 4, 5, 2, 7, 3, 6] …
+// Slots 2i and 2i+1 meet in round one. U16 per slot. Empty if p is not a power of two in range.
+export fun bracketSeeds(p: U32): Bytes {
+  var out = Bytes()
+  if (p < 2u32 || p > 256u32 || (p & (p - 1u32)) != 0u32) { return out }
+  var cur = Buf<U32>()
+  cur.push(1u32)
+  var len = 1u32
+  while (len < p) decreases (p - len) {
+    var nx = Buf<U32>()
+    for (i in 0u64 until cur.len) {
+      nx.push(cur[i]); nx.push(2u32 * len + 1u32 - cur[i])
+    }
+    cur = nx
+    len = len * 2u32
+  }
+  for (i in 0u64 until cur.len) { out.push(cur[i].truncU8()); out.push((cur[i] >> 8u32).truncU8()) }
+  out
+}
+fun seedAt(s: &Bytes, i: U64): U64 = at(s, i * 2u64).toU64() | (at(s, i * 2u64 + 1u64).toU64() << 8u64)
+/// Smallest power of two that holds n names (2 at least).
+export fun bracketSize(n: U32): U32 {
+  var p = 2u32
+  while (p < n && p < 256u32) decreases (256u32 - p) { p = p * 2u32 }
+  p
+}
+// Is this a good bracket? Every seed once; in round one seed s meets seed p+1-s (so when there are
+// fewer names than slots, the missing "seeds" are the bottom ones and the byes go to the top seeds);
+// and for every k the top 2^k seeds sit in different parts of the bracket of size p/2^k, so the top
+// two can only meet in the final, the top four no earlier than the semi-finals, and so on.
+fun bracketValid(p: U32): Bool {
+  val s = bracketSeeds(p)
+  val pp = p.toU64()
+  if (s.len != pp * 2u64) { return false }
+  var seen = Bytes.zeros(pp + 1u64)
+  for (i in 0u64 until pp) {
+    val v = seedAt(s, i)
+    if (v < 1u64 || v > pp || seen[v] != 0u8) { return false }
+    seen[v] = 1u8
+  }
+  for (i in 0u64 until pp / 2u64) {
+    if (seedAt(s, 2u64 * i) + seedAt(s, 2u64 * i + 1u64) != pp + 1u64) { return false }
+  }
+  var parts = 2u64
+  while (parts <= pp) decreases (pp + 1u64 - parts) {
+    val block = pp / parts
+    var used = Bytes.zeros(parts)
+    for (i in 0u64 until pp) {
+      if (seedAt(s, i) <= parts) {
+        val b = i / block
+        if (used[b] != 0u8) { return false }
+        used[b] = 1u8
+      }
+    }
+    parts = parts * 2u64
+  }
+  true
+}
+fun bracketAll(): Bool {
+  var p = 2u32
+  while (p <= 256u32) decreases (512u32 - p) {
+    if (!bracketValid(p)) { return false }
+    p = p * 2u32
+  }
+  bracketSeeds(3u32).len == 0u64 && bracketSeeds(512u32).len == 0u64
+}
+// Checked for EVERY bracket size from 2 to 256 slots.
+law bracket_every_size(): bracketAll()
+  proof by decide
+fun bracketFits(n: U32): Bool {
+  val p = bracketSize(n)
+  p >= n && p / 2u32 < n && (p & (p - 1u32)) == 0u32
+}
+fun bracketFitsAll(): Bool {
+  var n = 2u32
+  while (n <= 256u32) decreases (257u32 - n) {
+    if (!bracketFits(n)) { return false }
+    n = n + 1u32
+  }
+  true
+}
+// Checked for every number of names from 2 to 256: the bracket is the smallest power of two that holds them all.
+law bracket_size_fits(): bracketFitsAll()
+  proof by decide
+
+// ══ Cut list (one-dimensional bin packing) ═══════════════════
+// Input (U32 LE): S, S stock lengths, kerf, N, N piece lengths (all in the same small unit).
+// A board of length L holds pieces p1..pk when p1+…+pk + (k−1)·kerf ≤ L (k−1 saw cuts between pieces;
+// the last cut, if any, eats only waste). Same as packing (p + kerf) into L + kerf.
+// Output (U32 LE): status (0 ok, 1 bad input, 2 a piece is longer than every board: then field 2 is its index),
+// boards, proven (1 = no plan can use fewer boards), lower bound, then per board: stock index, k, k piece indexes.
+const CUT_NODES: U64 = 4000000u64
+
+fun ceilDiv(a: U64, b: U64): U64 = (a + b - 1u64) / b
+
+export fun cutPlan(inp: &Bytes): Bytes = cutPlanWith(inp, CUT_NODES, true)
+
+fun cutHead(status: U32, a: U32): Bytes {
+  var out = Bytes()
+  put32(out, status); put32(out, a); put32(out, 0u32); put32(out, 0u32)
+  out
+}
+
+fun cutPlanWith(inp: &Bytes, budget: U64, search: Bool): Bytes {
+  val ns = rd32(inp, 0u64).toU64()
+  if (ns < 1u64 || ns > 16u64) { return cutHead(1u32, 0u32) }
+  var lmax = 0u64
+  for (i in 0u64 until ns) {
+    val l = rd32(inp, 4u64 + 4u64 * i).toU64()
+    if (l == 0u64) { return cutHead(1u32, 0u32) }
+    if (l > lmax) { lmax = l }
+  }
+  val kerf = rd32(inp, 4u64 + 4u64 * ns).toU64()
+  val n = rd32(inp, 8u64 + 4u64 * ns).toU64()
+  if (n < 1u64 || n > 5000u64 || inp.len < 12u64 + 4u64 * ns + 4u64 * n) { return cutHead(1u32, 0u32) }
+  val base = 12u64 + 4u64 * ns
+  val cap = lmax + kerf
+  var w = Buf<U64>()
+  var sumP = 0u64
+  var sumW = 0u64
+  var big = 0u64
+  for (i in 0u64 until n) {
+    val p = rd32(inp, base + 4u64 * i).toU64()
+    if (p == 0u64) { return cutHead(1u32, 0u32) }
+    if (p > lmax) { return cutHead(2u32, i.truncU32()) }
+    w.push(p + kerf)
+    sumP = sumP + p
+    sumW = sumW + p + kerf
+    if ((p + kerf) * 2u64 > cap) { big = big + 1u64 }
+  }
+  // order: longest first (insertion sort on indexes; stable, so equal pieces keep their order)
+  var ord = Buf<U64>()
+  for (i in 0u64 until n) {
+    val wi = w[i]
+    ord.push(i)
+    var j = ord.len - 1u64
+    while (j > 0u64 && w[ord[j - 1u64]] < wi) decreases (j) {
+      ord[j] = ord[j - 1u64]
+      j = j - 1u64
+    }
+    ord[j] = i
+  }
+  // lower bounds: total length, total with kerfs, and pieces over half a board (no two share one)
+  var lb = ceilDiv(sumP, lmax)
+  val lb2 = ceilDiv(sumW, cap)
+  if (lb2 > lb) { lb = lb2 }
+  if (big > lb) { lb = big }
+  // first-fit decreasing
+  var bin = Buf<U64>()   // bin of each piece (by position in ord)
+  var rem = Buf<U64>()
+  for (t in 0u64 until n) {
+    val wi = w[ord[t]]
+    var put = rem.len
+    for (b in 0u64 until rem.len) {
+      if (rem[b] >= wi) { put = b; break }
+    }
+    if (put == rem.len) { rem.push(cap - wi) } else { rem[put] = rem[put] - wi }
+    bin.push(put)
+  }
+  var best = rem.len
+  var proven = best == lb
+  // exact search (branch and bound) when first-fit might not be the best
+  if (search && !proven && n <= 60u64) {
+    val r = cutSearch(w, ord, cap, lb, best, budget)
+    if (r.len > 0u64) {
+      // r: [count, finished, bin of each piece by position]
+      val cnt = r[0]
+      if (cnt < best) {
+        best = cnt
+        for (t in 0u64 until n) { bin[t] = r[2u64 + t] }
+      }
+      if (r[1] == 1u64) { proven = true }
+    }
+  }
+  // build boards; each board gets the shortest stock length that holds it
+  var used = Buf<U64>()
+  var cnt = Buf<U64>()
+  for (b in 0u64 until best) { used.push(0u64); cnt.push(0u64) }
+  for (t in 0u64 until n) { used[bin[t]] = used[bin[t]] + w[ord[t]]; cnt[bin[t]] = cnt[bin[t]] + 1u64 }
+  var out = Bytes()
+  put32(out, 0u32); put32(out, best.truncU32()); put32(out, if (proven) 1u32 else 0u32); put32(out, lb.truncU32())
+  for (b in 0u64 until best) {
+    var pick = 0u64
+    var pickLen = 0u64
+    for (s in 0u64 until ns) {
+      val l = rd32(inp, 4u64 + 4u64 * s).toU64()
+      if (used[b] <= l + kerf && (pickLen == 0u64 || l < pickLen)) { pick = s; pickLen = l }
+    }
+    put32(out, pick.truncU32()); put32(out, cnt[b].truncU32())
+    for (t in 0u64 until n) { if (bin[t] == b) { put32(out, ord[t].truncU32()) } }
+  }
+  out
+}
+
+// Depth-first branch and bound over "which board does the next-longest piece go on".
+// Symmetry: never try two boards with the same room left. Bound: boards open + boards the rest still need.
+// Returns [count, finished (1 = searched everything, so count is the fewest possible), bin per position],
+// or empty when it found nothing better than `best`.
+fun cutSearch(w: &Buf<U64>, ord: &Buf<U64>, cap: U64, lb: U64, best0: U64, budget: U64): Buf<U64> {
+  val n = ord.len
+  var suffix = Buf<U64>()
+  for (k in 0u64 until n + 1u64) { suffix.push(0u64) }
+  var t = n
+  while (t > 0u64) decreases (t) { t = t - 1u64; suffix[t] = suffix[t + 1u64] + w[ord[t]] }
+  var rem = Buf<U64>()
+  var next = Buf<U64>()   // next board to try at each depth
+  var chose = Buf<U64>()  // board chosen at each depth
+  var bestBin = Buf<U64>()
+  for (k in 0u64 until n + 1u64) { rem.push(0u64); next.push(0u64); chose.push(0u64); bestBin.push(0u64) }
+  var open = 0u64
+  var free = 0u64
+  var best = best0
+  var found = false
+  var depth = 0u64
+  var finished = false
+  var steps = 0u64
+  while (steps < budget) decreases (budget - steps) {
+    steps = steps + 1u64
+    var back = false
+    if (depth == n) {
+      // a complete plan, better than the best so far (the bound guarantees it)
+      if (open < best) {
+        best = open
+        found = true
+        for (k in 0u64 until n) { bestBin[k] = chose[k] }
+      }
+      if (best <= lb) { finished = true; break }
+      back = true
+    } else {
+      val wi = w[ord[depth]]
+      // the next board to try at this depth
+      var b = next[depth]
+      var pick = n + 1u64
+      while (b <= open && pick == n + 1u64) decreases (open + 1u64 - b) {
+        if (b == open) {
+          if (open + 1u64 < best) { pick = b }
+        } else if (rem[b] >= wi) {
+          var dup = false
+          for (c in 0u64 until b) { if (rem[c] == rem[b]) { dup = true; break } }
+          if (!dup) { pick = b }
+        }
+        b = b + 1u64
+      }
+      if (pick == n + 1u64) {
+        next[depth] = 0u64
+        if (depth == 0u64) { finished = true; break }
+        back = true
+      } else {
+        next[depth] = pick + 1u64
+        if (pick == open) { rem[open] = cap; open = open + 1u64; free = free + cap }
+        rem[pick] = rem[pick] - wi
+        free = free - wi
+        chose[depth] = pick
+        val rest = suffix[depth + 1u64]
+        val need = if (rest > free) ceilDiv(rest - free, cap) else 0u64
+        if (open + need >= best) {
+          // can't beat the best: take it off again and try the next board
+          rem[pick] = rem[pick] + wi
+          free = free + wi
+          if (pick == open - 1u64 && rem[pick] == cap) { open = open - 1u64; free = free - cap }
+        } else {
+          depth = depth + 1u64
+          next[depth] = 0u64
+        }
+      }
+    }
+    if (back) {
+      depth = depth - 1u64
+      val cb = chose[depth]
+      val wd = w[ord[depth]]
+      rem[cb] = rem[cb] + wd
+      free = free + wd
+      if (cb == open - 1u64 && rem[cb] == cap) { open = open - 1u64; free = free - cap }
+    }
+  }
+  var out = Buf<U64>()
+  if (!found && !finished) { return out }
+  out.push(if (found) best else best0)
+  out.push(if (finished) 1u64 else 0u64)
+  if (found) { for (k in 0u64 until n) { out.push(bestBin[k]) } }
+  out
+}

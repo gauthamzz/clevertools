@@ -1,0 +1,370 @@
+@limits(heap = 1024 MiB)
+// CleverHub puzzles: Sudoku (solve, count answers, make), mazes, word searches and bingo cards.
+// Compiled to app/cores/puzzles.mjs and app/cores/puzzles.wasm by cores/build.sh; called from app/jobs/puzzles.js
+// through lib.coreWorker('puzzles'). Pure: numbers and bytes in, bytes out. Every random choice comes from a seed
+// the page draws with crypto.getRandomValues, so the same seed always gives the same puzzle.
+
+// ══ Random numbers: SplitMix64 ══════════════════════════════
+// The state moves on by a fixed odd step; the output is a mixed copy of it.
+fun rngStep(s: U64): U64 = s +% 0x9E3779B97F4A7C15u64
+fun rngMix(s: U64): U64 {
+  var z = s
+  z = (z ^ (z >> 30u64)) *% 0xBF58476D1CE4E5B9u64
+  z = (z ^ (z >> 27u64)) *% 0x94D049BB133111EBu64
+  z ^ (z >> 31u64)
+}
+// A number from 0 to n-1 from the top 32 random bits (Lemire's multiply-shift: no division, bias below n / 2^32).
+// n must be below 2^32; every caller asks for at most 81.
+fun rngBelow(x: U64, n: U64): U64 = ((x >> 32u64) *% (n & 0xFFFFFFFFu64)) >> 32u64
+
+// Proven for every input: the pick is always in range (so no table read can go out of bounds).
+law rng_below_in_range(x: U64, n: U64): n == 0u64 || n > 0xFFFFFFFFu64 || rngBelow(x, n) < n
+  proof by bv(timeout = 300)
+
+// ══ Sudoku ══════════════════════════════════════════════════
+// A grid is 81 bytes, row by row, 0 for a blank and 1-9 for a digit.
+// Digit d is bit d-1 of a mask, so a set of digits is a number below 512.
+fun sdRow(c: U8): U8 = c / 9u8
+fun sdCol(c: U8): U8 = c % 9u8
+fun sdBox(c: U8): U8 = (c / 27u8) * 3u8 + (c % 9u8) / 3u8
+// The cell at a place inside a unit: unit 0-8 are rows, 9-17 columns, 18-26 boxes; k is 0-8.
+fun sdUnitCell(u: U8, k: U8): U8 =
+  if (u < 9u8) u * 9u8 + k
+  else if (u < 18u8) k * 9u8 + (u - 9u8)
+  else ((u - 18u8) / 3u8) * 27u8 + ((u - 18u8) % 3u8) * 3u8 + (k / 3u8) * 9u8 + k % 3u8
+fun sdLowBit(m: U32): U32 = m & (0u32 -% m)
+// How many bits are set (SWAR count; there is no built-in for it).
+fun pop(x0: U32): U32 {
+  val x1 = x0 - ((x0 >> 1u32) & 0x55555555u32)
+  val x2 = (x1 & 0x33333333u32) + ((x1 >> 2u32) & 0x33333333u32)
+  val x3 = (x2 + (x2 >> 4u32)) & 0x0F0F0F0Fu32
+  (x3 *% 0x01010101u32) >> 24u32
+}
+// Counting the 9 digit bits one by one, written out so the solver can see every step.
+fun popSlow(x: U32): U32 =
+  (x & 1u32) + ((x >> 1u32) & 1u32) + ((x >> 2u32) & 1u32) + ((x >> 3u32) & 1u32) + ((x >> 4u32) & 1u32) +
+  ((x >> 5u32) & 1u32) + ((x >> 6u32) & 1u32) + ((x >> 7u32) & 1u32) + ((x >> 8u32) & 1u32)
+// Proven for every set of digits (every mask below 512, the only masks used): the fast count equals counting bit by bit.
+law pop_counts_bits(x: U32): x >= 512u32 || pop(x) == popSlow(x)
+  proof by bv
+
+// Proven for all 256 values: every cell's row, column and box are 0-8 and row and column give the cell back.
+law sd_cell_parts(c: U8): c >= 81u8 || (sdRow(c) < 9u8 && sdCol(c) < 9u8 && sdBox(c) < 9u8 && sdRow(c) * 9u8 + sdCol(c) == c)
+  proof by bv
+// Proven: the k-th cell of a unit really is in that unit (its row, column or box).
+law sd_unit_cell(u: U8, k: U8): u >= 27u8 || k >= 9u8 || (sdUnitCell(u, k) < 81u8 &&
+  (if (u < 9u8) sdRow(sdUnitCell(u, k)) == u else if (u < 18u8) sdCol(sdUnitCell(u, k)) == u - 9u8 else sdBox(sdUnitCell(u, k)) == u - 18u8))
+  proof by bv
+// Proven: taking the lowest set bit of a mask gives exactly one bit, and one the mask has.
+law sd_low_bit(m: U32): m == 0u32 || (pop(sdLowBit(m)) == 1u32 && (m & sdLowBit(m)) == sdLowBit(m))
+  proof by bv
+
+// Count the answers of a grid, stopping at `limit`. The first answer found goes in out[0..81].
+// rand = 0: tries digits from 1 up; otherwise tries them in an order drawn from that seed (to make new grids).
+// Always picks the blank with the fewest digits left (bitmasks per row, column and box), so even the hardest
+// published puzzles take milliseconds. Returns 0 when a given breaks the rules or the grid is not 81 cells of 0-9.
+fun sdSearch(g: &Bytes, limit: U32, rand: U64, out: &mut Bytes): U32 {
+  if (g.len != 81u64) { return 0u32 }
+  var grid = Bytes.zeros(81u64)
+  var used = Buf<U32>()
+  for (i in 0u64 until 27u64) { used.push(0u32) }
+  for (i in 0u64 until 81u64) {
+    val d = g[i]
+    if (d > 9u8) { return 0u32 }
+    if (d != 0u8) {
+      val c = i.truncU8()
+      val bit = 1u32 << (d - 1u8).toU32()
+      val r = sdRow(c).toU64()
+      val k = 9u64 + sdCol(c).toU64()
+      val b = 18u64 + sdBox(c).toU64()
+      if (((used[r] | used[k] | used[b]) & bit) != 0u32) { return 0u32 }
+      used[r] = used[r] | bit
+      used[k] = used[k] | bit
+      used[b] = used[b] | bit
+      grid[i] = d
+    }
+  }
+  var stCell = Buf<U32>()
+  var stMask = Buf<U32>()
+  var count = 0u32
+  var s = rand
+  var descend = true
+  for (step in 0u64 until 200000000u64) {
+    if (descend) {
+      // the blank with the fewest digits left
+      var best = 81u32
+      var bestN = 10u32
+      var bestM = 0u32
+      for (i in 0u64 until 81u64) {
+        if (grid[i] == 0u8) {
+          val c = i.truncU8()
+          val m = (used[sdRow(c).toU64()] | used[9u64 + sdCol(c).toU64()] | used[18u64 + sdBox(c).toU64()]) ^ 0x1FFu32
+          val n = pop(m)
+          if (n < bestN) { best = i.truncU32(); bestN = n; bestM = m }
+          if (n == 0u32) { break }
+        }
+      }
+      if (best == 81u32) {
+        count = count + 1u32
+        if (count == 1u32) { for (i in 0u64 until 81u64) { out[i] = grid[i] } }
+        if (count >= limit) { return count }
+      } else if (bestN > 0u32) {
+        stCell.push(best)
+        stMask.push(bestM)
+      }
+    }
+    // try the next digit in the deepest cell that has one left, undoing cells that have run out
+    descend = false
+    var placed = false
+    while (!placed && stCell.len > 0u64) decreases (stCell.len) {
+      val top = stCell.len - 1u64
+      val ci = stCell[top].toU64()
+      val c = ci.truncU8()
+      val r = sdRow(c).toU64()
+      val k = 9u64 + sdCol(c).toU64()
+      val b = 18u64 + sdBox(c).toU64()
+      if (grid[ci] != 0u8) {
+        val bit = 1u32 << (grid[ci] - 1u8).toU32()
+        used[r] = used[r] ^ bit
+        used[k] = used[k] ^ bit
+        used[b] = used[b] ^ bit
+        grid[ci] = 0u8
+      }
+      val m = stMask[top]
+      if (m == 0u32) {
+        stCell.pop()
+        stMask.pop()
+      } else {
+        var bit = sdLowBit(m)
+        if (rand != 0u64) {
+          s = rngStep(s)
+          var j = rngBelow(rngMix(s), pop(m).toU64())
+          var mm = m
+          while (j > 0u64) decreases (j) { mm = mm ^ sdLowBit(mm); j = j - 1u64 }
+          bit = sdLowBit(mm)
+        }
+        stMask[top] = m ^ bit
+        used[r] = used[r] | bit
+        used[k] = used[k] | bit
+        used[b] = used[b] | bit
+        grid[ci] = (ctz(bit) + 1u32).truncU8()
+        placed = true
+      }
+    }
+    if (!placed) { return count }
+    descend = true
+  }
+  count
+}
+
+/// Solve a Sudoku. In: 81 bytes, 0 for a blank. Out: 82 bytes: how many answers (0, 1, or 2 meaning "two or more"),
+/// then the first answer (81 zeros when there is none).
+export fun sudokuSolve(g: &Bytes): Bytes {
+  var sol = Bytes.zeros(81u64)
+  val n = sdSearch(g, 2u32, 0u64, sol)
+  var out = Bytes.zeros(82u64)
+  out[0u64] = n.truncU8()
+  for (i in 0u64 until 81u64) { out[i + 1u64] = sol[i] }
+  out
+}
+
+/// Where the givens break the rules: 81 bytes, 1 on every given that repeats a digit in its row, column or box.
+export fun sudokuClashes(g: &Bytes): Bytes {
+  var out = Bytes.zeros(81u64)
+  if (g.len != 81u64) { return out }
+  for (i in 0u64 until 81u64) {
+    for (j in 0u64 until 81u64) {
+      if (i != j && g[i] != 0u8 && g[i] == g[j]) {
+        val a = i.truncU8()
+        val b = j.truncU8()
+        if (sdRow(a) == sdRow(b) || sdCol(a) == sdCol(b) || sdBox(a) == sdBox(b)) { out[i] = 1u8 }
+      }
+    }
+  }
+  out
+}
+
+fun sdCount(g: &Bytes): U32 {
+  var sol = Bytes.zeros(81u64)
+  sdSearch(g, 2u32, 0u64, sol)
+}
+
+// Can it be finished with singles only? Naked singles (a blank with one digit left), and when `hidden`,
+// hidden singles too (a digit with one place left in a row, column or box). This is how people solve
+// easy and medium puzzles, so it grades them.
+fun sdSingles(g: &Bytes, hidden: Bool): Bool {
+  var grid = Bytes.zeros(81u64)
+  var used = Buf<U32>()
+  for (i in 0u64 until 27u64) { used.push(0u32) }
+  var blanks = 0u64
+  for (i in 0u64 until 81u64) {
+    grid[i] = g[i]
+    if (g[i] == 0u8) { blanks = blanks + 1u64 } else {
+      val c = i.truncU8()
+      val bit = 1u32 << (g[i] - 1u8).toU32()
+      used[sdRow(c).toU64()] = used[sdRow(c).toU64()] | bit
+      used[9u64 + sdCol(c).toU64()] = used[9u64 + sdCol(c).toU64()] | bit
+      used[18u64 + sdBox(c).toU64()] = used[18u64 + sdBox(c).toU64()] | bit
+    }
+  }
+  for (round in 0u64 until 81u64) {
+    if (blanks == 0u64) { return true }
+    var progress = false
+    for (i in 0u64 until 81u64) {
+      if (grid[i] == 0u8) {
+        val c = i.truncU8()
+        val m = (used[sdRow(c).toU64()] | used[9u64 + sdCol(c).toU64()] | used[18u64 + sdBox(c).toU64()]) ^ 0x1FFu32
+        if (m == 0u32) { return false }
+        if (pop(m) == 1u32) {
+          grid[i] = (ctz(m) + 1u32).truncU8()
+          used[sdRow(c).toU64()] = used[sdRow(c).toU64()] | m
+          used[9u64 + sdCol(c).toU64()] = used[9u64 + sdCol(c).toU64()] | m
+          used[18u64 + sdBox(c).toU64()] = used[18u64 + sdBox(c).toU64()] | m
+          blanks = blanks - 1u64
+          progress = true
+        }
+      }
+    }
+    if (hidden && !progress) {
+      for (uu in 0u32 until 27u32) {
+        val u = uu.truncU8()
+        for (d in 0u32 until 9u32) {
+          val bit = 1u32 << d
+          if ((used[u.toU64()] & bit) == 0u32) {
+            var where = 81u8
+            var n = 0u32
+            for (kk in 0u32 until 9u32) {
+              val c = sdUnitCell(u, kk.truncU8())
+              val ci = c.toU64()
+              if (grid[ci] == 0u8 && ((used[sdRow(c).toU64()] | used[9u64 + sdCol(c).toU64()] | used[18u64 + sdBox(c).toU64()]) & bit) == 0u32) {
+                n = n + 1u32
+                where = c
+              }
+            }
+            if (n == 1u32) {
+              val ci = where.toU64()
+              grid[ci] = (d + 1u32).truncU8()
+              used[sdRow(where).toU64()] = used[sdRow(where).toU64()] | bit
+              used[9u64 + sdCol(where).toU64()] = used[9u64 + sdCol(where).toU64()] | bit
+              used[18u64 + sdBox(where).toU64()] = used[18u64 + sdBox(where).toU64()] | bit
+              blanks = blanks - 1u64
+              progress = true
+            }
+          }
+        }
+      }
+    }
+    if (!progress) { return blanks == 0u64 }
+  }
+  blanks == 0u64
+}
+
+/// Make a Sudoku with exactly one answer. level 0 easy, 1 medium, 2 hard. Out: 162 bytes, the puzzle then its answer.
+/// Easy: about 38 givens, finished with naked singles alone. Medium: about 30, needs hidden singles at most.
+/// Hard: blanks removed until no more can go without a second answer, and singles alone are not enough.
+/// Blanks come in pairs that mirror through the centre, like printed puzzles.
+export fun sudokuMake(seed: U64, level: U32): Bytes {
+  var s = rngMix(seed +% 0x51D0u64)
+  var best = Bytes.zeros(162u64)
+  for (attempt in 0u64 until 12u64) {
+    s = rngStep(s)
+    val full = sdFill(s)
+    var p = Bytes.zeros(81u64)
+    for (i in 0u64 until 81u64) { p[i] = full[i] }
+    // a random order of the 41 mirror pairs (cell c and 80 - c)
+    var order = Bytes.zeros(41u64)
+    for (i in 0u64 until 41u64) { order[i] = i.truncU8() }
+    for (i in 0u64 until 40u64) {
+      val j = 40u64 - i
+      s = rngStep(s)
+      val r = rngBelow(rngMix(s), j + 1u64)
+      val t = order[j]
+      order[j] = order[r]
+      order[r] = t
+    }
+    val target = if (level == 0u32) 38u64 else if (level == 1u32) 30u64 else 0u64
+    var givens = 81u64
+    for (k in 0u64 until 41u64) {
+      if (givens <= target) { break }
+      val a = order[k].toU64()
+      val b = 80u64 - a
+      val da = p[a]
+      val db = p[b]
+      p[a] = 0u8
+      p[b] = 0u8
+      var ok = sdCount(p) == 1u32
+      if (ok && level == 0u32) { ok = sdSingles(p, false) }
+      if (ok && level == 1u32) { ok = sdSingles(p, true) }
+      if (ok) { givens = givens - (if (a == b) 1u64 else 2u64) } else { p[a] = da; p[b] = db }
+    }
+    for (i in 0u64 until 81u64) { best[i] = p[i]; best[81u64 + i] = full[i] }
+    if (level != 2u32 || !sdSingles(p, true)) { return best }
+  }
+  best
+}
+
+// ── Sudoku checks used by the laws ──
+// A finished grid: every row, column and box holds 1-9 once each.
+fun sdValidFull(g: &Bytes, at: U64): Bool {
+  if (g.len < at + 81u64) { return false }
+  for (u in 0u32 until 27u32) {
+    var m = 0u32
+    for (k in 0u32 until 9u32) {
+      val d = g[at + sdUnitCell(u.truncU8(), k.truncU8()).toU64()]
+      if (d == 0u8 || d > 9u8) { return false }
+      m = m | (1u32 << (d - 1u8).toU32())
+    }
+    if (m != 0x1FFu32) { return false }
+  }
+  true
+}
+fun sdAgrees(puzzle: &Bytes, sol: &Bytes, at: U64): Bool {
+  for (i in 0u64 until 81u64) {
+    if (puzzle[i] != 0u8 && puzzle[i] != sol[at + i]) { return false }
+  }
+  true
+}
+fun sdMadeOk(m: &Bytes): Bool {
+  if (m.len != 162u64) { return false }
+  var p = Bytes.zeros(81u64)
+  for (i in 0u64 until 81u64) { p[i] = m[i] }
+  sdValidFull(m, 81u64) && sdAgrees(p, m, 81u64) && sdCount(p) == 1u32
+}
+// Blanks out cells of a made puzzle's answer where `holes` says so (each byte picks a cell).
+fun sdHoles(full: &Bytes, holes: &Bytes): Bytes {
+  var p = Bytes.zeros(81u64)
+  for (i in 0u64 until 81u64) { p[i] = full[i] }
+  for (i in 0u64 until holes.len) { p[(holes[i] % 81u8).toU64()] = 0u8 }
+  p
+}
+fun sdSolveOk(g: &Bytes): Bool {
+  val r = sudokuSolve(g)
+  if (r[0u64] == 0u8) { return true }
+  sdValidFull(r, 1u64) && sdAgrees(g, r, 1u64)
+}
+
+fun answers(r: &Bytes): U8 = r[0u64]
+
+// A full random grid (the first step of making a puzzle), as 81 bytes.
+fun sdFill(seed: U64): Bytes {
+  var full = Bytes.zeros(81u64)
+  val empty = Bytes.zeros(81u64)
+  sdSearch(empty, 1u32, rngMix(seed) | 1u64, full)
+  full
+}
+fun sdFullOk(g: &Bytes): Bool = sdValidFull(g, 0u64)
+
+// Tested on random seeds: every grid the maker starts from is a correct Sudoku.
+law sudoku_fill_correct(seed: U64): sdFullOk(sdFill(seed))
+// Tested: whatever cells are blanked from a correct grid, the solver finds an answer, and it is a correct Sudoku
+// that keeps every given.
+law sudoku_answer_keeps_givens(seed: U64, holes: Bytes): sdSolveOk(sdHoles(sdFill(seed), holes)) && answers(sudokuSolve(sdHoles(sdFill(seed), holes))) >= 1u8
+// Tested: random bytes as a grid never crash the solver, and any answer it gives is correct.
+law sudoku_any_grid(g: Bytes): sdSolveOk(g) && sudokuSolve(g).len == 82u64
+// Tested: a full correct grid has exactly one answer.
+law sudoku_full_grid(seed: U64): answers(sudokuSolve(sdFill(seed))) == 1u8
+// An empty grid has more than one answer; a grid with a clash has none.
+law sudoku_empty_many(): answers(sudokuSolve(Bytes.zeros(81u64))) == 2u8
+// Made puzzles at every level, from fixed seeds: one answer each, a correct answer, givens that agree.
+// (Each one the page makes is also re-solved there before it is printed.)
+law sudoku_made_samples(): sdMadeOk(sudokuMake(1u64, 0u32)) && sdMadeOk(sudokuMake(2u64, 1u32)) && sdMadeOk(sudokuMake(3u64, 2u32))

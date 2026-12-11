@@ -1,0 +1,346 @@
+@limits(heap = 1024 MiB)  // whole sound files go through pitchTrack
+// CleverHub "Test & measure" sound core: loudness, pitch, musical notes, and game controller stick statistics.
+// Compiled to app/cores/sound.mjs and app/cores/sound.wasm by cores/build.sh. Pure: bytes in, numbers or bytes out.
+//
+// PCM is 16-bit little-endian, one channel. Levels are "centi-dB below full scale": 0 is as loud as a
+// file can be, 600 is -6 dB, 12000 (the floor) is -120 dB, which is what silence reports.
+// Pitch is Hz × 100 (44000 = 440 Hz). Notes are MIDI numbers (69 = A4) plus cents (-50 .. 50).
+// Stick samples are pairs of 16-bit little-endian signed values (x, y), -32768 .. 32767, like the
+// Gamepad API's -1 .. 1 scaled by 32767.
+
+const FLOOR: U32 = 12000u32
+
+fun at(b: &Bytes, i: U64): U8 = if (i < b.len) b[i] else 0u8
+fun rd16(b: &Bytes, i: U64): U32 = at(b, i).toU32() | (at(b, i + 1u64).toU32() << 8u32)
+// A sample's signed value.
+fun sgn(v: U32): I64 = if (v >= 32768u32) v.toI64() - 65536i64 else v.toI64()
+fun smp(b: &Bytes, k: U64): I64 = sgn(rd16(b, k * 2u64))
+fun push16(b: &mut Buf<U8>, v: U32) { b.push((v & 0xFFu32).truncU8()); b.push(((v >> 8u32) & 0xFFu32).truncU8()) }
+fun push32(b: &mut Buf<U8>, v: U32) { push16(b, v & 0xFFFFu32); push16(b, v >> 16u32) }
+fun absDiff(a: U64, b: U64): U64 = if (a > b) a - b else b - a
+fun min64(a: U64, b: U64): U64 = if (a < b) a else b
+fun max64(a: U64, b: U64): U64 = if (a > b) a else b
+
+// ── log2 in fixed point (16 fractional bits) ──
+/// log2(x) × 65536, rounded down (within 2 parts in 65536). log2(0) is taken as 0.
+fun log2Q16(x: U64): U64 {
+  if (x == 0u64) { return 0u64 }
+  val e = 63u64 - clz(x)
+  // the mantissa as a number in [1, 2) with 31 fractional bits
+  var m = if (e >= 31u64) x >> (e - 31u64) else x << (31u64 - e)
+  var r = e << 16u64
+  for (k in 0u64 until 16u64) {
+    m = (m * m) >> 31u64
+    if (m >= 0x100000000u64) { m = m >> 1u64; r = r | (1u64 << (15u64 - k)) }
+  }
+  r
+}
+// Powers of two are exact, and doubling adds exactly 1 (so octaves are exactly 12 notes apart).
+law log2_powers_exact(k: U8): log2Q16(1u64 << (k % 64u8).toU64()) == (k % 64u8).toU64() * 65536u64
+law log2_doubling(x: U32): x == 0u32 || log2Q16(x.toU64() * 2u64) == log2Q16(x.toU64()) + 65536u64
+// A bigger number never has a smaller log.
+law log2_monotone(a: U32, b: U32): a > b || log2Q16(a.toU64()) <= log2Q16(b.toU64())
+// Close to the true value: 2^(r/65536) <= x < 2^((r+3)/65536), checked through the bounds of the integer part.
+law log2_integer_part(x: U64): x == 0u64 || (log2Q16(x) >> 16u64) == 63u64 - clz(x)
+
+// ── Loudness ──
+// centi-dB below full scale for a power ratio given as log2 values (Q16): 10·log10(2) = 3.0103 dB per doubling.
+fun downFromLog(fullQ16: U64, lq: U64, perDoubling: U64): U32 {
+  if (lq >= fullQ16) { return 0u32 }
+  val d = (fullQ16 - lq) * perDoubling / 6553600u64
+  if (d >= FLOOR.toU64()) FLOOR else d.truncU32()
+}
+/// How far the RMS (average) level is below full scale, in centi-dB (0 .. 12000). Silence is 12000.
+export fun rmsDown(pcm: &Bytes): U32 {
+  val n = pcm.len / 2u64
+  if (n == 0u64) { return FLOOR }
+  var sum = 0u64
+  for (k in 0u64 until n) { val s = smp(pcm, k); sum = sum + (s * s).checkedU64() }
+  if (sum == 0u64) { return FLOOR }
+  // mean square / 32768² = 2^(log2 sum − log2 n − 30); 30103 centi-dB-hundredths per doubling of power
+  val l = log2Q16(sum)
+  val ln = log2Q16(n) + 30u64 * 65536u64
+  downFromLog(ln, l, 30103u64)
+}
+/// How far the loudest sample is below full scale, in centi-dB (0 .. 12000). Silence is 12000.
+export fun peakDown(pcm: &Bytes): U32 = peakFromMag(peakMag(pcm))
+fun peakMag(pcm: &Bytes): U64 {
+  var p = 0u64
+  for (k in 0u64 until pcm.len / 2u64) { val s = smp(pcm, k); val a = (if (s < 0i64) 0i64 - s else s).checkedU64(); if (a > p) { p = a } }
+  p
+}
+// 20·log10(2) = 6.0206 dB per doubling of amplitude.
+fun peakFromMag(p: U64): U32 = if (p == 0u64) FLOOR else downFromLog(15u64 * 65536u64, log2Q16(p), 60206u64)
+
+fun zeros(n: U64): Bytes = Bytes.zeros(n)
+fun minPcm(n: U64): Bytes { var b = Bytes.zeros(n * 2u64); for (k in 0u64 until n) { b[k * 2u64 + 1u64] = 0x80u8 }; b }
+// Silence is the quietest anything can be, and full-scale -32768 is the loudest.
+law silence_is_lowest(pcm: Bytes): rmsDown(pcm) <= rmsDown(zeros(pcm.len)) && peakDown(pcm) <= peakDown(zeros(pcm.len)) && rmsDown(zeros(pcm.len)) == 12000u32
+law full_scale_is_zero(n: U8): n == 0u8 || (rmsDown(minPcm(n.toU64())) == 0u32 && peakDown(minPcm(n.toU64())) == 0u32)
+// The average level is never above the peak (allowing for rounding of 1 centi-dB).
+law rms_below_peak(pcm: Bytes): rmsDown(pcm) + 1u32 >= peakDown(pcm)
+// Halving every sample makes the peak 6.02 dB quieter (within rounding), unless it hits the floor.
+law half_is_six_db(s: U16): s == 0u16 || s == 32768u16 || halfOk(s.toU32())
+fun halfOk(s: U32): Bool {
+  val m = (if (s >= 32768u32) 65536u32 - s else s).toU64()
+  m < 2u64 || absDiff(peakFromMag(m / 2u64).toU64(), peakFromMag(m).toU64() + 602u64) <= 3u64 || (m % 2u64 == 1u64)
+}
+
+// ── Pitch (YIN) ──
+/// Pitch of `n` samples starting at sample `off`, in Hz × 100, or 0 when there is no clear note.
+/// YIN: the difference of the sound with itself shifted by τ, normalised by its running mean; the first dip
+/// below 0.15 is the period, refined between samples by a parabola through its neighbours.
+/// Looks for 40 Hz .. 2000 Hz. Uses at most 4096 samples.
+fun yin(pcm: &Bytes, off: U64, n0: U64, rate: U32): U32 {
+  val n = min64(n0, 4096u64)
+  if (rate < 4000u32 || rate > 192000u32) { return 0u32 }
+  val r = rate.toU64()
+  val tmin = max64(2u64, r / 2000u64)
+  val tmax = min64(n / 2u64, r / 40u64)
+  if (tmax < tmin + 2u64) { return 0u32 }
+  val w = min64(n - tmax - 1u64, 2048u64)
+  if (w < 16u64) { return 0u32 }
+  // samples halved so a squared difference fits easily (|a − b| < 32768)
+  var x = Buf<I64>()
+  for (k in 0u64 until w + tmax + 1u64) { x.push(smp(pcm, off + k) / 2i64) }
+  var d = Buf<U64>()
+  d.push(0u64)
+  for (t in 1u64 until tmax + 2u64) {
+    var s = 0u64
+    for (j in 0u64 until w) { val e = x[j] - x[j + t]; s = s + (e * e).checkedU64() }
+    d.push(s)
+  }
+  // cumulative mean normalised difference, × 1000
+  var c = Buf<U64>()
+  c.push(1000u64)
+  var cum = 0u64
+  for (t in 1u64 until tmax + 1u64) {
+    cum = cum + d[t]
+    c.push(if (cum == 0u64) 1000u64 else d[t] * t * 1000u64 / cum)
+  }
+  var best = 0u64
+  var t = tmin
+  while (t <= tmax && best == 0u64) decreases (tmax + 1u64 - t) {
+    if (c[t] < 150u64) {
+      var u = t
+      while (u < tmax && c[u + 1u64] < c[u]) decreases (tmax - u) { u = u + 1u64 }
+      best = u
+    }
+    t = t + 1u64
+  }
+  if (best == 0u64) {
+    // no dip under the threshold: take the deepest one if it is still fairly clear
+    var m = tmin
+    for (k in tmin until tmax + 1u64) { if (c[k] < c[m]) { m = k } }
+    if (c[m] < 350u64) { best = m }
+  }
+  if (best == 0u64) { return 0u32 }
+  // parabola through d(τ−1), d(τ), d(τ+1): the true minimum is (a − c) / (2(a − 2b + c)) samples away
+  val a = d[best - 1u64].checkedI64()
+  val b = d[best].checkedI64()
+  val cc = d[best + 1u64].checkedI64()
+  val den = a - 2i64 * b + cc
+  var sh = 0i64
+  if (den > 0i64) { sh = (a - cc) * 500i64 / den }
+  if (sh > 500i64) { sh = 500i64 }
+  if (sh < -500i64) { sh = -500i64 }
+  val p = (best.checkedI64() * 1000i64 + sh).checkedU64()
+  ((r * 100000u64 + p / 2u64) / p).truncU32()
+}
+/// Pitch of a block of sound, in Hz × 100, or 0 when there is no clear note.
+export fun pitch(pcm: &Bytes, rate: U32): U32 = yin(pcm, 0u64, pcm.len / 2u64, rate)
+
+/// Pitch every `hop` samples over windows of `win` samples: one U32 (Hz × 100, little-endian) per window,
+/// 0 where there is no clear note or the sound is quieter than -45 dB.
+export fun pitchTrack(pcm: &Bytes, rate: U32, hop: U32, win: U32): Bytes {
+  var out = Bytes()
+  val n = pcm.len / 2u64
+  val h = max64(hop.toU64(), 64u64)
+  val wn = min64(max64(win.toU64(), 256u64), 4096u64)
+  if (n < wn) { return out }
+  val frames = (n - wn) / h + 1u64
+  for (f in 0u64 until frames) {
+    val o = f * h
+    // level gate on the window: mean square below -45 dB is "no note"
+    var sum = 0u64
+    for (k in 0u64 until wn) { val s = smp(pcm, o + k); sum = sum + (s * s).checkedU64() }
+    val loud = sum > 0u64 && downFromLog(log2Q16(wn) + 30u64 * 65536u64, log2Q16(sum), 30103u64) <= 4500u32
+    push32(out, if (loud) yin(pcm, o, wn, rate) else 0u32)
+  }
+  out
+}
+
+// A sine wave for the laws: a 64-step table (offset by 32768), so a period of P samples repeats exactly.
+const SINE: Array<U32, 64> = [32768, 35980, 39161, 42280, 45307, 48214, 50972, 53555, 55938, 58097, 60013, 61666, 63041, 64124, 64905, 65377, 65535, 65377, 64905, 64124, 63041, 61666, 60013, 58097, 55938, 53555, 50972, 48214, 45307, 42280, 39161, 35980, 32768, 29556, 26375, 23256, 20229, 17322, 14564, 11981, 9598, 7439, 5523, 3870, 2495, 1412, 631, 159, 1, 159, 631, 1412, 2495, 3870, 5523, 7439, 9598, 11981, 14564, 17322, 20229, 23256, 26375, 29556]
+fun sine(i: U64): I64 = SINE[(i % 64u64).truncU32()].toI64() - 32768i64
+// n samples of a sine with period p samples, amplitude amp/32768, starting at phase step ph; plus h × its octave.
+fun tone(n: U64, p: U64, amp: U64, ph: U64, h: U64): Bytes {
+  var b = Bytes()
+  for (j in 0u64 until n) {
+    val v = sine(((j + ph) % p) * 64u64 / p) * amp.checkedI64() / 32768i64 + sine((((j + ph) * 2u64) % p) * 64u64 / p) * h.checkedI64() / 100i64 * amp.checkedI64() / 65536i64
+    val u = if (v < 0i64) (v + 65536i64).checkedU64() else v.checkedU64()
+    push16(b, u.truncU32())
+  }
+  b
+}
+// period of a reported pitch is within 1 sample of p: |rate·100 − hz·p| <= hz
+fun periodNear(hz: U32, rate: U64, p: U64): Bool = hz > 0u32 && absDiff(rate * 100000u64, hz.toU64() * p * 1000u64) <= hz.toU64() * 1000u64
+// A sine wave of known period (8 .. 99 samples at 8000 Hz, any loudness and starting point) is found within 1 sample.
+law sine_period_found(p8: U8, a: U16, ph: U8): periodNear(pitch(tone(600u64, 8u64 + (p8 % 92u8).toU64(), 2000u64 + (a % 30000u16).toU64(), ph.toU64(), 0u64), 8000u32), 8000u64, 8u64 + (p8 % 92u8).toU64())
+// With a strong second harmonic (up to 80% as loud) it still finds the note itself, not the octave above.
+law harmonic_keeps_note(p8: U8, a: U16, h: U8): periodNear(pitch(tone(600u64, 16u64 + (p8 % 84u8).toU64(), 2000u64 + (a % 16000u16).toU64(), 0u64, (h % 81u8).toU64()), 8000u32), 8000u64, 16u64 + (p8 % 84u8).toU64())
+// Silence has no pitch, and the pitch track gives one value per window.
+law silence_has_no_pitch(n: U8): pitch(zeros(n.toU64() * 16u64), 8000u32) == 0u32
+law track_length(n: U16, hop: U8): trackLenOk(n.toU64() % 6000u64, 64u64 + hop.toU64())
+fun trackLenOk(n: U64, hop: U64): Bool {
+  val t = pitchTrack(zeros(n * 2u64), 8000u32, hop.truncU32(), 512u32)
+  t.len == (if (n < 512u64) 0u64 else ((n - 512u64) / hop + 1u64) * 4u64)
+}
+
+// ── Notes ──
+// Cents above MIDI note 0, split into the nearest note and the cents from it (stored + 50, so 0 .. 100).
+fun noteOfCents(t: U32): U32 = (t + 50u32) / 100u32
+fun centsOff(t: U32): U32 = t + 50u32 - noteOfCents(t) * 100u32
+// Every split is the nearest note: cents are always between −50 and +50, and nothing is lost.
+law cents_in_range(t: U32): t > 4000000000u32 || (centsOff(t) <= 100u32 && noteOfCents(t) * 100u32 + centsOff(t) == t + 50u32)
+  proof by bv
+/// The nearest note to a pitch (Hz × 100): MIDI number << 8 | (cents + 50). 0 if the pitch is outside 10 Hz .. 20 kHz.
+export fun note(hz100: U32): U32 {
+  if (hz100 < 1000u32 || hz100 > 2000000u32) { return 0u32 }
+  // cents from A4 = 1200·(log2 hz − log2 440); MIDI 69 is 6900 cents above MIDI 0 (≈ 8.18 Hz)
+  val up = 6900u64 * 65536u64 + 1200u64 * log2Q16(hz100.toU64())
+  val down = 1200u64 * log2Q16(44000u64)
+  val t = ((up - down + 32768u64) / 65536u64).truncU32()
+  (noteOfCents(t) << 8u32) | centsOff(t)
+}
+// A4 = 440 Hz is MIDI 69 with 0 cents; middle C (261.63 Hz) is MIDI 60.
+law a4_is_69(): note(44000u32) == (69u32 << 8u32 | 50u32) && note(26163u32) >> 8u32 == 60u32 && (note(26163u32) & 255u32) == 50u32
+  proof by decide
+// Cents are always within −50 .. +50 of the named note.
+law note_cents_bounded(h: U32): note(h) == 0u32 || (note(h) & 255u32) <= 100u32
+// An octave up is the same note name 12 MIDI numbers higher, with the same cents.
+law octave_is_twelve(h: U32): h < 1000u32 || h > 1000000u32 || note(h * 2u32) == note(h) + (12u32 << 8u32)
+// A higher pitch never gives a lower note.
+law note_monotone(a: U32, b: U32): a < 1000u32 || b > 2000000u32 || a > b || (note(a) >> 8u32) * 100u32 + (note(a) & 255u32) <= (note(b) >> 8u32) * 100u32 + (note(b) & 255u32)
+
+// ── Game controller sticks ──
+fun isqrt(v: U64): U64 {
+  var x = v
+  var r = 0u64
+  var b = 1u64 << 62u64
+  for (k in 0u64 until 32u64) {
+    if (x >= r + b) { x = x - (r + b); r = (r >> 1u64) + b } else { r = r >> 1u64 }
+    b = b >> 2u64
+  }
+  r
+}
+law isqrt_is_floor(v: U64): isqrtOk(v)
+fun isqrtOk(v: U64): Bool { val r = isqrt(v); r <= 0xFFFFFFFFu64 && r * r <= v && (r == 0xFFFFFFFFu64 || (r + 1u64) * (r + 1u64) > v) }
+
+// A stick sample as an offset value 0 .. 65535 (32768 is the centre).
+fun axis(b: &Bytes, i: U64): U64 = (rd16(b, i * 2u64) ^ 0x8000u32).toU64()
+/// Resting-stick statistics from (x, y) pairs: 10 bytes, five U16 little-endian:
+/// mean x + 32768, mean y + 32768, how far the mean is from the centre, the noise (RMS distance from the mean),
+/// and the largest distance from the mean. Distances are in the same units (32767 = all the way).
+export fun drift(xy: &Bytes): Bytes {
+  var out = Bytes()
+  val n = xy.len / 4u64
+  if (n == 0u64) { push16(out, 32768u32); push16(out, 32768u32); push16(out, 0u32); push16(out, 0u32); push16(out, 0u32); return out }
+  var sx = 0u64
+  var sy = 0u64
+  for (i in 0u64 until n) { sx = sx + axis(xy, i * 2u64); sy = sy + axis(xy, i * 2u64 + 1u64) }
+  val mx = (sx + n / 2u64) / n
+  val my = (sy + n / 2u64) / n
+  var sq = 0u64
+  var far = 0u64
+  for (i in 0u64 until n) {
+    val dx = absDiff(axis(xy, i * 2u64), mx)
+    val dy = absDiff(axis(xy, i * 2u64 + 1u64), my)
+    val e = dx * dx + dy * dy
+    sq = sq + e
+    if (e > far) { far = e }
+  }
+  val ox = absDiff(mx, 32768u64)
+  val oy = absDiff(my, 32768u64)
+  push16(out, mx.truncU32()); push16(out, my.truncU32())
+  push16(out, min64(isqrt(ox * ox + oy * oy), 65535u64).truncU32())
+  push16(out, min64(isqrt(sq / n), 65535u64).truncU32())
+  push16(out, min64(isqrt(far), 65535u64).truncU32())
+  out
+}
+fun same(x: U16, y: U16, n: U64): Bytes { var b = Bytes(); for (i in 0u64 until n) { push16(b, x.toU32()); push16(b, y.toU32()) }; b }
+fun u16at(b: &Bytes, i: U64): U32 = rd16(b, i * 2u64)
+// A stick that never moves has no noise and no spread, and its mean is exactly where it sits.
+law constant_has_no_noise(x: U16, y: U16, n: U8): n == 0u8 || constOk(drift(same(x, y, n.toU64())), x.toU32(), y.toU32())
+fun constOk(d: &Bytes, x: U32, y: U32): Bool = u16at(d, 0u64) == (x ^ 0x8000u32) && u16at(d, 1u64) == (y ^ 0x8000u32) && u16at(d, 3u64) == 0u32 && u16at(d, 4u64) == 0u32
+// The noise (an average) is never more than the largest wobble, and every answer is 10 bytes.
+law noise_below_spread(xy: Bytes): drift(xy).len == 10u64 && u16at(drift(xy), 3u64) <= u16at(drift(xy), 4u64)
+
+// ── Circularity: how round is the stick's outer edge? ──
+// tan(11.25°), tan(22.5°), tan(33.75°) × 100000: the edges of the 4 slices in each 45° half-quadrant.
+fun slices(a: U64, b: U64): U64 =
+  (if (b * 100000u64 > a * 19891u64) 1u64 else 0u64) + (if (b * 100000u64 > a * 41421u64) 1u64 else 0u64) + (if (b * 100000u64 > a * 66818u64) 1u64 else 0u64)
+// Which of 32 equal slices (11.25° each, counted from +x towards +y) the offset point (x, y) is in.
+fun sector(x: U64, y: U64): U64 {
+  val px = x >= 32768u64
+  val py = y >= 32768u64
+  val ax = absDiff(x, 32768u64)
+  val ay = absDiff(y, 32768u64)
+  // turn each quarter onto the first: (a, b) both >= 0, angle measured from a towards b
+  val base = if (px && py) 0u64 else if (py) 8u64 else if (!px) 16u64 else 24u64
+  val a = if (px && py) ax else if (py) ay else if (!px) ax else ay
+  val b = if (px && py) ay else if (py) ax else if (!px) ay else ax
+  base + (if (b <= a) slices(a, b) else 7u64 - slices(b, a))
+}
+// Every point lands in one of the 32 slices.
+law sector_in_range(x: U16, y: U16): sector(x.toU64(), y.toU64()) < 32u64
+  proof by bv
+// The opposite point is exactly half a turn (16 slices) round, away from the axes.
+law sector_opposite(x: U16, y: U16): x == 0u16 || y == 0u16 || x == 32768u16 || y == 32768u16 ||
+  sector(65536u64 - x.toU64(), 65536u64 - y.toU64()) == (sector(x.toU64(), y.toU64()) + 16u64) % 32u64
+  proof by bv(timeout = 600)
+
+/// Circularity from (x, y) pairs recorded while the stick is turned round its edge. 68 bytes, U16 little-endian:
+/// the furthest distance reached in each of 32 slices (32767 = a perfect circle of radius 1), then how many slices
+/// were reached (past half way), then the average error of those slices from a perfect circle, in tenths of a percent.
+export fun circle(xy: &Bytes): Bytes {
+  var far = Buf<U64>()
+  for (s in 0u64 until 32u64) { far.push(0u64) }
+  val n = xy.len / 4u64
+  for (i in 0u64 until n) {
+    val x = axis(xy, i * 2u64)
+    val y = axis(xy, i * 2u64 + 1u64)
+    val dx = absDiff(x, 32768u64)
+    val dy = absDiff(y, 32768u64)
+    val r = isqrt(dx * dx + dy * dy)
+    val s = sector(x, y)
+    if (r > far[s]) { far[s] = r }
+  }
+  var out = Bytes()
+  var hit = 0u64
+  var err = 0u64
+  for (s in 0u64 until 32u64) {
+    push16(out, min64(far[s], 65535u64).truncU32())
+    if (far[s] > 16384u64) { hit = hit + 1u64; err = err + absDiff(far[s], 32767u64) * 1000u64 / 32767u64 }
+  }
+  push16(out, hit.truncU32())
+  push16(out, (if (hit == 0u64) 0u64 else min64(err / hit, 65535u64)).truncU32())
+  out
+}
+fun ring(r: U64): Bytes {
+  var b = Bytes()
+  for (k in 0u64 until 64u64) {
+    val c = sine(k + 16u64) * r.checkedI64() / 32767i64
+    val s = sine(k) * r.checkedI64() / 32767i64
+    push16(b, ((c + 65536i64) % 65536i64).checkedU64().truncU32()); push16(b, ((s + 65536i64) % 65536i64).checkedU64().truncU32())
+  }
+  b
+}
+// A perfectly round stick turned all the way round reaches all 32 slices with almost no error (under 0.2%).
+law round_stick_is_round(): u16at(circle(ring(32767u64)), 32u64) == 32u32 && u16at(circle(ring(32767u64)), 33u64) <= 2u32
+  proof by decide
+// A stick that only reaches 80% of the way out is reported as 20% off.
+law short_stick_is_short(): u16at(circle(ring(26214u64)), 33u64) >= 198u32 && u16at(circle(ring(26214u64)), 33u64) <= 202u32
+  proof by decide
+// Every answer is 68 bytes and no more than 32 slices are counted.
+law circle_shape(xy: Bytes): circle(xy).len == 68u64 && u16at(circle(xy), 32u64) <= 32u32

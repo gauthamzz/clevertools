@@ -22,7 +22,7 @@ g.addEventListener = noop; g.removeEventListener = noop; g.requestAnimationFrame
 
 const reg = await import(pathToFileURL(join(HERE, '..', 'registry.js')).href);
 // The files in the order the app loads them (the last list made, then any new file; a removed file drops out)
-const ORDER = ['pdf', 'photo', 'text', 'data', 'dev', 'design', 'calc', 'money', 'files', 'safety', 'media', 'social'];
+const ORDER = ['pdf', 'photo', 'text', 'data', 'dev', 'design', 'calc', 'money', 'files', 'safety', 'media', 'social', 'check', 'measure', 'skill', 'paper', 'puzzles', 'plan'];
 const here = readdirSync(HERE).filter(f => f.endsWith('.js') && !['index.js', 'manifest.js', 'where.js'].includes(f)).map(f => f.slice(0, -3));
 const files = [...ORDER.filter(f => here.includes(f)), ...here.filter(f => !ORDER.includes(f)).sort()], fileOf = new Map();
 console.warn = noop;

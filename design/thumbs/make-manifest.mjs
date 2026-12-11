@@ -14,13 +14,34 @@ const ROOT = path.resolve(here, '../..');
 
 // The tool files touch the DOM when imported; give them harmless stand-ins.
 const P = new Proxy(function () {}, { get: (t, k) => (k === Symbol.toPrimitive ? () => '' : P), apply: () => P, construct: () => P });
-Object.assign(globalThis, { document: P, customElements: P, window: globalThis, HTMLElement: class {}, localStorage: { getItem: () => null, setItem() {} } });
+Object.assign(globalThis, { document: P, customElements: P, window: globalThis, HTMLElement: class {}, localStorage: { getItem: () => null, setItem() {} }, addEventListener() {}, removeEventListener() {} });
 const { JOBS } = await import(path.join(ROOT, 'app/registry.js'));
-for (const f of ['pdf', 'photo', 'text', 'data', 'dev', 'design', 'calc', 'money', 'files', 'safety', 'media', 'social']) {
+for (const f of ['pdf', 'photo', 'text', 'data', 'dev', 'design', 'calc', 'money', 'files', 'safety', 'media', 'social', 'check', 'measure', 'skill', 'paper', 'puzzles', 'plan']) {
   try { await import(path.join(ROOT, `app/jobs/${f}.js`)); } catch (e) { console.warn(`jobs/${f}.js:`, String(e).slice(0, 120)); }
 }
 
 const HAND = {
+  // Test & measure, Things to print (added with their tools)
+  'check-keyboard':      { pose: 'laptop' },
+  'check-mouse':         { pose: 'point' },
+  'check-refresh':       { pose: 'stopwatch' },
+  'check-gamepad':       { pose: 'dice' },
+  'check-tuner':         { pose: 'headphones' },
+  'check-sound-level':   { pose: 'microphone' },
+  'measure-ring':        { pose: 'magnifier' },
+  'measure-screen':      { pose: 'ruler' },
+  'measure-ruler':       { pose: 'ruler' },
+  'skill-typing':        { pose: 'laptop' },
+  'skill-reaction':      { pose: 'stopwatch' },
+  'print-calendar':      { pose: 'calendar' },
+  'print-maths':         { pose: 'pencil' },
+  'print-poster':        { pose: 'photo-frame' },
+  'print-grid':          { pose: 'ruler' },
+  'puzzle-sudoku-print': { pose: 'thinking' },
+  'puzzle-sudoku-solve': { pose: 'magnifier' },
+  'plan-round-robin':    { pose: 'table' },
+  'plan-bracket':        { pose: 'cheer' },
+  'plan-cut-list':       { pose: 'scissors' },
   // PDFs
   'pdf-small':        { pose: 'squeeze' },
   'pdf-join':         { pose: 'join' },

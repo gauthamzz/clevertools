@@ -19,7 +19,9 @@
     "calc": "numbers",
     "files": "files",
     "safety": "passwords",
-    "media": "sound-and-video"
+    "media": "sound-and-video",
+    "check": "test-and-measure",
+    "print": "printables"
   },
   "gate": {
     "toolWords": 120,

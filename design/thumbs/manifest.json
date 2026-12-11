@@ -4165,6 +4165,166 @@
    "words": [],
    "layout": "hero-small",
    "tag": "SHEET"
+  },
+  {
+   "id": "check-keyboard",
+   "cat": "check",
+   "pose": "laptop",
+   "hand": true,
+   "words": [],
+   "layout": "hero"
+  },
+  {
+   "id": "check-mouse",
+   "cat": "check",
+   "pose": "point",
+   "hand": true,
+   "words": [],
+   "layout": "hero-small"
+  },
+  {
+   "id": "check-refresh",
+   "cat": "check",
+   "pose": "stopwatch",
+   "hand": true,
+   "words": [],
+   "layout": "hero"
+  },
+  {
+   "id": "check-gamepad",
+   "cat": "check",
+   "pose": "dice",
+   "hand": true,
+   "words": [],
+   "layout": "hero-small"
+  },
+  {
+   "id": "check-tuner",
+   "cat": "check",
+   "pose": "headphones",
+   "hand": true,
+   "words": [],
+   "layout": "hero"
+  },
+  {
+   "id": "check-sound-level",
+   "cat": "check",
+   "pose": "microphone",
+   "hand": true,
+   "words": [],
+   "layout": "hero-small"
+  },
+  {
+   "id": "measure-ring",
+   "cat": "check",
+   "pose": "magnifier",
+   "hand": true,
+   "words": [],
+   "layout": "hero"
+  },
+  {
+   "id": "measure-screen",
+   "cat": "check",
+   "pose": "ruler",
+   "hand": true,
+   "words": [],
+   "layout": "hero-small"
+  },
+  {
+   "id": "measure-ruler",
+   "cat": "check",
+   "pose": "ruler",
+   "hand": true,
+   "words": [],
+   "layout": "hero"
+  },
+  {
+   "id": "skill-typing",
+   "cat": "check",
+   "pose": "laptop",
+   "hand": true,
+   "words": [],
+   "layout": "hero-small"
+  },
+  {
+   "id": "skill-reaction",
+   "cat": "check",
+   "pose": "stopwatch",
+   "hand": true,
+   "words": [],
+   "layout": "hero"
+  },
+  {
+   "id": "print-calendar",
+   "cat": "print",
+   "pose": "calendar",
+   "hand": true,
+   "words": [],
+   "layout": "hero"
+  },
+  {
+   "id": "print-maths",
+   "cat": "print",
+   "pose": "pencil",
+   "hand": true,
+   "words": [],
+   "layout": "hero-small"
+  },
+  {
+   "id": "print-poster",
+   "cat": "print",
+   "pose": "photo-frame",
+   "hand": true,
+   "words": [],
+   "layout": "hero"
+  },
+  {
+   "id": "print-grid",
+   "cat": "print",
+   "pose": "ruler",
+   "hand": true,
+   "words": [],
+   "layout": "hero-small"
+  },
+  {
+   "id": "puzzle-sudoku-print",
+   "cat": "print",
+   "pose": "thinking",
+   "hand": true,
+   "words": [],
+   "layout": "hero"
+  },
+  {
+   "id": "puzzle-sudoku-solve",
+   "cat": "print",
+   "pose": "magnifier",
+   "hand": true,
+   "words": [],
+   "layout": "hero-small"
+  },
+  {
+   "id": "plan-round-robin",
+   "cat": "print",
+   "pose": "table",
+   "hand": true,
+   "words": [],
+   "layout": "hero"
+  },
+  {
+   "id": "plan-bracket",
+   "cat": "print",
+   "pose": "cheer",
+   "hand": true,
+   "words": [],
+   "layout": "hero-small"
+  },
+  {
+   "id": "plan-cut-list",
+   "cat": "calc",
+   "pose": "scissors",
+   "hand": true,
+   "words": [],
+   "layout": "hero-small"
   }
  ]
 }

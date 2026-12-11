@@ -59,6 +59,7 @@ function sampleFor(j) {
 }
 // Example text for a text tool: a table for table tools, code for code tools, a short letter otherwise
 async function sampleText(j) {
+  if (j?.sample) return typeof j.sample === 'function' ? j.sample() : j.sample; // a tool's own example (e.g. a list of names)
   const hay = j ? `${j.id} ${j.words || ''} ${(j.input?.kinds || []).join(' ')}`.toLowerCase() : '';
   const x = ['csv', 'json', 'yaml', 'xml', 'markdown', 'html', 'subtitles'].map(k => S[k]).find(x => hay.includes(x.kind === 'subtitles' ? 'srt' : x.kind))
     || (/\b(code|js|javascript|css|minif|beautif|format)\b/.test(hay) ? S.code : null);

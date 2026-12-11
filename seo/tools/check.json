@@ -1,0 +1,14 @@
+{
+  "hub": {
+    "title": "Free tools to test your keyboard, screen and more, and to measure things",
+    "description": "{n} free tools: test a keyboard, mouse or game controller, find your screen's refresh rate, tune an instrument, find your ring size and test your typing speed. Nothing is uploaded.",
+    "lede": "{n} free tools to check that your keyboard, mouse, screen and controller work, and to measure things like ring sizes and screen sizes. Nothing is uploaded.",
+    "question": "Which test or measuring tool do I need?",
+    "intro": [
+      "If a key or a mouse button seems not to work, or types twice, test your keyboard or mouse: each key lights up as you press it. For a game controller that drifts, test the controller. To check a new screen, find its refresh rate. To tune a guitar or another instrument, use the tuner.",
+      "To find a ring size, measure a ring you already have and see the size in the UK, US, Europe and Japan. To see how fast you type, or how quickly you react, try the typing test or the reaction test. Everything runs in this web browser, and the microphone tools never record or send anything."
+    ],
+    "top": ["check-keyboard", "measure-ring", "skill-typing", "check-mouse", "check-refresh", "check-tuner"]
+  },
+  "tools": {}
+}

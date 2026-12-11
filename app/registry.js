@@ -73,6 +73,8 @@ export const CATS = {
   files:  { short: 'Files', name: 'Files & folders',      icon: 'i-file',  color: '#6B5B2E' },
   safety: { short: 'Privacy', name: 'Passwords & privacy',  icon: 'i-lock',  color: '#5A4636' },
   media:  { short: 'Sound & video', name: 'Sound & video',        icon: 'i-again', color: '#A1462E' },
+  check:  { short: 'Test', name: 'Test & measure',       icon: 'i-check', color: '#1E6B73' },
+  print:  { short: 'Print', name: 'Things to print',      icon: 'i-print', color: '#5B4FA0' },
 };
 
 export const JOBS = new Map();

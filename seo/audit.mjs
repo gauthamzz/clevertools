@@ -290,7 +290,7 @@ async function moduleGraph(url, seenM = new Set()) {
   const r = await get(url); if (r.status !== 200) return 0;
   let n = r.body.length;
   for (const m of r.text.matchAll(/^\s*import\s+(?:[^'"]*?from\s+)?['"](\.{1,2}\/[^'"]+)['"]/gm)) n += await moduleGraph(new URL(m[1], url).href, seenM);
-  if (/^await loadAll\(\)/m.test(r.text)) for (const f of ['pdf', 'photo', 'text', 'data', 'dev', 'design', 'calc', 'money', 'files', 'safety', 'media', 'social']) n += await moduleGraph(new URL(`./jobs/${f}.js`, url).href, seenM);
+  if (/^await loadAll\(\)/m.test(r.text)) for (const f of ['pdf', 'photo', 'text', 'data', 'dev', 'design', 'calc', 'money', 'files', 'safety', 'media', 'social', 'check', 'measure', 'skill', 'paper', 'puzzles', 'plan']) n += await moduleGraph(new URL(`./jobs/${f}.js`, url).href, seenM);
   return n;
 }
 for (const x of info) {

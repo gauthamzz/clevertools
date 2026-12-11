@@ -1,0 +1,238 @@
+@limits(heap = 1024 MiB)
+// CleverHub measuring tools: the number work behind app/jobs/measure.js (cat 'check').
+// Compiled with `clever js` to app/cores/measure.mjs (see cores/build.sh measure).
+// Everything is whole numbers in fixed units, so nothing depends on floating point:
+//   lengths in micrometres (µm) or millimetres, screen diagonals in hundredths of an inch,
+//   US ring sizes in quarter sizes, UK ring sizes in half letters (0 = A, 1 = A½ … 51 = Z½),
+//   angles in tenths of a degree, pixel densities ×100 or ×10,000.
+//
+// What is here:
+//   · isqrt: floor square root (U64 proven for all inputs; U128 tested)
+//   · screen width and height from a diagonal and an aspect ratio, and pixels per inch
+//   · ring sizes: US ↔ inside diameter, diameter ↔ circumference, UK/AU letters, EU/ISO, Japan (JIS)
+//   · the angle between two vectors (fixed-point CORDIC atan2, to 0.1°)
+//   · feet and inches ↔ millimetres, quarter inches for "4¾ in"
+//   · pixels per millimetre from a bank card's width on screen or from the screen's diagonal
+
+// ── Square roots ─────────────────────────────────────────────
+// floor(sqrt(x)) bit by bit from the top (r < 2^32, so r * r fits in a U64).
+export fun isqrt64(x: U64): U64 {
+  var r = 0u64
+  for (i in 0u32 until 32u32) {
+    val c = r | (1u64 << (31u32 - i))
+    if (c * c <= x) { r = c }
+  }
+  r
+}
+fun isqrt128(x: U128): U64 {
+  var r = 0u128
+  for (i in 0u32 until 64u32) {
+    val c = r | (1u128 << (63u32 - i))
+    if (c * c <= x) { r = c }
+  }
+  r.truncU64()
+}
+// Rounded to the nearest whole number: r or r + 1, whichever square is closer (x - r² vs (r+1)² - x, i.e. x - r² > r).
+fun rsqrt128(x: U128): U64 {
+  val r = isqrt128(x)
+  if (x - r.toU128() * r.toU128() > r.toU128()) r + 1u64 else r
+}
+
+law isqrt64_correct(x: U64): isqrt64(x).toU128() * isqrt64(x).toU128() <= x.toU128() &&
+  (isqrt64(x).toU128() + 1u128) * (isqrt64(x).toU128() + 1u128) > x.toU128()
+  proof by bv(timeout = 600)
+law isqrt128_correct(a: U64, b: U64): isqrt128(mulWide(a, b)).toU128() * isqrt128(mulWide(a, b)).toU128() <= mulWide(a, b) &&
+  (isqrt128(mulWide(a, b)).toU128() + 1u128) * (isqrt128(mulWide(a, b)).toU128() + 1u128) > mulWide(a, b)
+law isqrt128_square(a: U64): isqrt128(mulWide(a, a)) == a
+
+// ── Screens ──────────────────────────────────────────────────
+// A diagonal of dCin hundredths of an inch is dCin × 254 µm (exactly: 1 in = 25.4 mm).
+// Width = D·a / sqrt(a² + b²), taken as the floor of sqrt(D²·a² / (a² + b²)): everything stays a whole number.
+fun sideUm(dCin: U32, a: U32, b: U32): U64 {
+  val d = dCin.toU128() * 254u128
+  val a2 = a.toU128() * a.toU128()
+  val s = a2 + b.toU128() * b.toU128()
+  if (s == 0u128) 0u64 else isqrt128(d * d * a2 / s)
+}
+// Width in µm for a screen with this diagonal and aspect a:b (e.g. 16:9). 0 when a and b are both 0.
+export fun screenWidthUm(dCin: U32, a: U32, b: U32): U64 = sideUm(dCin, a, b)
+export fun screenHeightUm(dCin: U32, a: U32, b: U32): U64 = sideUm(dCin, b, a)
+// Pixels per inch × 100, rounded: sqrt(w² + h²) / diagonal. 0 when the diagonal is 0.
+export fun screenPpi100(pw: U32, ph: U32, dCin: U32): U32 {
+  if (dCin == 0u32) { return 0u32 }
+  val s = isqrt128((pw.toU128() * pw.toU128() + ph.toU128() * ph.toU128()) * 100000000u128) // sqrt × 10^4
+  ((s.toU128() + (dCin / 2u32).toU128()) / dCin.toU128()).truncU32()
+}
+
+fun sq(x: U64): U128 = x.toU128() * x.toU128()
+// The width and height really make the diagonal: w² + h² ≤ d², and d² < (w+1)² + (h+1)² (each side is a floor).
+law screen_pythagoras(d: U32, a: U16, b: U16): d > 3000000u32 || (a == 0u16 && b == 0u16) || (
+  sq(screenWidthUm(d, a.toU32(), b.toU32())) + sq(screenHeightUm(d, a.toU32(), b.toU32())) <= sq(d.toU64() * 254u64) &&
+  sq(d.toU64() * 254u64) < sq(screenWidthUm(d, a.toU32(), b.toU32()) + 1u64) + sq(screenHeightUm(d, a.toU32(), b.toU32()) + 1u64))
+// Wider aspect → wider screen, for the same diagonal.
+law screen_width_monotonic(d: U16, a: U16, b: U16, k: U8): b == 0u16 ||
+  screenWidthUm(d.toU32(), a.toU32(), b.toU32()) <= screenWidthUm(d.toU32(), a.toU32() + k.toU32(), b.toU32())
+// Known: a 27" 16:9 screen is 597.7 × 336.2 mm; a 24" 16:10 is 516.9 × 323.0 mm; 4:3 15" is exactly 304.8 × 228.6 mm.
+law screen_known(): screenWidthUm(2700u32, 16u32, 9u32) / 100u64 == 5977u64 && screenHeightUm(2700u32, 16u32, 9u32) / 100u64 == 3362u64 &&
+  screenWidthUm(2400u32, 16u32, 10u32) / 100u64 == 5169u64 && screenHeightUm(2400u32, 16u32, 10u32) / 100u64 == 3230u64 &&
+  screenWidthUm(1500u32, 4u32, 3u32) == 304800u64 && screenHeightUm(1500u32, 4u32, 3u32) == 228600u64
+  proof by decide
+// Known: 27" 2560×1440 is 108.79 ppi; 13.3" 2560×1600 is 226.98 ppi; 24" 1920×1080 is 91.79 ppi.
+law ppi_known(): screenPpi100(2560u32, 1440u32, 2700u32) == 10879u32 && screenPpi100(2560u32, 1600u32, 1330u32) == 22698u32 &&
+  screenPpi100(1920u32, 1080u32, 2400u32) == 9179u32
+  proof by decide
+
+// ── Rings ────────────────────────────────────────────────────
+// US/Canada: inside diameter = 11.63 mm + 0.8128 mm per size (0.032 in), sizes in quarters.
+// In 0.1 µm: 116300 + 2032 per quarter size; rounded to µm.
+export fun ringDiamFromUs(q: U32): U32 = if (q > 80u32) 0u32 else (116300u32 + 2032u32 * q + 5u32) / 10u32
+// Nearest quarter US size for a diameter in µm (0 below size 0).
+export fun ringUsFromDiam(d: U32): U32 =
+  if (d > 100000u32 || d <= 11630u32) 0u32 else ((d - 11630u32) * 10u32 + 1016u32) / 2032u32
+// Circumference = π·d, with π ≈ 355/113 (good to 0.00000009, far finer than a µm on a ring).
+export fun ringCircFromDiam(d: U32): U32 = if (d > 1000000u32) 0u32 else ((d.toU64() * 355u64 + 56u64) / 113u64).truncU32()
+export fun ringDiamFromCirc(c: U32): U32 = if (c > 3200000u32) 0u32 else ((c.toU64() * 113u64 + 177u64) / 355u64).truncU32()
+// UK, Ireland, Australia (BS 6820): A is 37.5 mm around the inside, each letter 1.25 mm more, half sizes between.
+// h = 0 for A, 1 for A½, … 51 for Z½. Clamped to A … Z½.
+export fun ringCircFromUk(h: U32): U32 = if (h > 51u32) 0u32 else 37500u32 + 625u32 * h
+export fun ringUkFromCirc(c: U32): U32 =
+  if (c <= 37500u32) 0u32 else if (c >= 69375u32) 51u32 else (c - 37500u32 + 312u32) / 625u32
+// EU and ISO 8653: the inside circumference in whole millimetres.
+export fun ringEuFromCirc(c: U32): U32 = if (c > 3000000u32) 0u32 else (c + 500u32) / 1000u32
+// Japan (JIS): size 1 is 13 mm across the inside, each size 1/3 mm more: n = 3·d − 38 (d in mm), at least 1.
+export fun ringJpFromDiam(d: U32): U32 =
+  if (d > 100000u32 || d <= 13166u32) 1u32 else (3u32 * d - 38000u32 + 500u32) / 1000u32
+export fun ringDiamFromJp(n: U32): U32 = if (n > 60u32) 0u32 else (38000u32 + 1000u32 * n + 1u32) / 3u32
+
+law ring_us_round_trip(q: U8): q > 80u8 || ringUsFromDiam(ringDiamFromUs(q.toU32())) == q.toU32()
+  proof by bv
+law ring_us_monotonic(d: U32, e: U32): d > e || e > 100000u32 || ringUsFromDiam(d) <= ringUsFromDiam(e)
+  proof by bv
+law ring_uk_round_trip(h: U8): h > 51u8 || ringUkFromCirc(ringCircFromUk(h.toU32())) == h.toU32()
+  proof by bv
+law ring_uk_monotonic(c: U32, e: U32): c > e || ringUkFromCirc(c) <= ringUkFromCirc(e)
+  proof by bv
+law ring_eu_monotonic(c: U32, e: U32): c > e || e > 3000000u32 || ringEuFromCirc(c) <= ringEuFromCirc(e)
+  proof by bv
+law ring_jp_monotonic(d: U32, e: U32): d > e || e > 100000u32 || ringJpFromDiam(d) <= ringJpFromDiam(e)
+  proof by bv
+law ring_jp_round_trip(n: U8): n < 1u8 || n > 60u8 || ringJpFromDiam(ringDiamFromJp(n.toU32())) == n.toU32()
+  proof by bv
+law ring_circ_monotonic(d: U32, e: U32): d > e || e > 1000000u32 || ringCircFromDiam(d) <= ringCircFromDiam(e)
+  proof by bv
+// diameter → circumference → diameter comes back within 1 µm.
+law ring_circ_round_trip(d: U32): d > 1000000u32 ||
+  (ringDiamFromCirc(ringCircFromDiam(d)) + 1u32 >= d && ringDiamFromCirc(ringCircFromDiam(d)) <= d + 1u32)
+  proof by bv(timeout = 600)
+// Known: US 7 is 17.32 mm across and 54.41 mm around: UK N½, EU 54, Japan 14. US 9 is UK R½.
+law ring_known(): ringDiamFromUs(28u32) == 17320u32 && ringCircFromDiam(17320u32) == 54412u32 &&
+  ringUkFromCirc(54412u32) == 27u32 && ringEuFromCirc(54412u32) == 54u32 && ringJpFromDiam(17320u32) == 14u32 &&
+  ringUkFromCirc(ringCircFromDiam(ringDiamFromUs(36u32))) == 35u32 && ringJpFromDiam(13000u32) == 1u32
+  proof by decide
+
+// ── Angles ───────────────────────────────────────────────────
+// atan(2^-i) in millionths of a degree, i = 0 … 26.
+const ATAN: Array<I64, 27> = [45000000, 26565051, 14036243, 7125016, 3576334, 1789911, 895174, 447614, 223811, 111906, 55953, 27976, 13988, 6994, 3497, 1749, 874, 437, 219, 109, 55, 27, 14, 7, 3, 2, 1]
+fun absI(x: I64): I64 = if (x < 0i64) 0i64 - x else x
+// The angle of (x, y) with y ≥ 0, in millionths of a degree, 0 … 180,000,000 (CORDIC vectoring).
+fun atan2Micro(x0: I64, y0: I64): I64 {
+  if (x0 == 0i64 && y0 == 0i64) { return 0i64 }
+  // turn by −90° when x < 0 so the vector is in the first quarter, and remember the 90°
+  var x = if (x0 < 0i64) y0 else x0
+  var y = if (x0 < 0i64) 0i64 - x0 else y0
+  var z = if (x0 < 0i64) 90000000i64 else 0i64
+  // scale up so the shifts below keep about 40 bits
+  var m = if (x > y) x else y
+  var k = 0u32
+  while (m < 549755813888i64 && k < 60u32) decreases (60u32 - k) { x = x * 2i64; y = y * 2i64; m = m * 2i64; k = k + 1u32 }
+  var p = 1i64
+  for (i in 0u64 until 27u64) {
+    val dx = y / p
+    val dy = x / p
+    if (y >= 0i64) { x = x + dx; y = y - dy; z = z + ATAN[i] }
+    else { x = x - dx; y = y + dy; z = z - ATAN[i] }
+    p = p * 2i64
+  }
+  if (z < 0i64) 0i64 else if (z > 180000000i64) 180000000i64 else z
+}
+// The angle between vectors a and b in tenths of a degree, 0 … 1800. Coordinates must be within ±1,000,000
+// (more than any screen); outside that, or for a zero-length vector, the answer is 0.
+export fun angleTenths(ax: I32, ay: I32, bx: I32, by: I32): U32 {
+  val lim = 1000000i64
+  val a = ax.toI64()
+  val b = ay.toI64()
+  val c = bx.toI64()
+  val d = by.toI64()
+  if (absI(a) > lim || absI(b) > lim || absI(c) > lim || absI(d) > lim) { return 0u32 }
+  val dot = a * c + b * d
+  val cross = absI(a * d - b * c)
+  ((atan2Micro(dot, cross) + 50000i64) / 100000i64).checkedU32()
+}
+// The direction of (x, y) from the x axis, counter-clockwise, in tenths of a degree, 0 … 3599.
+export fun bearingTenths(x: I32, y: I32): U32 {
+  if (absI(x.toI64()) > 1000000i64 || absI(y.toI64()) > 1000000i64) { return 0u32 }
+  val t = ((atan2Micro(x.toI64(), absI(y.toI64())) + 50000i64) / 100000i64).checkedU32()
+  if (y < 0i32 && t != 0u32 && t != 1800u32) 3600u32 - t else if (y < 0i32 && t == 1800u32) 1800u32 else t
+}
+
+law angle_in_range(ax: I32, ay: I32, bx: I32, by: I32): angleTenths(ax, ay, bx, by) <= 1800u32
+law angle_symmetric(ax: I16, ay: I16, bx: I16, by: I16):
+  angleTenths(ax.toI32(), ay.toI32(), bx.toI32(), by.toI32()) == angleTenths(bx.toI32(), by.toI32(), ax.toI32(), ay.toI32())
+law angle_same_direction(x: I16, y: I16, k: U8): (x == 0i16 && y == 0i16) || k == 0u8 ||
+  angleTenths(x.toI32(), y.toI32(), x.toI32() * k.toI32(), y.toI32() * k.toI32()) == 0u32
+law angle_opposite(x: I16, y: I16): (x == 0i16 && y == 0i16) ||
+  angleTenths(x.toI32(), y.toI32(), 0i32 - x.toI32(), 0i32 - y.toI32()) == 1800u32
+law angle_perpendicular(x: I16, y: I16): (x == 0i16 && y == 0i16) ||
+  angleTenths(x.toI32(), y.toI32(), 0i32 - y.toI32(), x.toI32()) == 900u32
+// Turning a vector by 90° moves its bearing by 90°.
+law bearing_turn(x: I16, y: I16): (x == 0i16 && y == 0i16) ||
+  (bearingTenths(0i32 - y.toI32(), x.toI32()) + 3600u32 - bearingTenths(x.toI32(), y.toI32())) % 3600u32 == 900u32
+// Known: 3-4-5 triangle is 53.1°; (1,1) to (1,0) is 45°; 120° between (1,0) and (−1000, 1732).
+law angle_known(): angleTenths(3i32, 4i32, 1i32, 0i32) == 531u32 && angleTenths(1i32, 1i32, 1i32, 0i32) == 450u32 &&
+  angleTenths(1i32, 0i32, -1000i32, 1732i32) == 1200u32 && angleTenths(1i32, 0i32, 1i32, 1000000i32) == 900u32 &&
+  bearingTenths(0i32, -5i32) == 2700u32 && bearingTenths(-1i32, 0i32) == 1800u32
+  proof by decide
+
+// ── Lengths ──────────────────────────────────────────────────
+// 1 in = 25.4 mm exactly; tenths of an inch: t × 2.54 mm.
+export fun mmFromTenthInches(t: U32): U32 = if (t > 100000000u32) 0u32 else ((t.toU64() * 254u64 + 50u64) / 100u64).truncU32()
+export fun tenthInchesFromMm(mm: U32): U32 = if (mm > 100000000u32) 0u32 else ((mm.toU64() * 100u64 + 127u64) / 254u64).truncU32()
+// Feet and inches (in tenths) to mm.
+export fun mmFromFeetInches(ft: U32, inTenths: U32): U32 =
+  if (ft > 1000u32 || inTenths > 10000u32) 0u32 else mmFromTenthInches(ft * 120u32 + inTenths)
+// Nearest quarter inch, for "4¾ in".
+export fun quarterInchesFromMm(mm: U32): U32 = if (mm > 100000000u32) 0u32 else (mm * 40u32 + 127u32) / 254u32
+
+// mm → tenths of an inch → mm comes back within 1 mm (a tenth of an inch is 2.54 mm).
+law mm_inch_round_trip(mm: U32): mm > 100000000u32 ||
+  (mmFromTenthInches(tenthInchesFromMm(mm)) + 1u32 >= mm && mmFromTenthInches(tenthInchesFromMm(mm)) <= mm + 1u32)
+  proof by bv(timeout = 600)
+law inch_mm_round_trip(t: U32): t > 10000000u32 || tenthInchesFromMm(mmFromTenthInches(t)) == t
+  proof by bv(timeout = 600)
+law mm_inch_monotonic(a: U32, b: U32): a > b || b > 100000000u32 || tenthInchesFromMm(a) <= tenthInchesFromMm(b)
+  proof by bv
+// Known: 5 ft 10 in is 1778 mm; 6 ft is 1829 mm; 12 cm is 4¾ in; 1 inch is 25 mm (rounded from 25.4).
+law length_known(): mmFromFeetInches(5u32, 100u32) == 1778u32 && mmFromFeetInches(6u32, 0u32) == 1829u32 &&
+  quarterInchesFromMm(120u32) == 19u32 && mmFromTenthInches(10u32) == 25u32
+  proof by decide
+
+// ── Calibration ──────────────────────────────────────────────
+// A bank card (ID-1, ISO/IEC 7810) is 85.60 mm wide. px100 = its width on screen in hundredths of a CSS pixel.
+// Answer: CSS pixels per mm × 10,000, rounded.
+export fun pxPerMmFromCard(px100: U32): U32 = if (px100 > 100000000u32) 0u32 else ((px100.toU64() * 10000u64 + 4280u64) / 8560u64).truncU32()
+// The card's width in hundredths of a pixel for a given pixels-per-mm × 10,000 (to draw the outline).
+export fun cardPxFromPxPerMm(p: U32): U32 = ((p.toU64() * 8560u64 + 5000u64) / 10000u64).truncU32()
+// From the screen's size in CSS pixels and its diagonal in hundredths of an inch: pixels per mm × 10,000.
+export fun pxPerMmFromDiagonal(w: U32, h: U32, dCin: U32): U32 {
+  if (dCin == 0u32) { return 0u32 }
+  val s = isqrt128((w.toU128() * w.toU128() + h.toU128() * h.toU128()) * 1000000000000u128) // sqrt × 10^6
+  // px per mm = sqrt / (dCin × 0.254); × 10^4 = s × 10 / (254 × dCin)
+  ((s.toU128() * 10u128 + (127u32 * dCin).toU128()) / (254u128 * dCin.toU128())).truncU32()
+}
+// card px → px/mm → card px comes back within 1 hundredth of a pixel (for any sensible card, 10 … 100,000 px).
+law card_round_trip(px: U32): px < 1000u32 || px > 10000000u32 ||
+  (cardPxFromPxPerMm(pxPerMmFromCard(px)) + 1u32 >= px && cardPxFromPxPerMm(pxPerMmFromCard(px)) <= px + 1u32)
+  proof by bv(timeout = 600)
+// Known: a 13.3" 1440×900 (CSS px) laptop has 5.0 px per mm … 1440×900 over 337.82 mm = 5.0266.
+law calibration_known(): pxPerMmFromDiagonal(1440u32, 900u32, 1330u32) == 50267u32 && pxPerMmFromCard(32356u32) == 37799u32
+  proof by decide

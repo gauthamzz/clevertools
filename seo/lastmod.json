@@ -1,23 +1,23 @@
 {
  "/": {
-  "hash": "7eb28045770e99e5",
-  "date": "2026-12-11T02:39:35+00:00"
+  "hash": "934a5471cb8df538",
+  "date": "2026-12-11T04:31:27+00:00"
  },
  "/about/": {
-  "hash": "05288bd266bf9154",
-  "date": "2026-12-11T02:39:35+00:00"
+  "hash": "11a19479f5d3c6a3",
+  "date": "2026-12-11T04:31:27+00:00"
  },
  "/all-tools/": {
-  "hash": "ffc421dc7b7e7241",
-  "date": "2026-12-11T02:39:35+00:00"
+  "hash": "c906725b7e0c2c8b",
+  "date": "2026-12-11T04:31:27+00:00"
  },
  "/cleverhub-or-an-online-converter/": {
   "hash": "92db8bb0c6862c92",
   "date": "2026-12-09T20:09:59+00:00"
  },
  "/code/": {
-  "hash": "eed91a7df599674f",
-  "date": "2026-12-11T02:39:35+00:00"
+  "hash": "85f3a8a17a8f3494",
+  "date": "2026-12-11T04:31:27+00:00"
  },
  "/code/ascii-table/": {
   "hash": "25333559c4c5dfd1",
@@ -28,8 +28,8 @@
   "date": "2026-12-11T02:39:35+00:00"
  },
  "/code/browser-tells-websites/": {
-  "hash": "2c15f907f5e65142",
-  "date": "2026-12-11T02:39:35+00:00"
+  "hash": "4db5e6126325b8f8",
+  "date": "2026-12-11T04:31:27+00:00"
  },
  "/code/chmod-calculator/": {
   "hash": "20701a61a9b0bfeb",
@@ -100,8 +100,8 @@
   "date": "2026-12-11T02:39:35+00:00"
  },
  "/code/key-you-press/": {
-  "hash": "c8f90fe20ce114e4",
-  "date": "2026-12-11T02:39:35+00:00"
+  "hash": "e09186d24d016259",
+  "date": "2026-12-11T04:31:27+00:00"
  },
  "/code/list-into-sql-in-list/": {
   "hash": "bd3a97e80b652f2f",
@@ -268,16 +268,16 @@
   "date": "2026-12-11T02:39:35+00:00"
  },
  "/colour/": {
-  "hash": "645be1f4d90fdf32",
-  "date": "2026-12-11T02:39:35+00:00"
+  "hash": "77534e3476188d46",
+  "date": "2026-12-11T04:31:27+00:00"
  },
  "/colour/add-grain-to-css-background/": {
   "hash": "aac342c3e5b6b8b3",
   "date": "2026-12-11T02:39:35+00:00"
  },
  "/colour/aspect-ratio-calculator/": {
-  "hash": "e8f9725b47d12c4b",
-  "date": "2026-12-11T02:39:35+00:00"
+  "hash": "52f063ebb2ba98fb",
+  "date": "2026-12-11T04:31:27+00:00"
  },
  "/colour/background-picture/": {
   "hash": "75912f54134f4418",
@@ -324,8 +324,8 @@
   "date": "2026-12-11T02:39:35+00:00"
  },
  "/colour/dpi-print-size/": {
-  "hash": "ad71781d38cee4f6",
-  "date": "2026-12-11T02:39:35+00:00"
+  "hash": "514a5e861f5f1652",
+  "date": "2026-12-11T04:31:27+00:00"
  },
  "/colour/fit-sizes-to-8px-grid/": {
   "hash": "d1ac817a8cd68747",
@@ -340,8 +340,8 @@
   "date": "2026-12-11T02:39:35+00:00"
  },
  "/colour/golden-ratio/": {
-  "hash": "109b2b36c9ec5549",
-  "date": "2026-12-11T02:39:35+00:00"
+  "hash": "710718ef50e76836",
+  "date": "2026-12-11T04:31:27+00:00"
  },
  "/colour/grain-texture-picture/": {
   "hash": "022a2459eab5d7ef",
@@ -424,8 +424,8 @@
   "date": "2026-12-11T02:39:35+00:00"
  },
  "/files/": {
-  "hash": "e286ec60da09f0b5",
-  "date": "2026-12-09T20:37:20+00:00"
+  "hash": "76c9fc51ae9988c9",
+  "date": "2026-12-11T04:31:27+00:00"
  },
  "/files/check-if-two-are-same/": {
   "hash": "0c347e73b1f58244",
@@ -472,516 +472,520 @@
   "date": "2026-12-09T20:09:54+00:00"
  },
  "/how-we-check-the-tools/": {
-  "hash": "2f1b64d25301edbb",
-  "date": "2026-12-11T02:39:35+00:00"
+  "hash": "0acb4f313c15dc70",
+  "date": "2026-12-11T04:51:20+00:00"
  },
  "/how-your-files-stay-private/": {
   "hash": "b4fcc756490a51d4",
   "date": "2026-12-09T20:09:54+00:00"
  },
  "/numbers/": {
-  "hash": "4f64ce2b79c20a22",
-  "date": "2026-12-09T20:37:20+00:00"
+  "hash": "f1f99cee71baf2c4",
+  "date": "2026-12-11T04:31:27+00:00"
  },
  "/numbers/acres-to-hectares/": {
-  "hash": "dee602dc17b2cb9a",
-  "date": "2026-12-09T20:37:20+00:00"
+  "hash": "16bf1d357ba1f5dc",
+  "date": "2026-12-11T04:31:27+00:00"
  },
  "/numbers/add-days-to-a-date/": {
-  "hash": "0d1ff56c0156f94e",
-  "date": "2026-12-09T20:37:20+00:00"
+  "hash": "ee552604a036b7ef",
+  "date": "2026-12-11T04:31:27+00:00"
  },
  "/numbers/add-up-hours-and-minutes/": {
-  "hash": "bbe879aa5346f591",
-  "date": "2026-12-09T20:37:20+00:00"
+  "hash": "e98c6f99380b678e",
+  "date": "2026-12-11T04:31:27+00:00"
  },
  "/numbers/age-calculator/": {
-  "hash": "cbb941f986af752d",
-  "date": "2026-12-09T20:37:20+00:00"
+  "hash": "ff299eabe5cd0501",
+  "date": "2026-12-11T04:31:27+00:00"
  },
  "/numbers/appliance-running-cost/": {
-  "hash": "1e43958f5ccbd09b",
-  "date": "2026-12-11T02:39:35+00:00"
+  "hash": "4e20db01dbd87c7c",
+  "date": "2026-12-11T04:31:27+00:00"
  },
  "/numbers/average-calculator/": {
-  "hash": "cc4749c6ca63d6b6",
-  "date": "2026-12-11T02:39:35+00:00"
+  "hash": "16e3d377f7e0e4a9",
+  "date": "2026-12-11T04:31:27+00:00"
  },
  "/numbers/barcode/": {
-  "hash": "67df5255ac85c62b",
-  "date": "2026-12-09T20:37:20+00:00"
+  "hash": "f12abf4a7a78c9c2",
+  "date": "2026-12-11T04:31:27+00:00"
  },
  "/numbers/bmi-calculator/": {
-  "hash": "c5691f489a7a79a8",
-  "date": "2026-12-09T20:37:20+00:00"
+  "hash": "91316c9873b8bca3",
+  "date": "2026-12-11T04:31:27+00:00"
  },
  "/numbers/break-even-point/": {
-  "hash": "c9e4e8250e1818da",
-  "date": "2026-12-11T02:39:35+00:00"
+  "hash": "0c465a9a5563242e",
+  "date": "2026-12-11T04:31:27+00:00"
  },
  "/numbers/calorie-calculator/": {
-  "hash": "d236eab208db6e37",
-  "date": "2026-12-11T02:39:35+00:00"
+  "hash": "167a10e4d2f25d4a",
+  "date": "2026-12-11T04:31:27+00:00"
  },
  "/numbers/celsius-to-fahrenheit/": {
-  "hash": "a733f12478e1521c",
-  "date": "2026-12-09T20:37:20+00:00"
+  "hash": "0d18f170244a1dba",
+  "date": "2026-12-11T04:31:27+00:00"
  },
  "/numbers/check-if-prime/": {
-  "hash": "f9e79813f95450e5",
-  "date": "2026-12-09T20:37:20+00:00"
+  "hash": "dc52adccf65e9417",
+  "date": "2026-12-11T04:31:27+00:00"
  },
  "/numbers/click-through-rate/": {
-  "hash": "8562a62248ef0b75",
-  "date": "2026-12-11T02:39:35+00:00"
+  "hash": "fb3f31cc87107f85",
+  "date": "2026-12-11T04:31:27+00:00"
  },
  "/numbers/cm-to-inches/": {
-  "hash": "87def55bd8c0f434",
-  "date": "2026-12-09T20:37:20+00:00"
+  "hash": "564b711da4cdc992",
+  "date": "2026-12-11T04:31:27+00:00"
  },
  "/numbers/commission/": {
-  "hash": "95afa3e9a47c3b9a",
-  "date": "2026-12-11T02:39:35+00:00"
+  "hash": "81911b6ad12ae93b",
+  "date": "2026-12-11T04:31:27+00:00"
  },
  "/numbers/compound-interest/": {
-  "hash": "a4c60877775f1443",
-  "date": "2026-12-11T02:39:35+00:00"
+  "hash": "9a9ec38d9ed556f2",
+  "date": "2026-12-11T04:31:27+00:00"
  },
  "/numbers/conversion-rate/": {
-  "hash": "f65a60cf5dacb67b",
-  "date": "2026-12-11T02:39:35+00:00"
+  "hash": "2a40bd6581214a81",
+  "date": "2026-12-11T04:31:27+00:00"
  },
  "/numbers/cost-per-click/": {
-  "hash": "cc89962d00049b90",
-  "date": "2026-12-11T02:39:35+00:00"
+  "hash": "daadb08d96147d94",
+  "date": "2026-12-11T04:31:27+00:00"
  },
  "/numbers/cost-per-thousand-views/": {
-  "hash": "bc12fb81e2fe8070",
-  "date": "2026-12-11T02:39:35+00:00"
+  "hash": "cb0fce08e0215752",
+  "date": "2026-12-11T04:31:27+00:00"
  },
  "/numbers/countdown-timer/": {
-  "hash": "a9895e08a3a626e0",
-  "date": "2026-12-09T20:37:20+00:00"
+  "hash": "3f562f50b0b8e395",
+  "date": "2026-12-11T04:31:27+00:00"
  },
  "/numbers/countdown-to-a-date/": {
-  "hash": "f9a02d23fd895e42",
-  "date": "2026-12-09T20:37:20+00:00"
+  "hash": "409dd474d75cafd9",
+  "date": "2026-12-11T04:31:27+00:00"
  },
  "/numbers/credit-note/": {
-  "hash": "a8f34020d8995b0e",
-  "date": "2026-12-09T20:37:20+00:00"
+  "hash": "18c86b4b8736943c",
+  "date": "2026-12-11T04:31:27+00:00"
  },
  "/numbers/cups-to-grams/": {
-  "hash": "8492911f6e55d8be",
-  "date": "2026-12-09T20:37:20+00:00"
+  "hash": "9bb0b39aebeb7ec7",
+  "date": "2026-12-11T04:31:27+00:00"
  },
  "/numbers/day-of-the-week/": {
-  "hash": "bfed97ecd0ced9c8",
-  "date": "2026-12-09T20:37:20+00:00"
+  "hash": "57e387d407353b0e",
+  "date": "2026-12-11T04:31:27+00:00"
  },
  "/numbers/days-between-dates/": {
-  "hash": "52d47403d4804aac",
-  "date": "2026-12-09T20:37:20+00:00"
+  "hash": "e5a7db04fe51d935",
+  "date": "2026-12-11T04:31:27+00:00"
  },
  "/numbers/discount-calculator/": {
-  "hash": "2dcc5ed9bfb2607b",
-  "date": "2026-12-11T02:39:35+00:00"
+  "hash": "00f0b103a7e34dc1",
+  "date": "2026-12-11T04:31:27+00:00"
  },
  "/numbers/expense-report/": {
-  "hash": "a2b3934c419219b8",
-  "date": "2026-12-09T20:37:20+00:00"
+  "hash": "0f357557c2e8370d",
+  "date": "2026-12-11T04:31:27+00:00"
  },
  "/numbers/factorial/": {
-  "hash": "6ec95392cb4a2fbe",
-  "date": "2026-12-11T02:39:35+00:00"
+  "hash": "d29751d12e7f2415",
+  "date": "2026-12-11T04:31:27+00:00"
  },
  "/numbers/fahrenheit-to-celsius/": {
-  "hash": "8e2bfd5b6baa38cc",
-  "date": "2026-12-09T20:37:20+00:00"
+  "hash": "420c5e21c8bc5214",
+  "date": "2026-12-11T04:31:27+00:00"
  },
  "/numbers/flip-a-coin/": {
-  "hash": "d17eceff8deeb6c6",
-  "date": "2026-12-09T20:37:20+00:00"
+  "hash": "d8cd9f4c3f8c5d61",
+  "date": "2026-12-11T04:31:27+00:00"
  },
  "/numbers/fraction-calculator/": {
-  "hash": "aa7c6876cdd946b1",
-  "date": "2026-12-09T20:37:20+00:00"
+  "hash": "c447ad94cfaf4d53",
+  "date": "2026-12-11T04:31:27+00:00"
  },
  "/numbers/freelance-rate/": {
-  "hash": "30107ba399659ffc",
-  "date": "2026-12-11T02:39:35+00:00"
+  "hash": "fbd157e715ff6879",
+  "date": "2026-12-11T04:31:27+00:00"
  },
  "/numbers/fuel-cost-calculator/": {
-  "hash": "0f94261d69dcaeb3",
-  "date": "2026-12-11T02:39:35+00:00"
+  "hash": "6102fb754b5404ea",
+  "date": "2026-12-11T04:31:27+00:00"
  },
  "/numbers/gallons-to-litres/": {
-  "hash": "e0be6faa2f2f6689",
-  "date": "2026-12-09T20:37:20+00:00"
+  "hash": "e8c6b7da4190375c",
+  "date": "2026-12-11T04:31:27+00:00"
  },
  "/numbers/gb-to-mb/": {
-  "hash": "d4959e2beb47ead8",
-  "date": "2026-12-09T20:37:20+00:00"
+  "hash": "9ae032c83d28c4d3",
+  "date": "2026-12-11T04:31:27+00:00"
  },
  "/numbers/grams-to-ounces/": {
-  "hash": "044ae901453c7056",
-  "date": "2026-12-09T20:37:20+00:00"
+  "hash": "79d01a357ce0ecdf",
+  "date": "2026-12-11T04:31:27+00:00"
  },
  "/numbers/hectares-to-acres/": {
-  "hash": "4ccb2cc331e423d0",
-  "date": "2026-12-09T20:37:20+00:00"
+  "hash": "16a9be51aaa96895",
+  "date": "2026-12-11T04:31:27+00:00"
  },
  "/numbers/height-in-feet-to-cm/": {
-  "hash": "351b1cbd8fcd980b",
-  "date": "2026-12-09T20:37:20+00:00"
+  "hash": "676c589280946d21",
+  "date": "2026-12-11T04:31:27+00:00"
  },
  "/numbers/highest-common-factor-and-lowest/": {
-  "hash": "4394f5f50fea1991",
-  "date": "2026-12-09T20:37:20+00:00"
+  "hash": "4e806cee5dc8fd2b",
+  "date": "2026-12-11T04:31:27+00:00"
  },
  "/numbers/hourly-to-yearly-pay/": {
-  "hash": "3a328ee8152b557b",
-  "date": "2026-12-11T02:39:35+00:00"
+  "hash": "948b6f7dfc297914",
+  "date": "2026-12-11T04:31:27+00:00"
  },
  "/numbers/inches-to-cm/": {
-  "hash": "e1dae181f37c35a7",
-  "date": "2026-12-09T20:37:20+00:00"
+  "hash": "6dcb7f9daf7fe5d9",
+  "date": "2026-12-11T04:31:27+00:00"
  },
  "/numbers/inflation-calculator/": {
-  "hash": "a647b59979db4875",
-  "date": "2026-12-11T02:39:35+00:00"
+  "hash": "2429eef8671dab2d",
+  "date": "2026-12-11T04:31:27+00:00"
  },
  "/numbers/invoice/": {
-  "hash": "db78a0cfcd39c071",
-  "date": "2026-12-09T20:37:20+00:00"
+  "hash": "ff6e6c2f6c26b8fb",
+  "date": "2026-12-11T04:31:27+00:00"
  },
  "/numbers/kg-to-pounds/": {
-  "hash": "c60820c5ee812e9b",
-  "date": "2026-12-09T20:37:20+00:00"
+  "hash": "5b3812c8574cc707",
+  "date": "2026-12-11T04:31:27+00:00"
  },
  "/numbers/kg-to-stone/": {
-  "hash": "2ec1d4a0924e055f",
-  "date": "2026-12-09T20:37:20+00:00"
+  "hash": "fe52f6d521e23a6b",
+  "date": "2026-12-11T04:31:27+00:00"
  },
  "/numbers/km-to-miles/": {
-  "hash": "eff2b3904e342361",
-  "date": "2026-12-09T20:37:20+00:00"
+  "hash": "3f00c73409c9ea79",
+  "date": "2026-12-11T04:31:27+00:00"
  },
  "/numbers/kmh-to-mph/": {
-  "hash": "2464700b678fbe18",
-  "date": "2026-12-09T20:37:20+00:00"
+  "hash": "52c599df63a0ea2e",
+  "date": "2026-12-11T04:31:27+00:00"
  },
  "/numbers/litres-to-pints/": {
-  "hash": "42137f52e248219b",
-  "date": "2026-12-09T20:37:20+00:00"
+  "hash": "6b3567a2736e5891",
+  "date": "2026-12-11T04:31:27+00:00"
  },
  "/numbers/loan-calculator/": {
-  "hash": "e614980206632da9",
-  "date": "2026-12-09T20:37:20+00:00"
+  "hash": "a05244285a5fb96d",
+  "date": "2026-12-11T04:31:27+00:00"
  },
  "/numbers/logarithm/": {
-  "hash": "1e2af066f8444f87",
-  "date": "2026-12-09T20:37:20+00:00"
+  "hash": "5c3b1210cafe4165",
+  "date": "2026-12-11T04:31:27+00:00"
  },
  "/numbers/long-ago-or-long-until/": {
-  "hash": "7db518ff605b8d75",
-  "date": "2026-12-09T20:37:20+00:00"
+  "hash": "5ccd3fa5cc0d5d66",
+  "date": "2026-12-11T04:31:27+00:00"
  },
  "/numbers/long-between-two-times/": {
-  "hash": "08b2cd040e5bdf4c",
-  "date": "2026-12-09T20:37:20+00:00"
+  "hash": "efb810cecba06c79",
+  "date": "2026-12-11T04:31:27+00:00"
  },
  "/numbers/long-until-money-doubles/": {
-  "hash": "c51ed1504c0de447",
-  "date": "2026-12-11T02:39:35+00:00"
+  "hash": "01e7c0295ded7df9",
+  "date": "2026-12-11T04:31:27+00:00"
  },
  "/numbers/long-will-savings-last/": {
-  "hash": "5ca1e7dd699efc0b",
-  "date": "2026-12-11T02:39:35+00:00"
+  "hash": "b87ac82f427912a6",
+  "date": "2026-12-11T04:31:27+00:00"
  },
  "/numbers/mb-to-gb/": {
-  "hash": "96579ffbd275c6bc",
-  "date": "2026-12-09T20:37:20+00:00"
+  "hash": "da08707d665585be",
+  "date": "2026-12-11T04:31:27+00:00"
  },
  "/numbers/medicine-times/": {
-  "hash": "d5f2b0ba9db74d8a",
-  "date": "2026-12-09T20:37:20+00:00"
+  "hash": "dcc3e85e70730210",
+  "date": "2026-12-11T04:31:27+00:00"
  },
  "/numbers/metres-to-feet/": {
-  "hash": "9a85356c0e4f6591",
-  "date": "2026-12-09T20:37:20+00:00"
+  "hash": "42336fc9b9776b74",
+  "date": "2026-12-11T04:31:27+00:00"
  },
  "/numbers/metronome/": {
-  "hash": "37c83d03fd9d56cf",
-  "date": "2026-12-09T20:37:20+00:00"
+  "hash": "930cd9670fa89e8d",
+  "date": "2026-12-11T04:31:27+00:00"
  },
  "/numbers/miles-to-km/": {
-  "hash": "5bbfeae9f310bfe2",
-  "date": "2026-12-09T20:37:20+00:00"
+  "hash": "75ef8c0fbb0b1b42",
+  "date": "2026-12-11T04:31:27+00:00"
  },
  "/numbers/monthly-investment-grows/": {
-  "hash": "54d0cb3f2de25a16",
-  "date": "2026-12-11T02:39:35+00:00"
+  "hash": "800ac0d750f307f6",
+  "date": "2026-12-11T04:31:27+00:00"
  },
  "/numbers/mortgage-calculator/": {
-  "hash": "a4a2da0b4370b78f",
-  "date": "2026-12-09T20:37:20+00:00"
+  "hash": "c47137adfdfd3ecf",
+  "date": "2026-12-11T04:31:27+00:00"
  },
  "/numbers/mph-to-kmh/": {
-  "hash": "ec4d795815ed0a22",
-  "date": "2026-12-09T20:37:20+00:00"
+  "hash": "96365af02d358350",
+  "date": "2026-12-11T04:31:27+00:00"
  },
  "/numbers/number-to-words/": {
-  "hash": "768234780206e9a0",
-  "date": "2026-12-09T20:37:20+00:00"
+  "hash": "17057fc999a2cb24",
+  "date": "2026-12-11T04:31:27+00:00"
  },
  "/numbers/ounces-to-grams/": {
-  "hash": "3518c70b0876bbc9",
-  "date": "2026-12-09T20:37:20+00:00"
+  "hash": "818279e36588f8f3",
+  "date": "2026-12-11T04:31:27+00:00"
  },
  "/numbers/packing-slip/": {
-  "hash": "fbd5baa95d100816",
-  "date": "2026-12-09T20:37:20+00:00"
+  "hash": "641ae9904680a8f6",
+  "date": "2026-12-11T04:31:27+00:00"
  },
  "/numbers/paint-calculator/": {
-  "hash": "816a4056371df62c",
-  "date": "2026-12-11T02:39:35+00:00"
+  "hash": "f87fccb90d708d32",
+  "date": "2026-12-11T04:31:27+00:00"
  },
  "/numbers/percentage-calculator/": {
-  "hash": "2df5d8808c4d1b65",
-  "date": "2026-12-11T02:39:35+00:00"
+  "hash": "f04fca3cac0d4591",
+  "date": "2026-12-11T04:31:27+00:00"
  },
  "/numbers/pick-random-colour/": {
-  "hash": "4d18d8b53eafe244",
-  "date": "2026-12-09T20:37:20+00:00"
+  "hash": "0ca380b20384c809",
+  "date": "2026-12-11T04:31:27+00:00"
  },
  "/numbers/pick-random/": {
-  "hash": "7d5a0c57412bad04",
-  "date": "2026-12-09T20:37:20+00:00"
+  "hash": "4a0f0e276d101136",
+  "date": "2026-12-11T04:31:27+00:00"
  },
  "/numbers/pick-something-random-from-list/": {
-  "hash": "70e36476a3165f70",
-  "date": "2026-12-09T20:37:20+00:00"
+  "hash": "8dd320f122e6b30d",
+  "date": "2026-12-11T04:31:27+00:00"
  },
  "/numbers/pints-to-litres/": {
-  "hash": "ee867122dfd57f79",
-  "date": "2026-12-09T20:37:20+00:00"
+  "hash": "7acba9c9f76b44f4",
+  "date": "2026-12-11T04:31:27+00:00"
+ },
+ "/numbers/plan-to-cut-boards/": {
+  "hash": "9ab15e51415de409",
+  "date": "2026-12-11T04:31:27+00:00"
  },
  "/numbers/play-tone/": {
-  "hash": "3ce6c14509890651",
-  "date": "2026-12-09T20:37:20+00:00"
+  "hash": "53340b346a70117c",
+  "date": "2026-12-11T04:31:27+00:00"
  },
  "/numbers/play-white-pink-or-brown/": {
-  "hash": "9bba63af1c793da3",
-  "date": "2026-12-09T20:37:20+00:00"
+  "hash": "1e9a3be9446403f7",
+  "date": "2026-12-11T04:31:27+00:00"
  },
  "/numbers/pounds-to-kg/": {
-  "hash": "690dac3a55f781ea",
-  "date": "2026-12-09T20:37:20+00:00"
+  "hash": "1eb8f4a147c03cf0",
+  "date": "2026-12-11T04:31:27+00:00"
  },
  "/numbers/powers-and-roots/": {
-  "hash": "de38f9e8b4932025",
-  "date": "2026-12-09T20:37:20+00:00"
+  "hash": "4792b430604f3ece",
+  "date": "2026-12-11T04:31:27+00:00"
  },
  "/numbers/price-from-markup/": {
-  "hash": "f6e87eecacf41c14",
-  "date": "2026-12-11T02:39:35+00:00"
+  "hash": "79b050c13da64623",
+  "date": "2026-12-11T04:31:27+00:00"
  },
  "/numbers/profit-margin/": {
-  "hash": "d330e932575e1b9b",
-  "date": "2026-12-11T02:39:35+00:00"
+  "hash": "a2476ae456271885",
+  "date": "2026-12-11T04:31:27+00:00"
  },
  "/numbers/proforma-invoice/": {
-  "hash": "670b9276a1c32c05",
-  "date": "2026-12-09T20:37:20+00:00"
+  "hash": "756eec428eb832a6",
+  "date": "2026-12-11T04:31:27+00:00"
  },
  "/numbers/purchase-order/": {
-  "hash": "6eb2e765411f73e9",
-  "date": "2026-12-09T20:37:20+00:00"
+  "hash": "aa1d947ae158f5c6",
+  "date": "2026-12-11T04:31:27+00:00"
  },
  "/numbers/qr-code-generator/": {
-  "hash": "5e5bcb3e94e79922",
-  "date": "2026-12-09T20:37:20+00:00"
+  "hash": "75ec08af9d0e9225",
+  "date": "2026-12-11T04:31:27+00:00"
  },
  "/numbers/quote-or-estimate/": {
-  "hash": "ec08b3c0f40064fb",
-  "date": "2026-12-09T20:37:20+00:00"
+  "hash": "69151250a7423d55",
+  "date": "2026-12-11T04:31:27+00:00"
  },
  "/numbers/ratio-calculator/": {
-  "hash": "907cb6eaef1c823b",
-  "date": "2026-12-09T20:37:20+00:00"
+  "hash": "39895ef8f504b71e",
+  "date": "2026-12-11T04:31:27+00:00"
  },
  "/numbers/read-qr-code-from-photo/": {
-  "hash": "c1e4b0d786c98a49",
-  "date": "2026-12-09T20:37:20+00:00"
+  "hash": "028ed0332ae8acbf",
+  "date": "2026-12-11T04:31:27+00:00"
  },
  "/numbers/receipt/": {
-  "hash": "6db86b932e9f4eda",
-  "date": "2026-12-09T20:37:20+00:00"
+  "hash": "ff9300c50dcc03b3",
+  "date": "2026-12-11T04:31:27+00:00"
  },
  "/numbers/remainder-modulo/": {
-  "hash": "da13e2428a073b41",
-  "date": "2026-12-09T20:37:20+00:00"
+  "hash": "ca2f568899dd34f9",
+  "date": "2026-12-11T04:31:27+00:00"
  },
  "/numbers/return-on-ad-spend/": {
-  "hash": "b12ef3b9f39154ab",
-  "date": "2026-12-11T02:39:35+00:00"
+  "hash": "bb1d7d6de2f8e6c4",
+  "date": "2026-12-11T04:31:27+00:00"
  },
  "/numbers/return-on-investment/": {
-  "hash": "e6062030df5f97fa",
-  "date": "2026-12-11T02:39:35+00:00"
+  "hash": "f7deaf6fbbaa4850",
+  "date": "2026-12-11T04:31:27+00:00"
  },
  "/numbers/revenue-and-profit/": {
-  "hash": "c63ba3dd9916ac88",
-  "date": "2026-12-11T02:39:35+00:00"
+  "hash": "5e181bdcb7fcd00c",
+  "date": "2026-12-11T04:31:27+00:00"
  },
  "/numbers/roll-dice/": {
-  "hash": "5370095d3988adc3",
-  "date": "2026-12-09T20:37:20+00:00"
+  "hash": "35838372deea852b",
+  "date": "2026-12-11T04:31:27+00:00"
  },
  "/numbers/roman-numerals/": {
-  "hash": "5338432115edf85f",
-  "date": "2026-12-09T20:37:20+00:00"
+  "hash": "364e83146cde33c9",
+  "date": "2026-12-11T04:31:27+00:00"
  },
  "/numbers/savings-calculator/": {
-  "hash": "1dc91a2efa70c9d0",
-  "date": "2026-12-11T02:39:35+00:00"
+  "hash": "1a23c4084faafb60",
+  "date": "2026-12-11T04:31:27+00:00"
  },
  "/numbers/scan-qr-code-with-camera/": {
-  "hash": "93eefbb38c43b3ba",
-  "date": "2026-12-09T20:37:20+00:00"
+  "hash": "307656d8144d066f",
+  "date": "2026-12-11T04:31:27+00:00"
  },
  "/numbers/scientific-calculator/": {
-  "hash": "6fbe25ed794a2440",
-  "date": "2026-12-09T20:37:20+00:00"
+  "hash": "6cf3257b5a9b0a9d",
+  "date": "2026-12-11T04:31:27+00:00"
  },
  "/numbers/share-contact-details-with-qr/": {
-  "hash": "a47e2c715f8ce79a",
-  "date": "2026-12-09T20:37:20+00:00"
+  "hash": "a7253fe4d9e3e5ac",
+  "date": "2026-12-11T04:31:27+00:00"
  },
  "/numbers/shoe-size-converter/": {
-  "hash": "9a04d8b2ed293eee",
-  "date": "2026-12-09T20:37:20+00:00"
+  "hash": "4191de5ea78907c9",
+  "date": "2026-12-11T04:31:27+00:00"
  },
  "/numbers/shop-barcode-ean-13/": {
-  "hash": "ab7b2dce0ca2476a",
-  "date": "2026-12-09T20:37:20+00:00"
+  "hash": "775afcad9e0f5df9",
+  "date": "2026-12-11T04:31:27+00:00"
  },
  "/numbers/show-date-in-iso-8601/": {
-  "hash": "5a7de7e808e56791",
-  "date": "2026-12-09T20:37:20+00:00"
+  "hash": "b813928216b140b2",
+  "date": "2026-12-11T04:31:27+00:00"
  },
  "/numbers/simple-bill/": {
-  "hash": "bef2be4332e4e5ee",
-  "date": "2026-12-09T20:37:20+00:00"
+  "hash": "dac4090adf5f0c41",
+  "date": "2026-12-11T04:31:27+00:00"
  },
  "/numbers/simple-interest/": {
-  "hash": "e208a61be549c4e7",
-  "date": "2026-12-11T02:39:35+00:00"
+  "hash": "c1c24520b7672863",
+  "date": "2026-12-11T04:31:27+00:00"
  },
  "/numbers/solve-quadratic-equation/": {
-  "hash": "a88842d3af396020",
-  "date": "2026-12-09T20:37:20+00:00"
+  "hash": "85f3325e4b9dbcf1",
+  "date": "2026-12-11T04:31:27+00:00"
  },
  "/numbers/split-the-bill/": {
-  "hash": "24ec3cd25dcc5667",
-  "date": "2026-12-11T02:39:35+00:00"
+  "hash": "9f0ceae203fe6afc",
+  "date": "2026-12-11T04:31:27+00:00"
  },
  "/numbers/square-feet-to-square-metres/": {
-  "hash": "e8211ec149384feb",
-  "date": "2026-12-09T20:37:20+00:00"
+  "hash": "5d1531c58527ecf7",
+  "date": "2026-12-11T04:31:27+00:00"
  },
  "/numbers/square-metres-to-square-feet/": {
-  "hash": "967cc7fc195e1852",
-  "date": "2026-12-09T20:37:20+00:00"
+  "hash": "6489c277b0a49acc",
+  "date": "2026-12-11T04:31:27+00:00"
  },
  "/numbers/steps-to-miles-or-km/": {
-  "hash": "c93c5614f429c69f",
-  "date": "2026-12-11T02:39:35+00:00"
+  "hash": "6e1213177b03cb4a",
+  "date": "2026-12-11T04:31:27+00:00"
  },
  "/numbers/stone-to-kg/": {
-  "hash": "abff174f69d823a4",
-  "date": "2026-12-09T20:37:20+00:00"
+  "hash": "97f3c40514344596",
+  "date": "2026-12-11T04:31:27+00:00"
  },
  "/numbers/stopwatch/": {
-  "hash": "2003bf102efe25f1",
-  "date": "2026-12-09T20:37:20+00:00"
+  "hash": "514aece844f9a4ec",
+  "date": "2026-12-11T04:31:27+00:00"
  },
  "/numbers/time-zone-converter/": {
-  "hash": "4dc55f88cc23799f",
-  "date": "2026-12-09T20:37:20+00:00"
+  "hash": "c5b88b96f8d17ea3",
+  "date": "2026-12-11T04:31:27+00:00"
  },
  "/numbers/timesheet-into-invoice/": {
-  "hash": "c3f720104496bc2c",
-  "date": "2026-12-09T20:37:20+00:00"
+  "hash": "b16e3e3c42d99f3c",
+  "date": "2026-12-11T04:31:27+00:00"
  },
  "/numbers/tip-calculator/": {
-  "hash": "888b26cbca4a5804",
-  "date": "2026-12-11T02:39:35+00:00"
+  "hash": "e0af2a21225ca553",
+  "date": "2026-12-11T04:31:27+00:00"
  },
  "/numbers/understand-blood-pressure-reading/": {
-  "hash": "b9d153792db7a6d6",
-  "date": "2026-12-11T02:39:35+00:00"
+  "hash": "8fe241de99012a6a",
+  "date": "2026-12-11T04:31:27+00:00"
  },
  "/numbers/unit-converter/": {
-  "hash": "4be3a3cf266c202f",
-  "date": "2026-12-09T20:37:20+00:00"
+  "hash": "303f49c6d9b12002",
+  "date": "2026-12-11T04:31:27+00:00"
  },
  "/numbers/unit-price-calculator/": {
-  "hash": "c892d9a688d05564",
-  "date": "2026-12-11T02:39:35+00:00"
+  "hash": "9e5407b2181d3f02",
+  "date": "2026-12-11T04:31:27+00:00"
  },
  "/numbers/up-random-name/": {
-  "hash": "c8973ea2a5d0687c",
-  "date": "2026-12-09T20:37:20+00:00"
+  "hash": "924ef9f1ab5e1359",
+  "date": "2026-12-11T04:31:27+00:00"
  },
  "/numbers/us-shop-barcode-upc/": {
-  "hash": "0d9db5571bcf858d",
-  "date": "2026-12-09T20:37:20+00:00"
+  "hash": "5e970275db38c6d5",
+  "date": "2026-12-11T04:31:27+00:00"
  },
  "/numbers/vat-calculator/": {
-  "hash": "a19874dab85ca714",
-  "date": "2026-12-09T20:37:20+00:00"
+  "hash": "ceab97574f807a6f",
+  "date": "2026-12-11T04:31:27+00:00"
  },
  "/numbers/walking-or-running-pace/": {
-  "hash": "8f03ca3972a615e7",
-  "date": "2026-12-09T20:37:20+00:00"
+  "hash": "342a7265f1e5148c",
+  "date": "2026-12-11T04:31:27+00:00"
  },
  "/numbers/water-intake-calculator/": {
-  "hash": "0112c6593b732ac5",
-  "date": "2026-12-11T02:39:35+00:00"
+  "hash": "3663f0fe21aa84f2",
+  "date": "2026-12-11T04:31:27+00:00"
  },
  "/numbers/week-number/": {
-  "hash": "bd8a90a7b2d7bc31",
-  "date": "2026-12-09T20:37:20+00:00"
+  "hash": "fca81e99f3207ffe",
+  "date": "2026-12-11T04:31:27+00:00"
  },
  "/numbers/wifi-qr-code/": {
-  "hash": "85bbb590d0d02233",
-  "date": "2026-12-09T20:37:20+00:00"
+  "hash": "621c5c32795e0e21",
+  "date": "2026-12-11T04:31:27+00:00"
  },
  "/numbers/work-in-focused-bursts-pomodoro/": {
-  "hash": "fd8b999bee0fc0fe",
-  "date": "2026-12-09T20:37:20+00:00"
+  "hash": "2efe2e7022bfad86",
+  "date": "2026-12-11T04:31:27+00:00"
  },
  "/numbers/working-days-calculator/": {
-  "hash": "c27b56b41e09f207",
-  "date": "2026-12-09T20:37:20+00:00"
+  "hash": "1fa64c952102b919",
+  "date": "2026-12-11T04:31:27+00:00"
  },
  "/numbers/world-clock/": {
-  "hash": "6844f95273c93425",
-  "date": "2026-12-09T20:37:20+00:00"
+  "hash": "50fb6322d1fcc9f6",
+  "date": "2026-12-11T04:31:27+00:00"
  },
  "/numbers/write-amount-in-words/": {
-  "hash": "d33c664b6df2832a",
-  "date": "2026-12-09T20:37:20+00:00"
+  "hash": "474c3f0ba1e5ceec",
+  "date": "2026-12-11T04:31:27+00:00"
  },
  "/numbers/yearly-growth-rate/": {
-  "hash": "159fce1d2ea0f737",
-  "date": "2026-12-11T02:39:35+00:00"
+  "hash": "7d2e8416d8fa699c",
+  "date": "2026-12-11T04:31:27+00:00"
  },
  "/passwords/": {
-  "hash": "08bee64ad48972ec",
-  "date": "2026-12-09T20:37:20+00:00"
+  "hash": "1e4d39a53630501b",
+  "date": "2026-12-11T04:31:27+00:00"
  },
  "/passwords/2fa-code/": {
   "hash": "dcbf2c0e06298cd7",
@@ -1008,8 +1012,8 @@
   "date": "2026-12-09T20:37:20+00:00"
  },
  "/passwords/password-strength-checker/": {
-  "hash": "496609c6ed18cfef",
-  "date": "2026-12-09T20:37:20+00:00"
+  "hash": "56151dd9a4bc6798",
+  "date": "2026-12-11T04:31:27+00:00"
  },
  "/passwords/pin-generator/": {
   "hash": "0fe20b163c9bc2c2",
@@ -1052,8 +1056,8 @@
   "date": "2026-12-09T20:37:20+00:00"
  },
  "/pdf/": {
-  "hash": "f995ec552ea1e5e6",
-  "date": "2026-12-11T02:39:35+00:00"
+  "hash": "1845cad40a559654",
+  "date": "2026-12-11T04:31:27+00:00"
  },
  "/pdf/add-bates-numbers/": {
   "hash": "0efe0061a717c361",
@@ -1132,8 +1136,8 @@
   "date": "2026-12-11T02:39:35+00:00"
  },
  "/pdf/multiple-pages-per-sheet/": {
-  "hash": "6ecd98fff1bd524a",
-  "date": "2026-12-11T02:39:35+00:00"
+  "hash": "e376a00d839734d5",
+  "date": "2026-12-11T04:31:27+00:00"
  },
  "/pdf/notes-markdown/": {
   "hash": "eb3989c08ad83e16",
@@ -1148,8 +1152,8 @@
   "date": "2026-12-11T02:39:35+00:00"
  },
  "/pdf/paper-size/": {
-  "hash": "bb740bf7838376a3",
-  "date": "2026-12-11T02:39:35+00:00"
+  "hash": "7c77359b6dfb04dc",
+  "date": "2026-12-11T04:31:27+00:00"
  },
  "/pdf/password-protect/": {
   "hash": "e82aed99aac3e072",
@@ -1216,8 +1220,8 @@
   "date": "2026-12-11T02:39:35+00:00"
  },
  "/pdf/split/": {
-  "hash": "49b69c2c09beddf8",
-  "date": "2026-12-11T02:39:35+00:00"
+  "hash": "a8db8471081ce7b7",
+  "date": "2026-12-11T04:31:27+00:00"
  },
  "/pdf/stop-people-copying-or-printing/": {
   "hash": "a42b38ae46406734",
@@ -1256,8 +1260,8 @@
   "date": "2026-12-11T02:39:35+00:00"
  },
  "/photos/": {
-  "hash": "1b3e34360fd50e08",
-  "date": "2026-12-11T02:39:35+00:00"
+  "hash": "9e09f8f1e7d5ae95",
+  "date": "2026-12-11T04:31:27+00:00"
  },
  "/photos/add-border/": {
   "hash": "48066187d0215eca",
@@ -1440,8 +1444,8 @@
   "date": "2026-12-11T02:39:35+00:00"
  },
  "/photos/resize/": {
-  "hash": "028a1f4a904832df",
-  "date": "2026-12-11T02:39:35+00:00"
+  "hash": "f28ec42090f0a5c9",
+  "date": "2026-12-11T04:31:27+00:00"
  },
  "/photos/rotate/": {
   "hash": "b6b9412645238db3",
@@ -1460,16 +1464,16 @@
   "date": "2026-12-11T02:39:35+00:00"
  },
  "/photos/size-picture/": {
-  "hash": "61dac603fce8ffe5",
-  "date": "2026-12-11T02:39:35+00:00"
+  "hash": "632c9b68029092a4",
+  "date": "2026-12-11T04:31:27+00:00"
  },
  "/photos/solarize-photo/": {
   "hash": "f74a0ef1a8ef9344",
   "date": "2026-12-11T02:39:35+00:00"
  },
  "/photos/split-image-into-grid/": {
-  "hash": "9dd80b21f1ab2093",
-  "date": "2026-12-11T02:39:35+00:00"
+  "hash": "441852e667a8483d",
+  "date": "2026-12-11T04:31:27+00:00"
  },
  "/photos/tint-colour/": {
   "hash": "2dbdf92962b74271",
@@ -1487,13 +1491,49 @@
   "hash": "2b3ced458801af10",
   "date": "2026-12-11T02:39:35+00:00"
  },
+ "/printables/": {
+  "hash": "53cfb6354f62e3ca",
+  "date": "2026-12-11T04:32:07+00:00"
+ },
+ "/printables/knockout-tournament-bracket/": {
+  "hash": "77104d01d21fc960",
+  "date": "2026-12-11T04:31:27+00:00"
+ },
+ "/printables/maths-practice-for-children/": {
+  "hash": "70915429eb36c5ed",
+  "date": "2026-12-11T04:31:27+00:00"
+ },
+ "/printables/picture-big-across-several-sheets/": {
+  "hash": "f805b36a1717301e",
+  "date": "2026-12-11T04:31:27+00:00"
+ },
+ "/printables/print-calendar/": {
+  "hash": "22865c247187e2f9",
+  "date": "2026-12-11T04:31:27+00:00"
+ },
+ "/printables/round-robin-schedule/": {
+  "hash": "68ed7e5d978c7348",
+  "date": "2026-12-11T04:31:27+00:00"
+ },
+ "/printables/solve-sudoku-or-get-hint/": {
+  "hash": "4328557db75be6d3",
+  "date": "2026-12-11T04:31:27+00:00"
+ },
+ "/printables/squared-or-dotted-paper/": {
+  "hash": "7b218e40c1385696",
+  "date": "2026-12-11T04:31:27+00:00"
+ },
+ "/printables/sudoku-puzzles/": {
+  "hash": "93f3131e51975a13",
+  "date": "2026-12-11T04:31:27+00:00"
+ },
  "/recent/": {
-  "hash": "2e08d6a3646e9a4e",
-  "date": "2026-12-09T20:09:54+00:00"
+  "hash": "4796a2dfca03fd52",
+  "date": "2026-12-11T04:31:27+00:00"
  },
  "/social-media/": {
-  "hash": "92000eff5a245248",
-  "date": "2026-12-09T20:37:20+00:00"
+  "hash": "41fe7fef3d6bd30e",
+  "date": "2026-12-11T04:31:27+00:00"
  },
  "/social-media/add-words-under-picture/": {
   "hash": "7402a51da24a13d3",
@@ -1620,8 +1660,8 @@
   "date": "2026-12-09T20:37:20+00:00"
  },
  "/sound-and-video/": {
-  "hash": "f1c551508af4fbf1",
-  "date": "2026-12-11T02:39:35+00:00"
+  "hash": "3d14b07432e7cb55",
+  "date": "2026-12-11T04:31:27+00:00"
  },
  "/sound-and-video/binaural-beats/": {
   "hash": "71391670ac5b1472",
@@ -1676,8 +1716,8 @@
   "date": "2026-12-11T02:39:35+00:00"
  },
  "/sound-and-video/long-video/": {
-  "hash": "a211e5bae3d781bc",
-  "date": "2026-12-11T02:39:35+00:00"
+  "hash": "b40f7d2c1545b485",
+  "date": "2026-12-11T04:31:27+00:00"
  },
  "/sound-and-video/photo-with-camera/": {
   "hash": "d167e8b569378f5e",
@@ -1700,16 +1740,16 @@
   "date": "2026-12-11T02:39:35+00:00"
  },
  "/sound-and-video/pitches-in-recording/": {
-  "hash": "4f93ef58165b2a7c",
-  "date": "2026-12-11T02:39:35+00:00"
+  "hash": "0793acd4e48c1a85",
+  "date": "2026-12-11T04:31:27+00:00"
  },
  "/sound-and-video/play-recording-backwards/": {
   "hash": "95d86a4bcf0cdf04",
   "date": "2026-12-11T02:39:35+00:00"
  },
  "/sound-and-video/quiet-recording-as-loud/": {
-  "hash": "933afd83b769e685",
-  "date": "2026-12-11T02:39:35+00:00"
+  "hash": "fd643db218463686",
+  "date": "2026-12-11T04:31:27+00:00"
  },
  "/sound-and-video/record-video-yourself/": {
   "hash": "43beffe09f3fe169",
@@ -1740,8 +1780,8 @@
   "date": "2026-12-11T02:39:35+00:00"
  },
  "/sound-and-video/speed-up-or-slow-down/": {
-  "hash": "1c49139f7c918ebc",
-  "date": "2026-12-11T02:39:35+00:00"
+  "hash": "2137164e951c94d0",
+  "date": "2026-12-11T04:31:27+00:00"
  },
  "/sound-and-video/telephone-keypad-tones/": {
   "hash": "1b77efbda2831630",
@@ -1768,12 +1808,12 @@
   "date": "2026-12-11T02:39:35+00:00"
  },
  "/sound-and-video/voice-recorder/": {
-  "hash": "a6d4f0b55f12f078",
-  "date": "2026-12-11T02:39:35+00:00"
+  "hash": "f1f83f5324523fc4",
+  "date": "2026-12-11T04:31:27+00:00"
  },
  "/tables/": {
-  "hash": "040f5f39859abf3a",
-  "date": "2026-12-11T02:39:35+00:00"
+  "hash": "ad87d19c336ce26f",
+  "date": "2026-12-11T04:31:27+00:00"
  },
  "/tables/address-labels/": {
   "hash": "10fe223c9244da62",
@@ -1784,8 +1824,8 @@
   "date": "2026-12-11T02:39:35+00:00"
  },
  "/tables/chart-from-spreadsheet/": {
-  "hash": "fe19fd720b5a4864",
-  "date": "2026-12-11T02:39:35+00:00"
+  "hash": "ae089294c44ea3cd",
+  "date": "2026-12-11T04:31:27+00:00"
  },
  "/tables/check-spreadsheet-file-for-problems/": {
   "hash": "1e6197e6f5aedaa9",
@@ -1943,9 +1983,57 @@
   "hash": "76c42fdc286c7103",
   "date": "2026-12-11T02:39:35+00:00"
  },
+ "/test-and-measure/": {
+  "hash": "098ebed1fbfe8076",
+  "date": "2026-12-11T04:32:07+00:00"
+ },
+ "/test-and-measure/loud-around-you/": {
+  "hash": "18209be23eaef2a8",
+  "date": "2026-12-11T04:31:27+00:00"
+ },
+ "/test-and-measure/ring-size/": {
+  "hash": "8d18f8d9ddf2c62f",
+  "date": "2026-12-11T04:51:20+00:00"
+ },
+ "/test-and-measure/screen-as-ruler/": {
+  "hash": "1282874c3bc8a6ab",
+  "date": "2026-12-11T04:51:20+00:00"
+ },
+ "/test-and-measure/screens-real-size/": {
+  "hash": "cb6625d7a3933fb2",
+  "date": "2026-12-11T04:51:20+00:00"
+ },
+ "/test-and-measure/screens-refresh-rate/": {
+  "hash": "10ec3bfcba4a100b",
+  "date": "2026-12-11T04:31:27+00:00"
+ },
+ "/test-and-measure/test-every-key-on-keyboard/": {
+  "hash": "69b21ddad6e90c36",
+  "date": "2026-12-11T04:31:27+00:00"
+ },
+ "/test-and-measure/test-game-controller/": {
+  "hash": "8cb5565ef410412d",
+  "date": "2026-12-11T04:51:20+00:00"
+ },
+ "/test-and-measure/test-mouse-buttons-and-wheel/": {
+  "hash": "68d91b5007ff7213",
+  "date": "2026-12-11T04:31:27+00:00"
+ },
+ "/test-and-measure/test-reaction-time/": {
+  "hash": "deb4da61afb289b1",
+  "date": "2026-12-11T04:31:27+00:00"
+ },
+ "/test-and-measure/test-typing-speed/": {
+  "hash": "96a2ceff95043e3b",
+  "date": "2026-12-11T04:31:27+00:00"
+ },
+ "/test-and-measure/tune-instrument/": {
+  "hash": "25fbaf721847435c",
+  "date": "2026-12-11T04:31:27+00:00"
+ },
  "/writing/": {
-  "hash": "2e78d1ad223bcd8e",
-  "date": "2026-12-09T20:37:20+00:00"
+  "hash": "bbb0e137f3480a19",
+  "date": "2026-12-11T04:31:27+00:00"
  },
  "/writing/add-line-numbers/": {
   "hash": "5e5b41111d4be6bf",
@@ -2040,8 +2128,8 @@
   "date": "2026-12-09T20:37:20+00:00"
  },
  "/writing/large-print/": {
-  "hash": "ab396b87e594dbd7",
-  "date": "2026-12-11T02:39:35+00:00"
+  "hash": "a858aca8c4d25bc8",
+  "date": "2026-12-11T04:31:27+00:00"
  },
  "/writing/list-links-in-markdown/": {
   "hash": "acf46eaa601174b9",
@@ -2088,8 +2176,8 @@
   "date": "2026-12-11T02:39:35+00:00"
  },
  "/writing/reading-time/": {
-  "hash": "fc6d874ac4303bf1",
-  "date": "2026-12-09T20:37:20+00:00"
+  "hash": "e48cb6433435e716",
+  "date": "2026-12-11T04:31:27+00:00"
  },
  "/writing/remove-duplicate-lines/": {
   "hash": "47b458ac8c3bccee",
@@ -2180,7 +2268,7 @@
   "date": "2026-12-09T20:37:20+00:00"
  },
  "/writing/words-typed-twice/": {
-  "hash": "69e9d739d9cee8ed",
-  "date": "2026-12-11T02:39:35+00:00"
+  "hash": "c535c04d9574cd1a",
+  "date": "2026-12-11T04:31:27+00:00"
  }
 }

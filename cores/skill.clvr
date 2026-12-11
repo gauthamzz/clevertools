@@ -1,0 +1,356 @@
+@limits(heap = 1024 MiB)
+// CleverHub skill core: scoring for the typing test and the reaction time test (jobs/skill.js).
+// Pure: bytes and numbers in, numbers out. Compiled by cores/build.sh to app/cores/skill.mjs (+ .wasm).
+//
+// Packing used by the exports (all numbers are 32-bit little-endian):
+//   pair:    [length of a: U32][a bytes][b bytes]                 two texts in one Bytes
+//   numbers: [U32][U32]…                                          reaction times in ms
+//   keys:    [key: U8][ms: U32] repeated (5 bytes a record)       time taken before each correct key
+// Texts are ASCII symbols: jobs/skill.js turns curly quotes into plain ones and every other
+// non-ASCII character into 127, which never matches a passage character.
+
+// ── Small helpers ───────────────────────────────────────────
+fun minU(a: U64, b: U64): U64 = if (a < b) a else b
+fun maxU(a: U64, b: U64): U64 = if (a > b) a else b
+fun min3(a: U32, b: U32, c: U32): U32 = if (a <= b && a <= c) a else if (b <= c) b else c
+
+fun get32(b: &Bytes, i: U64): U32 {
+  val k = i * 4u64
+  b[k].toU32() | (b[k + 1u64].toU32() << 8u32) | (b[k + 2u64].toU32() << 16u32) | (b[k + 3u64].toU32() << 24u32)
+}
+fun set32(b: &mut Bytes, i: U64, v: U32) {
+  val k = i * 4u64
+  b[k] = v.truncU8()
+  b[k + 1u64] = (v >> 8u32).truncU8()
+  b[k + 2u64] = (v >> 16u32).truncU8()
+  b[k + 3u64] = (v >> 24u32).truncU8()
+}
+fun push32(b: &mut Buf<U8>, v: U32) { b.push(v.truncU8()); b.push((v >> 8u32).truncU8()); b.push((v >> 16u32).truncU8()); b.push((v >> 24u32).truncU8()) }
+fun count32(b: &Bytes): U64 = b.len / 4u64
+
+// Two texts packed as a pair. A broken pair (too short, or a length past the end) reads as two empty texts.
+fun pairOk(p: &Bytes): Bool = p.len >= 4u64 && get32(p, 0u64).toU64() <= p.len - 4u64
+fun firstOf(p: &Bytes): Bytes {
+  var o = Bytes()
+  if (!pairOk(p)) { return o }
+  val n = get32(p, 0u64).toU64()
+  for (i in 0u64 until n) { o.push(p[4u64 + i]) }
+  o
+}
+fun secondOf(p: &Bytes): Bytes {
+  var o = Bytes()
+  if (!pairOk(p)) { return o }
+  val n = get32(p, 0u64).toU64()
+  for (i in 4u64 + n until p.len) { o.push(p[i]) }
+  o
+}
+fun pack(a: &Bytes, b: &Bytes): Bytes {
+  var o = Bytes()
+  push32(o, a.len.truncU32())
+  o.append(a)
+  o.append(b)
+  o
+}
+
+// ── Edit distance (Levenshtein) ─────────────────────────────
+// The fewest single-character insertions, deletions and substitutions that turn a into b.
+// Wagner–Fischer with two rows of U32 kept in Bytes (no allocation inside the loops).
+fun lev(a: &Bytes, b: &Bytes): U32 {
+  val m = b.len
+  var prev = Bytes.zeros((m + 1u64) * 4u64)
+  var cur = Bytes.zeros((m + 1u64) * 4u64)
+  for (j in 0u64 until m + 1u64) { set32(prev, j, j.truncU32()) }
+  for (i in 0u64 until a.len) {
+    set32(cur, 0u64, (i + 1u64).truncU32())
+    val ca = a[i]
+    for (j in 0u64 until m) {
+      val sub = get32(prev, j) + (if (ca == b[j]) 0u32 else 1u32)
+      set32(cur, j + 1u64, min3(sub, get32(prev, j + 1u64) + 1u32, get32(cur, j) + 1u32))
+    }
+    val t = prev
+    prev = cur
+    cur = t
+  }
+  get32(prev, m)
+}
+
+// Typing: the typed text against the passage, where the passage may stop anywhere (the person
+// had not finished it). Rows are the typed characters, columns the passage; the answer is the
+// smallest value in the last row: the fewest edits that turn the typed text into some start of the passage.
+// So a skipped letter costs 1, not 1 for every character after it.
+fun prefixLev(target: &Bytes, typed: &Bytes): U32 {
+  val m = minU(target.len, typed.len + 64u64)
+  var prev = Bytes.zeros((m + 1u64) * 4u64)
+  var cur = Bytes.zeros((m + 1u64) * 4u64)
+  for (j in 0u64 until m + 1u64) { set32(prev, j, j.truncU32()) }
+  for (i in 0u64 until typed.len) {
+    set32(cur, 0u64, (i + 1u64).truncU32())
+    val ca = typed[i]
+    for (j in 0u64 until m) {
+      val sub = get32(prev, j) + (if (ca == target[j]) 0u32 else 1u32)
+      set32(cur, j + 1u64, min3(sub, get32(prev, j + 1u64) + 1u32, get32(cur, j) + 1u32))
+    }
+    val t = prev
+    prev = cur
+    cur = t
+  }
+  var best = get32(prev, 0u64)
+  for (j in 1u64 until m + 1u64) { if (get32(prev, j) < best) { best = get32(prev, j) } }
+  best
+}
+
+// The same distance by the plain recursion over every start of the passage (the spec for the laws).
+fun prefixLevSlow(target: &Bytes, typed: &Bytes): U32 {
+  var best = lev(typed, b"")
+  for (j in 1u64 until target.len + 1u64) {
+    var pre = Bytes()
+    for (k in 0u64 until j) { pre.push(target[k]) }
+    val d = lev(typed, pre)
+    if (d < best) { best = d }
+  }
+  best
+}
+
+/// Edit distance between the two texts of a pair.
+export fun editDistance(p: &Bytes): U32 = lev(firstOf(p), secondOf(p))
+/// Mistakes left in the typed text (second of the pair) against the passage (first), which may be unfinished.
+export fun typingErrors(p: &Bytes): U32 = prefixLev(firstOf(p), secondOf(p))
+
+// ── Speed and accuracy, in fixed point ──────────────────────
+// Words per minute × 100, with 5 characters counted as one word: chars / 5 / (ms / 60000) × 100.
+// Stops at the largest U32 rather than wrapping (only for impossible speeds: thousands of characters in a millisecond).
+fun wpm100(chars: U32, ms: U32): U32 {
+  if (ms == 0u32) { return 0u32 }
+  val q = chars.toU64() * 1200000u64 / ms.toU64()
+  if (q > 0xFFFFFFFFu64) 0xFFFFFFFFu32 else q.truncU32()
+}
+// Net speed: every mistake left in takes off a word (5 characters).
+fun netWpm100(chars: U32, errs: U32, ms: U32): U32 =
+  if (errs.toU64() * 5u64 >= chars.toU64()) 0u32 else wpm100(chars - errs * 5u32, ms)
+// Accuracy in hundredths of a percent (10000 = 100%): good keys out of all keys. No keys = 100%.
+fun accuracyBp(good: U32, total: U32): U32 =
+  if (total == 0u32) 10000u32 else if (good >= total) 10000u32 else (good.toU64() * 10000u64 / total.toU64()).truncU32()
+
+/// Gross words per minute × 100.
+export fun speed(chars: U32, ms: U32): U32 = wpm100(chars, ms)
+/// Net words per minute × 100 (mistakes left in take off a word each).
+export fun netSpeed(chars: U32, errs: U32, ms: U32): U32 = netWpm100(chars, errs, ms)
+/// Accuracy in hundredths of a percent.
+export fun accuracy(good: U32, total: U32): U32 = accuracyBp(good, total)
+
+/// Everything for one typing result, from the pair (passage, typed), the keys pressed (including
+/// ones later rubbed out), the mistakes rubbed out, and the time. Returns 7 U32s:
+///   [mistakes left, characters typed, good characters, gross wpm×100, net wpm×100, accuracy bp, mistakes rubbed out]
+/// Accuracy counts every key that made a character: the good characters left, out of everything typed
+/// including what was rubbed out.
+export fun typingScore(p: &Bytes, keys: U32, fixed: U32, ms: U32): Bytes {
+  val typed = secondOf(p)
+  val n = typed.len.truncU32()
+  val errs = prefixLev(firstOf(p), typed)
+  val good = if (errs >= n) 0u32 else n - errs
+  val total = if (keys < n) n else keys
+  var o = Bytes()
+  push32(o, errs)
+  push32(o, n)
+  push32(o, good)
+  push32(o, wpm100(n, ms))
+  push32(o, netWpm100(n, errs, ms))
+  push32(o, accuracyBp(good, total))
+  push32(o, fixed)
+  o
+}
+
+// ── Slowest keys ─────────────────────────────────────────────
+// Records of [key U8][ms U32]. Per key (ASCII 33..126; spaces and others are left out): count and total.
+// Returns up to `top` records [key U32][count U32][mean ms U32], slowest mean first, only keys seen at least `least` times.
+fun keyMs(r: &Bytes, k: U64): U32 {
+  val o = k * 5u64
+  r[o + 1u64].toU32() | (r[o + 2u64].toU32() << 8u32) | (r[o + 3u64].toU32() << 16u32) | (r[o + 4u64].toU32() << 24u32)
+}
+export fun slowKeys(r: &Bytes, least: U32, top: U32): Bytes {
+  var cnt = Bytes.zeros(128u64 * 4u64)
+  var sum = Bytes.zeros(128u64 * 8u64)
+  val recs = r.len / 5u64
+  for (k in 0u64 until recs) {
+    val key = r[k * 5u64]
+    if (key >= 33u8 && key <= 126u8) {
+      val i = key.toU64()
+      set32(cnt, i, get32(cnt, i) +% 1u32)
+      // 64-bit sum kept as two U32 halves
+      val lo = get32(sum, i * 2u64)
+      val ms = keyMs(r, k)
+      val nlo = lo +% ms
+      set32(sum, i * 2u64, nlo)
+      if (nlo < lo) { set32(sum, i * 2u64 + 1u64, get32(sum, i * 2u64 + 1u64) +% 1u32) }
+    }
+  }
+  // means
+  var mean = Bytes.zeros(128u64 * 4u64)
+  for (i in 0u64 until 128u64) {
+    val c = get32(cnt, i)
+    if (c > 0u32) {
+      val s = get32(sum, i * 2u64).toU64() | (get32(sum, i * 2u64 + 1u64).toU64() << 32u64)
+      set32(mean, i, (s / c.toU64()).truncU32())
+    }
+  }
+  // pick the slowest, one at a time (128 keys at most)
+  var used = Bytes.zeros(128u64)
+  var o = Bytes()
+  var more = true
+  var picked = 0u32
+  while (more && picked < top) decreases (top - picked) {
+    var bi = 128u64
+    for (i in 0u64 until 128u64) {
+      if (used[i] == 0u8 && get32(cnt, i) >= least && get32(cnt, i) > 0u32) {
+        if (bi == 128u64 || get32(mean, i) > get32(mean, bi)) { bi = i }
+      }
+    }
+    if (bi == 128u64) { more = false } else {
+      used[bi] = 1u8
+      push32(o, bi.truncU32())
+      push32(o, get32(cnt, bi))
+      push32(o, get32(mean, bi))
+      picked = picked + 1u32
+    }
+  }
+  o
+}
+
+// ── Reaction times ──────────────────────────────────────────
+// The numbers in order, smallest first (insertion sort: a handful of tries).
+fun sorted32(v: &Bytes): Bytes {
+  val n = count32(v)
+  var o = Bytes.zeros(n * 4u64)
+  for (i in 0u64 until n) { set32(o, i, get32(v, i)) }
+  for (i in 1u64 until n) {
+    val x = get32(o, i)
+    var j = i
+    while (j > 0u64 && get32(o, j - 1u64) > x) decreases (j) { set32(o, j, get32(o, j - 1u64)); j = j - 1u64 }
+    set32(o, j, x)
+  }
+  o
+}
+// Halfway between two numbers, rounded down, without overflow.
+fun mid(a: U32, b: U32): U32 = if (a <= b) a + (b - a) / 2u32 else b + (a - b) / 2u32
+fun meanOf(s: &Bytes, from: U64, to: U64): U32 {
+  if (to <= from) { return 0u32 }
+  var t = 0u64
+  for (i in from until to) { t = t + get32(s, i).toU64() }
+  val n = to - from
+  ((t + n / 2u64) / n).truncU32()
+}
+
+/// Reaction statistics from U32 ms values. Returns 6 U32s:
+///   [count, mean, median, best (smallest), worst (largest), trimmed mean (without the best and worst when there are 5 or more)]
+/// All zero when there are no values. Means are rounded to the nearest ms.
+export fun reactStats(v: &Bytes): Bytes {
+  val s = sorted32(v)
+  val n = count32(s)
+  var o = Bytes()
+  if (n == 0u64) { for (i in 0u64 until 6u64) { push32(o, 0u32) }; return o }
+  val med = if (n % 2u64 == 1u64) get32(s, n / 2u64) else mid(get32(s, n / 2u64 - 1u64), get32(s, n / 2u64))
+  push32(o, n.truncU32())
+  push32(o, meanOf(s, 0u64, n))
+  push32(o, med)
+  push32(o, get32(s, 0u64))
+  push32(o, get32(s, n - 1u64))
+  push32(o, if (n >= 5u64) meanOf(s, 1u64, n - 1u64) else meanOf(s, 0u64, n))
+  o
+}
+
+// ══ Laws ═══════════════════════════════════════════════════
+// Short texts made from a few letters, so that random tests often hit equal and nearly equal texts.
+fun small(t: &Bytes, k: U64): Bytes {
+  var o = Bytes()
+  for (i in 0u64 until minU(t.len, k)) { o.push(97u8 + t[i] % 4u8) }
+  o
+}
+fun eqB(a: &Bytes, b: &Bytes): Bool {
+  if (a.len != b.len) { return false }
+  for (i in 0u64 until a.len) { if (a[i] != b[i]) { return false } }
+  true
+}
+fun drop1(t: &Bytes, at: U64): Bytes { var o = Bytes(); for (i in 0u64 until t.len) { if (i != at) { o.push(t[i]) } }; o }
+
+// Proven for every input (bit-vector proofs):
+// Speed never falls when more characters are typed in the same time.
+law speed_monotone(a: U32, b: U32, ms: U32): a > b || wpm100(a, ms) <= wpm100(b, ms)
+// (Tested on random inputs: a 64-bit division is too slow for the solver to prove.)
+// Mistakes never make the net speed higher than the gross speed.
+law net_not_above_gross(c: U32, e: U32, ms: U32): netWpm100(c, e, ms) <= wpm100(c, ms)
+// (Tested on random inputs: a 64-bit division is too slow for the solver to prove.)
+// Accuracy is between 0 and 100%, and is exactly 100% when every key was good.
+law accuracy_bounds(g: U32, t: U32): accuracyBp(g, t) <= 10000u32 && (g < t || accuracyBp(g, t) == 10000u32)
+  proof by bv(timeout = 600)
+// Halfway between two numbers lies between them (the median of an even count).
+law mid_between(a: U32, b: U32): (a > b || (a <= mid(a, b) && mid(a, b) <= b)) && (a <= b || (b <= mid(a, b) && mid(a, b) <= a))
+  proof by bv
+// 60 words a minute: 300 characters in one minute.
+law speed_known(): wpm100(300u32, 60000u32) == 6000u32 && wpm100(0u32, 60000u32) == 0u32 && wpm100(5u32, 0u32) == 0u32
+  proof by decide
+
+// Tested on random inputs:
+// Identical texts: no mistakes, 100% accuracy.
+law same_text_no_errors(t: Bytes): lev(t, t) == 0u32 && prefixLev(t, t) == 0u32
+  && get32(typingScore(pack(t, t), t.len.truncU32(), 0u32, 60000u32), 0u64) == 0u32
+  && get32(typingScore(pack(t, t), t.len.truncU32(), 0u32, 60000u32), 5u64) == 10000u32
+// Edit distance is symmetric.
+law distance_symmetric(a: Bytes, b: Bytes): lev(small(a, 24u64), small(b, 24u64)) == lev(small(b, 24u64), small(a, 24u64))
+  && lev(a, b) == lev(b, a)
+// It is at most the longer length, at least the difference in lengths, and 0 only for equal texts.
+law distance_bounds(a: Bytes, b: Bytes): lev(a, b).toU64() <= maxU(a.len, b.len)
+  && lev(a, b).toU64() + minU(a.len, b.len) >= maxU(a.len, b.len)
+  && ((lev(small(a, 6u64), small(b, 6u64)) == 0u32) == eqB(small(a, 6u64), small(b, 6u64)))
+// Triangle: going through a third text is never shorter.
+law distance_triangle(a: Bytes, b: Bytes, c: Bytes): lev(small(a, 16u64), small(c, 16u64)) <= lev(small(a, 16u64), small(b, 16u64)) + lev(small(b, 16u64), small(c, 16u64))
+// One letter left out costs exactly one mistake, unless what is left still reads as a start of the passage
+// (the person stopped early: "hello" typed as "hell"), which costs none.
+fun startsWith(a: &Bytes, b: &Bytes): Bool { if (b.len > a.len) { return false }; for (i in 0u64 until b.len) { if (a[i] != b[i]) { return false } }; true }
+fun skipCost(t: &Bytes, k: U8): Bool {
+  val p = small(t, 40u64)
+  val d = drop1(p, k.toU64() % minU(t.len, 40u64))
+  prefixLev(p, d) == (if (startsWith(p, d)) 0u32 else 1u32)
+}
+law skip_costs_one(t: Bytes, k: U8): t.len < 2u64 || skipCost(t, k)
+// The unfinished-passage distance equals the slow definition: the smallest distance to any start of the passage.
+law prefix_matches_slow(a: Bytes, b: Bytes): prefixLev(small(a, 20u64), small(b, 12u64)) == prefixLevSlow(small(a, 20u64), small(b, 12u64))
+// Pairs come apart into the same two texts.
+law pair_round_trip(a: Bytes, b: Bytes): eqB(firstOf(pack(a, b)), a) && eqB(secondOf(pack(a, b)), b)
+// The score adds up: good + mistakes left = characters typed (when there are fewer mistakes than characters).
+law score_adds_up(a: Bytes, b: Bytes): get32(typingScore(pack(small(a, 30u64), small(b, 30u64)), 0u32, 0u32, 1000u32), 0u64) > get32(typingScore(pack(small(a, 30u64), small(b, 30u64)), 0u32, 0u32, 1000u32), 1u64)
+  || get32(typingScore(pack(small(a, 30u64), small(b, 30u64)), 0u32, 0u32, 1000u32), 0u64) + get32(typingScore(pack(small(a, 30u64), small(b, 30u64)), 0u32, 0u32, 1000u32), 2u64) == small(b, 30u64).len.truncU32()
+
+// Reaction stats: the median, both means and the trimmed mean lie between the best and the worst,
+// and the order the tries came in does not matter.
+fun statsOk(v: &Bytes): Bool {
+  val s = reactStats(v)
+  if (count32(v) == 0u64) { return get32(s, 0u64) == 0u32 && get32(s, 2u64) == 0u32 }
+  val lo = get32(s, 3u64)
+  val hi = get32(s, 4u64)
+  get32(s, 0u64).toU64() == count32(v) && lo <= hi
+    && lo <= get32(s, 2u64) && get32(s, 2u64) <= hi
+    && lo <= get32(s, 1u64) && get32(s, 1u64) <= hi
+    && lo <= get32(s, 5u64) && get32(s, 5u64) <= hi
+}
+fun rev32(v: &Bytes): Bytes { val n = count32(v); var o = Bytes(); for (i in 0u64 until n) { push32(o, get32(v, n - 1u64 - i)) }; o }
+// Small ms values (0..4095) so means and sums are realistic.
+fun msList(t: &Bytes): Bytes { var o = Bytes(); for (i in 0u64 until t.len / 2u64) { push32(o, (t[2u64 * i].toU32() | (t[2u64 * i + 1u64].toU32() << 8u32)) & 4095u32) }; o }
+law react_median_between(t: Bytes): statsOk(msList(t)) && statsOk(t)
+law react_order_free(t: Bytes): eqB(reactStats(msList(t)), reactStats(rev32(msList(t))))
+fun sortedOk(v: &Bytes): Bool { val s = sorted32(v); if (s.len != count32(v) * 4u64) { return false }; for (i in 1u64 until count32(s)) { if (get32(s, i - 1u64) > get32(s, i)) { return false } }; true }
+law sort_sorted(t: Bytes): sortedOk(msList(t)) && sortedOk(t)
+law react_known(): get32(reactStats(msList(x"fa002c01c800e6000401")), 2u64) == 250u32 && get32(reactStats(msList(x"fa002c01c800e6000401")), 3u64) == 200u32
+  proof by decide
+
+// Slowest keys: sorted slowest first, never more than asked, and every key counted at least `least` times.
+fun slowOk(r: &Bytes, least: U32, top: U32): Bool {
+  val o = slowKeys(r, least, top)
+  val n = o.len / 12u64
+  if (n > top.toU64()) { return false }
+  for (i in 0u64 until n) {
+    if (get32(o, i * 3u64 + 1u64) < least || get32(o, i * 3u64 + 1u64) == 0u32) { return false }
+    if (i > 0u64 && get32(o, i * 3u64 - 1u64) < get32(o, i * 3u64 + 2u64)) { return false }
+  }
+  true
+}
+law slow_keys_sorted(r: Bytes, least: U8, top: U8): slowOk(r, (least % 4u8).toU32(), (top % 8u8).toU32())

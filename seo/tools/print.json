@@ -1,0 +1,14 @@
+{
+  "hub": {
+    "title": "Free things to print: calendars, Sudoku, maths sheets and graph paper",
+    "description": "{n} free things to print: a calendar for any month or year, Sudoku puzzles, maths practice for children, graph paper, a big poster from a photo and tournament schedules. Made on this computer.",
+    "lede": "{n} free things to print: calendars, puzzles, practice sheets, graph paper, posters and schedules. Each one is a ready-to-print PDF.",
+    "question": "What can I print here?",
+    "intro": [
+      "For a calendar to put on the wall, print a month or a whole year, with room to write in each day. For something to do, print Sudoku puzzles in large type, with the answers on the last page. For children, print maths practice sheets: adding, taking away, times and dividing, with an answer sheet.",
+      "To print a photo bigger than one sheet, print it across several sheets and stick them together. For a club or a family game, make a round-robin schedule or a knockout bracket. Every page is made as a PDF on this computer, ready for any printer."
+    ],
+    "top": ["print-calendar", "puzzle-sudoku-print", "print-maths", "print-grid", "print-poster", "plan-round-robin"]
+  },
+  "tools": {}
+}

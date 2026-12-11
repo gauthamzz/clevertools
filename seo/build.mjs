@@ -92,8 +92,10 @@ const HUB = {
   social: { noun: 'social media tools', h1: 'Social media tools' }, calc: { noun: 'calculators and converters', h1: 'Calculators and converters: numbers, dates and money' },
   files: { noun: 'file and folder tools', h1: 'File and folder tools' }, safety: { noun: 'password and privacy tools', h1: 'Password and privacy tools' },
   media: { noun: 'sound and video tools', h1: 'Sound and video tools' },
+  check: { noun: 'tools to test and measure', h1: 'Test your keyboard, screen and more, and measure things' },
+  print: { noun: 'things to print', h1: 'Things to print: calendars, puzzles, worksheets and more' },
 };
-const APPCAT = { pdf: 'UtilitiesApplication', photo: 'MultimediaApplication', text: 'UtilitiesApplication', data: 'BusinessApplication', dev: 'DeveloperApplication', design: 'DesignApplication', social: 'SocialNetworkingApplication', calc: 'UtilitiesApplication', files: 'UtilitiesApplication', safety: 'SecurityApplication', media: 'MultimediaApplication' };
+const APPCAT = { pdf: 'UtilitiesApplication', photo: 'MultimediaApplication', text: 'UtilitiesApplication', data: 'BusinessApplication', dev: 'DeveloperApplication', design: 'DesignApplication', social: 'SocialNetworkingApplication', calc: 'UtilitiesApplication', files: 'UtilitiesApplication', safety: 'SecurityApplication', media: 'MultimediaApplication', check: 'UtilitiesApplication', print: 'UtilitiesApplication' };
 
 // Share pictures made by seo/og.mjs (seo/og/<key>.jpg): the tool's own, else its hub's, else the home one
 const OG_DIR = join(SEO, 'og'), hasOg = k => existsSync(join(OG_DIR, `${k}.jpg`));

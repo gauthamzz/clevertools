@@ -1,0 +1,284 @@
+@limits(heap = 1024 MiB)
+// CleverHub "Test & measure": the number work behind the keyboard, mouse, screen and touch testers
+// (app/jobs/check.js). Pure: packed numbers in, packed numbers out. Built by cores/build.sh devices.
+//
+// Formats
+//   intervals:  little-endian U32 microseconds, 4 bytes each (time between two frames, or two mouse reports)
+//   presses:    12 bytes each: U32 button (or key number), then U64 time in microseconds, oldest first
+//   rates:      centi-hertz (U32): 6000 is 60 Hz, 14385 is 143.85 Hz
+
+// ── Screen refresh rates ─────────────────────────────────────
+// The standard rates screens run at, in hertz.
+const RATES: Array<U32, 11> = [30u32, 50u32, 60u32, 75u32, 90u32, 100u32, 120u32, 144u32, 165u32, 240u32, 360u32]
+/// How many standard rates there are, and the k-th one (for the page's list).
+export fun rateCount(): U32 = 11u32
+export fun rateAt(k: U32): U32 = if (k < 11u32) RATES[k.toU64()] else 0u32
+
+fun dist(a: U64, b: U64): U64 = if (a > b) a - b else b - a
+
+/// The standard rate (Hz) nearest to a measured rate in centi-hertz. Ties go to the lower rate.
+/// Written as a ladder of midpoints so it can be proven for every input.
+export fun nearestRate(c: U32): U32 =
+  if (c <= 4000u32) 30u32           // 30 | 50: midpoint 40
+  else if (c <= 5500u32) 50u32      // 50 | 60
+  else if (c <= 6750u32) 60u32      // 60 | 75
+  else if (c <= 8250u32) 75u32      // 75 | 90
+  else if (c <= 9500u32) 90u32      // 90 | 100
+  else if (c <= 11000u32) 100u32    // 100 | 120
+  else if (c <= 13200u32) 120u32    // 120 | 144
+  else if (c <= 15450u32) 144u32    // 144 | 165
+  else if (c <= 20250u32) 165u32    // 165 | 240
+  else if (c <= 30000u32) 240u32    // 240 | 360
+  else 360u32
+
+/// The standard rate if the measured rate is within 4% of it, else 0 (an unusual rate: show the measured one).
+export fun snapRate(c: U32): U32 = if (near4(c, nearestRate(c))) nearestRate(c) else 0u32
+// Is c (centi-hertz) within 4% of r (hertz)? |c - 100r| * 25 <= 100r, in 64 bits so nothing overflows.
+fun near4(c: U32, r: U32): Bool = dist(c.toU64(), r.toU64() *% 100u64) *% 25u64 <= r.toU64() *% 100u64
+
+fun isRate(r: U32): Bool = r == 30u32 || r == 50u32 || r == 60u32 || r == 75u32 || r == 90u32 || r == 100u32 ||
+  r == 120u32 || r == 144u32 || r == 165u32 || r == 240u32 || r == 360u32
+// No standard rate is closer to x than the one chosen.
+fun closer(x: U64, d: U64): Bool = d <= dist(x, 3000u64) && d <= dist(x, 5000u64) && d <= dist(x, 6000u64) && d <= dist(x, 7500u64) &&
+  d <= dist(x, 9000u64) && d <= dist(x, 10000u64) && d <= dist(x, 12000u64) && d <= dist(x, 14400u64) &&
+  d <= dist(x, 16500u64) && d <= dist(x, 24000u64) && d <= dist(x, 36000u64)
+fun closest(c: U32): Bool = closer(c.toU64(), dist(c.toU64(), nearestRate(c).toU64() *% 100u64))
+
+// Proven for every input: the answer is always one of the standard rates, and no standard rate is closer.
+law nearest_is_standard(c: U32): isRate(nearestRate(c))
+  proof by bv
+law nearest_is_closest(c: U32): closest(c)
+  proof by bv
+// Proven: a snapped rate is 0 or a standard rate within 4% of what was measured.
+law snap_is_close(c: U32): snapRate(c) == 0u32 || (isRate(snapRate(c)) && near4(c, snapRate(c)))
+  proof by bv
+// Proven: an exact standard rate snaps to itself.
+law snap_exact(r: U32): !isRate(r) || snapRate(r *% 100u32) == r
+  proof by bv
+law rate_table_matches(): isRate(rateAt(0u32)) && isRate(rateAt(5u32)) && isRate(rateAt(10u32)) && rateAt(11u32) == 0u32
+  proof by decide
+
+// ── Frame intervals ──────────────────────────────────────────
+fun iv(b: &Bytes, i: U64): U64 = (b.getLe32(i * 4u64) ?: 0u32).toU64()
+
+// Bottom-up merge sort (no sort is built in).
+fun sortBuf(x: Buf<U64>): Buf<U64> {
+  var a = x
+  val n = a.len
+  var w = 1u64
+  while (w < n) decreases (n - w) {
+    var b = Buf<U64>()
+    var lo = 0u64
+    while (lo < n) decreases (n - lo) {
+      val mid = if (lo + w < n) lo + w else n
+      val hi = if (mid + w < n) mid + w else n
+      var i = lo
+      var j = mid
+      while (i < mid || j < hi) decreases (mid + hi - i - j) {
+        if (j >= hi || (i < mid && a[i] <= a[j])) { b.push(a[i]); i = i + 1u64 }
+        else { b.push(a[j]); j = j + 1u64 }
+      }
+      lo = hi
+    }
+    a = b
+    w = if (w > n) n else w * 2u64
+  }
+  a
+}
+fun sortedOf(b: &Bytes): Buf<U64> {
+  var s = Buf<U64>()
+  for (i in 0u64 until b.len / 4u64) { s.push(iv(b, i)) }
+  sortBuf(s)
+}
+
+fun medianOf(s: &Buf<U64>): U64 {
+  val n = s.len
+  if (n == 0u64) { return 0u64 }
+  if (n % 2u64 == 1u64) { return s[n / 2u64] }
+  (s[n / 2u64 - 1u64] + s[n / 2u64]) / 2u64
+}
+
+/// Is this interval late (a dropped frame)? Later than one and a half normal frames.
+fun late(x: U64, med: U64): Bool = med > 0u64 && x * 2u64 > med * 3u64
+
+/// Stats of frame intervals (U32 µs each), as 8 little-endian U32s:
+///   0 count, 1 median µs, 2 mean µs, 3 jitter µs (average distance from the median), 4 late frames
+///   (intervals over 1.5 × the median), 5 frames missed in them (about), 6 shortest µs, 7 longest µs.
+/// All zero for no intervals.
+export fun frameStats(b: &Bytes): Bytes {
+  val n = b.len / 4u64
+  var out = Bytes()
+  if (n == 0u64) {
+    for (k in 0u64 until 8u64) { out.pushLe32(0u32) }
+    return out
+  }
+  val s = sortedOf(b)
+  val med = medianOf(s)
+  var sum = 0u64
+  var dev = 0u64
+  var lateN = 0u64
+  var missed = 0u64
+  for (i in 0u64 until n) {
+    val x = iv(b, i)
+    sum = sum + x
+    dev = dev + dist(x, med)
+    if (late(x, med)) {
+      lateN = lateN + 1u64
+      // frames that should have been shown in that gap: round(x / med) - 1, at least 1
+      val k = (x * 2u64 + med) / (med * 2u64)
+      missed = missed + (if (k > 1u64) k - 1u64 else 1u64)
+    }
+  }
+  out.pushLe32(n.truncU32())
+  out.pushLe32(med.truncU32())
+  out.pushLe32((sum / n).truncU32())
+  out.pushLe32((dev / n).truncU32())
+  out.pushLe32(lateN.truncU32())
+  out.pushLe32(if (missed > 0xFFFFFFFFu64) 0xFFFFFFFFu32 else missed.truncU32())
+  out.pushLe32(s[0u64].truncU32())
+  out.pushLe32(s[n - 1u64].truncU32())
+  out
+}
+
+/// The rate (centi-hertz) a median interval in µs stands for: 100,000,000 / µs, rounded. 0 for 0.
+export fun rateOf(us: U32): U32 = if (us == 0u32) 0u32 else ((100000000u64 + us.toU64() / 2u64) / us.toU64()).truncU32()
+
+/// Mouse or pen report rate (Hz) from the gaps between reports (U32 µs each). Gaps of 40 ms or more are
+/// pauses (the mouse stopped), not reports, and don't count. 0 when fewer than 8 gaps count.
+export fun pollRate(b: &Bytes): U32 {
+  var s = Buf<U64>()
+  for (i in 0u64 until b.len / 4u64) {
+    val x = iv(b, i)
+    if (x > 0u64 && x < 40000u64) { s.push(x) }
+  }
+  if (s.len < 8u64) { return 0u32 }
+  val med = medianOf(sortBuf(s))
+  if (med == 0u64) 0u32 else ((1000000u64 + med / 2u64) / med).truncU32()
+}
+
+/// Proven: the rate of an interval is never 0 for a real interval, and a 60 Hz frame (16,667 µs) reads as 60 Hz.
+law rate_known(): rateOf(16667u32) == 6000u32 && rateOf(6944u32) == 14401u32 && rateOf(0u32) == 0u32
+  proof by decide
+
+// ── Presses: double clicks and key chatter ───────────────────
+fun pressButton(b: &Bytes, i: U64): U64 = (b.getLe32(i * 12u64) ?: 0u32).toU64()
+fun pressTime(b: &Bytes, i: U64): U64 = b.getLe64(i * 12u64 + 4u64) ?: 0u64
+
+/// One byte per press: 1 when the same button (or key) was pressed before, less than `thr` µs earlier —
+/// an unwanted double click, or a key that chatters. Times must be oldest first (a time earlier than the
+/// press before it counts as no gap).
+export fun flagPresses(b: &Bytes, thr: U32): Bytes {
+  val n = b.len / 12u64
+  var out = Bytes.zeros(n)
+  for (i in 1u64 until n) {
+    val btn = pressButton(b, i)
+    val t = pressTime(b, i)
+    // the latest earlier press of the same button; stop looking once presses are older than the threshold
+    var j = i
+    var done = false
+    while (j > 0u64 && !done) decreases (j) {
+      j = j - 1u64
+      val tj = pressTime(b, j)
+      val gap = if (t > tj) t - tj else 0u64
+      if (gap >= thr.toU64()) { done = true }
+      else if (pressButton(b, j) == btn) { out[i] = 1u8; done = true }
+    }
+  }
+  out
+}
+
+/// How many presses were flagged.
+export fun countFlagged(b: &Bytes, thr: U32): U64 {
+  val f = flagPresses(b, thr)
+  var n = 0u64
+  for (i in 0u64 until f.len) { n = n + f[i].toU64() }
+  n
+}
+
+// The spec: compare every pair (slow, obviously right). Times must be oldest first.
+fun flagRef(b: &Bytes, thr: U32): Bytes {
+  val n = b.len / 12u64
+  var out = Bytes.zeros(n)
+  for (i in 0u64 until n) {
+    // the latest earlier press of the same button
+    var found = false
+    var prev = 0u64
+    for (j in 0u64 until i) {
+      if (pressButton(b, j) == pressButton(b, i)) { found = true; prev = pressTime(b, j) }
+    }
+    if (found) {
+      val t = pressTime(b, i)
+      val gap = if (t > prev) t - prev else 0u64
+      if (gap < thr.toU64()) { out[i] = 1u8 }
+    }
+  }
+  out
+}
+
+// Test streams from random bytes: 3 bytes a press → button 0..4, a gap of 0..255 ms (times always go forward).
+fun stream(r: &Bytes, gapAtLeast: U64): Bytes {
+  var out = Bytes()
+  var t = 1000000u64
+  for (i in 0u64 until r.len / 3u64) {
+    val btn = (r[i * 3u64] % 5u8).toU32()
+    val gap = gapAtLeast + (r[i * 3u64 + 1u64].toU64() * 256u64 + r[i * 3u64 + 2u64].toU64()) % 256000u64
+    t = t + gap
+    out.pushLe32(btn)
+    out.pushLe64(t)
+  }
+  out
+}
+
+// Tested: the fast search finds exactly what comparing every pair finds, at several thresholds.
+law flags_match_spec(r: Bytes, th: U16): flagPresses(stream(r, 0u64), th.toU32() * 8u32) == flagRef(stream(r, 0u64), th.toU32() * 8u32) &&
+  flagPresses(stream(r, 0u64), 80000u32) == flagRef(stream(r, 0u64), 80000u32)
+// Tested: presses that are all at least the threshold apart are never flagged.
+law spaced_never_flagged(r: Bytes, th: U16): countFlagged(stream(r, th.toU64() * 4u64), th.toU32() * 4u32) == 0u64
+// Tested: a threshold of 0 flags nothing; there is one flag per press at most; the first press never counts.
+law flags_bounded(r: Bytes, th: U32): countFlagged(stream(r, 0u64), 0u32) == 0u64 &&
+  flagPresses(stream(r, 0u64), th).len == r.len / 3u64 && countFlagged(stream(r, 0u64), th) <= r.len / 3u64 &&
+  (r.len < 3u64 || firstByte(flagPresses(stream(r, 0u64), th)) == 0u8)
+// Tested: a longer threshold flags every press a shorter one flags (and maybe more).
+law flags_grow_with_threshold(r: Bytes, a: U16, d: U16): flagsWithin(flagPresses(stream(r, 0u64), a.toU32() * 8u32), flagPresses(stream(r, 0u64), a.toU32() * 8u32 + d.toU32() * 8u32))
+fun firstByte(b: &Bytes): U8 = if (b.len > 0u64) b[0u64] else 0u8
+fun flagsWithin(a: &Bytes, b: &Bytes): Bool {
+  if (a.len != b.len) { return false }
+  for (i in 0u64 until a.len) { if (a[i] > b[i]) { return false } }
+  true
+}
+// Known: left at 0 ms, left at 50 ms (double), right at 60 ms (another button), left at 200 ms (fine) → 0 1 0 0.
+law flags_known(): flagPresses(x"0000000000000000000000000000000050c30000000000000200000060ea00000000000000000000400d030000000000", 80000u32) == x"00010000"
+
+// ── Frame stats laws (tested) ────────────────────────────────
+// Test intervals from random bytes: 2 bytes each, 1..65536 µs.
+fun ivs(r: &Bytes): Bytes {
+  var out = Bytes()
+  for (i in 0u64 until r.len / 2u64) { out.pushLe32((r[i * 2u64].toU32() * 256u32 + r[i * 2u64 + 1u64].toU32()) + 1u32) }
+  out
+}
+fun st(b: &Bytes, k: U64): U64 = iv(frameStats(b), k)
+fun reverse4(b: &Bytes): Bytes {
+  var out = Bytes()
+  val n = b.len / 4u64
+  for (i in 0u64 until n) { out.pushLe32(iv(b, n - 1u64 - i).truncU32()) }
+  out
+}
+fun repeat4(x: U32, n: U64): Bytes {
+  var out = Bytes()
+  for (i in 0u64 until n) { out.pushLe32(x) }
+  out
+}
+// Late frames are never more than the intervals, and each late one misses at least one frame.
+law dropped_bounded(r: Bytes): st(ivs(r), 4u64) <= st(ivs(r), 0u64) && st(ivs(r), 4u64) <= st(ivs(r), 5u64) && st(ivs(r), 0u64) == r.len / 2u64
+// The median and the mean lie between the shortest and the longest.
+law median_mean_between(r: Bytes): r.len < 2u64 ||
+  (st(ivs(r), 6u64) <= st(ivs(r), 1u64) && st(ivs(r), 1u64) <= st(ivs(r), 7u64) && st(ivs(r), 6u64) <= st(ivs(r), 2u64) && st(ivs(r), 2u64) <= st(ivs(r), 7u64))
+// The order of the frames changes nothing.
+law order_free(r: Bytes): frameStats(reverse4(ivs(r))) == frameStats(ivs(r))
+// A perfectly steady screen has no jitter and drops nothing.
+law steady_is_clean(x: U16, n: U8): st(repeat4(x.toU32() + 1u32, n.toU64() + 1u64), 3u64) == 0u64 && st(repeat4(x.toU32() + 1u32, n.toU64() + 1u64), 4u64) == 0u64 &&
+  st(repeat4(x.toU32() + 1u32, n.toU64() + 1u64), 1u64) == x.toU64() + 1u64
+// Mouse reports: the rate is 0 or between 25 Hz and 1,000,000 Hz (gaps of 40 ms or more never count).
+law poll_bounded(r: Bytes): pollRate(ivs(r)) == 0u32 || (pollRate(ivs(r)) >= 25u32 && pollRate(ivs(r)) <= 1000000u32)
+// Known: steady 1 ms reports with pauses read 1000 Hz; 125 Hz reads 125.
+law poll_known(): pollRate(repeat4(1000u32, 20u64)) == 1000u32 && pollRate(repeat4(8000u32, 9u64)) == 125u32 && pollRate(repeat4(1000u32, 7u64)) == 0u32

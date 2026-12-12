@@ -82,7 +82,7 @@ async function readZip(file) {
       const raw = new Uint8Array(await file.slice(start, start + csize).arrayBuffer());
       if (entry.encrypted) throw new Error(`“${leaf(name)}” is locked with a password. We can’t open password-protected ZIP folders.`);
       if (method === 0) return raw;
-      if (method === 8) { const { inflateSync } = await L.fflate(); return inflateSync(raw, { out: new Uint8Array(usize) }); }
+      if (method === 8) return (await L.zipkit()).inflateSync(raw, { out: new Uint8Array(usize) });
       throw new Error(`“${leaf(name)}” is packed in a way we can’t open yet. Try opening the ZIP folder on your computer.`);
     };
     // The same, as a Blob: a stored (not squeezed) file is just a slice of the ZIP, so nothing is read or copied
@@ -115,7 +115,7 @@ function readTar(bytes) {
     if (type === 'g') continue;
     name = paxPath || longName || name; paxPath = longName = null;
     const dir = type === '5' || name.endsWith('/');
-    out.push({ name, size: dir ? 0 : size, csize: size, date: (parseInt(str(136, 12).trim() || '0', 8) || 0) * 1000, dir, encrypted: false, data: async () => body });
+    out.push({ name, size: dir ? 0 : size, csize: size, date: (parseInt(str(136, 12).trim() || '0', 8) || 0) * 1000, dir, encrypted: false, data: async () => body, blob: async type => new Blob([body], { type }) });
   }
   if (!out.length) throw new Error('We couldn’t find any files inside. It may be damaged.');
   return out;
@@ -129,14 +129,14 @@ async function openArchive(it, progress) {
   if (u32(head, 0) === 0x04034b50 || u32(head, 0) === 0x06054b50) return { type: 'ZIP folder', entries: await readZip(it.file) };
   if (head[0] === 0x1f && head[1] === 0x8b) {
     progress?.(0.2, 'Unpacking…');
-    const { gunzipSync } = await L.fflate();
+    const { gunzipSync } = await L.zipkit();
     const raw = await L.bytes(it.file);
-    let data; try { data = gunzipSync(raw); } catch { throw new Error('We couldn’t unpack this file. It may be damaged, or not finished downloading.'); }
+    let data; try { data = await gunzipSync(raw); } catch { throw new Error('We couldn’t unpack this file. It may be damaged, or not finished downloading.'); }
     if (isTar(data)) return { type: 'compressed folder (.tar.gz)', entries: readTar(data) };
     // The original name is stored in the gzip header when there is one
     let name = it.name.replace(/\.(gz|gzip)$/i, '').replace(/\.tgz$/i, '.tar') || 'file';
     if (raw[3] & 8) { let p = 10; if (raw[3] & 4) p += 2 + u16(raw, 10); let q = p; while (q < raw.length && raw[q]) q++; const n = td.decode(raw.subarray(p, q)); if (n) name = leaf(n); }
-    return { type: 'compressed file (.gz)', entries: [{ name, size: data.length, csize: it.size, date: u32(raw, 4) * 1000 || it.file.lastModified, dir: false, data: async () => data }] };
+    return { type: 'compressed file (.gz)', entries: [{ name, size: data.length, csize: it.size, date: u32(raw, 4) * 1000 || it.file.lastModified, dir: false, data: async () => data, blob: async type => new Blob([data], { type }) }] };
   }
   if (e === 'tar' || isTar(new Uint8Array(await it.file.slice(0, 512).arrayBuffer()))) return { type: 'folder archive (.tar)', entries: readTar(await L.bytes(it.file)) };
   if (it.kind === 'rar') throw new Error('This is a RAR folder. We can only open ZIP, TAR and GZ folders for now.');
@@ -260,7 +260,7 @@ register({
   title: items => items.length > 1 ? `Put all ${items.length} in one ZIP folder` : 'Put it in a ZIP folder',
   helpFor: () => 'Easier to send or keep together',
   async run({ items, progress }) {
-    const { zipSync } = await L.fflate();
+    const Z = await L.zipkit();
     const entries = {}, crcs = {};
     for (const [i, it] of items.entries()) {
       progress(i / items.length * 0.8, `Adding ${it.name}…`);
@@ -270,8 +270,7 @@ register({
       entries[n] = [await L.bytes(it.file), { level: STORED.has(it.kind) ? 0 : 6, mtime: new Date(it.file.lastModified || Date.now()) }];
     }
     progress(0.85, 'Packing…');
-    const zipped = zipSync(entries);
-    const blob = new Blob([zipped], { type: 'application/zip' });
+    const blob = new Blob(await Z.zip(entries), { type: 'application/zip' });
     // After it is shown: read our own ZIP back and check every file against CleverLang's CRC-32
     const readBack = async () => {
       const back = await readZip(new File([blob], 'check.zip'));

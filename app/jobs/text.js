@@ -640,7 +640,24 @@ tool({
 const mdFit = (score, pasteScore) => items => (isText(items, ['markdown']) ? score : looksMd(pastedText(items)) ? pasteScore : 0);
 const looksMd = t => /^#{1,6}\s|\*\*[^*]+\*\*|^\s*[-*]\s|\[[^\]]+\]\([^)]+\)|^```/m.test(t);
 const marked = () => esm(CDN.marked).then(m => m.marked);
-const mdHtml = async t => (await marked()).parse(t, { gfm: true, breaks: false, async: false });
+// Markdown → HTML with clever-markdown (CommonMark 0.31.2 + GFM, app/clever/); marked if it can't load or fails.
+// Raw HTML passes through as it did with marked, except GFM's tag filter (<script>, <iframe>, <style>… made inert);
+// the preview shows it in a sandboxed frame with no scripts and no network.
+// cleverMd() → run(f): f(clever-markdown), or undefined when it is missing or fails
+const cleverMd = () => import('../clever/index.js').then(C => C.markdown().then(md => f => C.tryLib('markdown', md, f))).catch(() => () => undefined);
+const mdHtml = async t => (await cleverMd())(m => m.toHtml(t, { gfm: true })) ?? (await marked()).parse(t, { gfm: true, breaks: false, async: false });
+// [text, address, 'Link' | 'Picture'] for every link and picture, in order, from the HTML (DOMParser: nothing runs or
+// loads). Links and pictures written as HTML inside the Markdown count too. A link's text is its plain text, or its picture's.
+const flat = s => (s || '').replace(/\s+/g, ' ').trim();
+const mdLinksOf = html => [...new DOMParser().parseFromString(html, 'text/html').body.querySelectorAll('a[href], img')]
+  .map(e => e.tagName === 'IMG' ? [flat(e.getAttribute('alt')), e.getAttribute('src') || '', 'Picture']
+    : [flat(e.textContent) || flat(e.querySelector('img')?.getAttribute('alt')), e.getAttribute('href'), 'Link']);
+const markedLinks = async t => {
+  const m = await marked(), rows = [];
+  const walk = toks => { for (const k of toks || []) { if (k.type === 'link') rows.push([k.text || '', k.href, 'Link']); else if (k.type === 'image') rows.push([k.text || '', k.href, 'Picture']); walk(k.tokens); if (k.items) walk(k.items); if (k.rows) k.rows.flat().forEach(c => walk(c.tokens)); if (k.header) k.header.forEach(c => walk(c.tokens)); } };
+  walk(m.lexer(t));
+  return rows;
+};
 const PREVIEW_CSS = 'body{font:18px/1.6 system-ui,sans-serif;max-width:46rem;margin:1rem auto;padding:0 1rem;color:#111}img{max-width:100%}pre{background:#f4f4f4;padding:.75rem;overflow:auto}code{background:#f4f4f4;padding:.1em .3em}table{border-collapse:collapse}td,th{border:1px solid #ccc;padding:.3em .6em}blockquote{border-left:4px solid #ccc;margin:0;padding-left:1rem;color:#444}';
 // Shown in a sandboxed frame: no scripts run, and nothing is fetched from the internet.
 const frame = body => `<iframe class="ui-paper" title="Preview" sandbox="" referrerpolicy="no-referrer" srcdoc="${esc(`<!doctype html><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data: blob:; style-src 'unsafe-inline'"><style>${PREVIEW_CSS}</style>${body}`)}"></iframe>`;
@@ -701,9 +718,8 @@ tool({
   input: IN('Paste your Markdown'), fits: mdFit(35, 35),
   async run(ctx) {
     const t = await source(ctx); if (!t.trim()) return WAIT;
-    const m = await marked(), rows = [];
-    const walk = toks => { for (const k of toks || []) { if (k.type === 'link') rows.push([k.text || '', k.href, 'Link']); else if (k.type === 'image') rows.push([k.text || '', k.href, 'Picture']); walk(k.tokens); if (k.items) walk(k.items); if (k.rows) k.rows.flat().forEach(c => walk(c.tokens)); if (k.header) k.header.forEach(c => walk(c.tokens)); } };
-    walk(m.lexer(t));
+    const html = (await cleverMd())(m => m.toHtml(t, { gfm: true }));
+    const rows = html === undefined ? await markedLinks(t) : mdLinksOf(html);
     if (!rows.length) return { headline: 'No links found' };
     return { headline: `Found ${words(rows.length, 'link')}`, table: { head: ['Text', 'Address', 'Kind'], rows }, text: rows.map(r => r[1]).join('\n'), files: [{ blob: textBlob(rows.map(r => r[1]).join('\n')), name: 'links.txt' }] };
   },

@@ -98,6 +98,8 @@ export function pixels(src, w = src.width, h = src.height, fill = null) {
 }
 /** Decode an encoded picture (Blob) to pixels, without colour-profile conversion (or with it: convert: true, as a screen shows it). */
 export async function decodePixels(blob, w, h, { convert = false } = {}) {
+  const own = made.get(blob); // a file encode() just made: its pixels are already known (no profile, so no conversion either way)
+  if (own && (w ?? own.width) === own.width && (h ?? own.height) === own.height) return own;
   const bmp = await createImageBitmap(blob, convert ? { premultiplyAlpha: 'none' } : { colorSpaceConversion: 'none', premultiplyAlpha: 'none' });
   try { return pixels(bmp, w ?? bmp.width, h ?? bmp.height); } finally { bmp.close?.(); }
 }
@@ -109,28 +111,46 @@ export function toCanvas(img) {
 const canvasBlob = (c, type, q) => c.convertToBlob ? c.convertToBlob({ type, quality: q }) : L.toBlob(c, type, q);
 
 // ── Encoders ──
-// MozJPEG (smaller JPEGs than the browser's own at the same look) and OxiPNG (smallest lossless PNG), as WebAssembly from jsDelivr.
+// clever-jpeg (progressive, optimal Huffman tables) and clever-png's optimizer, CleverLang WebAssembly served from this
+// site (app/clever/codecs.js). If they can't load or report an error: MozJPEG and OxiPNG from jsDelivr, as before,
+// then the browser's own encoder.
+const clever = () => import('./clever/codecs.js');
 const JSQ = {
   jpeg: 'https://cdn.jsdelivr.net/npm/@jsquash/jpeg@1.6.0/encode.js',
   oxipng: 'https://cdn.jsdelivr.net/npm/@jsquash/oxipng@2.3.0/codec/pkg/squoosh_oxipng.js',
 };
 const mozjpeg = () => L.lazy('q:mozjpeg', async () => (await L.esm(JSQ.jpeg)).default);
 const oxipng = () => L.lazy('q:oxipng', async () => { const m = await L.esm(JSQ.oxipng); await m.default(); return m; });
+const warned = new Set();
+const fellBack = (what, e) => { if (!warned.has(what)) { warned.add(what); console.warn(`clever ${what} unavailable, using the fallback:`, e?.message || e); } };
+// Blob → the exact pixels it decodes to (the decode clever-jpeg makes in the same call; a PNG's lossless input), for decodePixels
+const made = new WeakMap();
+const keep = (bytes, type, pixels) => { const b = new Blob([bytes], { type }); if (pixels) made.set(b, pixels); return b; };
 
 /**
- * Encode pixels. fmt: 'jpg' | 'webp' | 'png'. q: 0..100 (ignored for png). opts: extra MozJPEG settings (e.g. { color_space: 1 } for greyscale), or { fast: true } for the browser's encoder.
- * JPG must already be opaque (lay it on white first). Falls back to the browser's encoder if a library can't load.
+ * Encode pixels. fmt: 'jpg' | 'webp' | 'png'. q: 0..100 (ignored for png).
+ * opts: { color_space: 1 } for greyscale; { fast: true } when the file is only sized, never measured (no decode in the same call);
+ * { sizeOnly: true }: the same, for one encode. JPG must already be opaque (lay it on white first).
  */
 export async function encode(img, fmt, q = 85, opts = {}) {
+  const { fast = false, sizeOnly = false, ...moz } = opts;
   if (fmt === 'jpg') {
+    const gray = moz.color_space === 1;
+    try {
+      // Colour at full resolution from quality 90 up, as the site ran MozJPEG (@jsquash auto_subsample); 4:2:0 below.
+      // fast: 4:2:0 always, as the browser's own encoder it replaces.
+      const r = await (await clever()).jpegEncode(img, q, { gray, subsamp: !fast && q >= 90 ? 0 : 2, decode: !fast && !sizeOnly });
+      return keep(r.bytes, 'image/jpeg', r.pixels);
+    } catch (e) { fellBack('jpeg', e); }
+    if (fast) return canvasBlob(toCanvas(img), 'image/jpeg', q / 100); // the browser's own encoder: ~10× faster than MozJPEG, a little bigger
     let enc = null;
-    if (opts.fast) return canvasBlob(toCanvas(img), 'image/jpeg', q / 100); // the browser's own encoder: ~10× faster, a little bigger
-    try { enc = await mozjpeg(); } catch { if (opts.color_space === 1) throw new Error('No greyscale JPEG encoder'); }
-    if (enc) return new Blob([await enc(img, { ...opts, quality: Math.round(q) })], { type: 'image/jpeg' });
+    try { enc = await mozjpeg(); } catch { if (gray) throw new Error('No greyscale JPEG encoder'); }
+    if (enc) return new Blob([await enc(img, { ...moz, quality: Math.round(q) })], { type: 'image/jpeg' });
     return canvasBlob(toCanvas(img), 'image/jpeg', q / 100);
   }
   if (fmt === 'webp') return canvasBlob(toCanvas(img), 'image/webp', q / 100);
   if (fmt === 'png') {
+    try { return keep(await (await clever()).pngOptimize(img, 2), 'image/png', img); } catch (e) { fellBack('png', e); }
     try { const o = await oxipng(); return new Blob([o.optimise_raw(new Uint8Array(img.data.buffer, img.data.byteOffset, img.data.byteLength), img.width, img.height, 2, false, false)], { type: 'image/png' }); }
     catch { return canvasBlob(toCanvas(img), 'image/png'); }
   }
@@ -138,6 +158,7 @@ export async function encode(img, fmt, q = 85, opts = {}) {
 }
 /** Make an existing PNG file as small as it can be without changing a single pixel. */
 export async function optimisePng(bytes) {
+  try { return new Blob([await (await clever()).pngOptimizeFile(bytes, 2)], { type: 'image/png' }); } catch (e) { fellBack('png', e); }
   const o = await oxipng();
   return new Blob([o.optimise(bytes, 2, false, false)], { type: 'image/png' });
 }
@@ -202,7 +223,8 @@ export async function findQuality(ref, fmt, { target = TARGET, lo = 30, hi = 95,
   if (maxBytes < Infinity && ref.width * ref.height > 8e6) {
     const pick = []; for (let j = 0; j < 3; j++) for (let i = 0; i < 3; i++) pick.push({ tx: Math.floor((i + 0.5) * Math.floor(ref.width / 256) / 3), ty: Math.floor((j + 0.5) * Math.floor(ref.height / 256) / 3) });
     const even = mosaic(ref, 256, 9, pick, 0), ratio = (ref.width * ref.height) / (even.width * even.height);
-    est = async q => { const hdr = (await encode(new ImageData(16, 16), fmt, q, opts)).size; return ((await encode(even, fmt, q, opts)).size - hdr) * ratio + hdr; };
+    const so = { ...opts, sizeOnly: true };
+    est = async q => { const hdr = (await encode(new ImageData(16, 16), fmt, q, so)).size; return ((await encode(even, fmt, q, so)).size - hdr) * ratio + hdr; };
   }
   for (let tries = 0; tries < 4; tries++) {
     // Too big: say roughly how big (`est`), so the caller can tell the person plainly.

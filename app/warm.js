@@ -36,4 +36,6 @@ export function forJob(job) {
   if (job.id === 'photo-pdf') { quiet(lib.pdfLib()); quiet(lib.pdfjs()); } // pdfjs draws the result's first page
   if (job.id.startsWith('photo-small')) { quiet(import('./photosmall.js')); quiet(import('./quality.js')); quiet(lib.core('quality')); }
   if (job.id === 'pdf-small') quiet(import('./pdfsmall.js'));
+  // images lane: clever-jpeg / clever-png (app/clever/), compiled ahead for the tools that make smaller pictures
+  if (job.id.startsWith('photo-small') || job.id === 'photo-target' || job.id === 'pdf-small') quiet(import('./clever/codecs.js').then(C => Promise.all([C.warm('jpeg'), C.warm('png')])));
 }

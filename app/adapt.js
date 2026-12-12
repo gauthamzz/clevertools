@@ -87,7 +87,7 @@ async function toText(it, step) {
     return read.join('\n\n');
   }
   if (['docx', 'pptx', 'xlsx', 'epub'].includes(it.kind)) {
-    const { unzipSync, strFromU8 } = await lib.fflate(); const z = unzipSync(await lib.bytes(it.file));
+    const { unzipSync, strFromU8 } = await lib.zipkit(); const z = await unzipSync(await lib.bytes(it.file));
     const pick = it.kind === 'docx' ? n => n === 'word/document.xml' : it.kind === 'pptx' ? n => /^ppt\/slides\/slide\d+\.xml$/.test(n) : it.kind === 'xlsx' ? n => n === 'xl/sharedStrings.xml' : n => /\.x?html?$/.test(n);
     const names = Object.keys(z).filter(pick).sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
     return names.map(n => strFromU8(z[n]).replace(/<\/(w:p|a:p|p|div|h\d|li|si)>/g, '\n').replace(/<[^>]+>/g, '').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;|&apos;/g, "'").replace(/&amp;/g, '&')).join('\n\n').replace(/\n{3,}/g, '\n\n').trim();

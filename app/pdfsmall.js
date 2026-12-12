@@ -60,7 +60,7 @@ async function streamBytes(K, s) {
   if (!f) return s.contents;
   const filters = f instanceof K.PDFArray ? f.asArray() : [f];
   if (filters.length === 1 && filters[0] === K.N('FlateDecode')) {
-    try { return (await L.fflate()).unzlibSync(s.contents); } catch { /* fall back to pdf-lib's lenient reader */ }
+    try { return await (await L.zipkit()).unzlibSync(s.contents); } catch { /* fall back to pdf-lib's lenient reader */ }
   }
   return K.P.decodePDFRawStream(s).decode();
 }
@@ -273,7 +273,7 @@ async function shrinkImage(K, context, ref, s, use, level) {
   if (info.kind !== 'DCTDecode' && w === W && h === H) {
     const raw = new Uint8Array(W * H * comps), dd = img.data;
     for (let p = 0, o = 0; p < W * H; p++) { raw[o++] = dd[p * 4]; if (comps === 3) { raw[o++] = dd[p * 4 + 1]; raw[o++] = dd[p * 4 + 2]; } }
-    lossless = (await L.fflate()).zlibSync(raw, { level: 9 });
+    lossless = await (await L.zipkit()).zlibSync(raw, { level: 9 });
   }
   const opts = comps === 1 ? { color_space: 1 } : {};
   const found = await Q.job('find', { ref: ref0, fmt: 'jpg', opts, target: level.target, lo: 40, hi: 95 }, [ref0.data.buffer]);
@@ -371,7 +371,7 @@ export async function shrinkPdf(doc, file, { level: levelName = 'same', keepSize
   for (const [ref] of context.enumerateIndirectObjects()) if (!live.has(ref.toString())) { context.delete(ref); dropped++; }
   // Streams packed at the strongest setting (only when it really is smaller).
   progress(0.78, 'Packing it tighter…');
-  const { zlibSync } = await L.fflate();
+  const { zlibSync } = await L.zipkit();
   for (const [ref, o] of context.enumerateIndirectObjects()) {
     if (!(o instanceof K.PDFRawStream) || changedRefs.has(ref.toString())) continue;
     const f = o.dict.get(K.N('Filter')), parms = o.dict.get(K.N('DecodeParms'));
@@ -380,7 +380,7 @@ export async function shrinkPdf(doc, file, { level: levelName = 'same', keepSize
     if (f && f !== K.N('FlateDecode')) continue;
     try {
       const raw = f ? await streamBytes(K, o) : o.contents;
-      const z = zlibSync(raw, { level: 9 });
+      const z = await zlibSync(raw, { level: 9 });
       if (z.length < o.contents.length * 0.98) { o.dict.set(K.N('Filter'), K.N('FlateDecode')); context.assign(ref, K.PDFRawStream.of(o.dict, z)); }
     } catch { /* leave it */ }
   }

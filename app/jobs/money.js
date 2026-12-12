@@ -92,16 +92,16 @@ async function svgToPng(svg, w, h) {
   g.fillStyle = '#fff'; g.fillRect(0, 0, w, h);
   g.drawImage(img, 0, 0, w, h);
   URL.revokeObjectURL(img.src);
-  // Fast PNG: the money core writes grey PNG rows and the PNG chunks (with CRC-32s); fflate deflates.
+  // Fast PNG: the money core writes grey PNG rows and the PNG chunks (with CRC-32s); CleverLang's zlib (clever-png) deflates.
   // The browser's own PNG encoder takes about a second for a picture this size; this takes a few ms.
   try {
     const px = new Uint8Array(g.getImageData(0, 0, c.width, c.height).data.buffer);
     let grey = true;
     for (let i = 0; i < px.length; i += 4) if (px[i] !== px[i + 1] || px[i] !== px[i + 2]) { grey = false; break; }
     if (grey) {
-      const [a, { zlibSync }] = await Promise.all([api(), import('../lib.js').then(l => l.fflate())]);
+      const [a, { zlibSync }] = await Promise.all([api(), import('../lib.js').then(l => l.zipkit())]);
       const rows = a.pngGrayRows(px, c.width, c.height);
-      if (rows.length) return new Blob([a.pngWrap(c.width, c.height, zlibSync(rows, { level: 6 }))], { type: 'image/png' });
+      if (rows.length) return new Blob([a.pngWrap(c.width, c.height, await zlibSync(rows, { level: 6 }))], { type: 'image/png' });
     }
   } catch { /* fall back to the browser's encoder */ }
   return toBlob(c, 'image/png');

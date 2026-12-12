@@ -90,6 +90,8 @@ export const pdfLib = () => esm(CDN.pdfLib);
 export const pdfjs = () => lazy('pdfjs', async () => { const m = await esm(CDN.pdfjs); m.GlobalWorkerOptions.workerSrc = CDN.pdfjsWorker; return m; });
 export const heic2any = () => script(CDN.heic2any, 'heic2any');
 export const fflate = () => esm(CDN.fflate);
+// ZIP, gzip and zlib: CleverLang's (app/clever/zip.js, WebAssembly served with the site), fflate's API, fflate behind it
+export const zipkit = () => lazy('zipkit', () => import('./clever/zip.js'));
 
 // ── Words and numbers ──
 export const size = n => n < 1e3 ? `${n} bytes` : n < 1e6 ? `${Math.max(1, Math.round(n / 1e3))} KB` : n < 1e9 ? `${(n / 1e6).toFixed(n < 1e7 ? 1 : 0)} MB` : `${(n / 1e9).toFixed(1)} GB`;
@@ -346,10 +348,10 @@ export const textResult = (text, name = 'text.txt', headline = 'Done', sub = 'Co
 
 // ── Zip several outputs into one file (used when there are many) ──
 export async function zip(files, name = 'files.zip') {
-  const { zipSync } = await fflate();
+  const Z = await zipkit();
   const entries = {};
   for (const f of files) { let n = f.name, i = 2; while (entries[n]) n = f.name.replace(/(\.[^.]+)?$/, `-${i++}$1`); entries[n] = [await bytes(f.blob), { level: 0 }]; }
-  return { blob: new Blob([zipSync(entries)], { type: 'application/zip' }), name };
+  return { blob: new Blob(await Z.zip(entries), { type: 'application/zip' }), name };
 }
 
 // ── Saving and sending ──

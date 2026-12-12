@@ -115,7 +115,7 @@ function readTar(bytes) {
     if (type === 'g') continue;
     name = paxPath || longName || name; paxPath = longName = null;
     const dir = type === '5' || name.endsWith('/');
-    out.push({ name, size: dir ? 0 : size, csize: size, date: (parseInt(str(136, 12).trim() || '0', 8) || 0) * 1000, dir, encrypted: false, data: async () => body });
+    out.push({ name, size: dir ? 0 : size, csize: size, date: (parseInt(str(136, 12).trim() || '0', 8) || 0) * 1000, dir, encrypted: false, data: async () => body, blob: async type => new Blob([body], { type }) });
   }
   if (!out.length) throw new Error('We couldn’t find any files inside. It may be damaged.');
   return out;
@@ -136,7 +136,7 @@ async function openArchive(it, progress) {
     // The original name is stored in the gzip header when there is one
     let name = it.name.replace(/\.(gz|gzip)$/i, '').replace(/\.tgz$/i, '.tar') || 'file';
     if (raw[3] & 8) { let p = 10; if (raw[3] & 4) p += 2 + u16(raw, 10); let q = p; while (q < raw.length && raw[q]) q++; const n = td.decode(raw.subarray(p, q)); if (n) name = leaf(n); }
-    return { type: 'compressed file (.gz)', entries: [{ name, size: data.length, csize: it.size, date: u32(raw, 4) * 1000 || it.file.lastModified, dir: false, data: async () => data }] };
+    return { type: 'compressed file (.gz)', entries: [{ name, size: data.length, csize: it.size, date: u32(raw, 4) * 1000 || it.file.lastModified, dir: false, data: async () => data, blob: async type => new Blob([data], { type }) }] };
   }
   if (e === 'tar' || isTar(new Uint8Array(await it.file.slice(0, 512).arrayBuffer()))) return { type: 'folder archive (.tar)', entries: readTar(await L.bytes(it.file)) };
   if (it.kind === 'rar') throw new Error('This is a RAR folder. We can only open ZIP, TAR and GZ folders for now.');

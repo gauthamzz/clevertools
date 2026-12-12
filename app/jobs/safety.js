@@ -222,13 +222,10 @@ const zxcvbn = () => L.lazy('zxcvbn', async () => {
   const c = common.default || common, e = en.default || en;
   return new core.ZxcvbnFactory({ translations: e.translations, graphs: c.adjacencyGraphs, dictionary: { ...c.dictionary, ...e.dictionary } });
 });
-// zxcvbn's estimate: clever-passwd (zxcvbn 4.4.2's exact answer, app/clever/), else @zxcvbn-ts from the CDN
+// zxcvbn's estimate, from @zxcvbn-ts. clever-passwd (app/clever/) gives zxcvbn 4.4.2's answer, which rates some
+// l33t-word-plus-year passwords higher than @zxcvbn-ts does (18 of 933 tested), so the checker stays on @zxcvbn-ts;
+// clever-passwd is used for the passphrase maker only.
 async function strength(pw) {
-  const c = await cleverPasswd('passwd', Z => Z.estimate(pw));
-  if (c) {
-    const d = c.crack_times_display;
-    return { score: c.score, guessesLog10: c.guesses_log10, slow: d.offline_slow_hashing_1e4_per_second, online: d.online_throttling_100_per_hour, warning: c.feedback.warning, suggestions: c.feedback.suggestions };
-  }
   const r = await (await zxcvbn()).check(pw), ct = r.crackTimes || {};
   return { score: r.score, guessesLog10: r.guessesLog10, slow: ct.offlineSlowHashingXPerSecond?.display, online: ct.onlineThrottlingXPerHour?.display, warning: r.feedback?.warning, suggestions: r.feedback?.suggestions || [] };
 }

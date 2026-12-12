@@ -2,7 +2,7 @@
 // unchanged from each package's dist/; js/ for clever-passwd):
 //   markdown 0.1.0  CommonMark 0.31.2 + GFM to HTML (commonmark.js's HTML)   clever-markdown.mjs, markdown(.simd).wasm
 //   yaml 0.1.0      YAML ↔ JSON with js-yaml 4.1.0's results                  clever_yaml.mjs, yaml.wasm
-//   passwd 0.1.0    zxcvbn 4.4.2's strength estimate, EFF passphrases       clever_passwd.mjs, passwd.wasm, passwd-lists.txt
+//   passwd 0.1.0    EFF passphrases (the strength checker stays on @zxcvbn-ts)  passwd.wasm
 // Each loader resolves to the library, or to null when it could not load (old browser, a failed download):
 // the tools then use the library they used before (marked, js-yaml, @zxcvbn-ts, the EFF lists from the CDN).
 // A failed load is remembered, so a live tool does not fetch again on every key press.
@@ -12,7 +12,7 @@ import { lazy } from '../lib.js';
 
 const V = {
   'markdown.wasm': '7e99b0be0e', 'markdown.simd.wasm': 'd0cad9c63d', 'yaml.wasm': '32d0105c0f',
-  'passwd.wasm': '9cc3151de1', 'passwd-lists.txt': '95517f83b5',
+  'passwd.wasm': '9cc3151de1',
 };
 const fetchOk = async f => {
   const r = await fetch(new URL(`./${f}?v=${V[f]}`, import.meta.url));
@@ -38,14 +38,6 @@ export const markdown = () => once('markdown', async () => {
 export const yaml = () => once('yaml', async () => {
   const [{ createYaml }, mod] = await Promise.all([import('./clever_yaml.mjs'), compile('yaml.wasm')]);
   return createYaml(mod);
-});
-
-// { estimate(password, userInputs) } → zxcvbn 4.4.2's result object. The word lists come as text (349 KB with
-// brotli, smaller than the prebuilt trie) and the trie is built here (about 30 ms).
-export const passwd = () => once('passwd', async () => {
-  const [{ createPasswd }, wasm, lists] = await Promise.all([import('./clever_passwd.mjs'), compile('passwd.wasm'),
-    fetchOk('passwd-lists.txt').then(r => r.arrayBuffer())]);
-  return createPasswd({ wasm, lists: new Uint8Array(lists) });
 });
 
 // EFF passphrases alone: the same wasm, without the strength estimator's word lists (no 349 KB download).

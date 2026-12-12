@@ -1,6 +1,6 @@
 // ZIP, gzip and zlib for every tool, in CleverLang (WebAssembly served from this folder), with fflate behind it.
 //   zip.wasm: clever-zip 0.1.0 (pkg.cleverlang.org): ZIP read and write (zip64, data descriptors), gzip (RFC 1952), raw DEFLATE.
-//   png.wasm: clever-png 0.6.0: zlib streams (RFC 1950), for PDF streams and PNG pictures.
+//   png.wasm: clever-png 0.6.1: zlib streams (RFC 1950), for PDF streams and PNG pictures.
 // The calls are fflate's (zipSync, unzipSync, inflateSync, gunzipSync, zlibSync, unzlibSync, strFromU8), but async, plus
 // zip(), which gives the archive in pieces for a Blob. If the WebAssembly can't load, or our reader turns a file down
 // (it is stricter than fflate: no self-extracting prefix, nothing after a gzip or zlib stream), the same call runs in
@@ -8,7 +8,7 @@
 import { fflate } from '../lib.js';
 
 // ?h= is the file's SHA-256 (first 10 hex digits): *.wasm is cached as immutable, so a new build needs a new address
-const WASM = { zip: './zip.wasm?h=707208e659', png: './png.wasm?h=f6c7bd6410' };
+const WASM = { zip: './zip.wasm?h=707208e659', png: './png.wasm?h=599a93570b' };
 const KEEP = 64 << 20; // WebAssembly memory never shrinks: a heap grown past this is dropped after the call
 const te = new TextEncoder(), td = new TextDecoder();
 

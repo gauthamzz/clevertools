@@ -1,6 +1,6 @@
 // JPEG and PNG codecs written in CleverLang (memory-safe, no traps on any input), self-hosted as WebAssembly:
 //   app/clever/jpeg.wasm  clever-jpeg 0.3.0 (pkg.cleverlang.org; dist/clever_jpeg.wasm, the LLVM build)
-//   app/clever/png.wasm   clever-png 0.6.0  (pkg.cleverlang.org; dist/clever_png.wasm, the LLVM build)
+//   app/clever/png.wasm   clever-png 0.6.1  (pkg.cleverlang.org; dist/clever_png.wasm, the LLVM build)
 // Plain C-ABI modules: pointers are i32, lengths and results u64 (BigInt); a result is a size or an error code.
 // Buffers come from a bump allocator that is reset at the start of every call (each call is synchronous).
 // Every function throws when the module can't load or returns an error: callers fall back to the old encoder.

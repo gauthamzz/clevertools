@@ -1,12 +1,13 @@
 // JPEG and PNG codecs written in CleverLang (memory-safe, no traps on any input), self-hosted as WebAssembly:
-//   app/clever/jpeg.wasm  clever-jpeg 0.3.0 (pkg.cleverlang.org; dist/clever_jpeg.wasm, the LLVM build)
+//   app/clever/jpeg.wasm  clever-jpeg 0.4.0 (pkg.cleverlang.org; dist/clever_jpeg.wasm, the LLVM build)
 //   app/clever/png.wasm   clever-png 0.6.1  (pkg.cleverlang.org; dist/clever_png.wasm, the LLVM build)
 // Plain C-ABI modules: pointers are i32, lengths and results u64 (BigInt); a result is a size or an error code.
 // Buffers come from a bump allocator that is reset at the start of every call (each call is synchronous).
 // Every function throws when the module can't load or returns an error: callers fall back to the old encoder.
 //
 //   await jpegEncode(img, q, { gray, flags, subsamp, decode })  → { bytes, pixels? }   img: ImageData-like RGBA; q 1..100
-//       flags 2 (default): progressive with optimal Huffman tables per scan; 1: baseline, optimal tables; 0: Annex K tables.
+//       flags 2 (default): progressive with optimal Huffman tables per scan; 1: baseline, optimal tables; 0: Annex K tables;
+//       + 4: trellis quantisation; + 8: MozJPEG's quant table 3 (15 = all: the smallest files, no longer libjpeg-turbo's pixels).
 //       subsamp: 2 (default) 4:2:0, 1 4:2:2, 0 4:4:4. Same quantised coefficients (so the same pixels) as libjpeg-turbo
 //       at that quality and subsampling (the browser's canvas encoder: 4:2:0).
 //       decode: also return the file's pixels (RGBA, as libjpeg-turbo decodes it), from the same call.

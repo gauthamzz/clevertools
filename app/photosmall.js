@@ -172,7 +172,7 @@ export async function shrinkPhoto(it, open, { maxEdge = 0, to = 'same', fallback
     const notes = [];
     let best = null;
     if (fmt === 'png') {
-      let alpha; // the PNG search (OxiPNG, the 256-colour try) runs in a quality worker too; ref comes back
+      let alpha; // the PNG search (clever-png's optimizer, the 256-colour try) runs in a quality worker too; ref comes back
       ({ best, ref, alpha } = await Q.job('png', { ref }, [ref.data.buffer]));
       // A photo saved as PNG: JPEG is far smaller at the same look. Only switch when there's nothing see-through and it at least halves the size.
       if (best.q === 'lossless' && !alpha && to === 'same') {
@@ -269,8 +269,8 @@ export async function fitBitmap(bmp, limit, { exif = [], progress = () => {} } =
   const tried = [];
   let best = null;
   const hdrCache = new Map();
-  // The browser's own JPEG encoder: ~10× faster than MozJPEG, and measured no worse here at a fixed size limit
-  // (1 MB from a 36 MP photo: 0.9724 vs 0.9722; 100 KB from 1.4 MP: 0.9919 vs 0.9920).
+  // fast: clever-jpeg without the decode in the same call (only sizes are needed here; the browser decodes to measure).
+  // Same pixels as the browser's own encoder at the same quality, in a smaller (progressive) file, so more quality fits.
   const enc = (img, q) => Q.encode(img, 'jpg', q, { fast: true });
   const header = async q => { if (!hdrCache.has(q)) hdrCache.set(q, (await enc(new ImageData(16, 16), q)).size); return hdrCache.get(q); };
   const fitAt = async scale => {

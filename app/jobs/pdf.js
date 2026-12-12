@@ -49,6 +49,48 @@ async function pageCanvas(doc, n, scale) {
 }
 const done = async (doc, it, suffix, headline, sub) => L.pdfResult(await L.savePdf(doc), name(it, suffix), headline, sub);
 
+// ── clever pdf (app/clever/pdf.js, CleverLang wasm): choosing, ordering and turning pages, joining, hidden details,
+// attachments and passwords. pdf-lib stays for drawing on pages, and is the fallback whenever clever pdf can't load
+// or can't read a file (its parser is strict), so no tool does worse than before. ──
+const cleverMod = () => import('../clever/pdf.js');
+const asPdf = b => new Blob([b], { type: 'application/pdf' });
+const isClever = e => e?.name === 'CleverPdfError';
+const PASSWORD = 35; // clever pdf: password required or incorrect
+// Run `fast(C, M)` on clever pdf. On a CleverPdfError: a password one goes to onPassword (when given), any other runs `slow` (pdf-lib).
+// Errors meant for the person (L.fail) pass straight through.
+async function viaClever(what, fast, slow, onPassword) {
+  try {
+    const M = await cleverMod().catch(e => { throw Object.assign(new Error(e?.message), { name: 'CleverPdfError', code: 0 }); });
+    return await fast(await M.cleverPdf(), M);
+  } catch (e) {
+    if (!isClever(e)) throw e;
+    if (e.code === PASSWORD && onPassword) return onPassword(e);
+    console.warn(`${what}: clever pdf can’t do this one (${e.message}), using pdf-lib`);
+  }
+  return slow();
+}
+// A PDF to take pages from: { it, bytes, count, info, C, M } read by clever pdf, else { it, count, doc } (pdf-lib).
+// Like pdf-lib, a PDF with any lock (even only limits on printing or copying) is refused.
+async function source(it) {
+  const bytes = await L.bytes(it.file);
+  return viaClever('pages', (C, M) => {
+    const info = C.info(bytes);
+    if (info.encrypted) L.fail(LOCKED);
+    return { it, bytes, count: info.pages, info, C, M };
+  }, async () => { const doc = await load(it); return { it, count: doc.getPageCount(), doc }; }, () => L.fail(LOCKED));
+}
+// A PDF made of pages of `s` in `order` (indexes from 0), each turned by turns[k] degrees. flags: clever pdf write flags.
+async function pagesOf(s, order, { turns, flags } = {}) {
+  if (s.C) {
+    try { return asPdf(s.C.assemble([s.bytes], order.map((i, k) => [1, i, turns?.[k] || 0]), flags ?? s.M.OBJSTM)); }
+    catch (e) { if (!isClever(e)) throw e; console.warn(`pages: clever pdf can’t do this one (${e.message}), using pdf-lib`); s.C = null; s.doc = await load(s.it); }
+  }
+  const { degrees } = await L.pdfLib(), doc = await pick(s.doc, order);
+  if (turns) doc.getPages().forEach((pg, k) => { if (turns[k]) pg.setRotation(degrees((pg.getRotation().angle + turns[k]) % 360)); });
+  return L.savePdf(doc);
+}
+const doneBlob = (b, it, suffix, headline, sub) => L.pdfResult(b, name(it, suffix), headline, sub);
+
 // Pages typed by a person → page numbers counted from 1 (CleverLang core).
 async function typedPages(text, count) {
   const marks = (await core()).pageMarks(enc(String(text || '')), count);
@@ -164,25 +206,47 @@ register({
   title: items => items.some(isImg) ? 'Put everything in one PDF' : 'Join them into one PDF',
   helpFor: () => 'In the order you see above',
   async run({ items, progress }) {
-    const { PDFDocument } = await L.pdfLib();
-    const doc = await PDFDocument.create();
-    for (const [n, it] of items.entries()) {
-      progress(n / items.length, items.length > 1 ? `Adding ${n + 1} of ${items.length}…` : 'Making your PDF…');
-      if (it.kind === 'pdf') {
-        if (it.locked) L.fail(`“${it.name}” is locked with a password. Unlock it first, then try again.`);
-        const src = await load(it);
-        (await doc.copyPages(src, src.getPageIndices())).forEach(pg => doc.addPage(pg));
-      } else {
-        const jpg = await doc.embedJpg(await L.bytes(await L.toJpeg(await L.decode(it), 2480, 0.85)));
-        const [W, H] = jpg.width > jpg.height ? [842, 595] : [595, 842], m = 24;
-        const k = Math.min((W - 2 * m) / jpg.width, (H - 2 * m) / jpg.height);
-        doc.addPage([W, H]).drawImage(jpg, { x: (W - jpg.width * k) / 2, y: (H - jpg.height * k) / 2, width: jpg.width * k, height: jpg.height * k });
+    for (const it of items) if (it.kind === 'pdf' && it.locked) L.fail(`“${it.name}” is locked with a password. Unlock it first, then try again.`);
+    const b = await viaClever('pdf-join', async (C, M) => {
+      // Photos become one-page PDFs (pdf-lib draws them), then clever pdf puts every page of every file together.
+      const docs = [], spec = [];
+      for (const [n, it] of items.entries()) {
+        progress(n / items.length * 0.9, items.length > 1 ? `Adding ${n + 1} of ${items.length}…` : 'Making your PDF…');
+        const bytes = it.kind === 'pdf' ? await L.bytes(it.file) : await imagePage(it);
+        const info = C.info(bytes);
+        if (info.encrypted) L.fail(`“${it.name}” is locked with a password. Unlock it first, then try again.`);
+        docs.push(bytes);
+        for (let i = 0; i < info.pages; i++) spec.push([docs.length, i, 0]);
       }
-    }
-    const b = await L.savePdf(doc);
+      return asPdf(C.assemble(docs, spec, M.OBJSTM));
+    }, () => joinWithPdfLib(items, progress), () => L.fail(LOCKED));
     return { ...(await L.pdfResult(b, items.length > 1 ? 'together.pdf' : name(items[0]), 'Your PDF is ready')), view: 'join' }; // views.js: the order (change it, join again), then the pages
   },
 });
+// A photo on its own A4 page, turned to suit it (pdf-lib).
+async function addImagePage(doc, it) {
+  const jpg = await doc.embedJpg(await L.bytes(await L.toJpeg(await L.decode(it), 2480, 0.85)));
+  const [W, H] = jpg.width > jpg.height ? [842, 595] : [595, 842], m = 24;
+  const k = Math.min((W - 2 * m) / jpg.width, (H - 2 * m) / jpg.height);
+  doc.addPage([W, H]).drawImage(jpg, { x: (W - jpg.width * k) / 2, y: (H - jpg.height * k) / 2, width: jpg.width * k, height: jpg.height * k });
+}
+async function imagePage(it) {
+  const { PDFDocument } = await L.pdfLib(), doc = await PDFDocument.create();
+  await addImagePage(doc, it);
+  return doc.save();
+}
+async function joinWithPdfLib(items, progress) {
+  const { PDFDocument } = await L.pdfLib();
+  const doc = await PDFDocument.create();
+  for (const [n, it] of items.entries()) {
+    progress(n / items.length, items.length > 1 ? `Adding ${n + 1} of ${items.length}…` : 'Making your PDF…');
+    if (it.kind === 'pdf') {
+      const src = await load(it);
+      (await doc.copyPages(src, src.getPageIndices())).forEach(pg => doc.addPage(pg));
+    } else await addImagePage(doc, it);
+  }
+  return L.savePdf(doc);
+}
 
 // ══ Split ══
 register({
@@ -200,7 +264,7 @@ register({
   showOptions: true, action: 'Split it',
   fits: items => onePdf(items) && many(items, 2) ? 50 : 0,
   async run({ items, options, progress }) {
-    const it = items[0], src = await load(it), count = src.getPageCount();
+    const it = items[0], src = await source(it), count = src.count;
     if (count < 2) L.fail('This PDF has only one page, so there is nothing to split.');
     let parts;
     if (options.mode === 'ranges') {
@@ -221,7 +285,7 @@ register({
     for (const [k, p] of parts.entries()) {
       progress(k / parts.length, `Making part ${k + 1} of ${parts.length}…`);
       const label = p.length === 1 ? `page-${p[0] + 1}` : `pages-${p[0] + 1}-${p.at(-1) + 1}`;
-      files.push({ blob: await L.savePdf(await pick(src, p)), name: name(it, label) });
+      files.push({ blob: await pagesOf(src, p), name: name(it, label) });
     }
     const out = files.length > 5 ? [await L.zip(files, name(it, 'parts', 'zip'))] : files;
     const r = await L.pdfResult(files[0].blob, files[0].name, `${L.plural(files.length, 'PDF')} ready`, files.length > 5 ? 'They are together in one ZIP folder.' : 'Save them all, or one at a time.');
@@ -239,10 +303,10 @@ register({
   verified: 'Proven: every page we keep is a real page of your PDF, and we read what you type the same way every time.',
   fits: items => onePdf(items) && many(items, 2) ? 60 : 0,
   async run({ items, options, progress }) {
-    const it = items[0], src = await load(it);
-    const keep = await typedPages(options.pages, src.getPageCount());
+    const it = items[0], src = await source(it);
+    const keep = await typedPages(options.pages, src.count);
     progress(0.4, 'Taking out your pages…');
-    return done(await pick(src, keep.map(n => n - 1)), it, 'pages', `${L.plural(keep.length, 'page')} kept`, `Pages ${await rangesText(marksOf(keep, src.getPageCount()))}.`);
+    return doneBlob(await pagesOf(src, keep.map(n => n - 1)), it, 'pages', `${L.plural(keep.length, 'page')} kept`, `Pages ${await rangesText(marksOf(keep, src.count))}.`);
   },
 });
 const marksOf = (pages, count) => { const m = new Array(count).fill(0); pages.forEach(p => (m[p - 1] = 1)); return m; };
@@ -253,11 +317,11 @@ register({
   input: PDF_IN, options: [pagesOpt('Pages to take out', '2, 5')], showOptions: true, action: 'Take them out',
   fits: items => onePdf(items) && many(items, 2) ? 45 : 0,
   async run({ items, options }) {
-    const it = items[0], src = await load(it), count = src.getPageCount();
+    const it = items[0], src = await source(it), count = src.count;
     const gone = new Set(await typedPages(options.pages, count));
     if (gone.size === count) L.fail('That would take out every page. Leave at least one page in.');
     const keep = []; for (let i = 0; i < count; i++) if (!gone.has(i + 1)) keep.push(i);
-    return done(await pick(src, keep), it, 'fewer-pages', `${L.plural(gone.size, 'page')} taken out`, `${L.plural(keep.length, 'page')} left.`);
+    return doneBlob(await pagesOf(src, keep), it, 'fewer-pages', `${L.plural(gone.size, 'page')} taken out`, `${L.plural(keep.length, 'page')} left.`);
   },
 });
 
@@ -270,10 +334,10 @@ register({
   verified: 'Proven: no page is lost or repeated.',
   fits: items => onePdf(items) && many(items, 2) ? 30 : 0,
   async run({ items, options }) {
-    const it = items[0], src = await load(it), count = src.getPageCount();
+    const it = items[0], src = await source(it), count = src.count;
     const order = list16((await core()).fullOrder(enc(String(options.order || '')), count));
     if (!order.length) L.fail(`This PDF has ${L.plural(count, 'page')}. Type the new order with numbers from 1 to ${count}, like “3, 1, 2”.`);
-    return done(await pick(src, order), it, 'new-order', 'Pages in the new order', `Now: ${order.slice(0, 12).map(i => i + 1).join(', ')}${order.length > 12 ? '…' : ''}`);
+    return doneBlob(await pagesOf(src, order), it, 'new-order', 'Pages in the new order', `Now: ${order.slice(0, 12).map(i => i + 1).join(', ')}${order.length > 12 ? '…' : ''}`);
   },
 });
 
@@ -283,8 +347,8 @@ register({
   input: PDF_IN, verified: 'Proven: no page is lost or repeated.',
   fits: items => onePdf(items) && many(items, 2) ? 20 : 0,
   async run({ items }) {
-    const it = items[0], src = await load(it);
-    return done(await pick(src, list16((await core()).reverseOrder(src.getPageCount()))), it, 'reversed', 'Last page is now first');
+    const it = items[0], src = await source(it);
+    return doneBlob(await pagesOf(src, list16((await core()).reverseOrder(src.count))), it, 'reversed', 'Last page is now first');
   },
 });
 
@@ -296,10 +360,10 @@ register({
   showOptions: true, action: 'Keep them',
   fits: items => onePdf(items) && many(items, 2) ? 15 : 0,
   async run({ items, options }) {
-    const it = items[0], src = await load(it), count = src.getPageCount();
+    const it = items[0], src = await source(it), count = src.count;
     const keep = []; for (let i = options.which === 'even' ? 1 : 0; i < count; i += 2) keep.push(i);
     if (!keep.length) L.fail('This PDF has only one page, so it has no even pages.');
-    return done(await pick(src, keep), it, options.which, `${L.plural(keep.length, 'page')} kept`, options.which === 'even' ? 'The even pages.' : 'The odd pages.');
+    return doneBlob(await pagesOf(src, keep), it, options.which, `${L.plural(keep.length, 'page')} kept`, options.which === 'even' ? 'The even pages.' : 'The odd pages.');
   },
 });
 
@@ -311,11 +375,11 @@ register({
   showOptions: true, action: 'Copy them',
   fits: items => onePdf(items) ? 10 : 0,
   async run({ items, options }) {
-    const it = items[0], src = await load(it), count = src.getPageCount();
+    const it = items[0], src = await source(it), count = src.count;
     const dup = new Set(await typedPages(options.pages, count)), times = Math.min(50, Math.max(1, Math.floor(options.times || 1)));
     const order = [];
     for (let i = 0; i < count; i++) { order.push(i); if (dup.has(i + 1)) for (let k = 0; k < times; k++) order.push(i); }
-    return done(await pick(src, order), it, 'copied', `${L.plural(order.length, 'page')} now`, 'Each copy sits right after its page.');
+    return doneBlob(await pagesOf(src, order), it, 'copied', `${L.plural(order.length, 'page')} now`, 'Each copy sits right after its page.');
   },
 });
 
@@ -330,14 +394,17 @@ register({
   ],
   fits: items => onePdf(items) ? 45 : 0,
   async run({ items, options }) {
-    const { degrees } = await L.pdfLib();
-    const it = items[0], doc = await load(it), count = doc.getPageCount();
+    const it = items[0], src = await source(it), count = src.count;
     const all = !options.pages || /^\s*all\s*$/i.test(options.pages);
     const which = all ? null : new Set(await typedPages(options.pages, count));
     const turn = +options.turn || 90;
-    doc.getPages().forEach((pg, i) => { if (!which || which.has(i + 1)) pg.setRotation(degrees((pg.getRotation().angle + turn) % 360)); });
     const msg = turn === 180 ? 'Turned upside down' : turn === 90 ? 'Turned a quarter turn' : 'Turned a quarter turn left';
-    return { ...(await done(doc, it, '', msg, all ? `${L.plural(count, 'page')} turned.` : `${L.plural(which.size, 'page')} turned.`)), again: true };
+    const sub = all ? `${L.plural(count, 'page')} turned.` : `${L.plural(which.size, 'page')} turned.`;
+    const order = Array.from({ length: count }, (_, i) => i), turns = order.map(i => !which || which.has(i + 1) ? turn : 0);
+    if (src.C) return { ...(await doneBlob(await pagesOf(src, order, { turns, flags: src.M.OBJSTM | src.M.KEEP }), it, '', msg, sub)), again: true }; // KEEP: bookmarks, forms… stay
+    const { degrees } = await L.pdfLib(), doc = src.doc;
+    doc.getPages().forEach((pg, i) => { if (turns[i]) pg.setRotation(degrees((pg.getRotation().angle + turn) % 360)); });
+    return { ...(await done(doc, it, '', msg, sub)), again: true };
   },
 });
 
@@ -353,15 +420,21 @@ register({
   title: () => 'Join front and back scans',
   async run({ items, options }) {
     if (items.length !== 2) L.fail('Choose exactly two PDFs: first the fronts, then the backs.');
-    const [a, b] = [await load(items[0]), await load(items[1])];
-    const n = a.getPageCount();
-    if (b.getPageCount() !== n) L.fail(`The fronts have ${L.plural(n, 'page')} but the backs have ${L.plural(b.getPageCount(), 'page')}. They need the same number.`);
+    const [sa, sb] = [await source(items[0]), await source(items[1])];
+    const n = sa.count;
+    if (sb.count !== n) L.fail(`The fronts have ${L.plural(n, 'page')} but the backs have ${L.plural(sb.count, 'page')}. They need the same number.`);
+    const order = options.backwards ? list16((await core()).interleaveOrder(n)) : Array.from({ length: 2 * n }, (_, i) => (i % 2 ? n : 0) + (i >> 1));
+    const sub = `${L.plural(2 * n, 'page')}: front, back, front, back…`;
+    if (sa.C && sb.C) {
+      try { return doneBlob(asPdf(sa.C.assemble([sa.bytes, sb.bytes], order.map(i => i < n ? [1, i, 0] : [2, i - n, 0]), sa.M.OBJSTM)), items[0], 'both-sides', 'Pages in the right order', sub); }
+      catch (e) { if (!isClever(e)) throw e; console.warn(`pdf-front-back: clever pdf can’t do this one (${e.message}), using pdf-lib`); }
+    }
+    const [a, b] = [sa.doc ?? await load(items[0]), sb.doc ?? await load(items[1])];
     const { PDFDocument } = await L.pdfLib();
     const both = await PDFDocument.create();
     (await both.copyPages(a, a.getPageIndices())).forEach(p => both.addPage(p));
     (await both.copyPages(b, b.getPageIndices())).forEach(p => both.addPage(p));
-    const order = options.backwards ? list16((await core()).interleaveOrder(n)) : Array.from({ length: 2 * n }, (_, i) => (i % 2 ? n : 0) + (i >> 1));
-    return done(await pick(both, order), items[0], 'both-sides', 'Pages in the right order', `${L.plural(2 * n, 'page')}: front, back, front, back…`);
+    return done(await pick(both, order), items[0], 'both-sides', 'Pages in the right order', sub);
   },
 });
 
@@ -667,6 +740,12 @@ async function inside(it) {
   }
   const sizeRows = [];
   for (const [k, marks] of sizes) sizeRows.push([sizes.size === 1 ? 'Page size' : `Pages ${await rangesText(marks)}`, k.trim()]);
+  const tidyFont = f => f.replace(/^[A-Z]{6}\+/, '').replace(/#20/g, ' ');
+  const fonts = await viaClever('pdf-fonts', async C => C.fonts(await L.bytes(it.file)).map(f => tidyFont(String(f.name || ''))), () => fontsWithPdfLib(it)).catch(() => []);
+  const att = Object.values((await doc.getAttachments().catch(() => null)) || {}).map(a => a.filename);
+  return { doc, info: info || {}, sizeRows, fonts: [...new Set(fonts.filter(Boolean))].sort(), att };
+}
+async function fontsWithPdfLib(it) {
   let fonts = [];
   try {
     const { PDFName, PDFDict } = await L.pdfLib();
@@ -680,8 +759,7 @@ async function inside(it) {
     }
     fonts = [...set].map(f => f.replace(/^[A-Z]{6}\+/, '').replace(/#20/g, ' ')).filter(Boolean).sort();
   } catch {}
-  const att = Object.values((await doc.getAttachments().catch(() => null)) || {}).map(a => a.filename);
-  return { doc, info: info || {}, sizeRows, fonts: [...new Set(fonts)], att };
+  return fonts;
 }
 const infoTool = (id, nm, help, words, glyph, focus, score) => register({
   id, cat: 'pdf', name: nm, help, words, glyph, input: PDF_IN,
@@ -722,14 +800,22 @@ register({
   input: PDF_IN,
   fits: items => onePdf(items) ? 15 : 0,
   async run({ items }) {
-    const { PDFName } = await L.pdfLib();
-    const it = items[0], doc = await load(it, { updateMetadata: false });
-    const before = META.map(([k, label]) => { try { return doc[`get${k === 'CreationDate' ? 'CreationDate' : k === 'ModDate' ? 'ModificationDate' : k}`]?.() ? label : null; } catch { return null; } }).filter(Boolean);
-    const infoDict = doc.getInfoDict();
-    for (const key of infoDict.keys()) infoDict.delete(key);
-    doc.catalog.delete(PDFName.of('Metadata'));
-    const r = await done(doc, it, 'clean', 'Hidden details removed', before.length ? `Removed: ${before.join(', ').toLowerCase()}.` : 'There was nothing much to remove, but the file is clean now.');
-    return r;
+    const it = items[0], bytes = await L.bytes(it.file);
+    const removed = before => before.length ? `Removed: ${before.join(', ').toLowerCase()}.` : 'There was nothing much to remove, but the file is clean now.';
+    return viaClever('pdf-meta-remove', (C, M) => {
+      const info = C.info(bytes);
+      if (info.encrypted) L.fail(LOCKED);
+      const before = META.filter(([k]) => String(info.info?.[k] ?? '').trim()).map(([, label]) => label);
+      return doneBlob(asPdf(C.rewrite(bytes, M.OBJSTM | M.STRIP)), it, 'clean', 'Hidden details removed', removed(before));
+    }, async () => {
+      const { PDFName } = await L.pdfLib();
+      const doc = await load(it, { updateMetadata: false });
+      const before = META.map(([k, label]) => { try { return doc[`get${k === 'CreationDate' ? 'CreationDate' : k === 'ModDate' ? 'ModificationDate' : k}`]?.() ? label : null; } catch { return null; } }).filter(Boolean);
+      const infoDict = doc.getInfoDict();
+      for (const key of infoDict.keys()) infoDict.delete(key);
+      doc.catalog.delete(PDFName.of('Metadata'));
+      return done(doc, it, 'clean', 'Hidden details removed', removed(before));
+    }, () => L.fail(LOCKED));
   },
 });
 
@@ -1190,7 +1276,7 @@ register({
   },
 });
 
-// ══ Passwords (needs @cantoo/pdf-lib, a pdf-lib fork that can encrypt) ══
+// ══ Passwords: clever pdf (AES-256), else @cantoo/pdf-lib, a pdf-lib fork that can encrypt ══
 const cantoo = () => L.esm(CDN.cantoo);
 // Open a PDF with its password (cantoo's pdf-lib), ready to save without it or to lock again.
 async function unlockDoc(it, password) {
@@ -1217,6 +1303,15 @@ async function lockWith(doc, userPassword, ownerPassword, permissions = USUAL) {
   doc.encrypt({ userPassword, ownerPassword, permissions });
   return new Blob([await doc.save()], { type: 'application/pdf' });
 }
+// The same permissions as clever pdf's bits.
+const permBits = (M, q) => M.permissions({ print: !!q.printing, printHigh: q.printing === 'highResolution', modify: q.modifying, copy: q.copying,
+  annotate: q.annotating, fillForms: q.fillingForms, accessibility: q.contentAccessibility, assemble: q.documentAssembly });
+const WRONG = password => L.fail(password ? 'That password isn’t right. Check capitals and try again.' : 'This PDF needs its password. Type it and try again.');
+// Lock a PDF that has no password yet (one that only limits printing or copying opens with an empty one, and is locked again).
+const lockNew = (it, user, owner, permissions = USUAL) => L.bytes(it.file).then(bytes => viaClever('pdf-lock',
+  (C, M) => asPdf(C.encrypt(bytes, user, owner, permBits(M, permissions))),
+  async () => lockWith(await openForLock(it), user, owner, permissions),
+  () => L.fail('This PDF already has a password. Use “Change the password on a PDF” instead.')));
 register({
   id: 'pdf-protect', cat: 'pdf', name: 'Put a password on a PDF', help: 'Only people with the password can open it', glyph: 'LOCK',
   words: 'protect pdf password encrypt lock secure',
@@ -1227,8 +1322,7 @@ register({
   async run({ items, options }) {
     const pw = String(options.password || '');
     if (pw.length < 4) L.fail('Type a password of at least 4 letters or numbers.');
-    const it = items[0], doc = await openForLock(it);
-    const b = await lockWith(doc, pw, pw);
+    const it = items[0], b = await lockNew(it, pw, pw);
     return { headline: 'Your PDF is locked', sub: 'It asks for the password when someone opens it. Keep the password safe.', files: [{ blob: b, name: name(it, 'locked') }] };
   },
 });
@@ -1242,9 +1336,15 @@ register({
   fits: items => items.length === 1 && items[0].kind === 'pdf' && items[0].locked ? 95 : 0,
   title: () => 'Take the password off', helpFor: () => 'You need to know the password',
   async run({ items, options }) {
-    const it = items[0], doc = await unlockDoc(it, options.password);
-    if (!doc.isEncrypted && !it.locked) L.fail('This PDF has no password, so there is nothing to unlock.');
-    const b = new Blob([await doc.save()], { type: 'application/pdf' });
+    const it = items[0], bytes = await L.bytes(it.file), none = () => L.fail('This PDF has no password, so there is nothing to unlock.');
+    const b = await viaClever('pdf-unlock', (C, M) => {
+      if (!C.info(bytes, options.password).encrypted && !it.locked) none();
+      return asPdf(C.rewrite(bytes, M.OBJSTM, options.password));
+    }, async () => {
+      const doc = await unlockDoc(it, options.password);
+      if (!doc.isEncrypted && !it.locked) none();
+      return new Blob([await doc.save()], { type: 'application/pdf' });
+    }, () => WRONG(options.password));
     return L.pdfResult(b, name(it, 'unlocked'), 'Your PDF is unlocked', 'It opens without a password now.');
   },
 });
@@ -1266,9 +1366,15 @@ register({
     const pw = String(options.password || '');
     if (pw.length < 4) L.fail('Type a new password of at least 4 letters or numbers.');
     if (pw === String(options.old || '')) L.fail('The new password is the same as the old one. Type a different one.');
-    const it = items[0], doc = await unlockDoc(it, options.old);
-    if (!doc.isEncrypted && !it.locked) L.fail('This PDF has no password yet. Use “Put a password on a PDF” instead.');
-    const b = await lockWith(doc, pw, pw);
+    const it = items[0], bytes = await L.bytes(it.file), none = () => L.fail('This PDF has no password yet. Use “Put a password on a PDF” instead.');
+    const b = await viaClever('pdf-change-password', (C, M) => {
+      if (!C.info(bytes, options.old).encrypted && !it.locked) none();
+      return asPdf(C.encrypt(bytes, pw, pw, permBits(M, USUAL), 0, options.old));
+    }, async () => {
+      const doc = await unlockDoc(it, options.old);
+      if (!doc.isEncrypted && !it.locked) none();
+      return lockWith(doc, pw, pw);
+    }, () => WRONG(options.old));
     // Read it back: it must open with the new password, and not without one.
     const pdfjs = await L.pdfjs(), data = await L.bytes(b);
     const back = await pdfjs.getDocument({ data: data.slice(), password: pw }).promise.catch(() => null);
@@ -1294,13 +1400,13 @@ register({
   verified: 'Checked: we open the new PDF again to make sure it opens without a password and the limits are on.',
   fits: items => onePdf(items) ? 12 : 0,
   async run({ items, options }) {
-    const it = items[0], doc = await openForLock(it);
+    const it = items[0];
     let owner = String(options.owner || ''), made = false;
     if (!owner) { const A = 'abcdefghjkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789'; owner = Array.from({ length: 16 }, () => A[L.randomInt(A.length)]).join(''); made = true; }
     else if (owner.length < 4) L.fail('Type a password of at least 4 letters or numbers, or leave it empty.');
     const print = !!options.print, copy = !!options.copy, edit = !!options.edit;
     if (print && copy && edit) L.fail('You chose to allow everything, so there is nothing to limit. Untick what people should not do.');
-    const b = await lockWith(doc, '', owner, { printing: print ? 'highResolution' : false, modifying: edit, copying: copy, annotating: edit, fillingForms: true, contentAccessibility: true, documentAssembly: edit });
+    const b = await lockNew(it, '', owner, { printing: print ? 'highResolution' : false, modifying: edit, copying: copy, annotating: edit, fillingForms: true, contentAccessibility: true, documentAssembly: edit });
     // Read it back with pdf.js: no password to open, and the limits are written in.
     const pdfjs = await L.pdfjs(), back = await pdfjs.getDocument({ data: await L.bytes(b) }).promise.catch(() => null);
     if (!back) L.fail('Something went wrong while adding the limits. Your PDF was not changed. Please try again.');
@@ -1376,15 +1482,23 @@ register({
   input: PDF_IN,
   fits: items => onePdf(items) ? 10 : 0,
   async run({ items, progress }) {
-    const it = items[0], doc = await open(it), found = [];
+    const it = items[0], found = [];
     const add = (a, where) => a?.content?.length && found.push({ name: String(a.filename || a.rawFilename || 'attached file').replace(/[\\/:*?"<>|\u0000-\u001f]+/g, '-').trim() || 'attached file', bytes: a.content, about: String(a.description || '').trim(), where });
-    for (const a of Object.values((await doc.getAttachments().catch(() => null)) || {})) add(a, '');
-    // Files pinned to a spot on a page (the paperclip notes), page by page
-    for (let n = 1; n <= doc.numPages; n++) {
-      if (doc.numPages > 20) progress((n - 1) / doc.numPages, `Looking on page ${n} of ${doc.numPages}…`);
-      for (const a of await (await doc.getPage(n)).getAnnotations().catch(() => [])) if (a.file) add({ ...a.file, description: a.file.description || a.contentsObj?.str }, `page ${n}`);
-    }
-    doc.destroy();
+    await viaClever('pdf-attachments', async C => {
+      // The document's attached files, then files pinned to a spot on a page (the paperclip notes)
+      const bytes = await L.bytes(it.file), list = C.attachments(bytes), got = [];
+      for (const [i, a] of list.entries()) got.push([{ filename: a.file || a.name, content: C.attachment(bytes, i), description: a.desc || '' }, a.page ? `page ${a.page}` : '']);
+      for (const [a, where] of got) add(a, where);
+    }, async () => {
+      const doc = await open(it);
+      for (const a of Object.values((await doc.getAttachments().catch(() => null)) || {})) add(a, '');
+      // Files pinned to a spot on a page (the paperclip notes), page by page
+      for (let n = 1; n <= doc.numPages; n++) {
+        if (doc.numPages > 20) progress((n - 1) / doc.numPages, `Looking on page ${n} of ${doc.numPages}…`);
+        for (const a of await (await doc.getPage(n)).getAnnotations().catch(() => [])) if (a.file) add({ ...a.file, description: a.file.description || a.contentsObj?.str }, `page ${n}`);
+      }
+      doc.destroy();
+    }, () => L.fail(LOCKED));
     if (!found.length) L.fail('This PDF has no files attached to it.');
     const used = new Map();
     const files = found.map(f => {

@@ -179,7 +179,7 @@ register({
 // ══ Size ══════════════════════════════════════════════════════
 
 // Smallest file that still measures as the same picture (SSIM on brightness ≥ 0.985, plus colour and worst-area checks).
-// The searching, encoders (MozJPEG, OxiPNG) and metadata handling live in app/photosmall.js; the measuring in app/quality.js.
+// The searching, encoders (clever-jpeg, clever-png; MozJPEG, OxiPNG as fallbacks) and metadata handling live in app/photosmall.js; the measuring in app/quality.js.
 const shrinkKit = () => Promise.all([import('../photosmall.js'), import('../quality.js')]);
 // Big photos one at a time (each search holds several full-size copies); small ones through each(), several at once.
 async function oneAtATime(items, progress, verb, fn) {

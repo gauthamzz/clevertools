@@ -20,7 +20,7 @@ export function forItems(items) {
   const kinds = new Set(items.map(i => i.kind));
   if (kinds.has('pdf')) { quiet(lib.pdfjs()); quiet(lib.pdfLib()); }
   if ([...kinds].some(isImage)) { quiet(lib.core('photo')); if (items.length > 1) quiet(lib.pdfLib()); } // several photos: "put them in one PDF" is the best match
-  if (kinds.has('zip') || kinds.has('gz')) { quiet(lib.core('files')); quiet(lib.fflate()); }
+  if (kinds.has('zip') || kinds.has('gz')) { quiet(lib.core('files')); quiet(lib.zipkit().then(z => z.warm('zip'))); }
   if (kinds.has('video') || kinds.has('audio')) { quiet(lib.core('media')); quiet(lib.esm(MEDIABUNNY)); }
 }
 
@@ -31,9 +31,11 @@ export function forJob(job) {
   if (CORES.has(job.cat)) quiet(lib.core(job.cat));
   const kinds = job.input?.kinds || [];
   if (job.cat === 'pdf' || kinds.includes('pdf')) { quiet(lib.pdfLib()); quiet(lib.pdfjs()); }
-  if (job.cat === 'files') quiet(lib.fflate());
+  if (job.cat === 'files') quiet(lib.zipkit().then(z => z.warm('zip')));
   if (job.cat === 'media') quiet(lib.esm(MEDIABUNNY));
   if (job.id === 'photo-pdf') { quiet(lib.pdfLib()); quiet(lib.pdfjs()); } // pdfjs draws the result's first page
   if (job.id.startsWith('photo-small')) { quiet(import('./photosmall.js')); quiet(import('./quality.js')); quiet(lib.core('quality')); }
   if (job.id === 'pdf-small') quiet(import('./pdfsmall.js'));
+  // images lane: clever-jpeg / clever-png (app/clever/), compiled ahead for the tools that make smaller pictures
+  if (job.id.startsWith('photo-small') || job.id === 'photo-target' || job.id === 'pdf-small') quiet(import('./clever/codecs.js').then(C => Promise.all([C.warm('jpeg'), C.warm('png')])));
 }

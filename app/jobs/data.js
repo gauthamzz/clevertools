@@ -1102,6 +1102,20 @@ register({
 });
 
 // ══ YAML and XML ══
+// clever-yaml (app/clever/: js-yaml 4.1.0's values, JSON, dump text and errors) does the reading and writing;
+// js-yaml from the CDN only when it can't load, or for what it doesn't report the way js-yaml does (below).
+// cleverYaml() → run(f): f(clever-yaml), or undefined when it is missing or fails.
+const cleverYaml = () => import('../clever/index.js').then(C => C.yaml().then(Y => f => C.tryLib('yaml', Y, f))).catch(() => () => undefined);
+const YAML_OPTS = { lineWidth: -1, noRefs: true };
+// A clever-yaml error as js-yaml's exception ({ reason, mark }), or null when js-yaml should give it: its reason has a
+// part js-yaml fills in ("..."), or it is one of clever-yaml's own limits (57+: a node inside itself, alias floods,
+// nesting past 1000…), where js-yaml's own behaviour is kept. 56 (several documents) has no mark in js-yaml.
+const yamlErr = e => e && e.code <= 56 && !e.reason.includes('...') ? { reason: e.reason, mark: e.code === 56 ? undefined : { line: e.line, column: e.column } } : null;
+const yamlMistake = (e, what = 'This YAML') => {
+  const m = e.mark;
+  return `${what} has a mistake${m ? ` on line ${m.line + 1}, column ${m.column + 1}` : ''}. ${/indentation|bad indent/i.test(e.reason || '') ? 'The spaces at the start of the line don’t line up.' : /duplicated mapping key/i.test(e.reason || '') ? 'The same name is used twice.' : `The reader said: ${e.reason || e.message}.`}`;
+};
+const NOT_YAML = 'This doesn’t look like YAML or JSON. YAML looks like “name: Ann” on each line.';
 register({
   id: 'data-yaml-json', cat: 'data', name: 'Turn YAML into JSON (or back)', help: 'For settings files', glyph: 'YML',
   words: 'yaml to json json to yaml convert yml config',
@@ -1111,27 +1125,40 @@ register({
   async run(c) {
     const text = await getText(c);
     if (!text.trim()) fail('Paste some YAML or JSON, or choose a file.');
-    const yaml = await esm(CDN_YAML);
+    const viaClever = await cleverYaml();
     if (!(await checkJson(text))) {
-      const out = yaml.dump(JSON.parse(text.replace(/^﻿/, '')), { lineWidth: -1, noRefs: true });
+      const json = text.replace(/^\uFEFF/, '');
+      const out = viaClever(Y => Y.toYaml(json).yaml) ?? (await esm(CDN_YAML)).dump(JSON.parse(json), YAML_OPTS);
       return { headline: 'Turned into YAML', text: out, files: [{ blob: textBlob(out, 'application/yaml'), name: `${jsonName(c)}.yaml` }] };
     }
-    let v;
-    try { v = yaml.load(text); } catch (e) {
-      const m = e.mark; fail(`This YAML has a mistake${m ? ` on line ${m.line + 1}, column ${m.column + 1}` : ''}. ${/indentation|bad indent/i.test(e.reason || '') ? 'The spaces at the start of the line don’t line up.' : /duplicated mapping key/i.test(e.reason || '') ? 'The same name is used twice.' : `The reader said: ${e.reason || e.message}.`}`);
+    const r = viaClever(Y => Y.toJson(text));
+    let out = r?.json;
+    if (out === undefined) {
+      if (r?.error?.code === 60) fail(NOT_YAML); // no document at all (js-yaml: undefined)
+      const e = yamlErr(r?.error);
+      if (e) fail(yamlMistake(e));
+      const yaml = await esm(CDN_YAML);
+      let v;
+      try { v = yaml.load(text); } catch (e) { fail(yamlMistake(e)); }
+      if (v === undefined) fail(NOT_YAML);
+      out = JSON.stringify(v, null, 2);
     }
-    if (v === undefined || typeof v === 'string' && !/[:\-]/.test(text)) fail('This doesn’t look like YAML or JSON. YAML looks like “name: Ann” on each line.');
-    const out = JSON.stringify(v, null, 2);
+    if (out.startsWith('"') && !/[:\-]/.test(text)) fail(NOT_YAML); // a lone string
     return { headline: 'Turned into JSON', text: out, view: 'json', files: [jsonFile(out, `${jsonName(c)}.json`)] };
   },
 });
 
-// Tidy YAML: the re-indenting runs in the CleverLang core; js-yaml checks it first and reads both back after.
-const yamlMistake = (e, what = 'This YAML') => {
-  const m = e.mark;
-  return `${what} has a mistake${m ? ` on line ${m.line + 1}, column ${m.column + 1}` : ''}. ${/indentation|bad indent/i.test(e.reason || '') ? 'The spaces at the start of the line don’t line up.' : /duplicated mapping key/i.test(e.reason || '') ? 'The same name is used twice.' : `The reader said: ${e.reason || e.message}.`}`;
-};
-const yamlAll = (yaml, s) => { const docs = []; yaml.loadAll(s, d => docs.push(d)); return docs; };
+// Tidy YAML: the re-indenting runs in the CleverLang core; clever-yaml (or js-yaml) checks it first and reads both back after.
+// Every document, as JSON text (JSON.stringify of js-yaml's loadAll), or throws js-yaml's exception
+async function yamlDocs(s) {
+  const r = (await cleverYaml())(Y => Y.toJson(s, { all: true, indent: 0 }));
+  if (r?.json !== undefined) return r.json;
+  const e = yamlErr(r?.error);
+  if (e) throw e;
+  const yaml = await esm(CDN_YAML), docs = [];
+  yaml.loadAll(s, d => docs.push(d));
+  return JSON.stringify(docs);
+}
 register({
   id: 'data-yaml-format', cat: 'data', name: 'Tidy YAML', help: 'Even 2-space indents and neat spacing, with comments and order kept', glyph: 'YML',
   words: 'yaml formatter beautifier pretty print indent yml tidy fix indentation lint config docker compose kubernetes github actions',
@@ -1139,11 +1166,10 @@ register({
   fits: items => items.length === 1 && items[0].kind === 'yaml' ? 60 : looksYaml(pastedText(items)) ? 55 : 0,
   verified: 'Tested on thousands of random files: only spaces and line breaks change, and tidying twice changes nothing more. Proven for every character: a - or : with no space after it (like -1, a:b or http://) is never touched. Your tidied file is read back and checked to hold exactly the same data.',
   async run(c) {
-    const text = (await getText(c)).replace(/^﻿/, '');
+    const text = (await getText(c)).replace(/^\uFEFF/, '');
     if (!text.trim()) fail('Paste some YAML, or choose a file.');
-    const yaml = await esm(CDN_YAML);
     let before;
-    try { before = yamlAll(yaml, text); } catch (e) { fail(yamlMistake(e)); }
+    try { before = await yamlDocs(text); } catch (e) { fail(yamlMistake(e)); }
     const out = dec((await api()).yamlFmt(enc(text)));
     const lines = out.split('\n').length - (out.endsWith('\n') ? 1 : 0);
     return {
@@ -1151,8 +1177,8 @@ register({
       text: out, files: [{ blob: textBlob(out, 'application/yaml'), name: `${nameOf(c) === 'table' ? 'tidy' : nameOf(c)}.yaml` }],
       checks: [{ doing: 'Reading the tidied YAML back…', run: async () => {
         let after;
-        try { after = yamlAll(yaml, out); } catch (e) { return { ok: false, text: `${yamlMistake(e, 'The tidied YAML')} Please use your original and tell us.` }; }
-        return JSON.stringify(after) === JSON.stringify(before) ? { ok: true, text: 'Checked: the tidied YAML holds exactly the same data as yours.' }
+        try { after = await yamlDocs(out); } catch (e) { return { ok: false, text: `${yamlMistake(e, 'The tidied YAML')} Please use your original and tell us.` }; }
+        return after === before ? { ok: true, text: 'Checked: the tidied YAML holds exactly the same data as yours.' }
           : { ok: false, text: 'The tidied YAML reads differently from yours. Please use your original and tell us.' };
       } }],
     };

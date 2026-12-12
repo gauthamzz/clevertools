@@ -79,7 +79,11 @@ register({
   },
 });
 
-// ── 2. Passphrase (EFF word lists, picked with dice: each die roll is a proven-fair pick of 1..6) ──
+// CleverLang libraries (app/clever/): cleverPasswd('passwd' | 'passphrases', f) → f(library), or undefined when it
+// can't load or fails (the tool then uses what it used before)
+const cleverPasswd = (which, f) => import('../clever/index.js').then(async C => C.tryLib(which, await C[which](), f)).catch(() => undefined);
+
+// ── 2. Passphrase (EFF word lists: clever-passwd draws the words; the fallback rolls dice, each a proven-fair pick of 1..6) ──
 const WORDS = {
   large: { url: 'https://cdn.jsdelivr.net/npm/@wordlist/english-eff@1.0.1/dist/long.js/+esm', key: 'long', dice: 5 },
   short: { url: 'https://cdn.jsdelivr.net/npm/@wordlist/english-eff@1.0.1/dist/short1.js/+esm', key: 'short1', dice: 4 },
@@ -87,8 +91,8 @@ const WORDS = {
 register({
   id: 'safety-passphrase', cat: 'safety', name: 'Make a password from words', help: 'Easy to remember, hard to guess', glyph: 'abc', isNew: true,
   words: 'passphrase generator diceware eff word list memorable password random words xkcd',
-  verified: 'Proven with CleverLang: each word is picked with fair dice rolls, so every word is equally likely.',
-  about: 'Words come from the Electronic Frontier Foundation’s dice word lists, picked with fair digital dice.',
+  verified: 'Proven with CleverLang: every word is equally likely (no “modulo bias”).',
+  about: 'Words come from the Electronic Frontier Foundation’s dice word lists, each picked fairly at random.',
   live: true, input: { type: 'none' },
   options: [
     { id: 'count', label: 'How many words', type: 'range', default: 5, min: 3, max: 10 },
@@ -99,16 +103,22 @@ register({
   ],
   async run({ options }) {
     const spec = WORDS[options.list] || WORDS.large;
-    const mod = await L.esm(spec.url), list = mod[spec.key];
-    if (!Array.isArray(list) || list.length !== 6 ** spec.dice) throw new Error('We couldn’t load the word list. Check you are online, then try again.');
     const n = Math.max(3, Math.min(12, Number(options.count) || 5));
-    const rolls = await picks(n * spec.dice, 6);
-    let words = [];
-    for (let w = 0; w < n; w++) { let i = 0; for (let d = 0; d < spec.dice; d++) i = i * 6 + rolls[w * spec.dice + d]; words.push(list[i]); }
-    if (options.caps) words = words.map(w => w[0].toUpperCase() + w.slice(1));
-    let phrase = words.join(options.sep ?? '-');
+    // clever-passwd (app/clever/) has both EFF lists built in and draws the words itself (proven: no modulo bias);
+    // the lists from the CDN and dice rolls from the safety core when it can't load
+    let phrase = await cleverPasswd('passphrases', P => P.passphrase({ words: n, list: options.list === 'short' ? 'short' : 'large', sep: options.sep ?? '-', caps: !!options.caps, digit: !!options.num }));
+    if (phrase === undefined) {
+      const mod = await L.esm(spec.url), list = mod[spec.key];
+      if (!Array.isArray(list) || list.length !== 6 ** spec.dice) throw new Error('We couldn’t load the word list. Check you are online, then try again.');
+      const rolls = await picks(n * spec.dice, 6);
+      let words = [];
+      for (let w = 0; w < n; w++) { let i = 0; for (let d = 0; d < spec.dice; d++) i = i * 6 + rolls[w * spec.dice + d]; words.push(list[i]); }
+      if (options.caps) words = words.map(w => w[0].toUpperCase() + w.slice(1));
+      phrase = words.join(options.sep ?? '-');
+      if (options.num) phrase += (options.sep || '') + (await picks(1, 10))[0];
+    }
     let bits = n * spec.dice * Math.log2(6);
-    if (options.num) { phrase += (options.sep || '') + (await picks(1, 10))[0]; bits += Math.log2(10); }
+    if (options.num) bits += Math.log2(10);
     bits = Math.floor(bits);
     return {
       value: phrase, sub: `${strengthWord(bits)}: a fast computer would need ${guessTime(bits)} to guess it. ${NEVER_SENT}`,
@@ -212,6 +222,13 @@ const zxcvbn = () => L.lazy('zxcvbn', async () => {
   const c = common.default || common, e = en.default || en;
   return new core.ZxcvbnFactory({ translations: e.translations, graphs: c.adjacencyGraphs, dictionary: { ...c.dictionary, ...e.dictionary } });
 });
+// zxcvbn's estimate, from @zxcvbn-ts. clever-passwd (app/clever/) gives zxcvbn 4.4.2's answer, which rates some
+// l33t-word-plus-year passwords higher than @zxcvbn-ts does (18 of 933 tested), so the checker stays on @zxcvbn-ts;
+// clever-passwd is used for the passphrase maker only.
+async function strength(pw) {
+  const r = await (await zxcvbn()).check(pw), ct = r.crackTimes || {};
+  return { score: r.score, guessesLog10: r.guessesLog10, slow: ct.offlineSlowHashingXPerSecond?.display, online: ct.onlineThrottlingXPerHour?.display, warning: r.feedback?.warning, suggestions: r.feedback?.suggestions || [] };
+}
 register({
   id: 'safety-strength', cat: 'safety', name: 'How strong is my password?', help: 'How long it would take to guess. Never sent anywhere.', glyph: '?**',
   words: 'password strength checker test password meter how secure is my password crack time zxcvbn',
@@ -221,15 +238,14 @@ register({
   async run({ options }) {
     const pw = String(options.pw || '');
     if (!pw) return { headline: 'Type a password above', sub: NEVER_SENT };
-    const r = await (await zxcvbn()).check(pw.slice(0, 200));
+    const r = await strength(pw.slice(0, 200));
     const words = ['Very weak', 'Weak', 'Fair', 'Strong', 'Very strong'][r.score];
-    const ct = r.crackTimes || {};
-    const fb = [r.feedback?.warning, ...(r.feedback?.suggestions || [])].filter(Boolean);
+    const fb = [r.warning, ...r.suggestions].filter(Boolean);
     return {
       headline: words,
-      sub: `A fast computer could guess it in ${ct.offlineSlowHashingXPerSecond?.display || 'unknown'} (someone guessing online: ${ct.onlineThrottlingXPerHour?.display || 'unknown'}). ${NEVER_SENT}`,
+      sub: `A fast computer could guess it in ${r.slow || 'unknown'} (someone guessing online: ${r.online || 'unknown'}). ${NEVER_SENT}`,
       html: notice(r.score >= 3 ? 'Good: this would be hard to guess.' : 'This would be easy to guess. Try a longer one, or a few random words.', r.score < 3),
-      rows: [['Length', `${[...pw].length} characters`], ['Guesses needed', `about 10^${Math.round(r.guessesLog10)}`], ...fb.map((f, i) => [i === 0 && r.feedback?.warning ? 'Why' : 'Tip', f])],
+      rows: [['Length', `${[...pw].length} characters`], ['Guesses needed', `about 10^${Math.round(r.guessesLog10)}`], ...fb.map((f, i) => [i === 0 && r.warning ? 'Why' : 'Tip', f])],
     };
   },
 });

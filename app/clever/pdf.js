@@ -1,4 +1,4 @@
-// clever-pdf 0.1.0 (CleverLang, LLVM wasm build of dist/clever_pdf.wasm): PDF structure work in place of pdf-lib.
+// clever-pdf 0.1.1 (CleverLang, LLVM wasm build of dist/clever_pdf.wasm): PDF structure work in place of pdf-lib.
 // Reads (strict parser, xref and object streams, incremental updates, recovery, RC4/AES decryption) and writes fresh files:
 // pages picked, reordered, duplicated or turned from one or more PDFs, metadata stripped, passwords taken off or put on
 // (AES-256). It never draws: pdf-lib still makes and writes on pages, pdf.js still draws them.
@@ -8,7 +8,7 @@
 import { fromModule } from '../wasmcore.js';
 
 // Bump with the wasm (first 8 hex of its SHA-256): *.wasm is served immutable, so the address must change with it.
-export const VERSION = '0.1.0-3074a580';
+export const VERSION = '0.1.1-88d5d0af';
 
 export class CleverPdfError extends Error {
   constructor(code, reason) { super(`clever pdf: ${code ? `error ${code} ` : ''}${reason}`); this.name = 'CleverPdfError'; this.code = code; }
